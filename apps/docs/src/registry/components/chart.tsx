@@ -1,0 +1,637 @@
+import type { ReactNode } from "react"
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Label,
+  LabelList,
+  Line,
+  LineChart,
+  Pie,
+  PieChart,
+  XAxis,
+  YAxis,
+} from "recharts"
+
+import {
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@ctrl-k/lapis-react/components/chart"
+
+import { control, defineComponent, defineScenario } from "../define"
+
+/* ------------------------------------------------------------------ */
+/* Sample data (static so previews are deterministic)                  */
+/* ------------------------------------------------------------------ */
+
+const VISITORS = [
+  { month: "Jan", new: 1240, returning: 860 },
+  { month: "Feb", new: 1380, returning: 920 },
+  { month: "Mar", new: 1610, returning: 1050 },
+  { month: "Apr", new: 1470, returning: 1180 },
+  { month: "May", new: 1820, returning: 1290 },
+  { month: "Jun", new: 2050, returning: 1420 },
+]
+
+const visitorsConfig = {
+  new: { label: "New", color: "var(--chart-1)" },
+  returning: { label: "Returning", color: "var(--chart-2)" },
+} satisfies ChartConfig
+
+const LATENCY = [
+  { day: "Mon", api: 182, search: 240, checkout: 310 },
+  { day: "Tue", api: 176, search: 228, checkout: 296 },
+  { day: "Wed", api: 205, search: 262, checkout: 288 },
+  { day: "Thu", api: 191, search: 251, checkout: 342 },
+  { day: "Fri", api: 168, search: 219, checkout: 305 },
+  { day: "Sat", api: 152, search: 197, checkout: 271 },
+  { day: "Sun", api: 148, search: 190, checkout: 264 },
+]
+
+const latencyConfig = {
+  api: { label: "API", color: "var(--chart-1)" },
+  search: { label: "Search", color: "var(--chart-2)" },
+  checkout: { label: "Checkout", color: "var(--chart-3)" },
+} satisfies ChartConfig
+
+const STORAGE = [
+  { quarter: "Q1 2025", images: 4.2, video: 6.1, documents: 1.8 },
+  { quarter: "Q2 2025", images: 4.8, video: 7.0, documents: 2.0 },
+  { quarter: "Q3 2025", images: 5.5, video: 8.4, documents: 2.1 },
+  { quarter: "Q4 2025", images: 6.1, video: 9.2, documents: 2.4 },
+  { quarter: "Q1 2026", images: 6.9, video: 10.5, documents: 2.6 },
+  { quarter: "Q2 2026", images: 7.4, video: 11.8, documents: 2.9 },
+]
+
+const storageConfig = {
+  images: { label: "Images", color: "var(--chart-1)" },
+  video: { label: "Video", color: "var(--chart-2)" },
+  documents: { label: "Documents", color: "var(--chart-3)" },
+} satisfies ChartConfig
+
+const BROWSERS = [
+  { browser: "chrome", visitors: 4620, fill: "var(--color-chrome)" },
+  { browser: "safari", visitors: 2310, fill: "var(--color-safari)" },
+  { browser: "firefox", visitors: 1180, fill: "var(--color-firefox)" },
+  { browser: "edge", visitors: 940, fill: "var(--color-edge)" },
+  { browser: "other", visitors: 450, fill: "var(--color-other)" },
+]
+const BROWSER_TOTAL = BROWSERS.reduce((sum, row) => sum + row.visitors, 0)
+
+const browsersConfig = {
+  visitors: { label: "Visitors" },
+  chrome: { label: "Chrome", color: "var(--chart-1)" },
+  safari: { label: "Safari", color: "var(--chart-2)" },
+  firefox: { label: "Firefox", color: "var(--chart-3)" },
+  edge: { label: "Edge", color: "var(--chart-4)" },
+  other: { label: "Other", color: "var(--chart-5)" },
+} satisfies ChartConfig
+
+const LANGUAGES = [
+  { language: "TypeScript", repos: 412 },
+  { language: "Python", repos: 318 },
+  { language: "Go", repos: 196 },
+  { language: "Rust", repos: 141 },
+  { language: "Java", repos: 87 },
+  { language: "Ruby", repos: 42 },
+]
+
+const languagesConfig = {
+  repos: { label: "Repositories", color: "var(--chart-1)" },
+} satisfies ChartConfig
+
+/* ------------------------------------------------------------------ */
+/* Helpers                                                             */
+/* ------------------------------------------------------------------ */
+
+const compact = (value: number) =>
+  value >= 1000 ? `${(value / 1000).toLocaleString("en-US", { maximumFractionDigits: 1 })}K` : String(value)
+
+/** A figure with a visible title and a text summary of the data (the chart's text alternative). */
+function ChartFigure({ title, summary, children }: { title: string; summary: string; children: ReactNode }) {
+  return (
+    <figure className="flex w-full max-w-xl flex-col gap-3">
+      <figcaption className="flex flex-col gap-1">
+        <span className="text-sm font-medium">{title}</span>
+        <span className="text-xs text-muted-foreground">{summary}</span>
+      </figcaption>
+      {children}
+    </figure>
+  )
+}
+
+const FIGURE_CODE = (title: string, summary: string, body: string) =>
+  [
+    `<figure className="flex w-full max-w-xl flex-col gap-3">`,
+    `  <figcaption className="flex flex-col gap-1">`,
+    `    <span className="text-sm font-medium">${title}</span>`,
+    `    <span className="text-xs text-muted-foreground">`,
+    `      ${summary}`,
+    `    </span>`,
+    `  </figcaption>`,
+    body
+      .split("\n")
+      .map((line) => `  ${line}`)
+      .join("\n"),
+    `</figure>`,
+  ].join("\n")
+
+const dataCode = (name: string, rows: readonly object[]) =>
+  `const ${name} = [\n${rows.map((row) => `  ${JSON.stringify(row).replace(/"(\w+)":/g, "$1: ").replace(/,/g, ", ")},`).join("\n")}\n]`
+
+const configCode = (name: string, config: ChartConfig) =>
+  `const ${name} = {\n${Object.entries(config)
+    .map(([key, value]) => {
+      const parts = [`label: ${JSON.stringify(value.label)}`]
+      if (value.color) parts.push(`color: ${JSON.stringify(value.color)}`)
+      return `  ${key}: { ${parts.join(", ")} },`
+    })
+    .join("\n")}\n} satisfies ChartConfig`
+
+const CHART_CLASS = "h-64 w-full max-w-xl"
+
+/* ------------------------------------------------------------------ */
+/* Doc                                                                 */
+/* ------------------------------------------------------------------ */
+
+const VISITORS_SUMMARY =
+  "New visitors rose from 1,240 in January to 2,050 in June; returning visitors grew from 860 to 1,420."
+const LATENCY_SUMMARY =
+  "Checkout is the slowest service all week (264 to 342 ms, peaking Thursday). API stays fastest at 148 to 205 ms."
+const STORAGE_SUMMARY =
+  "Total storage grew from 12.1 TB in Q1 2025 to 22.1 TB in Q2 2026. Video is the largest and fastest-growing share."
+const BROWSERS_SUMMARY =
+  "Chrome accounts for half of 9,500 visitors (4,620). Safari has 2,310, Firefox 1,180, Edge 940 and other browsers 450."
+const LANGUAGES_SUMMARY =
+  "TypeScript leads with 412 repositories, then Python 318, Go 196, Rust 141, Java 87 and Ruby 42."
+
+export const chartDoc = defineComponent({
+  slug: "chart",
+  name: "Chart",
+  description: "Bar, line, area and pie charts built on Recharts, themed with the Lapis chart tokens.",
+  category: "Data display",
+  tags: ["chart", "graph", "plot", "data visualization", "dataviz", "recharts", "bar", "line", "area", "pie", "donut"],
+  importPath: "@ctrl-k/lapis-react/components/chart",
+  imports: ["ChartContainer", "ChartTooltip", "ChartTooltipContent", "ChartLegend", "ChartLegendContent", "type ChartConfig"],
+  usage: [
+    "Compose Recharts primitives (`BarChart`, `LineChart`, `AreaChart`, `PieChart`) inside `ChartContainer`. It wraps them in a `ResponsiveContainer` and themes axes, grid and tooltip cursor.",
+    "Describe every series once in a `ChartConfig`: a `label` for the tooltip and legend, and a `color`. `ChartContainer` turns each entry into a scoped `--color-<key>` variable, so marks use `fill=\"var(--color-desktop)\"`.",
+    "Use the `--chart-1` to `--chart-5` tokens in order and never cycle them. They are five distinct hues, each at least 3:1 against the background in both themes. With more than five series, fold the tail into \"Other\" or split into small multiples.",
+    "Color follows the series, not its rank: if a filter hides a series, the others keep their colors. A single series uses `--chart-1` and needs no legend; the title names it.",
+    "`ChartContainer` needs a height. Set it with `className` (for example `h-64 w-full`); otherwise it falls back to `aspect-video`.",
+    "Pick the form from the data's job: bars for comparing amounts, lines for change over time, stacked areas for a total split into parts, donuts only for part-to-whole with six or fewer slices.",
+    "Keep marks thin and chrome quiet: horizontal grid lines only, no dashed rules, bars capped with `maxBarSize`, lines 2px. Label values selectively, never on every point.",
+    "Always pair a chart with a text alternative: a caption that states the takeaway, plus the numbers in a Table or list for anyone who cannot read the graphic.",
+  ],
+  anatomy: [
+    { name: "ChartContainer", description: "Root `div` with `data-slot=\"chart\"`. Injects config colors as CSS variables and renders a Recharts `ResponsiveContainer`." },
+    { name: "ChartConfig", description: "Type for the `config` object: one entry per series key with `label`, and `color` or a per-theme `theme` map." },
+    { name: "ChartTooltip / ChartTooltipContent", description: "Recharts `Tooltip` and a styled content component that reads labels and colors from the config." },
+    { name: "ChartLegend / ChartLegendContent", description: "Recharts `Legend` and a styled legend that shows a swatch and the config label per series." },
+    { name: "ChartStyle", description: "The `<style>` tag that `ChartContainer` renders. Exported for custom containers." },
+  ],
+  scenarios: [
+    defineScenario({
+      id: "default",
+      name: "Bar chart",
+      description: "Monthly visitors split into new and returning, grouped or stacked.",
+      controls: [
+        control.boolean("showGrid", "Grid", true, {
+          description: "Not a prop: renders a `CartesianGrid` with horizontal lines only.",
+          propType: "—",
+        }),
+        control.boolean("showLegend", "Legend", true, {
+          description: "Not a prop: renders `ChartLegend` with `ChartLegendContent`.",
+          propType: "—",
+        }),
+        control.boolean("stacked", "Stacked", false, {
+          description: "Not a prop: gives both `Bar`s the same `stackId`.",
+          propType: "—",
+        }),
+      ],
+      render: (p) => (
+        <ChartFigure title="Monthly visitors, January to June" summary={VISITORS_SUMMARY}>
+          <ChartContainer config={visitorsConfig} className={CHART_CLASS}>
+            <BarChart data={VISITORS} margin={{ left: 0, right: 8 }}>
+              {p.showGrid && <CartesianGrid vertical={false} />}
+              <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
+              <YAxis tickLine={false} axisLine={false} width={40} ticks={[0, 500, 1000, 1500, 2000, 2500]} tickFormatter={compact} />
+              <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
+              {p.showLegend && <ChartLegend itemSorter={null} content={<ChartLegendContent />} />}
+              <Bar
+                dataKey="new"
+                fill="var(--color-new)"
+                stackId={p.stacked ? "visitors" : undefined}
+                radius={p.stacked ? 0 : [4, 4, 0, 0]}
+                stroke={p.stacked ? "var(--background)" : undefined}
+                strokeWidth={p.stacked ? 2 : 0}
+                maxBarSize={24}
+                isAnimationActive={false}
+              />
+              <Bar
+                dataKey="returning"
+                fill="var(--color-returning)"
+                stackId={p.stacked ? "visitors" : undefined}
+                radius={[4, 4, 0, 0]}
+                stroke={p.stacked ? "var(--background)" : undefined}
+                strokeWidth={p.stacked ? 2 : 0}
+                maxBarSize={24}
+                isAnimationActive={false}
+              />
+            </BarChart>
+          </ChartContainer>
+        </ChartFigure>
+      ),
+      code: (p) => {
+        const stack = p.stacked ? ` stackId="visitors" stroke="var(--background)" strokeWidth={2}` : ""
+        return [
+          dataCode("data", VISITORS),
+          "",
+          configCode("chartConfig", visitorsConfig),
+          "",
+          FIGURE_CODE(
+            "Monthly visitors, January to June",
+            VISITORS_SUMMARY,
+            [
+              `<ChartContainer config={chartConfig} className="${CHART_CLASS}">`,
+              `  <BarChart data={data} margin={{ left: 0, right: 8 }}>`,
+              p.showGrid ? `    <CartesianGrid vertical={false} />` : null,
+              `    <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />`,
+              `    <YAxis tickLine={false} axisLine={false} width={40} ticks={[0, 500, 1000, 1500, 2000, 2500]} />`,
+              `    <ChartTooltip cursor={false} content={<ChartTooltipContent />} />`,
+              p.showLegend ? `    <ChartLegend itemSorter={null} content={<ChartLegendContent />} />` : null,
+              `    <Bar dataKey="new" fill="var(--color-new)"${stack} radius={${p.stacked ? "0" : "[4, 4, 0, 0]"}} maxBarSize={24} />`,
+              `    <Bar dataKey="returning" fill="var(--color-returning)"${stack} radius={[4, 4, 0, 0]} maxBarSize={24} />`,
+              `  </BarChart>`,
+              `</ChartContainer>`,
+            ]
+              .filter((line) => line !== null)
+              .join("\n")
+          ),
+        ].join("\n")
+      },
+    }),
+    defineScenario({
+      id: "line",
+      name: "Line chart",
+      description: "Three services' daily p95 latency over a week.",
+      controls: [
+        control.boolean("dots", "Dots", true, {
+          description: "Not a prop: `dot` on each `Line`. Dots are 8px with a 2px ring in the background color.",
+          propType: "—",
+        }),
+        control.select("curve", "Curve", ["monotone", "linear", "step"] as const, "monotone", {
+          description: "The `type` prop of `Line`. Use `monotone` or `linear` for continuous measures, `step` for values that change in discrete jumps.",
+          propType: `"monotone" | "linear" | "step" | …`,
+        }),
+      ],
+      render: (p) => (
+        <ChartFigure title="p95 latency by service (ms), last 7 days" summary={LATENCY_SUMMARY}>
+          <ChartContainer config={latencyConfig} className={CHART_CLASS}>
+            <LineChart data={LATENCY} margin={{ left: 0, right: 12, top: 8 }}>
+              <CartesianGrid vertical={false} />
+              <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={8} />
+              <YAxis tickLine={false} axisLine={false} width={40} />
+              <ChartTooltip content={<ChartTooltipContent indicator="line" />} />
+              <ChartLegend itemSorter={null} content={<ChartLegendContent />} />
+              {(Object.keys(latencyConfig) as (keyof typeof latencyConfig)[]).map((key) => (
+                <Line
+                  key={key}
+                  dataKey={key}
+                  type={p.curve}
+                  stroke={`var(--color-${key})`}
+                  strokeWidth={2}
+                  dot={p.dots ? { r: 4, fill: `var(--color-${key})`, stroke: "var(--background)", strokeWidth: 2 } : false}
+                  activeDot={{ r: 5, stroke: "var(--background)", strokeWidth: 2 }}
+                  isAnimationActive={false}
+                />
+              ))}
+            </LineChart>
+          </ChartContainer>
+        </ChartFigure>
+      ),
+      code: (p) => {
+        const dot = p.dots
+          ? 'dot={{ r: 4, fill: `var(--color-${key})`, stroke: "var(--background)", strokeWidth: 2 }}'
+          : "dot={false}"
+        return [
+          dataCode("data", LATENCY),
+          "",
+          configCode("chartConfig", latencyConfig),
+          "",
+          FIGURE_CODE(
+            "p95 latency by service (ms), last 7 days",
+            LATENCY_SUMMARY,
+            [
+              `<ChartContainer config={chartConfig} className="${CHART_CLASS}">`,
+              `  <LineChart data={data} margin={{ left: 0, right: 12, top: 8 }}>`,
+              `    <CartesianGrid vertical={false} />`,
+              `    <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={8} />`,
+              `    <YAxis tickLine={false} axisLine={false} width={40} />`,
+              `    <ChartTooltip content={<ChartTooltipContent indicator="line" />} />`,
+              `    <ChartLegend itemSorter={null} content={<ChartLegendContent />} />`,
+              `    {(["api", "search", "checkout"] as const).map((key) => (`,
+              `      <Line`,
+              `        key={key}`,
+              `        dataKey={key}`,
+              `        type="${p.curve}"`,
+              "        stroke={`var(--color-${key})`}",
+              `        strokeWidth={2}`,
+              `        ${dot}`,
+              `      />`,
+              `    ))}`,
+              `  </LineChart>`,
+              `</ChartContainer>`,
+            ].join("\n")
+          ),
+        ].join("\n")
+      },
+    }),
+    defineScenario({
+      id: "area",
+      name: "Stacked area",
+      description: "Storage used per file type, stacked to show the total and each part.",
+      controls: [
+        control.boolean("gradient", "Gradient fill", true, {
+          description: "Not a prop: fills each `Area` with an SVG `linearGradient` that fades toward the baseline instead of a flat wash.",
+          propType: "—",
+        }),
+      ],
+      render: (p) => (
+        <ChartFigure title="Storage used by file type (TB)" summary={STORAGE_SUMMARY}>
+          <ChartContainer config={storageConfig} className={CHART_CLASS}>
+            <AreaChart data={STORAGE} margin={{ left: 0, right: 12, top: 8 }}>
+              {p.gradient && (
+                <defs>
+                  {Object.keys(storageConfig).map((key) => (
+                    <linearGradient key={key} id={`fill-${key}`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor={`var(--color-${key})`} stopOpacity={0.4} />
+                      <stop offset="95%" stopColor={`var(--color-${key})`} stopOpacity={0.05} />
+                    </linearGradient>
+                  ))}
+                </defs>
+              )}
+              <CartesianGrid vertical={false} />
+              <XAxis
+                dataKey="quarter"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                tickFormatter={(v: string) => v.replace(" 20", " ’")}
+              />
+              <YAxis tickLine={false} axisLine={false} width={32} />
+              <ChartTooltip content={<ChartTooltipContent indicator="line" />} />
+              <ChartLegend itemSorter={null} content={<ChartLegendContent />} />
+              {(["documents", "images", "video"] as const).map((key) => (
+                <Area
+                  key={key}
+                  dataKey={key}
+                  type="monotone"
+                  stackId="storage"
+                  stroke={`var(--color-${key})`}
+                  strokeWidth={2}
+                  fill={p.gradient ? `url(#fill-${key})` : `var(--color-${key})`}
+                  fillOpacity={p.gradient ? 1 : 0.12}
+                  isAnimationActive={false}
+                />
+              ))}
+            </AreaChart>
+          </ChartContainer>
+        </ChartFigure>
+      ),
+      code: (p) =>
+        [
+          dataCode("data", STORAGE),
+          "",
+          configCode("chartConfig", storageConfig),
+          "",
+          FIGURE_CODE(
+            "Storage used by file type (TB)",
+            STORAGE_SUMMARY,
+            [
+              `<ChartContainer config={chartConfig} className="${CHART_CLASS}">`,
+              `  <AreaChart data={data} margin={{ left: 0, right: 12, top: 8 }}>`,
+              ...(p.gradient
+                ? [
+                    `    <defs>`,
+                    `      {Object.keys(chartConfig).map((key) => (`,
+                    "        <linearGradient key={key} id={`fill-${key}`} x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">",
+                    "          <stop offset=\"5%\" stopColor={`var(--color-${key})`} stopOpacity={0.4} />",
+                    "          <stop offset=\"95%\" stopColor={`var(--color-${key})`} stopOpacity={0.05} />",
+                    `        </linearGradient>`,
+                    `      ))}`,
+                    `    </defs>`,
+                  ]
+                : []),
+              `    <CartesianGrid vertical={false} />`,
+              `    <XAxis dataKey="quarter" tickLine={false} axisLine={false} tickMargin={8} />`,
+              `    <YAxis tickLine={false} axisLine={false} width={32} />`,
+              `    <ChartTooltip content={<ChartTooltipContent indicator="line" />} />`,
+              `    <ChartLegend itemSorter={null} content={<ChartLegendContent />} />`,
+              `    {(["documents", "images", "video"] as const).map((key) => (`,
+              `      <Area`,
+              `        key={key}`,
+              `        dataKey={key}`,
+              `        type="monotone"`,
+              `        stackId="storage"`,
+              "        stroke={`var(--color-${key})`}",
+              `        strokeWidth={2}`,
+              p.gradient
+                ? "        fill={`url(#fill-${key})`}"
+                : "        fill={`var(--color-${key})`}\n        fillOpacity={0.12}",
+              `      />`,
+              `    ))}`,
+              `  </AreaChart>`,
+              `</ChartContainer>`,
+            ].join("\n")
+          ),
+        ].join("\n"),
+    }),
+    defineScenario({
+      id: "pie-donut",
+      name: "Donut chart",
+      description: "Visitors by browser as a donut with the total in the center.",
+      controls: [
+        control.range("innerRadius", "Inner radius", 55, {
+          min: 0,
+          max: 70,
+          step: 5,
+          description: "The `innerRadius` prop of `Pie`, in pixels. `0` draws a full pie (and drops the center label).",
+          propType: "number | string",
+        }),
+      ],
+      render: (p) => (
+        <ChartFigure title="Visitors by browser, June" summary={BROWSERS_SUMMARY}>
+          <ChartContainer config={browsersConfig} className={CHART_CLASS}>
+            <PieChart>
+              <ChartTooltip content={<ChartTooltipContent nameKey="browser" hideLabel />} />
+              <Pie
+                data={BROWSERS}
+                dataKey="visitors"
+                nameKey="browser"
+                innerRadius={p.innerRadius}
+                outerRadius={90}
+                stroke="var(--background)"
+                strokeWidth={2}
+                isAnimationActive={false}
+              >
+                {BROWSERS.map((row) => (
+                  <Cell key={row.browser} fill={row.fill} />
+                ))}
+                {p.innerRadius >= 40 && (
+                  <Label
+                    content={({ viewBox }) =>
+                      viewBox && "cx" in viewBox ? (
+                        <text x={viewBox.cx} y={viewBox.cy} textAnchor="middle" dominantBaseline="middle">
+                          <tspan x={viewBox.cx} dy="-0.4em" className="fill-foreground text-xl font-semibold">
+                            {BROWSER_TOTAL.toLocaleString("en-US")}
+                          </tspan>
+                          <tspan x={viewBox.cx} dy="1.6em" className="fill-muted-foreground text-xs">
+                            Visitors
+                          </tspan>
+                        </text>
+                      ) : null
+                    }
+                  />
+                )}
+              </Pie>
+              <ChartLegend itemSorter={null} content={<ChartLegendContent nameKey="browser" />} />
+            </PieChart>
+          </ChartContainer>
+        </ChartFigure>
+      ),
+      code: (p) =>
+        [
+          dataCode(
+            "data",
+            BROWSERS.map(({ browser, visitors }) => ({ browser, visitors, fill: `var(--color-${browser})` }))
+          ),
+          "const total = data.reduce((sum, row) => sum + row.visitors, 0)",
+          "",
+          configCode("chartConfig", browsersConfig),
+          "",
+          FIGURE_CODE(
+            "Visitors by browser, June",
+            BROWSERS_SUMMARY,
+            [
+              `<ChartContainer config={chartConfig} className="${CHART_CLASS}">`,
+              `  <PieChart>`,
+              `    <ChartTooltip content={<ChartTooltipContent nameKey="browser" hideLabel />} />`,
+              `    <Pie`,
+              `      data={data}`,
+              `      dataKey="visitors"`,
+              `      nameKey="browser"`,
+              `      innerRadius={${p.innerRadius}}`,
+              `      outerRadius={90}`,
+              `      stroke="var(--background)"`,
+              `      strokeWidth={2}`,
+              ...(p.innerRadius >= 40
+                ? [
+                    `    >`,
+                    `      <Label`,
+                    `        content={({ viewBox }) =>`,
+                    `          viewBox && "cx" in viewBox ? (`,
+                    `            <text x={viewBox.cx} y={viewBox.cy} textAnchor="middle" dominantBaseline="middle">`,
+                    `              <tspan x={viewBox.cx} dy="-0.4em" className="fill-foreground text-xl font-semibold">`,
+                    `                {total.toLocaleString()}`,
+                    `              </tspan>`,
+                    `              <tspan x={viewBox.cx} dy="1.6em" className="fill-muted-foreground text-xs">`,
+                    `                Visitors`,
+                    `              </tspan>`,
+                    `            </text>`,
+                    `          ) : null`,
+                    `        }`,
+                    `      />`,
+                    `    </Pie>`,
+                  ]
+                : [`    />`]),
+              `    <ChartLegend itemSorter={null} content={<ChartLegendContent nameKey="browser" />} />`,
+              `  </PieChart>`,
+              `</ChartContainer>`,
+            ].join("\n")
+          ),
+        ].join("\n"),
+    }),
+    defineScenario({
+      id: "horizontal-bar",
+      name: "Horizontal bar",
+      description: "Categories ranked by value, one series, with the value at each bar's tip.",
+      controls: [
+        control.boolean("showLabels", "Value labels", true, {
+          description: "Not a prop: renders a `LabelList` at the end of each bar, in a text color rather than the series color.",
+          propType: "—",
+        }),
+      ],
+      render: (p) => (
+        <ChartFigure title="Repositories by primary language" summary={LANGUAGES_SUMMARY}>
+          <ChartContainer config={languagesConfig} className={CHART_CLASS}>
+            <BarChart data={LANGUAGES} layout="vertical" margin={{ left: 0, right: 40 }}>
+              <CartesianGrid horizontal={false} />
+              <YAxis dataKey="language" type="category" tickLine={false} axisLine={false} width={84} />
+              <XAxis type="number" dataKey="repos" tickLine={false} axisLine={false} />
+              <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel={false} />} />
+              <Bar dataKey="repos" fill="var(--color-repos)" radius={[0, 4, 4, 0]} maxBarSize={24} isAnimationActive={false}>
+                {p.showLabels && (
+                  <LabelList dataKey="repos" position="right" offset={8} className="fill-foreground" fontSize={12} />
+                )}
+              </Bar>
+            </BarChart>
+          </ChartContainer>
+        </ChartFigure>
+      ),
+      code: (p) =>
+        [
+          dataCode("data", LANGUAGES),
+          "",
+          configCode("chartConfig", languagesConfig),
+          "",
+          FIGURE_CODE(
+            "Repositories by primary language",
+            LANGUAGES_SUMMARY,
+            [
+              `<ChartContainer config={chartConfig} className="${CHART_CLASS}">`,
+              `  <BarChart data={data} layout="vertical" margin={{ left: 0, right: 40 }}>`,
+              `    <CartesianGrid horizontal={false} />`,
+              `    <YAxis dataKey="language" type="category" tickLine={false} axisLine={false} width={84} />`,
+              `    <XAxis type="number" dataKey="repos" tickLine={false} axisLine={false} />`,
+              `    <ChartTooltip cursor={false} content={<ChartTooltipContent />} />`,
+              p.showLabels
+                ? [
+                    `    <Bar dataKey="repos" fill="var(--color-repos)" radius={[0, 4, 4, 0]} maxBarSize={24}>`,
+                    `      <LabelList dataKey="repos" position="right" offset={8} className="fill-foreground" fontSize={12} />`,
+                    `    </Bar>`,
+                  ].join("\n")
+                : `    <Bar dataKey="repos" fill="var(--color-repos)" radius={[0, 4, 4, 0]} maxBarSize={24} />`,
+              `  </BarChart>`,
+              `</ChartContainer>`,
+            ].join("\n")
+          ),
+        ].join("\n"),
+    }),
+  ],
+  a11y: {
+    keyboard: [
+      { key: "Tab", action: "Moves focus to the chart surface (Recharts' `accessibilityLayer`, on by default in Recharts 3)." },
+      { key: "ArrowLeft / ArrowRight", action: "With the chart focused, moves the tooltip to the previous or next data point." },
+    ],
+    aria: [
+      "Wrap each chart in a `<figure>` with a `<figcaption>` that names the chart and states the takeaway in words; the caption becomes the figure's accessible name.",
+      "Recharts renders an SVG whose shapes have no roles or names. Screen readers do not read the bars, lines or slices, so the caption and an accompanying data table carry the content.",
+      "`accessibilityLayer` (default `true` in the installed Recharts 3) makes the chart surface focusable and lets arrow keys step the tooltip through points. It does not expose the values to assistive technology; don't rely on it as the text alternative.",
+    ],
+    notes: [
+      "WCAG 1.1.1 Non-text Content: provide the data in text. Put the numbers in a [Table](/components/table) next to the chart or behind a \"Show data\" toggle, or list them in the caption for small sets.",
+      "WCAG 1.4.1 Use of Color: never rely on color alone. Show a legend whenever there are two or more series, use the config `label` in tooltips, and label selected values directly.",
+      "WCAG 1.4.11 Non-text Contrast: `--chart-1` to `--chart-5` each reach at least 3:1 against the background in light and dark themes. Custom colors must meet the same bar.",
+      "Text in charts (axis ticks, value labels, the center label) uses text tokens such as `fill-foreground` and `fill-muted-foreground`, never the series color.",
+      "Disable animation (`isAnimationActive={false}`) when the user prefers reduced motion; tooltips and hover states remain usable without it.",
+    ],
+  },
+})

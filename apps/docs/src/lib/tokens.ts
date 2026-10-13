@@ -10,7 +10,7 @@ export function token(path: string): string {
   return value
 }
 
-export const PRIMITIVE_SCALES = ["neutral", "blue", "red"] as const
+export const PRIMITIVE_SCALES = ["neutral", "blue", "red", "orange", "teal", "violet", "pink"] as const
 export type PrimitiveScale = (typeof PRIMITIVE_SCALES)[number]
 
 export function scaleSteps(scale: PrimitiveScale) {
@@ -59,6 +59,13 @@ export const SEMANTIC_PAIRS: SemanticPair[] = [
   { background: "background", foreground: "ring", kind: "ui" },
   { background: "background", foreground: "border", kind: "ui" },
 ]
+
+/** Categorical chart colors, in assignment order. Each needs 3:1 against the background (WCAG 1.4.11). */
+export const CHART_PAIRS: SemanticPair[] = [1, 2, 3, 4, 5].map((n) => ({
+  background: "background",
+  foreground: `chart-${n}`,
+  kind: "ui" as const,
+}))
 
 export function semantic(theme: "light" | "dark", name: string): string {
   return token(`semantic.${theme}.${name}`)

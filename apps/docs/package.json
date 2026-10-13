@@ -18,11 +18,14 @@
     "@ctrl-k/lapis": "workspace:*",
     "@ctrl-k/lapis-react": "workspace:*",
     "@ctrl-k/lapis-tokens": "workspace:*",
+    "@tanstack/react-form": "^1.33.5",
     "culori": "^4.0.2",
     "lucide-react": "^1.55.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "react-router": "^8.4.0"
+    "react-router": "^8.4.0",
+    "recharts": "3.8.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",

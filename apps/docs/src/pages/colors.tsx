@@ -6,10 +6,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@ctrl-k/lapis-react/components/card"
+import { Link } from "react-router"
+
 import { PageHeader } from "@/components/page-header"
 import { useTheme } from "@/components/theme-provider"
 import { useDocumentTitle } from "@/hooks/use-document-title"
+import { pageMeta } from "@/lib/site"
 import {
+  CHART_PAIRS,
   PRIMITIVE_SCALES,
   SEMANTIC_PAIRS,
   contrast,
@@ -25,7 +29,7 @@ function formatRatio(ratio: number) {
 }
 
 export function ColorsPage() {
-  useDocumentTitle("Colors")
+  useDocumentTitle("Colors", pageMeta("/foundations/colors")?.description)
   const { resolvedTheme } = useTheme()
 
   return (
@@ -51,6 +55,29 @@ export function ColorsPage() {
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="semantic-pairs">
           {SEMANTIC_PAIRS.map((pair) => (
             <li key={`${pair.background}/${pair.foreground}`} className="flex">
+              <SemanticSwatch pair={pair} theme={resolvedTheme} />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="chart-heading" className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 id="chart-heading" className="font-heading text-xl font-semibold tracking-tight">
+            Chart palette
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Five distinct hues for categorical series, assigned in this order and never cycled. Each
+            mark color needs 3:1 against the background in both themes (WCAG 1.4.11). See the{" "}
+            <Link to="/components/chart" className="font-medium text-foreground underline underline-offset-4">
+              Chart
+            </Link>{" "}
+            component.
+          </p>
+        </div>
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5" data-testid="chart-pairs">
+          {CHART_PAIRS.map((pair) => (
+            <li key={pair.foreground} className="flex">
               <SemanticSwatch pair={pair} theme={resolvedTheme} />
             </li>
           ))}
