@@ -12,7 +12,16 @@ const { module } = await runnerImport("/src/registry/manifest.ts", {
   root,
   configFile: false,
   logLevel: "warn",
-  resolve: { alias: { "@": fileURLToPath(new URL("../src", import.meta.url)) } },
+  resolve: {
+    alias: [
+      { find: /^@\//, replacement: fileURLToPath(new URL("../src/", import.meta.url)) },
+      // Same source alias as vite.config.ts, so this works without a built dist.
+      {
+        find: /^@ctrl-k\/lapis-react\/(components|lib|hooks)\//,
+        replacement: fileURLToPath(new URL("../../../packages/react/src/$1/", import.meta.url)),
+      },
+    ],
+  },
 })
 
 const manifest = module.scenarioManifest

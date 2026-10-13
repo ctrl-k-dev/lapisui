@@ -19,6 +19,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - run: pnpm --filter @ctrl-k/lapis-react size
       - run: pnpm typecheck
       - run: pnpm test:unit
       - run: pnpm --filter @ctrl-k/lapis-docs exec playwright install --with-deps chromium
