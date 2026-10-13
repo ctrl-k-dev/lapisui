@@ -1,7 +1,5 @@
 import { CompassIcon } from "lucide-react"
-import { Link } from "react-router"
 
-import { Button } from "@ctrl-k/lapis-react/components/button"
 import {
   Empty,
   EmptyContent,
@@ -10,6 +8,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@ctrl-k/lapis-react/components/empty"
+import { ButtonLink } from "@/components/button-link"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 
 export function NotFoundPage({
@@ -19,7 +18,7 @@ export function NotFoundPage({
   title?: string
   description?: string
 }) {
-  useDocumentTitle(title)
+  useDocumentTitle(title, description)
   return (
     <div className="flex min-h-[60svh] p-6">
       <Empty>
@@ -33,9 +32,12 @@ export function NotFoundPage({
           <EmptyDescription>{description}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
-          <Button nativeButton={false} render={<Link to="/components" />}>
-            Browse components
-          </Button>
+          <div className="flex flex-wrap justify-center gap-2">
+            <ButtonLink to="/">Go to the overview</ButtonLink>
+            <ButtonLink to="/components" variant="outline">
+              Browse components
+            </ButtonLink>
+          </div>
         </EmptyContent>
       </Empty>
     </div>

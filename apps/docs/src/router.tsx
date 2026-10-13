@@ -1,30 +1,38 @@
 import { createBrowserRouter } from "react-router"
 
 import { DocsLayout } from "@/layouts/docs-layout"
-import { ColorsPage } from "@/pages/colors"
-import { ComponentDetailPage } from "@/pages/component-detail"
-import { ComponentsPage } from "@/pages/components"
-import { HomePage } from "@/pages/home"
-import { NotFoundPage } from "@/pages/not-found"
-import { PreviewPage } from "@/pages/preview"
-import { TypographyPage } from "@/pages/typography"
+
+// Pages are code-split via `lazy`; the layout (header, nav, command menu)
+// stays in the entry chunk.
+// Rendered while the first matched lazy route loads; avoids a blank-state warning.
+const HydrateFallback = () => null
 
 export const router = createBrowserRouter([
   {
     // Chrome-free scenario renders for visual regression tests.
     path: "/preview/:slug/:scenarioId",
-    Component: PreviewPage,
+    HydrateFallback,
+    lazy: () => import("@/pages/preview").then((m) => ({ Component: m.PreviewPage })),
   },
   {
     path: "/",
     Component: DocsLayout,
+    HydrateFallback,
     children: [
-      { index: true, Component: HomePage },
-      { path: "foundations/colors", Component: ColorsPage },
-      { path: "foundations/typography", Component: TypographyPage },
-      { path: "components", Component: ComponentsPage },
-      { path: "components/:slug", Component: ComponentDetailPage },
-      { path: "*", Component: NotFoundPage },
+      { index: true, lazy: () => import("@/pages/home").then((m) => ({ Component: m.HomePage })) },
+      { path: "foundations/colors", lazy: () => import("@/pages/colors").then((m) => ({ Component: m.ColorsPage })) },
+      { path: "foundations/typography", lazy: () => import("@/pages/typography").then((m) => ({ Component: m.TypographyPage })) },
+      { path: "foundations/spacing-and-radius", lazy: () => import("@/pages/foundations/spacing-and-radius").then((m) => ({ Component: m.SpacingAndRadiusPage })) },
+      { path: "foundations/motion", lazy: () => import("@/pages/foundations/motion").then((m) => ({ Component: m.MotionPage })) },
+      { path: "foundations/iconography", lazy: () => import("@/pages/foundations/iconography").then((m) => ({ Component: m.IconographyPage })) },
+      { path: "guides/installation", lazy: () => import("@/pages/guides/installation").then((m) => ({ Component: m.InstallationPage })) },
+      { path: "guides/theming", lazy: () => import("@/pages/guides/theming").then((m) => ({ Component: m.ThemingPage })) },
+      { path: "guides/forms", lazy: () => import("@/pages/guides/forms").then((m) => ({ Component: m.FormsPage })) },
+      { path: "guides/accessibility", lazy: () => import("@/pages/guides/accessibility").then((m) => ({ Component: m.AccessibilityPage })) },
+      { path: "guides/contributing", lazy: () => import("@/pages/guides/contributing").then((m) => ({ Component: m.ContributingPage })) },
+      { path: "components", lazy: () => import("@/pages/components").then((m) => ({ Component: m.ComponentsPage })) },
+      { path: "components/:slug", lazy: () => import("@/pages/component-detail").then((m) => ({ Component: m.ComponentDetailPage })) },
+      { path: "*", lazy: () => import("@/pages/not-found").then((m) => ({ Component: m.NotFoundPage })) },
     ],
   },
 ])

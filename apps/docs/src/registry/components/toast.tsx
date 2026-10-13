@@ -5,6 +5,16 @@ import { control, defineComponent, defineScenario, expr, jsx } from "../define"
 
 const TYPES = ["default", "success", "info", "warning", "error", "loading"] as const
 
+function wait(ms: number, fail: boolean) {
+  return new Promise<{ name: string }>((resolve, reject) =>
+    setTimeout(() => (fail ? reject(new Error("Network error")) : resolve({ name: "report.pdf" })), ms)
+  )
+}
+
+function onClickCode(body: string[]) {
+  return expr(`() => {\n${body.map((l) => "  " + l).join("\n")}\n}`)
+}
+
 export const toastDoc = defineComponent({
   slug: "toast",
   name: "Toast",
@@ -19,6 +29,9 @@ export const toastDoc = defineComponent({
     "`type` picks the icon: `success`, `info`, `warning`, `error` or `loading`. `toast.promise()` drives loading → success/error from a promise.",
     "Toasts close after 5 seconds by default. Pass `timeout: 0` for messages users must act on, and `priority: \"high\"` only for urgent ones.",
     "`toast.add` returns an id; use `toast.update(id, …)` or `toast.close(id)` to change or dismiss it.",
+    "Add a button with `actionProps: { children, onClick }` (for example Undo). Pair it with `timeout: 0` so the action doesn't vanish before users reach it.",
+    "`toast.promise(promise, { loading, success, error })` returns the original promise; `success` and `error` can be functions of the result or error. Handle the rejection yourself.",
+    "There is no position prop: `Toaster` stacks toasts in the bottom-right corner (bottom-centre on small screens).",
   ],
   anatomy: [
     { name: "Toaster", description: "Provider plus portalled viewport that renders the toast stack. Mount once." },
@@ -76,6 +89,171 @@ export const toastDoc = defineComponent({
         )
       },
     }),
+    defineScenario({
+      id: "with-action",
+      name: "With action",
+      description: "An undo action via `actionProps`. The toast stays until dismissed so there is time to use it.",
+      controls: [
+        control.text("actionLabel", "Action label", "Undo", {
+          description: "Children of `actionProps`, rendered as the toast's action button.",
+          propType: "ReactNode",
+        }),
+        control.number("timeout", "Timeout (ms)", 0, {
+          min: 0,
+          step: 1000,
+          description: "Auto-dismiss delay passed to `toast.add`. `0` keeps the toast open until it is closed.",
+          propType: "number",
+        }),
+      ],
+      render: (p) => (
+        <Button
+          variant="outline"
+          onClick={() => {
+            const id = toast.add({
+              title: "Message archived",
+              description: "Moved to Archive.",
+              timeout: p.timeout,
+              actionProps: {
+                children: p.actionLabel,
+                onClick: () => {
+                  toast.close(id)
+                  toast.add({ title: "Message restored", type: "success" })
+                },
+              },
+            })
+          }}
+        >
+          Archive message
+        </Button>
+      ),
+      code: (p) =>
+        jsx(
+          "Button",
+          {
+            variant: "outline",
+            onClick: onClickCode([
+              "const id = toast.add({",
+              `  title: "Message archived",`,
+              `  description: "Moved to Archive.",`,
+              `  timeout: ${p.timeout},`,
+              "  actionProps: {",
+              `    children: ${JSON.stringify(p.actionLabel)},`,
+              "    onClick: () => {",
+              "      toast.close(id)",
+              `      toast.add({ title: "Message restored", type: "success" })`,
+              "    },",
+              "  },",
+              "})",
+            ]),
+          },
+          "Archive message"
+        ),
+    }),
+    defineScenario({
+      id: "promise",
+      name: "Promise",
+      description: "`toast.promise` shows a loading toast, then updates it to success or error when the promise settles.",
+      controls: [
+        control.boolean("fail", "Reject the promise", false, {
+          description: "Not a prop: makes the simulated upload fail so you can see the error state.",
+          propType: "—",
+        }),
+        control.range("delay", "Delay (ms)", 2000, {
+          min: 500,
+          max: 5000,
+          step: 500,
+          description: "Not a prop: how long the simulated upload takes.",
+          propType: "—",
+        }),
+      ],
+      render: (p) => (
+        <Button
+          variant="outline"
+          onClick={() => {
+            toast
+              .promise(wait(p.delay, p.fail), {
+                loading: { title: "Uploading…", description: "report.pdf" },
+                success: (file) => ({ title: "Upload complete", description: `${file.name} is ready to share.` }),
+                error: (error: Error) => ({ title: "Upload failed", description: error.message }),
+              })
+              .catch(() => {})
+          }}
+        >
+          Upload file
+        </Button>
+      ),
+      code: (p) =>
+        [
+          `// uploadFile() resolves with { name } after ~${p.delay}ms${p.fail ? " (and rejects in this demo)" : ""}`,
+          jsx(
+            "Button",
+            {
+              variant: "outline",
+              onClick: onClickCode([
+                "toast.promise(uploadFile(), {",
+                `  loading: { title: "Uploading…", description: "report.pdf" },`,
+                "  success: (file) => ({ title: \"Upload complete\", description: `${file.name} is ready to share.` }),",
+                `  error: (error) => ({ title: "Upload failed", description: error.message }),`,
+                "})",
+              ]),
+            },
+            "Upload file"
+          ),
+        ].join("\n"),
+    }),
+    defineScenario({
+      id: "high-priority",
+      name: "High priority error",
+      description: "An urgent error with `priority: \"high\"`, announced assertively and kept open until dismissed.",
+      controls: [
+        control.select("priority", "Priority", ["low", "high"] as const, "high", {
+          description: "`high` uses `role=\"alertdialog\"` and an assertive announcement; `low` (default) is announced politely.",
+          propType: `"low" | "high"`,
+        }),
+        control.text("title", "Title", "Payment failed", {
+          description: "Title passed to `toast.add`.",
+          propType: "ReactNode",
+        }),
+      ],
+      render: (p) => (
+        <Button
+          variant="destructive"
+          onClick={() =>
+            toast.add({
+              title: p.title,
+              description: "Your card was declined. Update your billing details to keep your plan.",
+              type: "error",
+              priority: p.priority,
+              timeout: 0,
+            })
+          }
+        >
+          Simulate failed payment
+        </Button>
+      ),
+      code: (p) =>
+        jsx(
+          "Button",
+          {
+            variant: "destructive",
+            onClick: expr(
+              [
+                "() =>",
+                "  toast.add({",
+                `    title: ${JSON.stringify(p.title)},`,
+                `    description: "Your card was declined. Update your billing details to keep your plan.",`,
+                `    type: "error",`,
+                p.priority === "low" ? null : `    priority: "high",`,
+                "    timeout: 0,",
+                "  })",
+              ]
+                .filter(Boolean)
+                .join("\n")
+            ),
+          },
+          "Simulate failed payment"
+        ),
+    }),
   ],
   a11y: {
     keyboard: [
@@ -93,6 +271,7 @@ export const toastDoc = defineComponent({
       "WCAG 2.2.1 Timing Adjustable: toasts auto-dismiss after 5s, but timers pause on hover, on focus (F6) and when the window loses focus. Use `timeout: 0` for anything with an action.",
       "WCAG 4.1.3 Status Messages: toasts are announced through the polite live region without moving focus. Don't put the only copy of important information in a toast.",
       "WCAG 2.1.1 Keyboard: actions inside toasts are reachable with F6 then Tab. Make sure the same action is available elsewhere, since a toast may disappear before a user gets there.",
+      "WCAG 2.2.1 Timing Adjustable: `toast.promise` and `type: \"loading\"` toasts don't auto-dismiss while loading; the success or error update starts the normal timer.",
       "WCAG 2.3.3 Animation from Interactions: toasts slide and scale in. Consider reducing transforms under `prefers-reduced-motion`.",
     ],
   },

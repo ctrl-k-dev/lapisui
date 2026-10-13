@@ -1,6 +1,16 @@
+import { Badge } from "@ctrl-k/lapis-react/components/badge"
+import { Button } from "@ctrl-k/lapis-react/components/button"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@ctrl-k/lapis-react/components/empty"
 import { Spinner } from "@ctrl-k/lapis-react/components/spinner"
 
-import { control, defineComponent, defineScenario, jsx } from "../define"
+import { control, defineComponent, defineScenario, jsx, nd } from "../define"
 
 const SIZES = { sm: "size-4", md: "size-6", lg: "size-8" } as const
 
@@ -17,6 +27,12 @@ export const spinnerDoc = defineComponent({
     "Inside a Button, add `data-icon=\"inline-start\"` and set `disabled`; the button sizes the spinner, so don't add size classes there.",
     "Standalone, size it with `className=\"size-6\"` etc. and colour it with semantic text colours (`text-muted-foreground`).",
     "For content with a known layout use Skeleton; for measurable work use Progress.",
+    "In a Badge, add `data-icon=\"inline-start\"`; the badge shrinks the spinner to 12px.",
+    "For a whole area that is waiting, put the spinner in `EmptyMedia variant=\"icon\"` with a title and, for long tasks, a way to cancel.",
+    "When visible text already describes the wait (\"Syncing\", an EmptyTitle), add `aria-hidden` to the spinner so it isn't announced twice.",
+  ],
+  anatomy: [
+    { name: "Spinner", description: "A `Loader2Icon` SVG with `animate-spin`, `role=\"status\"` and `aria-label=\"Loading\"`. Sized `size-4` by default." },
   ],
   scenarios: [
     defineScenario({
@@ -53,6 +69,107 @@ export const spinnerDoc = defineComponent({
             ])
           : spinner
       },
+    }),
+    defineScenario({
+      id: "button",
+      name: "In a button",
+      description: "Loading state for a Button: a Spinner with `data-icon` plus `disabled`. Button has no loading prop.",
+      controls: [
+        control.select("variant", "Button variant", ["default", "secondary", "outline"] as const, "default", {
+          description: "Not a Spinner prop: the Button's `variant`. The spinner inherits the text colour.",
+          propType: "—",
+        }),
+        control.select("position", "Position", ["inline-start", "inline-end"] as const, "inline-start", {
+          description: "`data-icon` on the Spinner, so the Button adjusts its padding.",
+          propType: `"inline-start" | "inline-end"`,
+        }),
+        control.text("label", "Label", "Saving…", {
+          description: "Not a prop: the button text while loading.",
+          propType: "—",
+        }),
+      ],
+      render: (p) => (
+        <Button variant={p.variant} disabled>
+          {p.position === "inline-start" && <Spinner data-icon="inline-start" />}
+          {p.label}
+          {p.position === "inline-end" && <Spinner data-icon="inline-end" />}
+        </Button>
+      ),
+      code: (p) =>
+        jsx("Button", { variant: nd(p.variant, "default"), disabled: true }, [
+          p.position === "inline-start" ? `<Spinner data-icon="inline-start" />` : null,
+          p.label,
+          p.position === "inline-end" ? `<Spinner data-icon="inline-end" />` : null,
+        ]),
+    }),
+    defineScenario({
+      id: "badge",
+      name: "In a badge",
+      description: "A small inline status, such as a sync in progress. Badge sizes the spinner to 12px.",
+      controls: [
+        control.select("variant", "Badge variant", ["secondary", "outline", "default"] as const, "secondary", {
+          description: "Not a Spinner prop: the Badge's `variant`.",
+          propType: "—",
+        }),
+        control.text("label", "Label", "Syncing", {
+          description: "Not a prop: badge text.",
+          propType: "—",
+        }),
+      ],
+      render: (p) => (
+        <Badge variant={p.variant}>
+          <Spinner data-icon="inline-start" aria-hidden="true" />
+          {p.label}
+        </Badge>
+      ),
+      code: (p) =>
+        jsx("Badge", { variant: nd(p.variant, "default") }, [`<Spinner data-icon="inline-start" aria-hidden="true" />`, p.label]),
+    }),
+    defineScenario({
+      id: "empty",
+      name: "In an empty state",
+      description: "A full-area wait, using Empty with the spinner as media and a way to cancel.",
+      controls: [
+        control.text("title", "Title", "Processing your export", {
+          description: "Not a prop: `EmptyTitle` text.",
+          propType: "—",
+        }),
+        control.boolean("cancel", "Cancel action", true, {
+          description: "Not a prop: an `outline` Button to cancel the task.",
+          propType: "—",
+        }),
+      ],
+      render: (p) => (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Spinner aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>{p.title}</EmptyTitle>
+            <EmptyDescription>This can take a minute. You can leave this page; we'll email you when it's ready.</EmptyDescription>
+          </EmptyHeader>
+          {p.cancel && (
+            <EmptyContent>
+              <Button variant="outline" size="sm">
+                Cancel
+              </Button>
+            </EmptyContent>
+          )}
+        </Empty>
+      ),
+      code: (p) =>
+        jsx("Empty", { className: "border" }, [
+          jsx("EmptyHeader", {}, [
+            jsx("EmptyMedia", { variant: "icon" }, `<Spinner aria-hidden="true" />`),
+            jsx("EmptyTitle", {}, p.title),
+            jsx(
+              "EmptyDescription",
+              {},
+              "This can take a minute. You can leave this page; we'll email you when it's ready."
+            ),
+          ]),
+          p.cancel ? jsx("EmptyContent", {}, jsx("Button", { variant: "outline", size: "sm" }, "Cancel")) : null,
+        ]),
     }),
   ],
   a11y: {

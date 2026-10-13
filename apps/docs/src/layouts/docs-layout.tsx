@@ -26,7 +26,7 @@ export function DocsLayout() {
       <SkipLink />
       <SiteHeader onOpenSearch={() => setSearchOpen(true)} />
       <div className="flex flex-1">
-        <aside className="sticky top-14 hidden h-[calc(100svh-3.5rem)] w-60 shrink-0 border-r xl:block">
+        <aside className="sticky top-14 hidden h-[calc(100svh-3.5rem)] w-60 shrink-0 border-r lg:block">
           <ScrollArea className="h-full">
             <SiteNav />
           </ScrollArea>

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { Link, useParams } from "react-router"
+import { Link, useParams, useSearchParams } from "react-router"
 
 import { Badge } from "@ctrl-k/lapis-react/components/badge"
 import {
@@ -56,11 +56,30 @@ export function ComponentDetailPage() {
   return <ComponentDetail key={doc.slug} doc={doc} />
 }
 
+const TABS = ["overview", "api", "a11y", "examples"] as const
+type Tab = (typeof TABS)[number]
+
 function ComponentDetail({ doc }: { doc: ComponentDoc }) {
-  useDocumentTitle(doc.name)
+  useDocumentTitle(doc.name, `${doc.name}: ${doc.description}`)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestedTab = searchParams.get("tab")
+  const tab = requestedTab && TABS.includes(requestedTab as Tab) ? requestedTab : "overview"
+
+  function onTabChange(value: unknown) {
+    const next = String(value)
+    setSearchParams(
+      (params) => {
+        const updated = new URLSearchParams(params)
+        if (next === "overview") updated.delete("tab")
+        else updated.set("tab", next)
+        return updated
+      },
+      { replace: true, preventScrollReset: true }
+    )
+  }
 
   return (
-    <div className="mx-auto flex max-w-[1600px] flex-col gap-8 p-6 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:p-8">
+    <div className="mx-auto flex max-w-[1600px] flex-col gap-8 p-6 lg:p-8 xl:grid xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] xl:items-start">
       <article className="flex min-w-0 flex-col gap-6" aria-labelledby="component-title">
         <Breadcrumb>
           <BreadcrumbList>
@@ -80,8 +99,8 @@ function ComponentDetail({ doc }: { doc: ComponentDoc }) {
           description={doc.description}
         />
 
-        <Tabs defaultValue="overview" className="gap-4">
-          <TabsList aria-label={`${doc.name} documentation`}>
+        <Tabs value={tab} onValueChange={onTabChange} className="gap-4">
+          <TabsList aria-label={`${doc.name} documentation`} className="max-w-full justify-start overflow-x-auto">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="api">API reference</TabsTrigger>
             <TabsTrigger value="a11y">Accessibility</TabsTrigger>
@@ -102,7 +121,7 @@ function ComponentDetail({ doc }: { doc: ComponentDoc }) {
         </Tabs>
       </article>
 
-      <div className="min-w-0 lg:sticky lg:top-20">
+      <div className="min-w-0 xl:sticky xl:top-20">
         <Playground doc={doc} />
       </div>
     </div>

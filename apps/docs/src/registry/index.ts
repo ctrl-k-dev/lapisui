@@ -9,6 +9,7 @@ import { breadcrumbDoc } from "./components/breadcrumb"
 import { buttonDoc } from "./components/button"
 import { buttonGroupDoc } from "./components/button-group"
 import { cardDoc } from "./components/card"
+import { chartDoc } from "./components/chart"
 import { checkboxDoc } from "./components/checkbox"
 import { collapsibleDoc } from "./components/collapsible"
 import { comboboxDoc } from "./components/combobox"
@@ -17,6 +18,7 @@ import { dialogDoc } from "./components/dialog"
 import { dropdownMenuDoc } from "./components/dropdown-menu"
 import { emptyDoc } from "./components/empty"
 import { fieldDoc } from "./components/field"
+import { formDoc } from "./components/form"
 import { inputDoc } from "./components/input"
 import { inputGroupDoc } from "./components/input-group"
 import { kbdDoc } from "./components/kbd"
@@ -51,6 +53,7 @@ export const registry: ComponentDoc[] = [
   buttonDoc,
   buttonGroupDoc,
   cardDoc,
+  chartDoc,
   checkboxDoc,
   collapsibleDoc,
   comboboxDoc,
@@ -59,6 +62,7 @@ export const registry: ComponentDoc[] = [
   dropdownMenuDoc,
   emptyDoc,
   fieldDoc,
+  formDoc,
   inputDoc,
   inputGroupDoc,
   kbdDoc,

@@ -1,15 +1,101 @@
-import { ChevronsUpDownIcon } from "lucide-react"
+import { useId, useState } from "react"
+import { ChevronDownIcon, ChevronsUpDownIcon } from "lucide-react"
 
 import { Button } from "@ctrl-k/lapis-react/components/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@ctrl-k/lapis-react/components/card"
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@ctrl-k/lapis-react/components/collapsible"
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@ctrl-k/lapis-react/components/field"
+import { Input } from "@ctrl-k/lapis-react/components/input"
+import { Switch } from "@ctrl-k/lapis-react/components/switch"
 
 import { control, defineComponent, defineScenario, expr, jsx } from "../define"
 
 const REPOS = ["lapis/tokens", "lapis/react", "lapis/docs"]
+
+function AdvancedSettingsCard(p: { defaultOpen: boolean; keepMounted: boolean }) {
+  const id = useId()
+  return (
+    <Card className="w-80">
+      <CardHeader>
+        <CardTitle>Create webhook</CardTitle>
+        <CardDescription>We send a POST request to this URL for every event.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <Field>
+          <FieldLabel htmlFor={`${id}-url`}>Payload URL</FieldLabel>
+          <Input id={`${id}-url`} type="url" placeholder="https://example.com/hooks" />
+        </Field>
+        <Collapsible defaultOpen={p.defaultOpen} className="flex flex-col gap-4">
+          <CollapsibleTrigger
+            render={<Button variant="ghost" size="sm" className="group/trigger -mx-2 self-start" />}
+          >
+            Advanced settings
+            <ChevronDownIcon
+              data-icon="inline-end"
+              className="transition-transform group-data-panel-open/trigger:rotate-180"
+            />
+          </CollapsibleTrigger>
+          <CollapsibleContent keepMounted={p.keepMounted}>
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor={`${id}-secret`}>Secret</FieldLabel>
+                <Input id={`${id}-secret`} type="password" autoComplete="off" />
+                <FieldDescription>Used to sign each payload.</FieldDescription>
+              </Field>
+              <Field orientation="horizontal">
+                <Switch id={`${id}-ssl`} defaultChecked />
+                <FieldLabel htmlFor={`${id}-ssl`}>Verify SSL certificates</FieldLabel>
+              </Field>
+            </FieldGroup>
+          </CollapsibleContent>
+        </Collapsible>
+      </CardContent>
+      <CardFooter>
+        <Button className="w-full">Add webhook</Button>
+      </CardFooter>
+    </Card>
+  )
+}
+
+function ControlledDemo(p: { open: boolean }) {
+  const [open, setOpen] = useState(p.open)
+  return (
+    <div className="flex w-80 flex-col gap-3">
+      <Collapsible open={open} onOpenChange={setOpen} className="flex flex-col gap-2 rounded-lg border p-3">
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-sm font-medium">Order #4120</span>
+          <CollapsibleTrigger render={<Button variant="outline" size="sm" />}>
+            {open ? "Hide details" : "Show details"}
+          </CollapsibleTrigger>
+        </div>
+        <CollapsibleContent>
+          <dl className="grid grid-cols-2 gap-1 text-sm">
+            <dt className="text-muted-foreground">Status</dt>
+            <dd>Shipped</dd>
+            <dt className="text-muted-foreground">Carrier</dt>
+            <dd>DHL Express</dd>
+            <dt className="text-muted-foreground">Arrives</dt>
+            <dd>Thursday</dd>
+          </dl>
+        </CollapsibleContent>
+      </Collapsible>
+      <p className="text-sm text-muted-foreground">
+        State: <span className="font-medium text-foreground">{open ? "open" : "closed"}</span>
+      </p>
+    </div>
+  )
+}
 
 export const collapsibleDoc = defineComponent({
   slug: "collapsible",
@@ -24,12 +110,14 @@ export const collapsibleDoc = defineComponent({
     "Collapsible is unstyled: render the trigger as a Button with `render={<Button />}` and lay out the content yourself.",
     "Use `defaultOpen` for uncontrolled state, or `open` with `onOpenChange` to control it.",
     "Keep content that is visible either way outside `CollapsibleContent`.",
+    "A trigger with a text label (\"Advanced settings\") needs no `aria-label`. Rotate a chevron with the trigger's `data-panel-open` attribute instead of swapping icons.",
+    "Closed panels unmount by default, so form fields inside lose their state. Set `keepMounted` on CollapsibleContent if values must survive closing or be submitted with the form.",
     "For several related sections, use Accordion.",
   ],
   anatomy: [
     { name: "Collapsible", description: "Root. Holds the open state." },
-    { name: "CollapsibleTrigger", description: "Button that toggles the panel." },
-    { name: "CollapsibleContent", description: "The panel that is shown or hidden." },
+    { name: "CollapsibleTrigger", description: "Button that toggles the panel. Gets `data-panel-open` while open." },
+    { name: "CollapsibleContent", description: "The panel that is shown or hidden. Takes `keepMounted` and `hiddenUntilFound`." },
   ],
   scenarios: [
     defineScenario({
@@ -90,6 +178,114 @@ export const collapsibleDoc = defineComponent({
           ]
         )
       },
+    }),
+    defineScenario({
+      id: "in-card",
+      name: "Advanced settings",
+      description: "Optional form fields tucked into a card behind a text trigger with a rotating chevron.",
+      controls: [
+        control.boolean("defaultOpen", "Open by default", true, {
+          description: "Whether the panel starts open (uncontrolled). Set on `Collapsible`.",
+        }),
+        control.boolean("keepMounted", "Keep mounted", false, {
+          description: "Set on `CollapsibleContent`. Keeps the closed panel in the DOM (hidden), so field values and state survive closing.",
+        }),
+      ],
+      render: (p) => <AdvancedSettingsCard key={`${p.defaultOpen}-${p.keepMounted}`} {...p} />,
+      code: (p) =>
+        jsx("Card", { className: "w-80" }, [
+          jsx("CardHeader", {}, [
+            "<CardTitle>Create webhook</CardTitle>",
+            "<CardDescription>We send a POST request to this URL for every event.</CardDescription>",
+          ]),
+          jsx("CardContent", { className: "flex flex-col gap-4" }, [
+            jsx("Field", {}, [
+              `<FieldLabel htmlFor="url">Payload URL</FieldLabel>`,
+              `<Input id="url" type="url" placeholder="https://example.com/hooks" />`,
+            ]),
+            jsx("Collapsible", { defaultOpen: p.defaultOpen, className: "flex flex-col gap-4" }, [
+              jsx(
+                "CollapsibleTrigger",
+                { render: expr(`<Button variant="ghost" size="sm" className="group/trigger -mx-2 self-start" />`) },
+                [
+                  "Advanced settings",
+                  jsx("ChevronDownIcon", {
+                    "data-icon": "inline-end",
+                    className: "transition-transform group-data-panel-open/trigger:rotate-180",
+                  }),
+                ]
+              ),
+              jsx(
+                "CollapsibleContent",
+                { keepMounted: p.keepMounted },
+                jsx("FieldGroup", {}, [
+                  jsx("Field", {}, [
+                    `<FieldLabel htmlFor="secret">Secret</FieldLabel>`,
+                    `<Input id="secret" type="password" autoComplete="off" />`,
+                    "<FieldDescription>Used to sign each payload.</FieldDescription>",
+                  ]),
+                  jsx("Field", { orientation: "horizontal" }, [
+                    `<Switch id="ssl" defaultChecked />`,
+                    `<FieldLabel htmlFor="ssl">Verify SSL certificates</FieldLabel>`,
+                  ]),
+                ])
+              ),
+            ]),
+          ]),
+          jsx("CardFooter", {}, `<Button className="w-full">Add webhook</Button>`),
+        ]),
+    }),
+    defineScenario({
+      id: "controlled",
+      name: "Controlled",
+      description: "`open` and `onOpenChange` keep the state in React, so the trigger label and other UI can follow it.",
+      controls: [
+        control.boolean("open", "Open", true, {
+          description: "Controlled open state. Pair with `onOpenChange`. Here it sets the initial `useState` value.",
+        }),
+      ],
+      render: (p) => <ControlledDemo key={String(p.open)} {...p} />,
+      code: (p) =>
+        [
+          `const [open, setOpen] = useState(${p.open})`,
+          "",
+          jsx("div", { className: "flex w-80 flex-col gap-3" }, [
+            jsx(
+              "Collapsible",
+              {
+                open: expr("open"),
+                onOpenChange: expr("setOpen"),
+                className: "flex flex-col gap-2 rounded-lg border p-3",
+              },
+              [
+                jsx("div", { className: "flex items-center justify-between gap-4" }, [
+                  `<span className="text-sm font-medium">Order #4120</span>`,
+                  jsx(
+                    "CollapsibleTrigger",
+                    { render: expr(`<Button variant="outline" size="sm" />`) },
+                    `{open ? "Hide details" : "Show details"}`
+                  ),
+                ]),
+                jsx(
+                  "CollapsibleContent",
+                  {},
+                  jsx("dl", { className: "grid grid-cols-2 gap-1 text-sm" }, [
+                    `<dt className="text-muted-foreground">Status</dt>`,
+                    "<dd>Shipped</dd>",
+                    `<dt className="text-muted-foreground">Carrier</dt>`,
+                    "<dd>DHL Express</dd>",
+                    `<dt className="text-muted-foreground">Arrives</dt>`,
+                    "<dd>Thursday</dd>",
+                  ])
+                ),
+              ]
+            ),
+            jsx("p", { className: "text-sm text-muted-foreground" }, [
+              "State:",
+              `<span className="font-medium text-foreground">{open ? "open" : "closed"}</span>`,
+            ]),
+          ]),
+        ].join("\n"),
     }),
   ],
   a11y: {

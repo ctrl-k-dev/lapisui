@@ -6,21 +6,46 @@ import {
   CardHeader,
   CardTitle,
 } from "@ctrl-k/lapis-react/components/card"
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@ctrl-k/lapis-react/components/table"
+import { BulletList, DocPage, DocSection, InlineCode } from "@/components/doc-section"
 import { PageHeader } from "@/components/page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
+import { pageMeta } from "@/lib/site"
 import { flatTokens } from "@/lib/tokens"
 
-const SIZES = ["xs", "sm", "base", "lg", "xl", "2xl", "3xl", "4xl"] as const
-const WEIGHTS = ["regular", "medium", "semibold", "bold"] as const
+const SCALE = [
+  { size: "4xl", use: "Marketing hero", specimen: "Clarity at every size" },
+  { size: "3xl", use: "Page title (h1)", specimen: "Billing and invoices" },
+  { size: "2xl", use: "Large section titles", specimen: "Payment methods" },
+  { size: "xl", use: "Section heading (h2)", specimen: "Upcoming renewals" },
+  { size: "lg", use: "Subsection heading (h3), lead text", specimen: "Your plan renews on 1 November." },
+  { size: "base", use: "Long-form body copy", specimen: "Invoices are emailed to the account owner." },
+  { size: "sm", use: "UI text: controls, tables, cards", specimen: "Download the PDF or forward it to finance." },
+  { size: "xs", use: "Captions, badges, metadata", specimen: "Last updated 3 minutes ago" },
+] as const
+
+const WEIGHTS = [
+  { name: "regular", use: "Body copy" },
+  { name: "medium", use: "Labels, buttons, emphasis" },
+  { name: "semibold", use: "Headings" },
+  { name: "bold", use: "Rarely: numbers that must stand out" },
+] as const
+
+const FAMILIES = [
+  {
+    key: "sans",
+    title: "Inter",
+    utility: "font-sans",
+    use: "Everything by default: UI, headings and body.",
+    sample: "Ship faster with fewer decisions. 0123456789",
+  },
+  {
+    key: "mono",
+    title: "JetBrains Mono",
+    utility: "font-mono",
+    use: "Code, tokens, keyboard shortcuts and tabular IDs.",
+    sample: "const radius = tokens.radius.base // 0.5rem",
+  },
+] as const
 
 function fontStack(name: "sans" | "mono") {
   const value = flatTokens[`font.${name}`]
@@ -28,83 +53,83 @@ function fontStack(name: "sans" | "mono") {
 }
 
 export function TypographyPage() {
-  useDocumentTitle("Typography")
+  const meta = pageMeta("/foundations/typography")
+  useDocumentTitle("Typography", meta?.description)
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-10 p-6 lg:p-10">
+    <DocPage>
       <PageHeader
         eyebrow={<Badge variant="secondary">Foundations</Badge>}
         title="Typography"
         description="Two variable families and an eight-step type scale. Sizes are in rem, so they follow the user's browser font size setting (WCAG 1.4.4)."
       />
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {(["sans", "mono"] as const).map((family) => (
-          <Card key={family}>
-            <CardHeader>
-              <CardTitle>
-                <h2>{family === "sans" ? "Sans: Inter" : "Mono: JetBrains Mono"}</h2>
-              </CardTitle>
-              <CardDescription className="font-mono text-xs break-words">
-                {fontStack(family)}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className={family === "sans" ? "font-sans text-2xl" : "font-mono text-2xl"}>
-                The quick brown fox jumps over the lazy dog 0123456789
-              </p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      <DocSection id="families" title="Font families" description="Both are self-hosted by @ctrl-k/lapis-fonts.">
+        <div className="grid gap-4 md:grid-cols-2">
+          {FAMILIES.map((family) => (
+            <Card key={family.key}>
+              <CardHeader>
+                <CardTitle>
+                  <h3>{family.title}</h3>
+                </CardTitle>
+                <CardDescription>{family.use}</CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3">
+                <p className={family.key === "sans" ? "font-sans text-2xl" : "font-mono text-xl"}>
+                  {family.sample}
+                </p>
+                <p className="font-mono text-xs break-words text-muted-foreground">
+                  <span className="text-foreground">{family.utility}</span> · font.{family.key}:{" "}
+                  {fontStack(family.key)}
+                </p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </DocSection>
 
-      <section aria-labelledby="scale-heading" className="flex flex-col gap-4">
-        <h2 id="scale-heading" className="font-heading text-xl font-semibold tracking-tight">
-          Type scale
-        </h2>
-        <Table>
-          <TableCaption>Font size and line height tokens.</TableCaption>
-          <TableHeader>
-            <TableRow>
-              <TableHead scope="col">Token</TableHead>
-              <TableHead scope="col">Size</TableHead>
-              <TableHead scope="col">Line height</TableHead>
-              <TableHead scope="col">Specimen</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {SIZES.map((size) => {
-              const fontSize = String(flatTokens[`text.${size}.size`])
-              const lineHeight = Number(flatTokens[`text.${size}.line-height`])
-              return (
-                <TableRow key={size}>
-                  <TableCell className="font-mono text-xs">text-{size}</TableCell>
-                  <TableCell className="font-mono text-xs">{fontSize}</TableCell>
-                  <TableCell className="font-mono text-xs">{lineHeight}</TableCell>
-                  <TableCell className="max-w-0 truncate" style={{ fontSize, lineHeight }}>
-                    Design systems scale decisions
-                  </TableCell>
-                </TableRow>
-              )
-            })}
-          </TableBody>
-        </Table>
-      </section>
-
-      <section aria-labelledby="weight-heading" className="flex flex-col gap-4">
-        <h2 id="weight-heading" className="font-heading text-xl font-semibold tracking-tight">
-          Weights
-        </h2>
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {WEIGHTS.map((weight) => {
-            const value = Number(flatTokens[`weight.${weight}`])
+      <DocSection
+        id="scale"
+        title="Type scale"
+        description="Each step pairs a size with a line height. Tailwind's text-* utilities use the same values."
+      >
+        <ul className="flex flex-col" aria-label="Type scale specimens">
+          {SCALE.map(({ size, use, specimen }) => {
+            const fontSize = String(flatTokens[`text.${size}.size`])
+            const lineHeight = Number(flatTokens[`text.${size}.line-height`])
             return (
-              <li key={weight} className="flex">
+              <li
+                key={size}
+                className="flex flex-col gap-2 border-b py-4 last:border-b-0 sm:flex-row sm:items-baseline sm:gap-6"
+              >
+                <div className="flex shrink-0 flex-col gap-0.5 sm:w-44">
+                  <span className="font-mono text-xs font-medium">text-{size}</span>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {fontSize} · {parseFloat(fontSize) * 16}px / {lineHeight}
+                  </span>
+                  <span className="text-xs text-muted-foreground">{use}</span>
+                </div>
+                <p className="min-w-0 text-pretty" style={{ fontSize, lineHeight }}>
+                  {specimen}
+                </p>
+              </li>
+            )
+          })}
+        </ul>
+      </DocSection>
+
+      <DocSection id="weights" title="Weights">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {WEIGHTS.map(({ name, use }) => {
+            const value = Number(flatTokens[`weight.${name}`])
+            return (
+              <li key={name} className="flex">
                 <Card size="sm" className="w-full">
                   <CardHeader>
                     <CardTitle className="font-mono text-xs">
-                      weight.{weight} · {value}
+                      weight.{name} · {value}
                     </CardTitle>
+                    <CardDescription>{use}</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <p className="text-3xl" style={{ fontWeight: value }}>
@@ -116,7 +141,57 @@ export function TypographyPage() {
             )
           })}
         </ul>
-      </section>
-    </div>
+      </DocSection>
+
+      <DocSection id="hierarchy" title="Heading hierarchy">
+        <Card>
+          <CardContent className="flex flex-col gap-3">
+            <p className="font-heading text-3xl font-semibold tracking-tight">
+              Team settings
+            </p>
+            <p className="text-base text-muted-foreground">
+              Manage who can access the workspace and what they can change.
+            </p>
+            <p className="pt-2 font-heading text-xl font-semibold tracking-tight">Members</p>
+            <p className="text-sm leading-relaxed">
+              Invite people by email. New members join as <strong className="font-medium">Viewers</strong>{" "}
+              until an admin changes their role. Read the{" "}
+              <a href="#hierarchy" className="font-medium text-primary underline underline-offset-4">
+                roles reference
+              </a>{" "}
+              or run <InlineCode>lapis members list</InlineCode> to export them.
+            </p>
+            <p className="pt-1 font-heading text-lg font-semibold tracking-tight">Pending invites</p>
+            <p className="text-xs text-muted-foreground">Invites expire after 7 days.</p>
+          </CardContent>
+        </Card>
+        <BulletList>
+          <li>
+            One <InlineCode>h1</InlineCode> per page (<InlineCode>text-3xl font-semibold</InlineCode>),
+            then <InlineCode>h2</InlineCode> sections (<InlineCode>text-xl</InlineCode>) and{" "}
+            <InlineCode>h3</InlineCode> subsections (<InlineCode>text-base</InlineCode> or{" "}
+            <InlineCode>text-lg</InlineCode>). Don't skip levels.
+          </li>
+          <li>
+            Choose the heading level for document structure and the size for visual weight. A card
+            title is still an <InlineCode>h3</InlineCode> even when it's set in{" "}
+            <InlineCode>text-base</InlineCode>.
+          </li>
+          <li>
+            Headings use <InlineCode>font-heading</InlineCode> (Inter) with{" "}
+            <InlineCode>tracking-tight</InlineCode>. Add <InlineCode>text-balance</InlineCode> to
+            multi-line headings and <InlineCode>text-pretty</InlineCode> to paragraphs.
+          </li>
+          <li>
+            Keep body text at <InlineCode>text-sm</InlineCode> or larger and limit lines to about 65
+            characters (<InlineCode>max-w-prose</InlineCode>).
+          </li>
+          <li>
+            De-emphasize with <InlineCode>text-muted-foreground</InlineCode>, not by shrinking text
+            below <InlineCode>text-xs</InlineCode> or lowering opacity.
+          </li>
+        </BulletList>
+      </DocSection>
+    </DocPage>
   )
 }

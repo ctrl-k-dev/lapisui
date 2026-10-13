@@ -1,0 +1,121 @@
+import type { LucideIcon } from "lucide-react"
+import {
+  AccessibilityIcon,
+  DownloadIcon,
+  FileTextIcon,
+  FormInputIcon,
+  GitPullRequestIcon,
+  PaintbrushIcon,
+  PaletteIcon,
+  RulerIcon,
+  ShapesIcon,
+  SmileIcon,
+  TimerIcon,
+  TypeIcon,
+} from "lucide-react"
+
+export interface SitePage {
+  title: string
+  to: string
+  icon: LucideIcon
+  /** Used for `<meta name="description">` and the command menu. */
+  description: string
+}
+
+export interface SiteSection {
+  title: string
+  pages: SitePage[]
+}
+
+/** Static pages, grouped as they appear in the sidebar and the ⌘K menu. */
+export const SITE_SECTIONS: SiteSection[] = [
+  {
+    title: "Getting started",
+    pages: [
+      {
+        title: "Overview",
+        to: "/",
+        icon: FileTextIcon,
+        description: "Lapis: tokens, fonts and accessible React components for ctrl-k products.",
+      },
+      {
+        title: "Installation",
+        to: "/guides/installation",
+        icon: DownloadIcon,
+        description: "Install @ctrl-k/lapis, import the global stylesheet and set up providers.",
+      },
+      {
+        title: "Theming",
+        to: "/guides/theming",
+        icon: PaintbrushIcon,
+        description: "How tokens become CSS variables and Tailwind utilities, and how to override them.",
+      },
+      {
+        title: "Forms",
+        to: "/guides/forms",
+        icon: FormInputIcon,
+        description: "Typed, accessible forms with TanStack Form: useForm, AppField, zod validation, async checks and arrays.",
+      },
+      {
+        title: "Accessibility",
+        to: "/guides/accessibility",
+        icon: AccessibilityIcon,
+        description: "The accessibility commitments Lapis makes and how they are tested.",
+      },
+      {
+        title: "Contributing",
+        to: "/guides/contributing",
+        icon: GitPullRequestIcon,
+        description: "Add a component to Lapis: shadcn CLI, barrel export, docs registry and baselines.",
+      },
+    ],
+  },
+  {
+    title: "Foundations",
+    pages: [
+      {
+        title: "Colors",
+        to: "/foundations/colors",
+        icon: PaletteIcon,
+        description: "Primitive OKLCH scales and semantic pairs with computed WCAG contrast.",
+      },
+      {
+        title: "Typography",
+        to: "/foundations/typography",
+        icon: TypeIcon,
+        description: "Inter and JetBrains Mono, the eight-step type scale, weights and heading hierarchy.",
+      },
+      {
+        title: "Spacing and radius",
+        to: "/foundations/spacing-and-radius",
+        icon: RulerIcon,
+        description: "The radius scale derived from --radius, the spacing steps in use and control heights.",
+      },
+      {
+        title: "Motion",
+        to: "/foundations/motion",
+        icon: TimerIcon,
+        description: "Duration and easing tokens, and how Lapis respects reduced motion.",
+      },
+      {
+        title: "Iconography",
+        to: "/foundations/iconography",
+        icon: SmileIcon,
+        description: "Lucide icon usage rules and the recommended icon set.",
+      },
+    ],
+  },
+]
+
+export const COMPONENTS_PAGE: SitePage = {
+  title: "All components",
+  to: "/components",
+  icon: ShapesIcon,
+  description: "Browse every Lapis component with live playgrounds, API tables and accessibility notes.",
+}
+
+export const SITE_PAGES: SitePage[] = [...SITE_SECTIONS.flatMap((section) => section.pages), COMPONENTS_PAGE]
+
+export function pageMeta(to: string): SitePage | undefined {
+  return SITE_PAGES.find((page) => page.to === to)
+}

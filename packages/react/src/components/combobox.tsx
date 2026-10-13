@@ -74,6 +74,11 @@ function ComboboxInput({
             size="icon-xs"
             variant="ghost"
             render={<ComboboxTrigger />}
+            // Pointer affordance only: the input already opens the list from the
+            // keyboard. Keeping it out of the tab order also stops it being a
+            // focusable element inside the aria-hidden region Base UI creates
+            // around the input while the popup is open (axe aria-hidden-focus).
+            tabIndex={-1}
             data-slot="input-group-button"
             className="group-has-data-[slot=combobox-clear]/input-group:hidden data-pressed:bg-transparent"
             disabled={disabled}

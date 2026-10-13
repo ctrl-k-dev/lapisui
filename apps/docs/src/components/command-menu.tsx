@@ -1,4 +1,3 @@
-import { FileTextIcon, PaletteIcon, ShapesIcon, TypeIcon } from "lucide-react"
 import { useNavigate } from "react-router"
 
 import {
@@ -10,14 +9,14 @@ import {
   CommandItem,
   CommandList,
 } from "@ctrl-k/lapis-react/components/command"
+import { COMPONENTS_PAGE, SITE_SECTIONS } from "@/lib/site"
 import { registry } from "@/registry"
 
-const PAGES = [
-  { title: "Overview", to: "/", icon: FileTextIcon },
-  { title: "All components", to: "/components", icon: ShapesIcon },
-  { title: "Colors", to: "/foundations/colors", icon: PaletteIcon },
-  { title: "Typography", to: "/foundations/typography", icon: TypeIcon },
-]
+const GROUPS = SITE_SECTIONS.map((section) =>
+  section.title === "Getting started"
+    ? { ...section, pages: [...section.pages, COMPONENTS_PAGE] }
+    : section
+)
 
 /** ⌘K palette to jump to any page or component. */
 export function CommandMenu({
@@ -39,20 +38,27 @@ export function CommandMenu({
       open={open}
       onOpenChange={onOpenChange}
       title="Search documentation"
-      description="Jump to a page or component."
+      description="Jump to a guide, foundation or component."
     >
       <Command>
-        <CommandInput placeholder="Search components and pages…" aria-label="Search documentation" />
+        <CommandInput placeholder="Search guides, foundations and components…" aria-label="Search documentation" />
         <CommandList>
           <CommandEmpty>No results found.</CommandEmpty>
-          <CommandGroup heading="Pages">
-            {PAGES.map(({ title, to, icon: Icon }) => (
-              <CommandItem key={to} value={`page ${title}`} onSelect={() => go(to)}>
-                <Icon />
-                {title}
-              </CommandItem>
-            ))}
-          </CommandGroup>
+          {GROUPS.map((group) => (
+            <CommandGroup key={group.title} heading={group.title}>
+              {group.pages.map(({ title, to, icon: Icon, description }) => (
+                <CommandItem
+                  key={to}
+                  value={`${group.title} ${title}`}
+                  keywords={[description]}
+                  onSelect={() => go(to)}
+                >
+                  <Icon />
+                  {title}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ))}
           <CommandGroup heading="Components">
             {registry.map((doc) => (
               <CommandItem

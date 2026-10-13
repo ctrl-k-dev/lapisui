@@ -32,7 +32,7 @@ function VolumeSlider(p: {
   )
 }
 
-function PriceRangeSlider(p: { step: number; disabled: boolean }) {
+function PriceRangeSlider(p: { step: number; minStepsBetweenValues: number; disabled: boolean }) {
   const labelId = useId()
   const [value, setValue] = useState([25, 75])
   return (
@@ -47,9 +47,40 @@ function PriceRangeSlider(p: { step: number; disabled: boolean }) {
         value={value}
         onValueChange={(v) => setValue(v as number[])}
         step={p.step}
+        minStepsBetweenValues={p.minStepsBetweenValues}
         disabled={p.disabled}
         aria-labelledby={labelId}
       />
+    </Field>
+  )
+}
+
+const TICKS = [0, 25, 50, 75, 100]
+
+function SteppedSlider(p: { step: number; largeStep: number; showTicks: boolean }) {
+  const labelId = useId()
+  const [value, setValue] = useState(75)
+  return (
+    <Field className="w-full max-w-sm">
+      <div className="flex items-center justify-between gap-4">
+        <FieldLabel id={labelId}>Opacity</FieldLabel>
+        <span className="text-sm text-muted-foreground tabular-nums">{value}%</span>
+      </div>
+      <Slider
+        value={value}
+        onValueChange={(v) => setValue(v as number)}
+        step={p.step}
+        largeStep={p.largeStep}
+        format={{ style: "unit", unit: "percent" }}
+        aria-labelledby={labelId}
+      />
+      {p.showTicks && (
+        <div aria-hidden="true" className="flex justify-between text-xs text-muted-foreground tabular-nums">
+          {TICKS.map((t) => (
+            <span key={t}>{t}%</span>
+          ))}
+        </div>
+      )}
     </Field>
   )
 }
@@ -64,11 +95,18 @@ export const sliderDoc = defineComponent({
   imports: ["Slider"],
   usage: [
     "Use for approximate values where the relative position matters (volume, opacity, price range). For exact numbers, use an Input or NumberField.",
-    "Pass an array to `defaultValue` / `value`: one item for a single thumb, two for a range. A thumb is rendered per item.",
+    "Pass a number to `defaultValue` / `value` for a single thumb, or an array of two numbers for a range. A thumb is rendered per value.",
     "Set `min`, `max` and `step` to match the domain. Defaults are 0, 100 and 1.",
     "Every slider needs an accessible name. Prefer a visible `FieldLabel` with an `id`, referenced by `aria-labelledby` on the Slider; use `aria-label` only when the purpose is visually obvious. Show the current value next to the label.",
     "Range thumbs are named \"Minimum\" and \"Maximum\" by default (inside the labelled group). Override with `getAriaLabel(index)`.",
     "Vertical sliders need a height on their container; the control has a `min-h-40` floor.",
+    "Use `format` (Intl.NumberFormat options) so screen readers hear \"75%\" rather than \"75\". Scale labels under the track are visual only; mark them `aria-hidden`.",
+    "In a range, `minStepsBetweenValues` keeps the thumbs a minimum number of steps apart.",
+  ],
+  anatomy: [
+    { name: "Slider", description: "Base UI Slider.Root (`role=\"group\"`). Renders the control, track, range indicator and one thumb per value." },
+    { name: "Track / range", description: "The `bg-muted` track and the `bg-primary` filled part between `min` (or the first thumb) and the value." },
+    { name: "Thumb", description: "Draggable handle containing a visually hidden `<input type=\"range\">`." },
   ],
   scenarios: [
     defineScenario({
@@ -121,6 +159,12 @@ export const sliderDoc = defineComponent({
           description: "Increment between values, also the arrow-key step.",
           propType: "number",
         }),
+        control.number("minStepsBetweenValues", "Min steps between", 0, {
+          min: 0,
+          max: 10,
+          description: "Minimum number of `step`s the two thumbs must stay apart.",
+          propType: "number",
+        }),
         control.boolean("disabled", "Disabled", false, {
           description: "Prevents interaction and dims the control.",
         }),
@@ -139,9 +183,56 @@ export const sliderDoc = defineComponent({
               value: expr("value"),
               onValueChange: expr("(v) => setValue(v as number[])"),
               step: nd(p.step, 1),
+              minStepsBetweenValues: nd(p.minStepsBetweenValues, 0),
               disabled: p.disabled,
               "aria-labelledby": "price-label",
             }),
+          ]),
+        ].join("\n"),
+    }),
+    defineScenario({
+      id: "stepped",
+      name: "Steps and scale",
+      description: "A percentage slider with a coarse step, formatted value and a scale under the track.",
+      controls: [
+        control.select("step", "Step", ["1", "5", "25"] as const, "25", {
+          description: "Increment between values, also the arrow-key step.",
+          propType: "number",
+        }),
+        control.select("largeStep", "Large step", ["10", "25", "50"] as const, "25", {
+          description: "Amount for Page Up/Down and Shift + Arrow.",
+          propType: "number",
+        }),
+        control.boolean("showTicks", "Show scale", true, {
+          description: "Demo only: `aria-hidden` labels under the track.",
+          propType: "—",
+        }),
+      ],
+      render: (p) => <SteppedSlider step={Number(p.step)} largeStep={Number(p.largeStep)} showTicks={p.showTicks} />,
+      code: (p) =>
+        [
+          "const [value, setValue] = useState(75)",
+          "",
+          jsx("Field", { className: "max-w-sm" }, [
+            jsx("div", { className: "flex items-center justify-between gap-4" }, [
+              jsx("FieldLabel", { id: "opacity-label" }, "Opacity"),
+              jsx("span", { className: "text-sm text-muted-foreground tabular-nums" }, "{value}%"),
+            ]),
+            jsx("Slider", {
+              value: expr("value"),
+              onValueChange: expr("(v) => setValue(v as number)"),
+              step: nd(Number(p.step), 1),
+              largeStep: nd(Number(p.largeStep), 10),
+              format: expr(`{ style: "unit", unit: "percent" }`),
+              "aria-labelledby": "opacity-label",
+            }),
+            p.showTicks
+              ? jsx(
+                  "div",
+                  { "aria-hidden": "true", className: "flex justify-between text-xs text-muted-foreground tabular-nums" },
+                  TICKS.map((t) => jsx("span", {}, `${t}%`))
+                )
+              : null,
           ]),
         ].join("\n"),
     }),
@@ -161,6 +252,7 @@ export const sliderDoc = defineComponent({
       "The root renders `role=\"group\"`. `aria-labelledby` on `Slider` labels the group and is forwarded by Base UI to every thumb input; `aria-label` is applied to the group and passed to the thumb by Lapis.",
       "Range thumbs get `aria-label` \"Minimum\" / \"Maximum\" (or \"<aria-label> minimum\" / \"... maximum\" when `aria-label` is set), so each input has a distinct name inside the labelled group. Override with `getAriaLabel(index)`; add units with `getAriaValueText`.",
       "When `disabled`, the inputs are disabled and the root gets `data-disabled`.",
+      "`format` also sets each thumb's `aria-valuetext` (e.g. \"75%\"), unless `getAriaValueText` overrides it.",
     ],
     notes: [
       "WCAG 4.1.2 Name, Role, Value / 1.3.1: a slider without a name fails axe `label` on the hidden range input. Always pass `aria-labelledby` (to a visible label) or `aria-label`.",

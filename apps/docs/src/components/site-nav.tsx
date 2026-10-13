@@ -1,6 +1,14 @@
-import { Link, useLocation } from "react-router"
+import { ChevronRightIcon } from "lucide-react"
+import { useLocation } from "react-router"
 
-import { Button } from "@ctrl-k/lapis-react/components/button"
+import { Badge } from "@ctrl-k/lapis-react/components/badge"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@ctrl-k/lapis-react/components/collapsible"
+import { ButtonLink } from "@/components/button-link"
+import { COMPONENTS_PAGE, SITE_SECTIONS } from "@/lib/site"
 import { registry } from "@/registry"
 
 interface NavItem {
@@ -8,68 +16,81 @@ interface NavItem {
   to: string
 }
 
-const SECTIONS: { title: string; items: NavItem[] }[] = [
-  {
-    title: "Getting started",
-    items: [
-      { title: "Overview", to: "/" },
-      { title: "All components", to: "/components" },
-    ],
-  },
-  {
-    title: "Foundations",
-    items: [
-      { title: "Colors", to: "/foundations/colors" },
-      { title: "Typography", to: "/foundations/typography" },
-    ],
-  },
+interface NavSection {
+  title: string
+  items: NavItem[]
+  count?: number
+}
+
+const SECTIONS: NavSection[] = [
+  ...SITE_SECTIONS.map((section) => ({
+    title: section.title,
+    items: section.pages.map(({ title, to }) => ({ title, to })),
+  })),
   {
     title: "Components",
-    items: registry.map((doc) => ({
-      title: doc.name,
-      to: `/components/${doc.slug}`,
-    })),
+    count: registry.length,
+    items: [
+      { title: COMPONENTS_PAGE.title, to: COMPONENTS_PAGE.to },
+      ...registry.map((doc) => ({ title: doc.name, to: `/components/${doc.slug}` })),
+    ],
   },
 ]
+
+function sectionId(title: string) {
+  return `nav-${title.toLowerCase().replace(/\s+/g, "-")}`
+}
 
 /** Primary navigation. Rendered in the desktop sidebar and the mobile sheet. */
 export function SiteNav({ onNavigate }: { onNavigate?: () => void }) {
   const { pathname } = useLocation()
 
   return (
-    <nav aria-label="Documentation" className="flex flex-col gap-6 p-4">
+    <nav aria-label="Documentation" className="flex flex-col gap-4 p-4">
       {SECTIONS.map((section) => {
-        const headingId = `nav-${section.title.toLowerCase().replace(/\s+/g, "-")}`
+        const headingId = sectionId(section.title)
         return (
-          <section key={section.title} aria-labelledby={headingId} className="flex flex-col gap-1">
-            <h2 id={headingId} className="px-2.5 text-xs font-medium text-muted-foreground">
-              {section.title}
+          <Collapsible
+            key={section.title}
+            defaultOpen
+            render={<section aria-labelledby={headingId} />}
+            className="flex flex-col gap-1"
+          >
+            <h2 id={headingId} className="flex">
+              <CollapsibleTrigger className="group/nav-trigger flex h-7 w-full items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-3.5 [&_svg]:shrink-0">
+                <ChevronRightIcon
+                  className="transition-transform group-data-panel-open/nav-trigger:rotate-90 motion-reduce:transition-none"
+                />
+                {section.title}
+                {section.count !== undefined && (
+                  <Badge variant="secondary" className="ml-auto tabular-nums">
+                    {section.count}
+                  </Badge>
+                )}
+              </CollapsibleTrigger>
             </h2>
-            <ul className="flex flex-col gap-0.5">
-              {section.items.map((item) => {
-                const active = pathname === item.to
-                return (
-                  <li key={item.to}>
-                    <Button
-                      variant={active ? "secondary" : "ghost"}
-                      size="sm"
-                      className="w-full justify-start font-normal"
-                      nativeButton={false}
-                      render={
-                        <Link
-                          to={item.to}
-                          aria-current={active ? "page" : undefined}
-                          onClick={onNavigate}
-                        />
-                      }
-                    >
-                      {item.title}
-                    </Button>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
+            <CollapsibleContent>
+              <ul className="flex flex-col gap-0.5">
+                {section.items.map((item) => {
+                  const active = pathname === item.to
+                  return (
+                    <li key={item.to}>
+                      <ButtonLink
+                        to={item.to}
+                        aria-current={active ? "page" : undefined}
+                        onClick={onNavigate}
+                        variant={active ? "secondary" : "ghost"}
+                        size="sm"
+                        className="w-full justify-start font-normal"
+                      >
+                        {item.title}
+                      </ButtonLink>
+                    </li>
+                  )
+                })}
+              </ul>
+            </CollapsibleContent>
+          </Collapsible>
         )
       })}
     </nav>

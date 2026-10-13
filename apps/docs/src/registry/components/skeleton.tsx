@@ -1,6 +1,20 @@
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+} from "@ctrl-k/lapis-react/components/card"
 import { Skeleton } from "@ctrl-k/lapis-react/components/skeleton"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@ctrl-k/lapis-react/components/table"
 
-import { control, defineComponent, defineScenario, jsx } from "../define"
+import { control, defineComponent, defineScenario, expr, indent, jsx } from "../define"
 
 const LINE_WIDTHS = ["w-full", "w-5/6", "w-4/6", "w-3/6", "w-2/6"] as const
 
@@ -21,6 +35,11 @@ export const skeletonDoc = defineComponent({
     "Mirror the real layout: match sizes with `size-*`, `h-*` and `w-*`, and use `rounded-full` for avatars.",
     "Don't build custom `animate-pulse` divs; compose `Skeleton` instead.",
     "For actions in progress (saving, submitting) use Spinner; for measurable work use Progress.",
+    "Keep real structure that is already known: card chrome, table headers, labels. Only replace the data with skeletons.",
+    "Make the last line of a paragraph shorter (`w-2/3`) so the block reads as text.",
+  ],
+  anatomy: [
+    { name: "Skeleton", description: "A `<div>` with `animate-pulse`, `rounded-md` and `bg-muted`. Size and shape it with `className`." },
   ],
   scenarios: [
     defineScenario({
@@ -35,13 +54,17 @@ export const skeletonDoc = defineComponent({
           propType: "—",
         }),
         control.boolean("avatar", "Avatar", true, {
-          description: "Shows a circular avatar placeholder (`size-12 rounded-full`).",
+          description: "Shows a circular avatar placeholder (`rounded-full`).",
+          propType: "—",
+        }),
+        control.select("avatarSize", "Avatar size", ["size-8", "size-10", "size-12"] as const, "size-12", {
+          description: "Not a prop: size class on the avatar placeholder. Match the real Avatar.",
           propType: "—",
         }),
       ],
       render: (p) => (
         <div className="flex w-full max-w-sm items-center gap-4" aria-busy="true">
-          {p.avatar && <Skeleton className="size-12 shrink-0 rounded-full" />}
+          {p.avatar && <Skeleton className={`${p.avatarSize} shrink-0 rounded-full`} />}
           <div className="flex flex-1 flex-col gap-2">
             {Array.from({ length: p.lines }, (_, i) => (
               <Skeleton key={i} className={`h-4 ${lineWidth(i)}`} />
@@ -51,12 +74,154 @@ export const skeletonDoc = defineComponent({
       ),
       code: (p) =>
         jsx("div", { className: "flex w-full max-w-sm items-center gap-4", "aria-busy": "true" }, [
-          p.avatar ? jsx("Skeleton", { className: "size-12 shrink-0 rounded-full" }) : null,
+          p.avatar ? jsx("Skeleton", { className: `${p.avatarSize} shrink-0 rounded-full` }) : null,
           jsx(
             "div",
             { className: "flex flex-1 flex-col gap-2" },
             Array.from({ length: p.lines }, (_, i) => jsx("Skeleton", { className: `h-4 ${lineWidth(i)}` }))
           ),
+        ]),
+    }),
+    defineScenario({
+      id: "text",
+      name: "Text block",
+      description: "Lines of a paragraph, with a heading bar and a shorter last line.",
+      controls: [
+        control.range("lines", "Lines", 4, {
+          min: 2,
+          max: 8,
+          description: "Not a prop: number of body lines.",
+          propType: "—",
+        }),
+        control.select("lineHeight", "Line height", ["h-3", "h-4", "h-5"] as const, "h-4", {
+          description: "Not a prop: height class on each line. Match the line height of the text being loaded.",
+          propType: "—",
+        }),
+        control.boolean("heading", "Heading", true, {
+          description: "Not a prop: a taller, narrower bar above the lines.",
+          propType: "—",
+        }),
+      ],
+      render: (p) => (
+        <div className="flex w-full max-w-md flex-col gap-2" aria-busy="true">
+          {p.heading && <Skeleton className="mb-2 h-6 w-1/2" />}
+          {Array.from({ length: p.lines }, (_, i) => (
+            <Skeleton key={i} className={`${p.lineHeight} ${i === p.lines - 1 ? "w-2/3" : "w-full"}`} />
+          ))}
+        </div>
+      ),
+      code: (p) =>
+        jsx("div", { className: "flex w-full max-w-md flex-col gap-2", "aria-busy": "true" }, [
+          p.heading ? jsx("Skeleton", { className: "mb-2 h-6 w-1/2" }) : null,
+          ...Array.from({ length: p.lines }, (_, i) =>
+            jsx("Skeleton", { className: `${p.lineHeight} ${i === p.lines - 1 ? "w-2/3" : "w-full"}` })
+          ),
+        ]),
+    }),
+    defineScenario({
+      id: "card",
+      name: "Card",
+      description: "A Card whose media, title, text and action are all placeholders.",
+      controls: [
+        control.boolean("media", "Media", true, {
+          description: "Not a prop: a 16:9 image placeholder at the top of the card.",
+          propType: "—",
+        }),
+        control.boolean("footer", "Footer", true, {
+          description: "Not a prop: a button-shaped placeholder in `CardFooter`.",
+          propType: "—",
+        }),
+      ],
+      render: (p) => (
+        <Card className="w-full max-w-xs" aria-busy="true">
+          {p.media && <Skeleton className="mx-4 aspect-video rounded-lg" />}
+          <CardHeader>
+            <Skeleton className="h-5 w-2/3" />
+            <Skeleton className="h-4 w-1/2" />
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-5/6" />
+          </CardContent>
+          {p.footer && (
+            <CardFooter>
+              <Skeleton className="h-8 w-24 rounded-lg" />
+            </CardFooter>
+          )}
+        </Card>
+      ),
+      code: (p) =>
+        jsx("Card", { className: "w-full max-w-xs", "aria-busy": "true" }, [
+          p.media ? jsx("Skeleton", { className: "mx-4 aspect-video rounded-lg" }) : null,
+          jsx("CardHeader", {}, [
+            jsx("Skeleton", { className: "h-5 w-2/3" }),
+            jsx("Skeleton", { className: "h-4 w-1/2" }),
+          ]),
+          jsx("CardContent", { className: "flex flex-col gap-2" }, [
+            jsx("Skeleton", { className: "h-4 w-full" }),
+            jsx("Skeleton", { className: "h-4 w-5/6" }),
+          ]),
+          p.footer ? jsx("CardFooter", {}, jsx("Skeleton", { className: "h-8 w-24 rounded-lg" })) : null,
+        ]),
+    }),
+    defineScenario({
+      id: "table",
+      name: "Table",
+      description: "Real column headers with placeholder cells while rows load.",
+      controls: [
+        control.range("rows", "Rows", 4, {
+          min: 2,
+          max: 8,
+          description: "Not a prop: number of placeholder rows.",
+          propType: "—",
+        }),
+      ],
+      render: (p) => (
+        <Table className="w-full max-w-lg" aria-label="Invoices" aria-busy="true">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Invoice</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Amount</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {Array.from({ length: p.rows }, (_, i) => (
+              <TableRow key={i}>
+                <TableCell>
+                  <Skeleton className="h-4 w-16" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-5 w-14 rounded-full" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="ml-auto h-4 w-20" />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      ),
+      code: (p) =>
+        jsx("Table", { className: "w-full max-w-lg", "aria-label": "Invoices", "aria-busy": "true" }, [
+          jsx("TableHeader", {}, [
+            jsx("TableRow", {}, [
+              jsx("TableHead", {}, "Invoice"),
+              jsx("TableHead", {}, "Status"),
+              jsx("TableHead", { className: "text-right" }, "Amount"),
+            ]),
+          ]),
+          jsx("TableBody", {}, [
+            `{Array.from({ length: ${p.rows} }, (_, i) => (`,
+            indent(
+              jsx("TableRow", { key: expr("i") }, [
+                jsx("TableCell", {}, jsx("Skeleton", { className: "h-4 w-16" })),
+                jsx("TableCell", {}, jsx("Skeleton", { className: "h-5 w-14 rounded-full" })),
+                jsx("TableCell", {}, jsx("Skeleton", { className: "ml-auto h-4 w-20" })),
+              ])
+            ),
+            "))}",
+          ]),
         ]),
     }),
   ],

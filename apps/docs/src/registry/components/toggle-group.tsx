@@ -1,8 +1,91 @@
-import { BoldIcon, ItalicIcon, UnderlineIcon } from "lucide-react"
+import { useId } from "react"
+import {
+  BoldIcon,
+  ItalicIcon,
+  LayoutGridIcon,
+  ListIcon,
+  TextAlignCenterIcon,
+  TextAlignEndIcon,
+  TextAlignJustifyIcon,
+  TextAlignStartIcon,
+  UnderlineIcon,
+} from "lucide-react"
 
+import { Field, FieldTitle } from "@ctrl-k/lapis-react/components/field"
 import { ToggleGroup, ToggleGroupItem } from "@ctrl-k/lapis-react/components/toggle-group"
 
 import { control, defineComponent, defineScenario, expr, jsx, nd } from "../define"
+
+const VARIANTS = ["default", "outline"] as const
+const SIZES = ["sm", "default", "lg"] as const
+
+const VIEWS = [
+  { value: "list", label: "List", icon: ListIcon, iconName: "ListIcon" },
+  { value: "grid", label: "Grid", icon: LayoutGridIcon, iconName: "LayoutGridIcon" },
+] as const
+
+function SingleDemo(p: { variant: (typeof VARIANTS)[number]; size: (typeof SIZES)[number]; spacing: string }) {
+  const id = useId()
+  return (
+    <Field orientation="horizontal" className="w-fit">
+      <FieldTitle id={id}>View</FieldTitle>
+      <ToggleGroup
+        variant={p.variant}
+        size={p.size}
+        spacing={Number(p.spacing)}
+        defaultValue={["list"]}
+        aria-labelledby={id}
+      >
+        {VIEWS.map(({ value, label, icon: Icon }) => (
+          <ToggleGroupItem key={value} value={value}>
+            <Icon data-icon="inline-start" />
+            {label}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </Field>
+  )
+}
+
+const ALIGNMENTS = [
+  { value: "start", label: "Align start", icon: TextAlignStartIcon, iconName: "TextAlignStartIcon" },
+  { value: "center", label: "Align center", icon: TextAlignCenterIcon, iconName: "TextAlignCenterIcon" },
+  { value: "end", label: "Align end", icon: TextAlignEndIcon, iconName: "TextAlignEndIcon" },
+  { value: "justify", label: "Justify", icon: TextAlignJustifyIcon, iconName: "TextAlignJustifyIcon" },
+] as const
+
+const DAYS = [
+  { value: "mon", short: "M", label: "Monday" },
+  { value: "tue", short: "T", label: "Tuesday" },
+  { value: "wed", short: "W", label: "Wednesday" },
+  { value: "thu", short: "T", label: "Thursday" },
+  { value: "fri", short: "F", label: "Friday" },
+  { value: "sat", short: "S", label: "Saturday" },
+  { value: "sun", short: "S", label: "Sunday" },
+] as const
+
+function DaysDemo(p: { spacing: string; disabled: boolean }) {
+  const id = useId()
+  return (
+    <Field data-disabled={p.disabled || undefined} className="w-fit">
+      <FieldTitle id={id}>Repeat on</FieldTitle>
+      <ToggleGroup
+        multiple
+        variant="outline"
+        spacing={Number(p.spacing)}
+        defaultValue={["mon", "wed", "fri"]}
+        disabled={p.disabled}
+        aria-labelledby={id}
+      >
+        {DAYS.map((d) => (
+          <ToggleGroupItem key={d.value} value={d.value} aria-label={d.label}>
+            {d.short}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </Field>
+  )
+}
 
 export const toggleGroupDoc = defineComponent({
   slug: "toggle-group",
@@ -18,6 +101,9 @@ export const toggleGroupDoc = defineComponent({
     "Each item needs a `value`. `value` / `defaultValue` on the group are always arrays, even in single mode.",
     "`variant` and `size` set on the group apply to every item. Use `spacing={0}` for a joined, segmented look.",
     "Give icon-only items an `aria-label`, and the group an `aria-label` describing the set.",
+    "With a visible caption, render it as `FieldTitle` with an `id` and point the group's `aria-labelledby` at it (ToggleGroup isn't labelable, so FieldLabel's `htmlFor` won't work).",
+    "Set `orientation=\"vertical\"` to stack items; arrow-key navigation switches to Up/Down. Combine with `spacing={0}` for a vertical segmented control.",
+    "In single mode, clicking the pressed item un-presses it, leaving no value. Guard against an empty array in `onValueChange` if a value is required.",
   ],
   anatomy: [
     { name: "ToggleGroup", description: "Root. Manages pressed values, roving focus, variant, size and spacing." },
@@ -94,6 +180,119 @@ export const toggleGroupDoc = defineComponent({
           ]
         ),
     }),
+    defineScenario({
+      id: "single",
+      name: "Single selection",
+      description: "A view switcher with text items, labelled by a FieldTitle.",
+      controls: [
+        control.select("variant", "Variant", VARIANTS, "outline", {
+          description: "Visual style applied to every item.",
+        }),
+        control.select("size", "Size", SIZES, "default", {
+          description: "Size applied to every item.",
+        }),
+        control.select("spacing", "Spacing", ["0", "1", "2"] as const, "0", {
+          description: "Gap between items. `0` joins them into one segmented control.",
+          propType: "number",
+        }),
+      ],
+      render: (p) => <SingleDemo {...p} />,
+      code: (p) =>
+        jsx("Field", { orientation: "horizontal" }, [
+          jsx("FieldTitle", { id: "view-label" }, "View"),
+          jsx(
+            "ToggleGroup",
+            {
+              variant: nd(p.variant, "default"),
+              size: nd(p.size, "default"),
+              spacing: p.spacing === "2" ? undefined : expr(p.spacing),
+              defaultValue: expr(`["list"]`),
+              "aria-labelledby": "view-label",
+            },
+            VIEWS.map((v) =>
+              jsx("ToggleGroupItem", { value: v.value }, [`<${v.iconName} data-icon="inline-start" />`, v.label])
+            )
+          ),
+        ]),
+    }),
+    defineScenario({
+      id: "vertical",
+      name: "Vertical",
+      description: "Text alignment options stacked vertically and joined with `spacing={0}`.",
+      controls: [
+        control.select("orientation", "Orientation", ["horizontal", "vertical"] as const, "vertical", {
+          description: "Stacks the items and switches arrow-key navigation to Up/Down.",
+          propType: `"horizontal" | "vertical"`,
+        }),
+        control.select("spacing", "Spacing", ["0", "1", "2"] as const, "0", {
+          description: "Gap between items. `0` joins them.",
+          propType: "number",
+        }),
+        control.select("size", "Size", SIZES, "default", {
+          description: "Size applied to every item.",
+        }),
+      ],
+      render: (p) => (
+        <ToggleGroup
+          variant="outline"
+          size={p.size}
+          spacing={Number(p.spacing)}
+          orientation={p.orientation}
+          defaultValue={["start"]}
+          aria-label="Text alignment"
+        >
+          {ALIGNMENTS.map(({ value, label, icon: Icon }) => (
+            <ToggleGroupItem key={value} value={value} aria-label={label}>
+              <Icon />
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      ),
+      code: (p) =>
+        jsx(
+          "ToggleGroup",
+          {
+            variant: "outline",
+            size: nd(p.size, "default"),
+            spacing: p.spacing === "2" ? undefined : expr(p.spacing),
+            orientation: nd(p.orientation, "horizontal"),
+            defaultValue: expr(`["start"]`),
+            "aria-label": "Text alignment",
+          },
+          ALIGNMENTS.map((a) => jsx("ToggleGroupItem", { value: a.value, "aria-label": a.label }, `<${a.iconName} />`))
+        ),
+    }),
+    defineScenario({
+      id: "multiple",
+      name: "Multiple selection",
+      description: "Pick several weekdays. Single-letter items each carry a full-name `aria-label`.",
+      controls: [
+        control.select("spacing", "Spacing", ["0", "1", "2"] as const, "1", {
+          description: "Gap between items.",
+          propType: "number",
+        }),
+        control.boolean("disabled", "Disabled", false, {
+          description: "Disables every item in the group.",
+        }),
+      ],
+      render: (p) => <DaysDemo {...p} />,
+      code: (p) =>
+        jsx("Field", { "data-disabled": p.disabled }, [
+          jsx("FieldTitle", { id: "repeat-label" }, "Repeat on"),
+          jsx(
+            "ToggleGroup",
+            {
+              multiple: true,
+              variant: "outline",
+              spacing: p.spacing === "2" ? undefined : expr(p.spacing),
+              defaultValue: expr(`["mon", "wed", "fri"]`),
+              disabled: p.disabled,
+              "aria-labelledby": "repeat-label",
+            },
+            DAYS.map((d) => jsx("ToggleGroupItem", { value: d.value, "aria-label": d.label }, d.short))
+          ),
+        ]),
+    }),
   ],
   a11y: {
     keyboard: [
@@ -111,6 +310,7 @@ export const toggleGroupDoc = defineComponent({
     ],
     notes: [
       "WCAG 4.1.2 Name, Role, Value: icon-only items need an `aria-label` each; the icon itself is decorative.",
+      "WCAG 2.5.3 Label in Name: abbreviated items (\"M\" for Monday) get the full name as `aria-label`. Speech-input users may say the visible letter, so keep abbreviations predictable.",
       "WCAG 1.4.11 Non-text Contrast: pressed items use a `bg-muted` fill. Use the `outline` variant (or check 3:1) so pressed and unpressed items are distinguishable.",
       "WCAG 2.1.1 Keyboard: arrow keys move focus but don't change the pressed state; users press Space or Enter. Explain this pattern if the group behaves like a radio set.",
       "WCAG 2.5.8 Target Size: with `size=\"sm\"` and `spacing={0}` items are 28px wide and touch each other. Keep the default size on touch layouts.",

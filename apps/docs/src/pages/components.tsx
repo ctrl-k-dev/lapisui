@@ -25,6 +25,7 @@ import {
 } from "@ctrl-k/lapis-react/components/input-group"
 import { PageHeader } from "@/components/page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
+import { pageMeta } from "@/lib/site"
 import { registry, type ComponentDoc } from "@/registry"
 
 function matches(doc: ComponentDoc, query: string) {
@@ -40,7 +41,7 @@ function matches(doc: ComponentDoc, query: string) {
 }
 
 export function ComponentsPage() {
-  useDocumentTitle("Components")
+  useDocumentTitle("Components", pageMeta("/components")?.description)
   const [searchParams, setSearchParams] = useSearchParams()
   const query = searchParams.get("q") ?? ""
   const results = registry.filter((doc) => matches(doc, query.trim()))
