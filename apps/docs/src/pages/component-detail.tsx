@@ -143,7 +143,7 @@ function ComponentDetail({ doc }: { doc: ComponentDoc }) {
   return (
     <DetailLayout meta={doc} aside={<Playground doc={doc} />}>
       <Tabs value={tab} onValueChange={onTabChange} className="gap-4">
-        <TabsList aria-label={`${doc.name} documentation`} className="max-w-full justify-start overflow-x-auto">
+        <TabsList aria-label={`${doc.name} documentation`} className="max-w-full justify-start max-sm:overflow-x-auto max-sm:overflow-y-hidden">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="api">API reference</TabsTrigger>
           <TabsTrigger value="a11y">Accessibility</TabsTrigger>
