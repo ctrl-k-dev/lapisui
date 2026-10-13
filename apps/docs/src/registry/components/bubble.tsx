@@ -162,10 +162,10 @@ export const bubbleDoc = defineComponent({
             <BubbleReactions side={p.side} align={p.reactionsAlign}>
               {p.interactive ? (
                 <>
-                  <Button variant="ghost" size="xs" aria-pressed={true} className="rounded-full">
+                  <Button variant="ghost" size="xs" aria-pressed={true}>
                     👍 2<span className="sr-only"> reactions</span>
                   </Button>
-                  <Button variant="ghost" size="xs" aria-pressed={false} className="rounded-full">
+                  <Button variant="ghost" size="xs" aria-pressed={false}>
                     🎉 1<span className="sr-only"> reaction</span>
                   </Button>
                 </>
@@ -184,11 +184,11 @@ export const bubbleDoc = defineComponent({
             { side: nd(p.side, "bottom"), align: nd(p.reactionsAlign, "end") },
             p.interactive
               ? [
-                  jsx("Button", { variant: "ghost", size: "xs", "aria-pressed": expr("true"), className: "rounded-full" }, [
+                  jsx("Button", { variant: "ghost", size: "xs", "aria-pressed": expr("true") }, [
                     "👍 2",
                     `<span className="sr-only"> reactions</span>`,
                   ]),
-                  jsx("Button", { variant: "ghost", size: "xs", "aria-pressed": expr("false"), className: "rounded-full" }, [
+                  jsx("Button", { variant: "ghost", size: "xs", "aria-pressed": expr("false") }, [
                     "🎉 1",
                     `<span className="sr-only"> reaction</span>`,
                   ]),

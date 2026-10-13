@@ -47,6 +47,23 @@ Oxlint resolves `extends` as file paths (package names only work in `oxlint.conf
 
 Editor: install the Oxc VS Code extension (`oxc.oxc-vscode`).
 
+## `no-restyle` contracts
+
+`className` is for layout (`rules/styling.md`); the preset's contracts open up only what a page legitimately owns:
+
+| Components | Also allowed | Why |
+| --- | --- | --- |
+| Card/Dialog/Sheet/Drawer/AlertDialog header and footer, `SheetContent`, `Field`, `FieldGroup`, `FieldSet`, `EmptyHeader`/`EmptyContent`, `MessageScrollerContent`, `Tabs` | spacing | Section padding and gaps belong to the page |
+| `TableHead`, `TableCell` | spacing, typography | Numeric and code columns |
+| `TableRow` | `even:bg-muted/50` | Striped rows |
+| `Skeleton` | shape | Placeholders match the shape they stand in for |
+| `Command`, `Empty`, `InputGroupAddon`, `ResizablePanelGroup`, `ScrollArea` (+ spacing on `Accordion`) | `border`, `border-t`/`-b`/`-0`, `border-dashed`, `rounded-md`/`-lg`/`-xl` | Frameless containers get framed by the page |
+| `FieldLabel`, `Label`, `ProgressLabel` | `font-normal`, `truncate` | Checkbox/radio option labels |
+| `Collapsible`, `CollapsibleTrigger`, `CollapsibleContent` | everything | Unstyled primitives |
+| everything | `tabular-nums` | Numeral alignment only |
+
+Colors are never opened up: use a variant or a semantic token on a plain wrapper element.
+
 ## Adjusting the preset
 
 | Want                     | Do                                                                                                   |

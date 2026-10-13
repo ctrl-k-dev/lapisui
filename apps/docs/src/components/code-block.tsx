@@ -2,10 +2,10 @@ import {
   Fragment,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
+  type CSSProperties,
 } from "react"
 
 import { Badge } from "@ctrl-k/lapis-react/components/badge"
@@ -58,9 +58,10 @@ export function CodeBlock({
   className?: string
 }) {
   const heading = title ?? filename
-  const version = useSyncExternalStore(subscribe, getVersion, getVersion)
-  // Synchronous once the grammar is loaded; cached per lang + code.
-  const tokens = useMemo(() => getTokens(code, lang), [code, lang, version])
+  // Re-render when a grammar finishes loading; getTokens is then synchronous
+  // and cached per lang + code, so no memo is needed here.
+  useSyncExternalStore(subscribe, getVersion, getVersion)
+  const tokens = getTokens(code, lang)
 
   useEffect(() => ensureLanguage(lang), [lang])
 
@@ -79,8 +80,8 @@ export function CodeBlock({
   const lines: Token[][] = tokens ?? code.split("\n").map((content) => [{ content }])
   const actions = (
     <div className="flex shrink-0 items-center gap-1.5">
-      <Badge variant="outline" className="font-mono">
-        {LANG_LABEL[lang]}
+      <Badge variant="outline">
+        <span className="font-mono">{LANG_LABEL[lang]}</span>
       </Badge>
       <CopyButton value={code} />
     </div>
@@ -117,7 +118,11 @@ export function CodeBlock({
                 <span className="line">
                   {line.map((token, tokenIndex) =>
                     token.color ? (
-                      <span key={tokenIndex} style={{ color: token.color }}>
+                      <span
+                        key={tokenIndex}
+                        className="text-(--token-color)"
+                        style={{ "--token-color": token.color } as CSSProperties}
+                      >
                         {token.content}
                       </span>
                     ) : (

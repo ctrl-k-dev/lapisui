@@ -180,9 +180,17 @@ export function LintingPage() {
         <Prose>
           <p>
             Some parts are meant to be adjusted by the caller, so the preset ships contracts for
-            them. Card, Field, Collapsible, dialog and sheet sections accept spacing. Table cells
-            accept typography, so a numeric column can use <InlineCode>font-mono</InlineCode>.
-            Skeleton accepts shape, so a placeholder can be <InlineCode>rounded-full</InlineCode>.
+            them. Card, Field, dialog and sheet sections, Tabs and the message scroller content
+            accept spacing. Table cells accept typography, so a numeric column can use{" "}
+            <InlineCode>font-mono</InlineCode>. Skeleton accepts shape, so a placeholder can be{" "}
+            <InlineCode>rounded-full</InlineCode>.
+          </p>
+          <p>
+            Frameless containers (Command, Empty, ScrollArea, ResizablePanelGroup, Accordion and
+            InputGroup addons) accept a border and radius, so a page can frame them. Labels accept{" "}
+            <InlineCode>font-normal</InlineCode> for checkbox and radio options. Collapsible parts
+            have no styles of their own and accept any classes. <InlineCode>tabular-nums</InlineCode>{" "}
+            is allowed everywhere. Colors stay with the component in every contract.
           </p>
         </Prose>
       </DocSection>

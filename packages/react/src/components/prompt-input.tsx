@@ -25,7 +25,6 @@ interface PromptInputContextValue {
   submit: () => void
   stop?: () => void
   submitOnEnter: boolean
-  textareaRef: React.RefObject<HTMLTextAreaElement | null>
   hintId: string
   reasonId: string
   hasReason: boolean
@@ -90,7 +89,6 @@ function PromptInput({
   const [uncontrolled, setUncontrolled] = React.useState(defaultValue)
   const controlled = valueProp !== undefined
   const value = controlled ? valueProp : uncontrolled
-  const textareaRef = React.useRef<HTMLTextAreaElement | null>(null)
   const id = React.useId()
   const [hasHint, setHasHint] = React.useState(false)
 
@@ -121,7 +119,6 @@ function PromptInput({
     submit,
     stop: onStop,
     submitOnEnter,
-    textareaRef,
     hintId: `${id}-hint`,
     reasonId: `${id}-reason`,
     hasReason: disabledReason != null && disabled,
@@ -174,7 +171,6 @@ function PromptInputTextarea({
   className,
   onKeyDown,
   onChange,
-  ref,
   ...props
 }: PromptInputTextareaProps) {
   const ctx = usePromptInput()
@@ -184,11 +180,6 @@ function PromptInputTextarea({
       .join(" ") || undefined
   return (
     <InputGroupTextarea
-      ref={(node) => {
-        ctx.textareaRef.current = node
-        if (typeof ref === "function") ref(node)
-        else if (ref) ref.current = node
-      }}
       data-slot="prompt-input-textarea"
       aria-label={label}
       placeholder={placeholder}

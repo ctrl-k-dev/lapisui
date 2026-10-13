@@ -8,8 +8,12 @@ import tailwindcss from "@tailwindcss/vite";
  * /playground/frame. A sandboxed document has an opaque origin and sends
  * `Origin: null`, and module scripts, dynamic imports and fonts are CORS
  * requests, so the server must allow that origin. Vite's default allows only
- * localhost origins; production hosts need `Access-Control-Allow-Origin` on
- * static assets for the same reason.
+ * localhost origins.
+ *
+ * `server.cors` applies to `vite` (dev) only and `preview.cors` to `vite
+ * preview`; neither ships with the build. A production host must send
+ * `Access-Control-Allow-Origin: *` (or `null`) on `/assets/*` itself, as the
+ * playground's security note says.
  */
 const cors = {
   origin: [/^https?:\/\/(?:(?:[^:]+\.)?localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/, "null"],

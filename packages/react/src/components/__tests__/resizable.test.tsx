@@ -31,6 +31,13 @@ describe("Resizable", () => {
     expect(container.querySelectorAll("[data-slot=resizable-panel]")).toHaveLength(2);
   });
 
+  it("lets height and width classes size the group (no inline 100%)", () => {
+    const { container } = render(<Example />);
+    const group = container.querySelector<HTMLElement>("[data-slot=resizable-panel-group]")!;
+    expect(group.style.height).toBe("");
+    expect(group.style.width).toBe("");
+  });
+
   it("renders the handle as a focusable separator with an accessible name", () => {
     render(<Example />);
     const handle = screen.getByRole("separator", { name: "Resize panels" });

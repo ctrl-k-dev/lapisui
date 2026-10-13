@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { CodeXmlIcon, GemIcon, MenuIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, SearchIcon } from "lucide-react"
 import { useLocation } from "react-router"
 
@@ -13,6 +13,7 @@ import {
   SheetTrigger,
 } from "@ctrl-k/lapis-react/components/sheet"
 import { ScrollArea } from "@ctrl-k/lapis-react/components/scroll-area"
+import { Separator } from "@ctrl-k/lapis-react/components/separator"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ctrl-k/lapis-react/components/tooltip"
 import { ButtonLink } from "@/components/button-link"
 import { SITE_NAV_ID, SiteNav } from "@/components/site-nav"
@@ -28,13 +29,12 @@ export function SiteHeader({
   navCollapsed: boolean
   onToggleNav: () => void
 }) {
-  const [menuOpen, setMenuOpen] = useState(false)
   const { pathname } = useLocation()
-
-  // Close the mobile menu whenever the route changes (links, back/forward, ⌘K).
-  useEffect(() => {
-    setMenuOpen(false)
-  }, [pathname])
+  // The menu belongs to the route it was opened on, so any navigation (links,
+  // back/forward, ⌘K) closes it without an effect.
+  const [menuOpenOn, setMenuOpenOn] = useState<string | null>(null)
+  const menuOpen = menuOpenOn === pathname
+  const setMenuOpen = (open: boolean) => setMenuOpenOn(open ? pathname : null)
 
   return (
     <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b bg-background px-4">
@@ -45,10 +45,11 @@ export function SiteHeader({
           <MenuIcon />
         </SheetTrigger>
         <SheetContent side="left" className="gap-0 p-0" data-testid="mobile-nav">
-          <SheetHeader className="border-b p-4">
+          <SheetHeader>
             <SheetTitle>Lapis</SheetTitle>
             <SheetDescription>Documentation navigation</SheetDescription>
           </SheetHeader>
+          <Separator />
           <ScrollArea className="min-h-0 flex-1">
             <SiteNav onNavigate={() => setMenuOpen(false)} />
           </ScrollArea>
@@ -100,12 +101,12 @@ export function SiteHeader({
         </ButtonLink>
         <Button
           variant="outline"
-          className="justify-between font-normal text-muted-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11 md:w-64"
+          className="justify-between pointer-coarse:min-h-11 pointer-coarse:min-w-11 md:w-64"
           onClick={onOpenSearch}
           aria-label="Search documentation"
           aria-keyshortcuts="Meta+K Control+K"
         >
-          <span className="flex items-center gap-1.5">
+          <span className="flex items-center gap-1.5 font-normal text-muted-foreground">
             <SearchIcon data-icon="inline-start" />
             <span className="hidden md:inline">Search documentation…</span>
           </span>

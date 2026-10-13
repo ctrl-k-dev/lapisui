@@ -206,8 +206,8 @@ function StackDemo() {
           <h3>Try the stack</h3>
         </CardTitle>
         <CardDescription>
-          This card is raised. Open the popover (floating), the dialog (overlay) and a popover
-          inside it, or send a toast.
+          This card is raised. Open the popover (floating), the dialog (overlay) with a popover
+          and a toast inside it, or send a toast from here.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap gap-2">
@@ -239,11 +239,20 @@ function StackDemo() {
                   <PopoverHeader>
                     <PopoverTitle>Still floating</PopoverTitle>
                     <PopoverDescription>
-                      Base UI portals each popup in order, so no z-index is needed.
+                      Popups sit on the popover layer, above the modal layer.
                     </PopoverDescription>
                   </PopoverHeader>
                 </PopoverContent>
               </Popover>
+              <Button
+                variant="outline"
+                data-testid="dialog-toast"
+                onClick={() =>
+                  toast.add({ title: "Saved", description: "The toast layer sits above the dialog scrim.", type: "success" })
+                }
+              >
+                Toast from dialog
+              </Button>
             </div>
             <DialogFooter>
               <DialogClose render={<Button variant="outline" />}>Close</DialogClose>
@@ -430,9 +439,11 @@ export function ElevationPage() {
         title="Z-index layers"
         description={
           <>
-            A z-index scale for app code, exported as <InlineCode>--layer-*</InlineCode> and as{" "}
-            <InlineCode>z-*</InlineCode> utilities. Lapis overlays don't use it: Base UI portals
-            each popup to the end of the body in the order it opens.
+            A z-index scale, exported as <InlineCode>--layer-*</InlineCode> and as{" "}
+            <InlineCode>z-*</InlineCode> utilities. Lapis overlays use it: Dialog, AlertDialog and
+            Sheet sit on <InlineCode>modal</InlineCode>, menus, popovers, selects and tooltips on{" "}
+            <InlineCode>popover</InlineCode>, and the toast viewport on <InlineCode>toast</InlineCode>,
+            so a toast sent from inside a dialog shows above its scrim.
           </>
         }
       >
@@ -463,11 +474,11 @@ export function ElevationPage() {
         </Table>
         <Alert>
           <LayersIcon aria-hidden="true" />
-          <AlertTitle>No z-index on Lapis overlays</AlertTitle>
+          <AlertTitle>Don&apos;t set z-index on Lapis overlays</AlertTitle>
           <AlertDescription>
-            Don't add <InlineCode>z-modal</InlineCode> or <InlineCode>z-50</InlineCode> to Dialog,
-            Popover or Toast. Use the layers for your own sticky headers and custom overlays, and
-            keep those below <InlineCode>modal</InlineCode> unless they must cover dialogs.
+            Dialog, Popover and Toast already carry their layer. Use the layers for your own sticky
+            headers and custom overlays, and keep those below <InlineCode>modal</InlineCode> unless
+            they must cover dialogs.
           </AlertDescription>
         </Alert>
       </DocSection>

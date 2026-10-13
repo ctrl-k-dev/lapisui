@@ -60,7 +60,7 @@ export function Prose({ children, className }: { children: ReactNode; className?
 }
 
 export function InlineCode({ children }: { children: ReactNode }) {
-  return <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.85em]">{children}</code>
+  return <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-sm">{children}</code>
 }
 
 /** Bulleted list for guidance copy. */

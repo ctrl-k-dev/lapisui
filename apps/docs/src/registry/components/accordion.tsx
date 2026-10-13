@@ -232,7 +232,9 @@ export const accordionDoc = defineComponent({
                   {title}
                 </span>
               </AccordionTrigger>
-              <AccordionContent className="pl-6">{body}</AccordionContent>
+              <AccordionContent>
+                <p className="pl-6">{body}</p>
+              </AccordionContent>
             </AccordionItem>
           ))}
         </Accordion>
@@ -251,7 +253,7 @@ export const accordionDoc = defineComponent({
                   item.title,
                 ])
               ),
-              jsx("AccordionContent", { className: "pl-6" }, item.body),
+              jsx("AccordionContent", {}, jsx("p", { className: "pl-6" }, item.body)),
             ])
           )
         ),

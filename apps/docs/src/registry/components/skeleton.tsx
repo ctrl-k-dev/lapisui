@@ -5,6 +5,7 @@ import {
   CardHeader,
 } from "@ctrl-k/lapis-react/components/card"
 import { Skeleton } from "@ctrl-k/lapis-react/components/skeleton"
+import { cn } from "@ctrl-k/lapis-react/lib/utils"
 import {
   Table,
   TableBody,
@@ -65,10 +66,29 @@ export const skeletonDoc = defineComponent({
       ],
       render: (p) => (
         <div className="flex w-full max-w-sm items-center gap-4" aria-busy="true">
-          {p.avatar && <Skeleton className={`${p.avatarSize} shrink-0 rounded-full`} />}
+          {p.avatar && (
+            <Skeleton
+              className={cn(
+                "shrink-0 rounded-full",
+                p.avatarSize === "size-8" && "size-8",
+                p.avatarSize === "size-10" && "size-10",
+                p.avatarSize === "size-12" && "size-12"
+              )}
+            />
+          )}
           <div className="flex flex-1 flex-col gap-2">
             {Array.from({ length: p.lines }, (_, i) => (
-              <Skeleton key={i} className={`h-4 ${lineWidth(i)}`} />
+              <Skeleton
+                key={i}
+                className={cn(
+                  "h-4",
+                  i % 5 === 0 && "w-full",
+                  i % 5 === 1 && "w-5/6",
+                  i % 5 === 2 && "w-4/6",
+                  i % 5 === 3 && "w-3/6",
+                  i % 5 === 4 && "w-2/6"
+                )}
+              />
             ))}
           </div>
         </div>
@@ -107,7 +127,15 @@ export const skeletonDoc = defineComponent({
         <div className="flex w-full max-w-md flex-col gap-2" aria-busy="true">
           {p.heading && <Skeleton className="mb-2 h-6 w-1/2" />}
           {Array.from({ length: p.lines }, (_, i) => (
-            <Skeleton key={i} className={`${p.lineHeight} ${i === p.lines - 1 ? "w-2/3" : "w-full"}`} />
+            <Skeleton
+              key={i}
+              className={cn(
+                p.lineHeight === "h-3" && "h-3",
+                p.lineHeight === "h-4" && "h-4",
+                p.lineHeight === "h-5" && "h-5",
+                i === p.lines - 1 ? "w-2/3" : "w-full"
+              )}
+            />
           ))}
         </div>
       ),

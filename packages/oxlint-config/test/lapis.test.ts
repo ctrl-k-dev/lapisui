@@ -62,6 +62,13 @@ describe("@ctrl-k/lapis-oxlint-config", () => {
     expect(await lint(["pass.tsx"])).toEqual([])
   })
 
+  it("keeps color and typography owned by the component under the layout contracts", async () => {
+    const diagnostics = await lint(["fail.tsx"])
+    const restyle = diagnostics.filter((d) => d.code === "shadcn(no-restyle)").map((d) => d.message)
+    expect(restyle.some((m) => m.includes("<Empty> owns its color"))).toBe(true)
+    expect(restyle.some((m) => m.includes("<FieldLabel> owns its typography"))).toBe(true)
+  })
+
   it("lets component directories tune tokens per theme", async () => {
     expect(await lint(["components/field.tsx"])).not.toEqual([])
     expect(await lint(["components/field.tsx"], configs("component-dirs"))).toEqual([])

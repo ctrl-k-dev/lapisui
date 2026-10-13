@@ -95,6 +95,39 @@ describe("Command", () => {
     expect(screen.getByRole("option", { name: "Calendar" })).toBeInTheDocument();
   });
 
+  it("renders the Command root itself, so parts can go straight into CommandDialog", async () => {
+    const user = userEvent.setup();
+    render(
+      <CommandDialog open commandProps={{ shouldFilter: false }}>
+        <CommandInput aria-label="Search commands" />
+        <CommandList>
+          <CommandItem>Calendar</CommandItem>
+          <CommandItem>Settings</CommandItem>
+        </CommandList>
+      </CommandDialog>
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Command Palette" });
+    expect(dialog.querySelectorAll("[data-slot=command]")).toHaveLength(1);
+    // shouldFilter: false came through commandProps, so typing keeps every item.
+    await user.type(screen.getByLabelText("Search commands"), "cal");
+    expect(screen.getByRole("option", { name: "Settings" })).toBeInTheDocument();
+  });
+
+  it("uses a single <Command> child as the root instead of nesting another", async () => {
+    render(
+      <CommandDialog open>
+        <Command>
+          <CommandInput aria-label="Search commands" />
+          <CommandList>
+            <CommandItem>Calendar</CommandItem>
+          </CommandList>
+        </Command>
+      </CommandDialog>
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Command Palette" });
+    expect(dialog.querySelectorAll("[data-slot=command]")).toHaveLength(1);
+  });
+
   it("has no axe violations", async () => {
     const { container } = render(ui());
     await expectNoAxeViolations(container);

@@ -234,22 +234,26 @@ export const cardDoc = defineComponent({
         <Card size={p.size} className="w-full max-w-xs">
           <CardHeader>
             <CardDescription>{p.label}</CardDescription>
-            <CardTitle className="text-2xl font-semibold tabular-nums">{p.value}</CardTitle>
+            <CardTitle>
+              <p className="text-2xl font-semibold tabular-nums">{p.value}</p>
+            </CardTitle>
             <CardAction>
               <Badge variant="outline">{p.change}</Badge>
             </CardAction>
           </CardHeader>
-          <CardContent className="text-muted-foreground">Compared with last month</CardContent>
+          <CardContent>
+            <p className="text-muted-foreground">Compared with last month</p>
+          </CardContent>
         </Card>
       ),
       code: (p) =>
         jsx("Card", { size: nd(p.size, "default"), className: "w-full max-w-xs" }, [
           jsx("CardHeader", {}, [
             jsx("CardDescription", {}, p.label),
-            jsx("CardTitle", { className: "text-2xl font-semibold tabular-nums" }, p.value),
+            jsx("CardTitle", {}, jsx("p", { className: "text-2xl font-semibold tabular-nums" }, p.value)),
             jsx("CardAction", {}, jsx("Badge", { variant: "outline" }, p.change)),
           ]),
-          jsx("CardContent", { className: "text-muted-foreground" }, "Compared with last month"),
+          jsx("CardContent", {}, jsx("p", { className: "text-muted-foreground" }, "Compared with last month")),
         ]),
     }),
   ],

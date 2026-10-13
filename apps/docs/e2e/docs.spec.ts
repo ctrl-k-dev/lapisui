@@ -101,7 +101,8 @@ test.describe("collapsible navigation", () => {
     await expect(toggle).toHaveAccessibleName("Show navigation");
     await expect(nav).toBeHidden();
     // Collapsed nav is inert: none of its links can take focus.
-    const link = nav.getByRole("link").first();
+    // Hidden from the accessibility tree while collapsed, so include hidden nodes.
+    const link = nav.getByRole("link", { includeHidden: true }).first();
     await link.evaluate((el) => (el as HTMLElement).focus());
     await expect(link).not.toBeFocused();
 
@@ -155,15 +156,15 @@ test.describe("resizable detail layout", () => {
     const start = Number(await handle.getAttribute("aria-valuenow"));
     const width = (await docs.boundingBox())!.width;
 
-    await handle.focus();
-    await page.keyboard.press("ArrowLeft");
+    // locator.press focuses the handle first, so a late re-render can't drop the keys.
+    await handle.press("ArrowLeft");
     await expect(async () => {
       expect(Number(await handle.getAttribute("aria-valuenow"))).toBeLessThan(start);
     }).toPass();
     expect((await docs.boundingBox())!.width).toBeLessThan(width);
 
-    await page.keyboard.press("ArrowRight");
-    await page.keyboard.press("ArrowRight");
+    await handle.press("ArrowRight");
+    await handle.press("ArrowRight");
     await expect(async () => {
       expect(Number(await handle.getAttribute("aria-valuenow"))).toBeGreaterThan(start);
     }).toPass();
@@ -199,4 +200,27 @@ test.describe("resizable detail layout", () => {
     await expect(controls).toBeHidden();
     await expect(handle).toHaveAttribute("aria-valuenow", "100");
   });
+});
+
+test("a toast sent from inside a dialog shows above the scrim", async ({ page }) => {
+  await page.goto("/foundations/elevation");
+  await page.getByRole("button", { name: "Open dialog" }).click();
+  const dialog = page.getByRole("dialog", { name: "Overlay" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByTestId("dialog-toast").click();
+  const toast = page.locator("[data-slot=toast]").filter({ hasText: "The toast layer sits above the dialog scrim." });
+  await expect(toast).toBeVisible();
+  // Once it has slid in, the topmost element at the toast's center belongs to
+  // the toast, not the dialog backdrop.
+  await expect
+    .poll(async () => {
+      const box = await toast.boundingBox();
+      if (!box || box.y + box.height > page.viewportSize()!.height) return "entering";
+      return page.evaluate(
+        ({ x, y }) => (document.elementFromPoint(x, y)?.closest("[data-slot=toast]") ? "on top" : "covered"),
+        { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+      );
+    })
+    .toBe("on top");
+  await expect(dialog).toBeVisible();
 });

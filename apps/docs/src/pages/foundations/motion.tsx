@@ -197,7 +197,9 @@ export function MotionPage() {
                   --lapis-duration-{name}
                 </TableCell>
                 <TableCell className="font-mono text-xs">{duration(name)}</TableCell>
-                <TableCell className="hidden text-muted-foreground sm:table-cell">{use}</TableCell>
+                <TableCell className="hidden sm:table-cell">
+                  <span className="text-muted-foreground">{use}</span>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

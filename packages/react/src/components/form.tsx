@@ -122,6 +122,44 @@ function useFieldIds(name: string) {
   }
 }
 
+type AnyFieldApi = ReturnType<typeof useFieldContext<unknown>>
+
+/**
+ * TanStack Form drops a field's submit errors on the next blur or change
+ * whenever no blur/change validator fails, so with only an `onSubmit` schema an
+ * error vanished as soon as focus left the (still invalid) field. After the
+ * first submit attempt, re-run the synchronous submit validators instead, so a
+ * submit error stays until the value is valid ("revalidate after submit").
+ * Async submit validators (server checks) are not re-run.
+ */
+function revalidateAfterSubmit(field: AnyFieldApi) {
+  const form = field.form
+  if (form.state.submissionAttempts === 0) return
+  if (!form.options.validators?.onSubmit && !field.options.validators?.onSubmit) return
+  const { fieldsErrorMap } = form.validateSync("submit")
+  const fromForm = (fieldsErrorMap as Record<string, Parameters<AnyFieldApi["validateSync"]>[1]>)[field.name]
+  field.validateSync("submit", fromForm ?? {})
+}
+
+/**
+ * `handleChange`/`handleBlur` for the field in context that keep submit errors
+ * until the value is valid (see `revalidateAfterSubmit`). Use them instead of
+ * `field.handleChange`/`field.handleBlur` in custom bound fields.
+ */
+function useFieldHandlers<TValue>() {
+  const field = useFieldContext<TValue>()
+  return {
+    handleChange: (value: TValue) => {
+      field.handleChange(value)
+      revalidateAfterSubmit(field as AnyFieldApi)
+    },
+    handleBlur: () => {
+      field.handleBlur()
+      revalidateAfterSubmit(field as AnyFieldApi)
+    },
+  }
+}
+
 /** Shared state for every bound field: ids, invalid flag, normalized errors, aria wiring. */
 function useFieldState<TValue>(description: ReactNode | undefined) {
   const field = useFieldContext<TValue>()
@@ -132,7 +170,7 @@ function useFieldState<TValue>(description: ReactNode | undefined) {
     [description ? ids.descriptionId : null, isInvalid ? ids.errorId : null]
       .filter(Boolean)
       .join(" ") || undefined
-  return { field, ...ids, errors, isInvalid, describedBy }
+  return { field, ...ids, errors, isInvalid, describedBy, ...useFieldHandlers<TValue>() }
 }
 
 /** Common props of every bound field component. */
@@ -168,7 +206,7 @@ function TextField({
   validatingMessage,
   ...props
 }: TextFieldProps) {
-  const { field, id, descriptionId, errorId, errors, isInvalid, describedBy } =
+  const { field, handleChange, handleBlur, id, descriptionId, errorId, errors, isInvalid, describedBy } =
     useFieldState<string>(description)
   const isValidating = field.state.meta.isValidating
   return (
@@ -183,8 +221,8 @@ function TextField({
         id={id}
         name={field.name}
         value={field.state.value ?? ""}
-        onChange={(e) => field.handleChange(e.target.value)}
-        onBlur={field.handleBlur}
+        onChange={(e) => handleChange(e.target.value)}
+        onBlur={handleBlur}
         aria-invalid={isInvalid || undefined}
         aria-describedby={describedBy}
         {...props}
@@ -219,7 +257,7 @@ function TextareaField({
   fieldClassName,
   ...props
 }: TextareaFieldProps) {
-  const { field, id, descriptionId, errorId, errors, isInvalid, describedBy } =
+  const { field, handleChange, handleBlur, id, descriptionId, errorId, errors, isInvalid, describedBy } =
     useFieldState<string>(description)
   return (
     <Field
@@ -233,8 +271,8 @@ function TextareaField({
         id={id}
         name={field.name}
         value={field.state.value ?? ""}
-        onChange={(e) => field.handleChange(e.target.value)}
-        onBlur={field.handleBlur}
+        onChange={(e) => handleChange(e.target.value)}
+        onBlur={handleBlur}
         aria-invalid={isInvalid || undefined}
         aria-describedby={describedBy}
         {...props}
@@ -250,7 +288,7 @@ type CheckboxFieldProps = Omit<BoundFieldProps, "orientation"> &
 
 /** `Checkbox` bound to a `boolean` field. Label and description sit beside it. */
 function CheckboxField({ label, description, fieldClassName, ...props }: CheckboxFieldProps) {
-  const { field, id, descriptionId, errorId, errors, isInvalid, describedBy } =
+  const { field, handleChange, handleBlur, id, descriptionId, errorId, errors, isInvalid, describedBy } =
     useFieldState<boolean>(description)
   return (
     <Field
@@ -263,8 +301,8 @@ function CheckboxField({ label, description, fieldClassName, ...props }: Checkbo
         id={id}
         name={field.name}
         checked={!!field.state.value}
-        onCheckedChange={(checked) => field.handleChange(checked)}
-        onBlur={field.handleBlur}
+        onCheckedChange={(checked) => handleChange(checked)}
+        onBlur={handleBlur}
         aria-invalid={isInvalid || undefined}
         aria-describedby={describedBy}
         {...props}
@@ -285,7 +323,7 @@ type SwitchFieldProps = Omit<BoundFieldProps, "orientation"> &
 
 /** `Switch` bound to a `boolean` field, laid out as a settings row. */
 function SwitchField({ label, description, fieldClassName, ...props }: SwitchFieldProps) {
-  const { field, id, descriptionId, errorId, errors, isInvalid, describedBy } =
+  const { field, handleChange, handleBlur, id, descriptionId, errorId, errors, isInvalid, describedBy } =
     useFieldState<boolean>(description)
   return (
     <Field
@@ -303,8 +341,8 @@ function SwitchField({ label, description, fieldClassName, ...props }: SwitchFie
         id={id}
         name={field.name}
         checked={!!field.state.value}
-        onCheckedChange={(checked) => field.handleChange(checked)}
-        onBlur={field.handleBlur}
+        onCheckedChange={(checked) => handleChange(checked)}
+        onBlur={handleBlur}
         aria-invalid={isInvalid || undefined}
         aria-describedby={describedBy}
         {...props}
@@ -340,7 +378,7 @@ function SelectField({
   className,
   ...props
 }: SelectFieldProps) {
-  const { field, id, descriptionId, errorId, errors, isInvalid, describedBy } =
+  const { field, handleChange, handleBlur, id, descriptionId, errorId, errors, isInvalid, describedBy } =
     useFieldState<string>(description)
   const items = [{ value: null, label: placeholder }, ...options]
   return (
@@ -356,9 +394,9 @@ function SelectField({
         name={field.name}
         disabled={disabled}
         value={field.state.value || null}
-        onValueChange={(value) => field.handleChange((value as string | null) ?? "")}
+        onValueChange={(value) => handleChange((value as string | null) ?? "")}
         onOpenChange={(open) => {
-          if (!open) field.handleBlur()
+          if (!open) handleBlur()
         }}
       >
         <SelectTrigger
@@ -400,7 +438,7 @@ function RadioGroupField({
   disabled,
   ...props
 }: RadioGroupFieldProps) {
-  const { field, id, labelId, descriptionId, errorId, errors, isInvalid, describedBy } =
+  const { field, handleChange, handleBlur, id, labelId, descriptionId, errorId, errors, isInvalid, describedBy } =
     useFieldState<string>(description)
   return (
     <FieldSet
@@ -415,8 +453,8 @@ function RadioGroupField({
       <RadioGroup
         name={field.name}
         value={field.state.value ?? ""}
-        onValueChange={(value) => field.handleChange(value as string)}
-        onBlur={field.handleBlur}
+        onValueChange={(value) => handleChange(value as string)}
+        onBlur={handleBlur}
         disabled={disabled}
         aria-labelledby={labelId}
         aria-describedby={describedBy}
@@ -461,7 +499,7 @@ function SliderField({
   formatValue = String,
   ...props
 }: SliderFieldProps) {
-  const { field, labelId, descriptionId, errorId, errors, isInvalid, describedBy } =
+  const { field, handleChange, handleBlur, labelId, descriptionId, errorId, errors, isInvalid, describedBy } =
     useFieldState<number>(description)
   return (
     <Field
@@ -479,8 +517,8 @@ function SliderField({
       <Slider
         name={field.name}
         value={field.state.value}
-        onValueChange={(value) => field.handleChange(Array.isArray(value) ? value[0] : value)}
-        onValueCommitted={() => field.handleBlur()}
+        onValueChange={(value) => handleChange(Array.isArray(value) ? value[0] : value)}
+        onValueCommitted={() => handleBlur()}
         aria-labelledby={labelId}
         aria-describedby={describedBy}
         aria-invalid={isInvalid || undefined}
@@ -654,6 +692,7 @@ export {
   fieldContext,
   formContext,
   useFieldContext,
+  useFieldHandlers,
   useFormContext,
   normalizeErrors,
   focusFirstInvalid,

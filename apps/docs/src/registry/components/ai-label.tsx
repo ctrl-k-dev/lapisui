@@ -111,8 +111,10 @@ export const aiLabelDoc = defineComponent({
               </AiLabel>
             </CardAction>
           </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
-            The vendor agreed to move delivery to 14 March. Legal still needs to review the revised terms.
+          <CardContent>
+            <p className="text-muted-foreground">
+              The vendor agreed to move delivery to 14 March. Legal still needs to review the revised terms.
+            </p>
           </CardContent>
         </Card>
       ),

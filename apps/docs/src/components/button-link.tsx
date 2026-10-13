@@ -18,3 +18,13 @@ export function ButtonLink({
     <Link data-slot="button" className={cn(buttonVariants({ variant, size }), className)} {...props} />
   )
 }
+
+/** A plain `<a>` (external or new-tab links) styled as a Button, with link semantics. */
+export function ButtonAnchor({
+  variant,
+  size,
+  className,
+  ...props
+}: ComponentProps<"a"> & NonNullable<Parameters<typeof buttonVariants>[0]>) {
+  return <a data-slot="button" className={cn(buttonVariants({ variant, size }), className)} {...props} />
+}

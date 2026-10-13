@@ -5,6 +5,7 @@ import * as ResizablePrimitive from "react-resizable-panels"
 
 function ResizablePanelGroup({
   className,
+  style,
   ...props
 }: ResizablePrimitive.GroupProps) {
   return (
@@ -14,6 +15,10 @@ function ResizablePanelGroup({
         "flex h-full w-full aria-[orientation=vertical]:flex-col",
         className
       )}
+      // The library sets `height: 100%; width: 100%` inline, which would beat
+      // `h-*`/`w-*` classes (a vertical group collapsed to its handle).
+      // Clearing them lets `h-full w-full` above, or the caller's classes, apply.
+      style={{ height: undefined, width: undefined, ...style }}
       {...props}
     />
   )

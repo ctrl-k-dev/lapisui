@@ -33,14 +33,28 @@
     "shadcn/no-restyle": [
       "error",
       {
-        "allow": ["layout"],
+        "allow": ["layout", "tabular-nums"],
         "contracts": [
           {
-            "pattern": "^(Card(Header|Content|Footer)|Field(Group|Set)?|Collapsible(Content)?|(Dialog|Sheet|Drawer|AlertDialog)(Header|Footer)|Empty(Header|Content))$",
-            "allow": ["layout", "spacing"]
+            "pattern": "^(Card(Header|Content|Footer)|Field(Group|Set)?|(Dialog|Sheet|Drawer|AlertDialog)(Header|Footer)|SheetContent|Empty(Header|Content)|MessageScrollerContent|Tabs)$",
+            "allow": ["layout", "spacing", "tabular-nums"]
           },
           { "pattern": "^Table(Head|Cell)$", "allow": ["layout", "spacing", "typography"] },
-          { "pattern": "^Skeleton$", "allow": ["layout", "shape"] }
+          { "pattern": "^TableRow$", "allow": ["layout", "even:bg-muted/50"] },
+          { "pattern": "^Skeleton$", "allow": ["layout", "shape"] },
+          {
+            "pattern": "^(Command|Empty|InputGroupAddon|ResizablePanelGroup|ScrollArea)$",
+            "allow": ["layout", "tabular-nums", "border", "border-t", "border-b", "border-0", "border-dashed", "rounded-md", "rounded-lg", "rounded-xl"]
+          },
+          {
+            "pattern": "^Accordion$",
+            "allow": ["layout", "spacing", "border", "border-t", "border-b", "rounded-md", "rounded-lg", "rounded-xl"]
+          },
+          { "pattern": "^(FieldLabel|Label|ProgressLabel)$", "allow": ["layout", "font-normal", "truncate"] },
+          {
+            "pattern": "^Collapsible(Trigger|Content)?$",
+            "allow": ["layout", "color", "typography", "spacing", "shape", "effects", "motion"]
+          }
         ]
       }
     ],

@@ -217,7 +217,7 @@ export const messageDoc = defineComponent({
               </Avatar>
             </MessageAvatar>
             <MessageContent>
-              <MessageHeader className="gap-2">
+              <MessageHeader>
                 Assistant
                 <AiLabel>AI</AiLabel>
               </MessageHeader>
@@ -228,7 +228,7 @@ export const messageDoc = defineComponent({
                 </BubbleContent>
               </Bubble>
               {!p.streaming && (
-                <MessageFooter className="gap-1">
+                <MessageFooter>
                   <Button variant="ghost" size="icon-xs" aria-label="Copy answer">
                     <CopyIcon />
                   </Button>
@@ -250,7 +250,7 @@ export const messageDoc = defineComponent({
             jsx("Avatar", {}, jsx("AvatarFallback", {}, `<SparklesIcon className="size-4" />`))
           ),
           jsx("MessageContent", {}, [
-            jsx("MessageHeader", { className: "gap-2" }, ["Assistant", "<AiLabel>AI</AiLabel>"]),
+            jsx("MessageHeader", {}, ["Assistant", "<AiLabel>AI</AiLabel>"]),
             p.streaming ? jsx("ChatStatusIndicator", {}, "Searching 3 documents…") : null,
             jsx(
               "Bubble",
@@ -263,7 +263,7 @@ export const messageDoc = defineComponent({
             ),
             p.streaming
               ? null
-              : jsx("MessageFooter", { className: "gap-1" }, [
+              : jsx("MessageFooter", {}, [
                   jsx("Button", { variant: "ghost", size: "icon-xs", "aria-label": "Copy answer" }, "<CopyIcon />"),
                   jsx("Button", { variant: "ghost", size: "icon-xs", "aria-label": "Regenerate answer" }, "<RefreshCwIcon />"),
                 ]),

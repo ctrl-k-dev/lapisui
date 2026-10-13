@@ -1,7 +1,10 @@
 import * as React from "react"
 
-type Theme = "dark" | "light" | "system"
-type ResolvedTheme = "dark" | "light"
+import {
+  ThemeProviderContext,
+  type ResolvedTheme,
+  type Theme,
+} from "@/hooks/use-theme"
 
 type ThemeProviderProps = {
   children: React.ReactNode
@@ -12,21 +15,8 @@ type ThemeProviderProps = {
   disableTransitionOnChange?: boolean
 }
 
-type ThemeProviderState = {
-  theme: Theme
-  /** The theme actually applied to `<html>`: never "system". */
-  resolvedTheme: ResolvedTheme
-  setTheme: (theme: Theme) => void
-  /** Overrides the user's theme until cleared with `null`. Used by preview routes. */
-  setForcedTheme: (theme: ResolvedTheme | null) => void
-}
-
 const COLOR_SCHEME_QUERY = "(prefers-color-scheme: dark)"
 const THEME_VALUES: Theme[] = ["dark", "light", "system"]
-
-const ThemeProviderContext = React.createContext<
-  ThemeProviderState | undefined
->(undefined)
 
 function isTheme(value: string | null): value is Theme {
   if (value === null) {
@@ -109,6 +99,8 @@ export function ThemeProvider({
     (nextTheme: Theme) => {
       localStorage.setItem(storageKey, nextTheme)
       setThemeState(nextTheme)
+      // An explicit choice ends a forced preview theme (e.g. from a share link).
+      setForcedTheme(null)
     },
     [storageKey]
   )
@@ -228,10 +220,11 @@ export function ThemeProvider({
     () => ({
       theme,
       resolvedTheme,
+      forcedTheme,
       setTheme,
       setForcedTheme,
     }),
-    [theme, resolvedTheme, setTheme]
+    [theme, resolvedTheme, forcedTheme, setTheme]
   )
 
   return (
@@ -239,14 +232,4 @@ export function ThemeProvider({
       {children}
     </ThemeProviderContext.Provider>
   )
-}
-
-export const useTheme = () => {
-  const context = React.useContext(ThemeProviderContext)
-
-  if (context === undefined) {
-    throw new Error("useTheme must be used within a ThemeProvider")
-  }
-
-  return context
 }

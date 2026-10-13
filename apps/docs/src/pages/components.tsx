@@ -85,12 +85,14 @@ export function ComponentsPage() {
           className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
         >
           {results.map((doc) => (
-            <li key={doc.slug} className="flex">
-              <Card
-                data-testid="component-card"
-                data-slug={doc.slug}
-                className="relative w-full transition-shadow hover:ring-foreground/25 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50"
-              >
+            // The whole card is the link's hit area (`after:inset-0`). Hover and
+            // focus rings sit on the list item, which matches the card's radius,
+            // so the Card itself keeps its own surface and ring.
+            <li
+              key={doc.slug}
+              className="relative flex rounded-xl transition-shadow hover:ring-1 hover:ring-foreground/25 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50"
+            >
+              <Card data-testid="component-card" data-slug={doc.slug} className="w-full">
                 <CardHeader>
                   <CardTitle>
                     <Link
@@ -100,7 +102,9 @@ export function ComponentsPage() {
                       {doc.name}
                     </Link>
                   </CardTitle>
-                  <CardDescription className="line-clamp-2">{doc.description}</CardDescription>
+                  <CardDescription>
+                    <p className="line-clamp-2">{doc.description}</p>
+                  </CardDescription>
                 </CardHeader>
                 <CardFooter className="mt-auto">
                   <Badge variant="secondary">{doc.category}</Badge>

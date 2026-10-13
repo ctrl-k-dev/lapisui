@@ -1,7 +1,7 @@
 import { Suspense, use, useEffect, useLayoutEffect } from "react"
 import { useParams, useSearchParams } from "react-router"
 
-import { useTheme } from "@/components/theme-provider"
+import { useTheme } from "@/hooks/use-theme"
 import { PreviewErrorBoundary } from "@/components/error-boundary"
 import { loadComponent } from "@/registry/load"
 import { getComponentMeta } from "@/registry/meta"

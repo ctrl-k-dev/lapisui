@@ -259,21 +259,21 @@ export const breadcrumbDoc = defineComponent({
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
-              <BreadcrumbLink href="/" aria-label={p.iconOnlyHome ? "Home" : undefined} className="flex items-center gap-1.5">
+              <BreadcrumbLink href="/" aria-label={p.iconOnlyHome ? "Home" : undefined}>
                 <HomeIcon aria-hidden="true" className="size-4" />
                 {!p.iconOnlyHome && "Home"}
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbLink href="/projects" className="flex items-center gap-1.5">
+              <BreadcrumbLink href="/projects">
                 <FolderIcon aria-hidden="true" className="size-4" />
                 Projects
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbPage className="flex items-center gap-1.5">
+              <BreadcrumbPage>
                 <FileTextIcon aria-hidden="true" className="size-4" />
                 Roadmap
               </BreadcrumbPage>
@@ -289,7 +289,7 @@ export const breadcrumbDoc = defineComponent({
               {},
               jsx(
                 "BreadcrumbLink",
-                { href: "/", "aria-label": p.iconOnlyHome ? "Home" : undefined, className: "flex items-center gap-1.5" },
+                { href: "/", "aria-label": p.iconOnlyHome ? "Home" : undefined },
                 [`<HomeIcon aria-hidden="true" className="size-4" />`, p.iconOnlyHome ? null : "Home"]
               )
             ),
@@ -297,7 +297,7 @@ export const breadcrumbDoc = defineComponent({
             jsx(
               "BreadcrumbItem",
               {},
-              jsx("BreadcrumbLink", { href: "/projects", className: "flex items-center gap-1.5" }, [
+              jsx("BreadcrumbLink", { href: "/projects" }, [
                 `<FolderIcon aria-hidden="true" className="size-4" />`,
                 "Projects",
               ])
@@ -306,7 +306,7 @@ export const breadcrumbDoc = defineComponent({
             jsx(
               "BreadcrumbItem",
               {},
-              jsx("BreadcrumbPage", { className: "flex items-center gap-1.5" }, [
+              jsx("BreadcrumbPage", {}, [
                 `<FileTextIcon aria-hidden="true" className="size-4" />`,
                 "Roadmap",
               ])

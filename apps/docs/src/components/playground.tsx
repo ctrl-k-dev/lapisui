@@ -8,10 +8,10 @@ import {
   Share2Icon,
 } from "lucide-react"
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react"
-import { useNavigate, useSearchParams } from "react-router"
+import { useNavigate } from "react-router"
 
 import { Badge } from "@ctrl-k/lapis-react/components/badge"
-import { Button, buttonVariants } from "@ctrl-k/lapis-react/components/button"
+import { Button } from "@ctrl-k/lapis-react/components/button"
 import {
   Collapsible,
   CollapsibleContent,
@@ -36,10 +36,12 @@ import {
 } from "@ctrl-k/lapis-react/components/select"
 import { toast } from "@ctrl-k/lapis-react/components/toast"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ctrl-k/lapis-react/components/tooltip"
+import { ButtonAnchor } from "@/components/button-link"
 import { ControlField } from "@/components/control-field"
 import { CopyButton } from "@/components/copy-button"
 import { PreviewErrorBoundary } from "@/components/error-boundary"
-import { useTheme } from "@/components/theme-provider"
+import { useActiveScenario } from "@/hooks/use-active-scenario"
+import { useTheme } from "@/hooks/use-theme"
 import { useLocalStorage } from "@/hooks/use-local-storage"
 import { BREAKPOINTS, useMediaQuery } from "@/hooks/use-media-query"
 import {
@@ -65,26 +67,6 @@ const SIDEBAR_STORAGE_KEY = "lapis-playground-controls-open"
 const PLAYGROUND_LAYOUT_ID = "lapis-playground"
 const PREVIEW_PANEL_ID = "playground-preview-panel"
 const CONTROLS_PANEL_ID = "playground-controls-panel"
-
-/** `?scenario=<id>` selects the scenario; the first scenario is the default. */
-export function useActiveScenario(doc: ComponentDoc) {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const scenario = getScenario(doc, searchParams.get("scenario")) ?? doc.scenarios[0]
-
-  function setScenario(id: string) {
-    setSearchParams(
-      (params) => {
-        const next = new URLSearchParams(params)
-        if (id === doc.scenarios[0].id) next.delete("scenario")
-        else next.set("scenario", id)
-        return next
-      },
-      { replace: true, preventScrollReset: true }
-    )
-  }
-
-  return [scenario, setScenario] as const
-}
 
 /** Shared control values, kept only where they fit the scenario's controls. */
 function sharedValues(controls: readonly Control[], props: DetailShare["props"]): ControlValues {
@@ -119,9 +101,17 @@ function useDetailShare(doc: ComponentDoc, onScenario: (id: string) => void) {
       ? result.state
       : null
   })
-  const { theme, setTheme } = useTheme()
-  const handled = useRef(false)
+  // A shared theme is a preview for this visit: it is never persisted, and the
+  // visitor's own theme returns when they leave the page.
+  const [sharedTheme] = useState(() => (share && share.theme !== "system" ? share.theme : null))
+  const { setForcedTheme } = useTheme()
+  useEffect(() => {
+    if (!sharedTheme) return
+    setForcedTheme(sharedTheme)
+    return () => setForcedTheme(null)
+  }, [sharedTheme, setForcedTheme])
 
+  const handled = useRef(false)
   useEffect(() => {
     if (handled.current) return
     handled.current = true
@@ -141,7 +131,6 @@ function useDetailShare(doc: ComponentDoc, onScenario: (id: string) => void) {
       toast.add({ title: SHARE_OPEN_ERROR, description: `${doc.name} has no "${state.scenario}" example.`, type: "error" })
       return
     }
-    if (state.theme !== theme) setTheme(state.theme)
     onScenario(state.scenario)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per mount
   }, [])
@@ -194,7 +183,9 @@ function PlaygroundView({
   // "custom": the user edited the code; it runs in the sandboxed frame.
   const [customCode, setCustomCode] = useState<string | null>(() => share?.code ?? null)
   const custom = customCode !== null
-  const { theme } = useTheme()
+  const { theme, forcedTheme } = useTheme()
+  // Re-sharing during a shared-theme visit keeps the theme being shown.
+  const shareTheme: ShareTheme = forcedTheme ?? theme
   const navigate = useNavigate()
   const [shareLink, setShareLink] = useState<string | null>(null)
   const idPrefix = useId()
@@ -216,7 +207,7 @@ function PlaygroundView({
   }
 
   function shareState(): DetailShare {
-    const base = { v: 1 as const, kind: "detail" as const, slug: doc.slug, scenario: scenario.id, theme: theme as ShareTheme }
+    const base = { v: 1 as const, kind: "detail" as const, slug: doc.slug, scenario: scenario.id, theme: shareTheme }
     return custom ? { ...base, code: customCode } : { ...base, props: { ...values } }
   }
 
@@ -228,7 +219,7 @@ function PlaygroundView({
 
   function openInPlayground() {
     try {
-      const payload = encodeShare({ v: 1, kind: "playground", code, theme: theme as ShareTheme })
+      const payload = encodeShare({ v: 1, kind: "playground", code, theme: shareTheme })
       void navigate(`/playground#s=${payload}`)
     } catch (error) {
       toast.add({
@@ -435,12 +426,13 @@ function PlaygroundView({
             <TooltipTrigger
               // A real link styled as a button: `Button nativeButton={false}` would add role="button".
               render={
-                <a
+                <ButtonAnchor
                   href={previewPath(doc.slug, scenario)}
                   target="_blank"
                   rel="noreferrer"
                   aria-label="Open isolated preview in a new tab"
-                  className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+                  variant="ghost"
+                  size="icon-sm"
                 />
               }
             >
@@ -560,7 +552,8 @@ function ResizablePlaygroundBody({
       orientation="horizontal"
       defaultLayout={defaultLayout}
       onLayoutChanged={saved.onLayoutChanged}
-      style={{ height: "auto" }}
+      // react-resizable-panels sets `height: 100%` inline; `!` beats it.
+      className="h-auto!"
     >
       <ResizablePanel id={PREVIEW_PANEL_ID} minSize="160px" className="flex">
         {main}

@@ -71,30 +71,28 @@ function CommandPaletteDemo(p: { title: string; showCloseButton: boolean }) {
         </KbdGroup>
       </Button>
       <CommandDialog open={open} onOpenChange={setOpen} title={p.title} showCloseButton={p.showCloseButton}>
-        <Command>
-          <CommandInput placeholder="Search pages and actions…" />
-          <CommandList>
-            <CommandGroup heading="Pages">
-              {PAGES.map((page) => (
-                <CommandItem key={page} onSelect={() => setOpen(false)}>
-                  <FileTextIcon />
-                  <span>{page}</span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-            <CommandSeparator />
-            <CommandGroup heading="Settings">
-              {SETTINGS.map(({ label, icon: Icon, shortcut }) => (
-                <CommandItem key={label} onSelect={() => setOpen(false)}>
-                  <Icon />
-                  <span>{label}</span>
-                  <CommandShortcut>{shortcut}</CommandShortcut>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-          <CommandEmpty>No results found.</CommandEmpty>
-        </Command>
+        <CommandInput placeholder="Search pages and actions…" />
+        <CommandList>
+          <CommandGroup heading="Pages">
+            {PAGES.map((page) => (
+              <CommandItem key={page} onSelect={() => setOpen(false)}>
+                <FileTextIcon />
+                <span>{page}</span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+          <CommandSeparator />
+          <CommandGroup heading="Settings">
+            {SETTINGS.map(({ label, icon: Icon, shortcut }) => (
+              <CommandItem key={label} onSelect={() => setOpen(false)}>
+                <Icon />
+                <span>{label}</span>
+                <CommandShortcut>{shortcut}</CommandShortcut>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        </CommandList>
+        <CommandEmpty>No results found.</CommandEmpty>
       </CommandDialog>
     </>
   )
@@ -184,7 +182,7 @@ export const commandDoc = defineComponent({
   ],
   anatomy: [
     { name: "Command", description: "Root. Handles filtering and keyboard navigation (cmdk). Takes `loop`, `filter`, `shouldFilter`." },
-    { name: "CommandDialog", description: "Dialog wrapper for a palette. Takes `open`, `onOpenChange`, `title`, `description`, `showCloseButton`; put a `Command` inside." },
+    { name: "CommandDialog", description: "Dialog wrapper for a palette that renders the `Command` root itself: put `CommandInput`, `CommandList`, ... directly inside. Takes `open`, `onOpenChange`, `title`, `description`, `showCloseButton`, and `commandProps` for the root (e.g. `{ shouldFilter: false }`)." },
     { name: "CommandInput", description: "Search field with a leading search icon." },
     { name: "CommandList", description: "Scrollable listbox that holds the groups." },
     { name: "CommandEmpty", description: "Shown when no items match. Place it next to CommandList; it reads the filter state from `Command`." },
@@ -304,7 +302,7 @@ export const commandDoc = defineComponent({
               title: p.title,
               showCloseButton: p.showCloseButton,
             },
-            jsx("Command", {}, [
+            [
               `<CommandInput placeholder="Search pages and actions…" />`,
               jsx("CommandList", {}, [
                 jsx(
@@ -331,7 +329,7 @@ export const commandDoc = defineComponent({
                 ),
               ]),
               jsx("CommandEmpty", {}, "No results found."),
-            ])
+            ]
           ),
           "</>",
         ].join("\n"),

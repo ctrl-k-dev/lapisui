@@ -18,7 +18,7 @@ import {
 import { Link } from "react-router"
 
 import { PageHeader } from "@/components/page-header"
-import { useTheme } from "@/components/theme-provider"
+import { useTheme } from "@/hooks/use-theme"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { pageMeta } from "@/lib/site"
 import {
@@ -166,12 +166,16 @@ function SemanticSwatch({ pair, theme }: { pair: SemanticPair; theme: "light" | 
         {pair.kind === "text" ? "Aa" : <span className="h-1 w-2/3 rounded-full" style={{ background: foreground }} />}
       </div>
       <CardHeader>
-        <CardTitle className="font-mono text-xs">
-          {pair.foreground} / {pair.background}
+        <CardTitle>
+          <code className="text-xs">
+            {pair.foreground} / {pair.background}
+          </code>
         </CardTitle>
-        <CardDescription className="flex flex-col gap-0.5 font-mono text-xs">
-          <span>fg {foreground}</span>
-          <span>bg {background}</span>
+        <CardDescription>
+          <code className="flex flex-col gap-0.5 text-xs">
+            <span>fg {foreground}</span>
+            <span>bg {background}</span>
+          </code>
         </CardDescription>
         <div className="col-span-full flex items-center gap-2 pt-1">
           <span className="font-mono text-sm tabular-nums" data-testid="contrast-ratio">
@@ -197,7 +201,7 @@ function VisionStrip({ theme }: { theme: "light" | "dark" }) {
   return (
     <Card size="sm" className="w-full">
       <CardHeader>
-        <CardTitle className="capitalize">{theme} theme</CardTitle>
+        <CardTitle>{theme === "dark" ? "Dark" : "Light"} theme</CardTitle>
         <CardDescription>
           Swatches drawn on the {theme} background ({background}).
         </CardDescription>

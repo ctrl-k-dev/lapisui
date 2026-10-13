@@ -98,6 +98,45 @@ describe("Form", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it("keeps an onSubmit schema error through blur until the value is valid", async () => {
+    const user = userEvent.setup();
+    render(<SignUp />);
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    const email = screen.getByRole("textbox", { name: "Email" });
+    await waitFor(() => expect(email).toHaveFocus());
+    expect(email).toHaveAttribute("aria-invalid", "true");
+
+    // Blur without fixing it: TanStack alone would clear the submit error here.
+    await user.tab();
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText("Enter a valid email address.")).toBeInTheDocument();
+
+    // Still invalid after a change and blur.
+    await user.type(email, "ada");
+    await user.tab();
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText("Enter a valid email address.")).toBeInTheDocument();
+
+    // Valid: the error clears; other fields keep theirs.
+    await user.type(email, "@example.com");
+    await waitFor(() => expect(email).not.toHaveAttribute("aria-invalid"));
+    expect(screen.queryByText("Enter a valid email address.")).not.toBeInTheDocument();
+    expect(screen.getByText("Choose a plan.")).toBeInTheDocument();
+
+    // Back to invalid after the submit attempt: the error returns.
+    await user.clear(email);
+    await waitFor(() => expect(email).toHaveAttribute("aria-invalid", "true"));
+  });
+
+  it("does not revalidate before the first submit attempt", async () => {
+    const user = userEvent.setup();
+    render(<SignUp />);
+    const email = screen.getByRole("textbox", { name: "Email" });
+    await user.type(email, "nope");
+    await user.tab();
+    expect(email).not.toHaveAttribute("aria-invalid");
+  });
+
   it("passes typed values to onSubmit", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();

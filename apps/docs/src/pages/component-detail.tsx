@@ -40,7 +40,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ctrl-k/lapis-react/co
 import { CodeBlock } from "@/components/code-block"
 import { PageHeader } from "@/components/page-header"
 import { PreviewErrorBoundary } from "@/components/error-boundary"
-import { Playground, useActiveScenario } from "@/components/playground"
+import { Playground } from "@/components/playground"
+import { useActiveScenario } from "@/hooks/use-active-scenario"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { BREAKPOINTS, useMediaQuery } from "@/hooks/use-media-query"
 import { loadComponent } from "@/registry/load"
@@ -80,12 +81,6 @@ function LoadedComponentDetail({ slug }: { slug: string }) {
 /** Persisted split between the docs column and the playground (≥xl). */
 const DETAIL_LAYOUT_ID = "lapis-component-detail"
 
-/**
- * Panels default to `overflow: auto`; keep the vertical axis visible so the
- * page scrolls as one and the playground can stay `sticky`. `clip` (unlike
- * `hidden`) does not create a scroll container, so sticky still works.
- */
-const PANEL_STYLE = { overflowX: "clip", overflowY: "visible", maxHeight: "none" } as const
 
 function DetailLayout({ meta, children, aside }: { meta: ComponentMeta; children: ReactNode; aside: ReactNode }) {
   const wide = useMediaQuery(BREAKPOINTS.xl)
@@ -138,10 +133,19 @@ function ResizableDetail({ article, aside }: { article: ReactNode; aside: ReactN
       orientation="horizontal"
       defaultLayout={layout.defaultLayout}
       onLayoutChanged={layout.onLayoutChanged}
-      style={{ height: "auto", overflow: "visible" }}
+      // react-resizable-panels sets these inline; `!` beats them. Panels
+      // default to `overflow: auto`: keep the vertical axis visible so the page
+      // scrolls as one and the playground can stay `sticky`. `clip` (unlike
+      // `hidden`) does not create a scroll container, so sticky still works.
+      className="h-auto! overflow-visible!"
     >
-      <ResizablePanel id="docs-panel" defaultSize="55%" minSize="30%" style={PANEL_STYLE} className="pr-6">
-        {article}
+      <ResizablePanel
+        id="docs-panel"
+        defaultSize="55%"
+        minSize="30%"
+        className="max-h-none! overflow-x-clip! overflow-y-visible!"
+      >
+        <div className="pr-6">{article}</div>
       </ResizablePanel>
       {/* Double-click resets to the default 55/45 split. The grip stays in view
           while the (tall) handle scrolls. */}
@@ -151,8 +155,13 @@ function ResizableDetail({ article, aside }: { article: ReactNode; aside: ReactN
         aria-label="Resize documentation and playground"
         className="items-start [&>[data-slot=resizable-handle-grip]]:sticky [&>[data-slot=resizable-handle-grip]]:top-[50svh]"
       />
-      <ResizablePanel id="playground-panel" defaultSize="45%" minSize="30%" style={PANEL_STYLE} className="pl-6">
-        <div className="sticky top-20 min-w-0">{aside}</div>
+      <ResizablePanel
+        id="playground-panel"
+        defaultSize="45%"
+        minSize="30%"
+        className="max-h-none! overflow-x-clip! overflow-y-visible!"
+      >
+        <div className="sticky top-20 min-w-0 pl-6">{aside}</div>
       </ResizablePanel>
     </ResizablePanelGroup>
   )
@@ -240,7 +249,7 @@ function Prose({ text }: { text: string }) {
     <>
       {parts.map((part, index) =>
         part.startsWith("`") && part.endsWith("`") ? (
-          <code key={index} className="rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.85em]">
+          <code key={index} className="rounded-sm bg-muted px-1 py-0.5 font-mono text-sm">
             {part.slice(1, -1)}
           </code>
         ) : (
@@ -356,8 +365,8 @@ function ApiTab({ doc }: { doc: ComponentDoc }) {
               <TableCell className="align-top font-mono text-xs font-medium">
                 {control.name}
               </TableCell>
-              <TableCell className="max-w-48 align-top font-mono text-xs whitespace-normal text-muted-foreground">
-                {typeOf(control)}
+              <TableCell className="max-w-48 align-top font-mono text-xs whitespace-normal">
+                <span className="text-muted-foreground">{typeOf(control)}</span>
               </TableCell>
               <TableCell className="align-top font-mono text-xs">
                 {JSON.stringify(control.defaultValue)}

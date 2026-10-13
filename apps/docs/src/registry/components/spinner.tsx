@@ -51,14 +51,15 @@ export const spinnerDoc = defineComponent({
         }),
       ],
       render: (p) => {
-        const className = p.size === "sm" ? undefined : SIZES[p.size]
+        // Static strings so the size classes stay lint-checkable.
+        const spinner = <Spinner className={p.size === "lg" ? "size-8" : p.size === "md" ? "size-6" : undefined} />
         return p.withLabel ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Spinner className={className} />
+            {spinner}
             Loading messages…
           </div>
         ) : (
-          <Spinner className={className} />
+          spinner
         )
       },
       code: (p) => {

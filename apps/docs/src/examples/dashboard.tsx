@@ -9,7 +9,7 @@ import { Button } from "@ctrl-k/lapis-react/components/button"
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@ctrl-k/lapis-react/components/card"
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, chartMarkers, chartPattern, type ChartConfig } from "@ctrl-k/lapis-react/components/chart"
 import { Checkbox } from "@ctrl-k/lapis-react/components/checkbox"
-import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@ctrl-k/lapis-react/components/command"
+import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@ctrl-k/lapis-react/components/command"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@ctrl-k/lapis-react/components/dropdown-menu"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@ctrl-k/lapis-react/components/empty"
 import { Field, FieldLabel } from "@ctrl-k/lapis-react/components/field"
@@ -222,20 +222,18 @@ export default function DashboardExample() {
         </header>
 
         <CommandDialog open={searchOpen} onOpenChange={setSearchOpen} title="Search Northwind" description="Jump to a page">
-          <Command>
-            <CommandInput placeholder="Search pages…" />
-            <CommandList>
-              <CommandEmpty>No results.</CommandEmpty>
-              <CommandGroup heading="Pages">
-                {NAV.map(({ label, icon: Icon }) => (
-                  <CommandItem key={label} onSelect={() => go(label)}>
-                    <Icon />
-                    {label}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-              </CommandList>
-          </Command>
+          <CommandInput placeholder="Search pages…" />
+          <CommandList>
+            <CommandEmpty>No results.</CommandEmpty>
+            <CommandGroup heading="Pages">
+              {NAV.map(({ label, icon: Icon }) => (
+                <CommandItem key={label} onSelect={() => go(label)}>
+                  <Icon />
+                  {label}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
         </CommandDialog>
 
         <div className="flex flex-col gap-6 p-4 lg:p-6">

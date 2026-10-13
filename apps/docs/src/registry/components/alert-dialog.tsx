@@ -93,7 +93,7 @@ export const alertDialogDoc = defineComponent({
     { name: "AlertDialogTrigger", description: "Opens the dialog. Use `render` to show it as a Button." },
     { name: "AlertDialogContent", description: "Portal, backdrop and popup. Accepts `size` (`default` | `sm`)." },
     { name: "AlertDialogHeader", description: "Holds the title, description and optional AlertDialogMedia." },
-    { name: "AlertDialogMedia", description: "Optional icon tile shown beside (or, at `sm`, above) the title." },
+    { name: "AlertDialogMedia", description: "Optional icon tile shown beside (or, at `sm`, above) the title. `variant=\"destructive\"` tints it for irreversible actions." },
     { name: "AlertDialogTitle / AlertDialogDescription", description: "Give the dialog its accessible name and description." },
     { name: "AlertDialogFooter", description: "Action row. Holds AlertDialogCancel and AlertDialogAction." },
     { name: "AlertDialogCancel", description: "Closes the dialog. Renders an outline Button (`variant`, `size`)." },
@@ -221,7 +221,7 @@ export const alertDialogDoc = defineComponent({
           <AlertDialogTrigger render={<Button variant="destructive" />}>Delete repository</AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogMedia className="bg-destructive/10 text-destructive">
+              <AlertDialogMedia variant="destructive">
                 <TriangleAlertIcon />
               </AlertDialogMedia>
               <AlertDialogTitle>Delete lapis/react?</AlertDialogTitle>
@@ -246,7 +246,7 @@ export const alertDialogDoc = defineComponent({
           jsx("AlertDialogTrigger", { render: expr(`<Button variant="destructive" />`) }, "Delete repository"),
           jsx("AlertDialogContent", {}, [
             jsx("AlertDialogHeader", {}, [
-              jsx("AlertDialogMedia", { className: "bg-destructive/10 text-destructive" }, "<TriangleAlertIcon />"),
+              jsx("AlertDialogMedia", { variant: "destructive" }, "<TriangleAlertIcon />"),
               jsx("AlertDialogTitle", {}, "Delete lapis/react?"),
               jsx(
                 "AlertDialogDescription",

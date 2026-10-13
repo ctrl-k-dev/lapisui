@@ -203,8 +203,12 @@ export function PlaygroundPage() {
       ) : (
         <p className="flex items-start gap-2 text-xs text-muted-foreground" data-testid="playground-security-note">
           <ShieldIcon aria-hidden="true" className="mt-px size-3.5 shrink-0" />
-          Code runs in a sandboxed iframe with no access to this site, your storage or cookies. Share links contain the full
-          code: review links from people you don't know before opening them.
+          <span>
+            Code runs in a sandboxed iframe with no access to this site, your storage or cookies. Share links contain the
+            full code: review links from people you don&apos;t know before opening them. Hosting these docs? The frame
+            loads scripts from origin <code>null</code>, so serve <code>/assets/*</code> with{" "}
+            <code>Access-Control-Allow-Origin: *</code>.
+          </span>
         </p>
       )}
     </div>

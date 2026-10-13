@@ -90,9 +90,9 @@ function IntakeDemo({ oneAtATime, showProgress, prefill, start }: IntakeDemoProp
 
   const aiNote = (name: keyof typeof AI) => (values: Intake) =>
     prefill && values[name] === AI[name] && !verified[name] ? (
-      <AiLabel variant="inline" className="text-xs">
-        Suggested by AI, not checked
-      </AiLabel>
+      <span className="text-xs">
+        <AiLabel variant="inline">Suggested by AI, not checked</AiLabel>
+      </span>
     ) : null
 
   const prefillProps = (name: keyof typeof AI, label: string) => ({

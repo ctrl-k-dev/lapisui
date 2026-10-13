@@ -39,39 +39,14 @@
     },
     {
       // Upstream shadcn chart: series colors are runtime config, injected as CSS variables.
-      "files": ["packages/react/src/components/chart.tsx"],
+      // Resizable: clears the inline height/width react-resizable-panels sets, so classes size the group.
+      "files": ["packages/react/src/components/chart.tsx", "packages/react/src/components/resizable.tsx"],
       "rules": { "shadcn/no-inline-styles": "off" }
     },
     {
       // Registry entries export metadata next to demos; HMR full-reloads them, which is fine.
       "files": ["apps/docs/src/registry/**", "apps/docs/src/router.tsx"],
       "rules": { "react/only-export-components": "off" }
-    },
-    {
-      // Adopted after the docs app was written: existing findings are warnings until cleared.
-      // Flip to "error" (or drop this block) once `pnpm lint` reports none.
-      // Oxlint resets a rule's options when an override sets only its severity,
-      // so the preset's options are repeated here.
-      "files": ["apps/docs/src/**"],
-      "rules": {
-        "shadcn/no-restyle": [
-          "warn",
-          {
-            "allow": ["layout"],
-            "contracts": [
-              {
-                "pattern": "^(Card(Header|Content|Footer)|Field(Group|Set)?|Collapsible(Content)?|(Dialog|Sheet|Drawer|AlertDialog)(Header|Footer)|Empty(Header|Content))$",
-                "allow": ["layout", "spacing"]
-              },
-              { "pattern": "^Table(Head|Cell)$", "allow": ["layout", "spacing", "typography"] },
-              { "pattern": "^Skeleton$", "allow": ["layout", "shape"] }
-            ]
-          }
-        ],
-        "shadcn/no-inline-styles": "warn",
-        "shadcn/no-arbitrary-values": ["warn", { "allow": ["layout"] }],
-        "shadcn/require-static-classes": "warn"
-      }
     },
     {
       // These pages render the raw token values themselves (swatches, type scale, easing curves).

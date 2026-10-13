@@ -207,7 +207,7 @@
   },
   "layer": {
     "$type": "number",
-    "$description": "z-index scale for app-level stacking (--layer-*). Lapis overlays render in Base UI portals and do not use it.",
+    "$description": "z-index scale (--layer-*, z-* utilities). Lapis uses modal for Dialog/AlertDialog/Sheet, popover for popups and toast for the toast viewport.",
     "base": {
       "$value": 0
     },

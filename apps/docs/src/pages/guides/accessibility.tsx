@@ -93,9 +93,11 @@ export function AccessibilityPage() {
       >
         <Card size="sm">
           <CardContent className="flex flex-wrap items-center gap-3" inert aria-hidden="true">
-            {/* Static specimen: the focus-visible classes applied unconditionally. */}
-            <Button className="border-ring ring-3 ring-ring/50">Focused button</Button>
-            <Input defaultValue="Focused input" readOnly className="max-w-48 border-ring ring-3 ring-ring/50" />
+            {/* Static specimen: the components' own focus-visible classes, applied unconditionally. */}
+            {/* oxlint-disable-next-line shadcn/no-restyle -- specimen of Button's built-in focus ring */}
+            <Button className="border-ring ring-3 ring-ring/75">Focused button</Button>
+            {/* oxlint-disable-next-line shadcn/no-restyle -- specimen of Input's built-in focus ring */}
+            <Input defaultValue="Focused input" readOnly className="max-w-48 border-ring ring-3 ring-ring/75" />
           </CardContent>
         </Card>
         <BulletList>

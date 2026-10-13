@@ -33,20 +33,30 @@ function Command({
   )
 }
 
+/**
+ * A `Command` palette in a `Dialog`. Renders the `Command` root itself, so pass
+ * `CommandInput`, `CommandList`, ... as children (root options such as
+ * `shouldFilter` go in `commandProps`). A single `<Command>` child is still
+ * accepted and used as the root.
+ */
 function CommandDialog({
   title = "Command Palette",
   description = "Search for a command to run...",
   children,
   className,
   showCloseButton = false,
+  commandProps,
   ...props
 }: Omit<React.ComponentProps<typeof Dialog>, "children"> & {
   title?: string
   description?: string
   className?: string
   showCloseButton?: boolean
+  /** Props for the `Command` root, e.g. `{ shouldFilter: false }` or `filter`. */
+  commandProps?: React.ComponentProps<typeof Command>
   children: React.ReactNode
 }) {
+  const hasOwnRoot = React.isValidElement(children) && children.type === Command
   return (
     <Dialog {...props}>
       <DialogContent
@@ -62,7 +72,7 @@ function CommandDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        {children}
+        {hasOwnRoot ? children : <Command {...commandProps}>{children}</Command>}
       </DialogContent>
     </Dialog>
   )

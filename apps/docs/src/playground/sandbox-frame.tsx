@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react"
+import type { ComponentProps, CSSProperties } from "react"
 
 import { cn } from "@ctrl-k/lapis-react/lib/utils"
 import type { useSandbox } from "./use-sandbox"
@@ -22,8 +22,8 @@ export function SandboxFrame({
       {...frameProps}
       title={title}
       data-testid="playground-iframe"
-      className={cn("block w-full border-0 bg-background", className)}
-      style={height === undefined ? undefined : { height }}
+      className={cn("block w-full border-0 bg-background", height !== undefined && "h-(--frame-height)", className)}
+      style={height === undefined ? undefined : ({ "--frame-height": `${height}px` } as CSSProperties)}
     />
   )
 }

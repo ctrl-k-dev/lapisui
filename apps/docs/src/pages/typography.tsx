@@ -126,8 +126,10 @@ export function TypographyPage() {
               <li key={name} className="flex">
                 <Card size="sm" className="w-full">
                   <CardHeader>
-                    <CardTitle className="font-mono text-xs">
-                      weight.{name} · {value}
+                    <CardTitle>
+                      <code className="text-xs">
+                        weight.{name} · {value}
+                      </code>
                     </CardTitle>
                     <CardDescription>{use}</CardDescription>
                   </CardHeader>

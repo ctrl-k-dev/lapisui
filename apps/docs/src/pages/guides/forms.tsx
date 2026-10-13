@@ -214,6 +214,12 @@ export function FormsPage() {
             appear together.
           </li>
           <li>
+            After a submit attempt, the field components re-check the{" "}
+            <InlineCode>onSubmit</InlineCode> schema on change and blur. An error stays until the
+            value is valid, and comes back if it becomes invalid again. You don&apos;t need an extra{" "}
+            <InlineCode>onBlur</InlineCode> schema for that.
+          </li>
+          <li>
             Write messages that say how to fix the value: "Use at least 8 characters.", not
             "Invalid".
           </li>
@@ -260,6 +266,14 @@ export function FormsPage() {
 
       <DocSection id="custom" title="Custom controls">
         <CodeBlock code={CUSTOM} label="Custom control with form.Field" />
+        <Prose>
+          <p>
+            A reusable control rendered inside <InlineCode>form.AppField</InlineCode> can call{" "}
+            <InlineCode>useFieldHandlers()</InlineCode> for <InlineCode>handleChange</InlineCode> and{" "}
+            <InlineCode>handleBlur</InlineCode>. They keep submit errors until the value is valid, as
+            the built-in fields do.
+          </p>
+        </Prose>
       </DocSection>
 
       <DocSection id="accessibility" title="Accessibility checklist">

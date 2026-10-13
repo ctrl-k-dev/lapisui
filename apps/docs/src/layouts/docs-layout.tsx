@@ -68,7 +68,7 @@ export function DocsLayout() {
           inert={navCollapsed}
           className={cn(
             "sticky top-14 hidden h-[calc(100svh-3.5rem)] w-60 shrink-0 overflow-hidden border-r lg:block",
-            "motion-safe:transition-[width,visibility] motion-safe:duration-200 motion-safe:ease-out",
+            "motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out",
             "data-collapsed:invisible data-collapsed:w-0 data-collapsed:border-r-0"
           )}
         >

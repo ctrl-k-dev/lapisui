@@ -189,6 +189,27 @@ test.describe("component playground code", () => {
     await expect(other.getByTestId("playground-preview").getByRole("button", { name: "Button" })).toBeVisible();
   });
 
+  test("a shared theme is a preview for the visit, not a change to the visitor's theme", async ({ page, browser }) => {
+    await page.addInitScript(() => localStorage.setItem("lapis-theme", "dark"));
+    await gotoDetail(page, "/components/button");
+    const url = await shareUrl(page);
+
+    const visitor = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
+    const other = await visitor.newPage();
+    await other.addInitScript(() => {
+      if (!localStorage.getItem("lapis-theme")) localStorage.setItem("lapis-theme", "light");
+    });
+    await gotoDetail(other, url);
+    await expect(other.locator("html")).toHaveClass(/\bdark\b/);
+    expect(await other.evaluate(() => localStorage.getItem("lapis-theme"))).toBe("light");
+
+    // Leaving the page ends the preview.
+    await other.getByRole("navigation", { name: "Documentation" }).getByRole("link", { name: "Badge", exact: true }).click();
+    await expect(other).toHaveURL(/\/components\/badge$/);
+    await expect(other.locator("html")).toHaveClass(/\blight\b/);
+    await visitor.close();
+  });
+
   test("open in playground carries the code over", async ({ page }) => {
     await gotoDetail(page, "/components/badge");
     await page.getByTestId("playground-open-in-playground").click();

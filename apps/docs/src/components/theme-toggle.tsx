@@ -10,7 +10,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@ctrl-k/lapis-react/components/dropdown-menu"
-import { useTheme } from "@/components/theme-provider"
+import { useTheme } from "@/hooks/use-theme"
 
 const THEMES = [
   { value: "light", label: "Light", icon: SunIcon },

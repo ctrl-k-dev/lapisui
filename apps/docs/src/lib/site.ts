@@ -85,7 +85,7 @@ export const SITE_SECTIONS: SiteSection[] = [
         title: "Linting",
         to: "/guides/linting",
         icon: ListChecksIcon,
-        description: "Lint app code against Lapis conventions with @ctrl-k/lapis-eslint-config and @shadcn/lint.",
+        description: "Lint app code against Lapis conventions using Oxlint, @shadcn/lint and @ctrl-k/lapis-oxlint-config.",
       },
       {
         title: "Contributing",

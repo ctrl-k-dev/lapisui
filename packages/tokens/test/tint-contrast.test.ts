@@ -22,18 +22,24 @@ function over(fg: string, bg: string, alpha: number): Rgb {
 
 type Tint = [label: string, text: string, tint: string, alpha: number, surface: string];
 
-// Keep in sync with packages/react/src/components/{button,badge,dropdown-menu}.tsx.
+// Keep in sync with packages/react/src/components/{button,badge,bubble,alert-dialog,dropdown-menu}.tsx.
+// Buttons, badges and bubbles sit on the page, on cards and on muted panels, so
+// each tint is checked over all three surfaces.
+const SURFACES = ['background', 'card', 'muted'] as const;
+const onSurfaces = (label: string, alpha: number): Tint[] =>
+  SURFACES.map((surface) => [label, 'destructive', 'destructive', alpha, surface]);
+
 const tints: Record<'light' | 'dark', Tint[]> = {
   light: [
-    ['button destructive', 'destructive', 'destructive', 0.1, 'background'],
-    ['button destructive :hover', 'destructive', 'destructive', 0.15, 'background'],
-    ['badge destructive link :hover', 'destructive', 'destructive', 0.15, 'background'],
+    ...onSurfaces('button/badge/bubble destructive', 0.08),
+    ...onSurfaces('button/badge/bubble destructive :hover', 0.12),
+    ['alert dialog destructive media', 'destructive', 'destructive', 0.08, 'popover'],
     ['menu item destructive :focus', 'destructive', 'destructive', 0.1, 'popover'],
   ],
   dark: [
-    ['button destructive', 'destructive', 'destructive', 0.2, 'background'],
-    ['button destructive :hover', 'destructive', 'destructive', 0.25, 'background'],
-    ['badge destructive link :hover', 'destructive', 'destructive', 0.25, 'background'],
+    ...onSurfaces('button/badge/bubble destructive', 0.1),
+    ...onSurfaces('button/badge/bubble destructive :hover', 0.15),
+    ['alert dialog destructive media', 'destructive', 'destructive', 0.1, 'popover'],
     ['menu item destructive :focus', 'destructive', 'destructive', 0.2, 'popover'],
   ],
 };

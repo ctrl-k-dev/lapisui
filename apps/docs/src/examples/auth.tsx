@@ -6,7 +6,7 @@ import { Button } from "@ctrl-k/lapis-react/components/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@ctrl-k/lapis-react/components/card"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@ctrl-k/lapis-react/components/empty"
 import { Field, FieldDescription, FieldError, FieldLabel, FieldSeparator } from "@ctrl-k/lapis-react/components/field"
-import { normalizeErrors, useFieldContext, useForm } from "@ctrl-k/lapis-react/components/form"
+import { normalizeErrors, useFieldContext, useFieldHandlers, useForm } from "@ctrl-k/lapis-react/components/form"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@ctrl-k/lapis-react/components/input-group"
 import { toast } from "@ctrl-k/lapis-react/components/toast"
 
@@ -43,6 +43,7 @@ function GoogleMark() {
 /** Password input with a show/hide toggle, bound to the TanStack field in context. */
 function PasswordField({ label, description, autoComplete }: { label: string; description?: string; autoComplete: string }) {
   const field = useFieldContext<string>()
+  const { handleChange, handleBlur } = useFieldHandlers<string>()
   const [visible, setVisible] = useState(false)
   const id = useId()
   const errors = normalizeErrors(field.state.meta.errors)
@@ -57,8 +58,8 @@ function PasswordField({ label, description, autoComplete }: { label: string; de
           type={visible ? "text" : "password"}
           autoComplete={autoComplete}
           value={field.state.value}
-          onChange={(event) => field.handleChange(event.target.value)}
-          onBlur={field.handleBlur}
+          onChange={(event) => handleChange(event.target.value)}
+          onBlur={handleBlur}
           aria-invalid={invalid || undefined}
           aria-describedby={[description && `${id}-description`, invalid && `${id}-error`].filter(Boolean).join(" ") || undefined}
         />
@@ -94,8 +95,6 @@ function SignIn({ go }: { go: (view: View) => void }) {
   const form = useForm({
     defaultValues: { email: "olivia@northwind.shop", password: "" },
     validators: {
-      // onBlur too, so an error stays put (and keeps the layout still) once shown.
-      onBlur: signInSchema,
       onSubmit: signInSchema,
       onSubmitAsync: async ({ value }) => {
         await wait(500)
@@ -144,10 +143,7 @@ function SignIn({ go }: { go: (view: View) => void }) {
 function SignUp({ go }: { go: (view: View) => void }) {
   const form = useForm({
     defaultValues: { name: "", email: "", password: "", terms: false },
-    validators: {
-      onBlur: signUpSchema,
-      onSubmit: signUpSchema,
-    },
+    validators: { onSubmit: signUpSchema },
     onSubmit: async () => {
       await wait(500)
       go("sent")
@@ -189,7 +185,7 @@ function SignUp({ go }: { go: (view: View) => void }) {
 function Forgot({ go }: { go: (view: View) => void }) {
   const form = useForm({
     defaultValues: { email: "" },
-    validators: { onBlur: forgotSchema, onSubmit: forgotSchema },
+    validators: { onSubmit: forgotSchema },
     onSubmit: async () => {
       await wait(500)
       go("sent")

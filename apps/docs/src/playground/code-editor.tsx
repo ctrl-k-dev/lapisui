@@ -211,8 +211,8 @@ export default function CodeEditor({ value, onChange, label, fill = false, class
             }}
             data-testid="editor-tab-indents"
           />
-          <Label htmlFor={switchId} className="text-xs font-normal">
-            Tab key indents
+          <Label htmlFor={switchId} className="font-normal">
+            <span className="text-xs">Tab key indents</span>
           </Label>
         </div>
         <p id={hintId} className="text-xs text-muted-foreground">

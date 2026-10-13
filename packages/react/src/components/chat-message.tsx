@@ -145,7 +145,7 @@ function ChatMessage({
       {avatar != null && <MessageAvatar>{avatar}</MessageAvatar>}
       <MessageContent>
         {(name != null || label != null) && (
-          <MessageHeader className="gap-2">
+          <MessageHeader>
             {role === "tool" && <WrenchIcon aria-hidden="true" className="size-3.5" />}
             {name}
             {label}

@@ -91,8 +91,8 @@ export const tabsDoc = defineComponent({
             ))}
           </TabsList>
           {TABS.map((tab) => (
-            <TabsContent key={tab.value} value={tab.value} className="text-muted-foreground">
-              {tab.body}
+            <TabsContent key={tab.value} value={tab.value}>
+              <p className="text-muted-foreground">{tab.body}</p>
             </TabsContent>
           ))}
         </Tabs>
@@ -111,7 +111,7 @@ export const tabsDoc = defineComponent({
             )
           ),
           ...TABS.map((tab) =>
-            jsx("TabsContent", { value: tab.value, className: "text-muted-foreground" }, tab.body)
+            jsx("TabsContent", { value: tab.value }, jsx("p", { className: "text-muted-foreground" }, tab.body))
           ),
         ]),
     }),
@@ -144,8 +144,8 @@ export const tabsDoc = defineComponent({
             })}
           </TabsList>
           {TABS.map((tab) => (
-            <TabsContent key={tab.value} value={tab.value} className="text-muted-foreground">
-              {tab.body}
+            <TabsContent key={tab.value} value={tab.value}>
+              <p className="text-muted-foreground">{tab.body}</p>
             </TabsContent>
           ))}
         </Tabs>
@@ -165,7 +165,7 @@ export const tabsDoc = defineComponent({
             )
           ),
           ...TABS.map((tab) =>
-            jsx("TabsContent", { value: tab.value, className: "text-muted-foreground" }, tab.body)
+            jsx("TabsContent", { value: tab.value }, jsx("p", { className: "text-muted-foreground" }, tab.body))
           ),
         ]),
     }),
@@ -203,8 +203,8 @@ export const tabsDoc = defineComponent({
             ))}
           </TabsList>
           {TABS.map((tab) => (
-            <TabsContent key={tab.value} value={tab.value} className="text-muted-foreground">
-              {tab.body}
+            <TabsContent key={tab.value} value={tab.value}>
+              <p className="text-muted-foreground">{tab.body}</p>
             </TabsContent>
           ))}
         </Tabs>
@@ -224,7 +224,7 @@ export const tabsDoc = defineComponent({
               TABS.map((tab) => jsx("TabsTrigger", { value: tab.value }, tab.label))
             ),
             ...TABS.map((tab) =>
-              jsx("TabsContent", { value: tab.value, className: "text-muted-foreground" }, tab.body)
+              jsx("TabsContent", { value: tab.value }, jsx("p", { className: "text-muted-foreground" }, tab.body))
             ),
           ]
         ),

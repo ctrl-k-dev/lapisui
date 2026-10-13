@@ -3,7 +3,6 @@ import type { LucideIcon } from "lucide-react"
 import { useNavigate } from "react-router"
 
 import {
-  Command,
   CommandDialog,
   CommandEmpty,
   CommandGroup,
@@ -114,34 +113,33 @@ export function CommandMenu({
       onOpenChange={onOpenChange}
       title="Search documentation"
       description="Jump to a guide, foundation or component."
+      // Filtering is ours (see scoreEntry); cmdk handles keyboard navigation.
+      commandProps={{ shouldFilter: false }}
     >
-      {/* Filtering is ours (see scoreEntry); cmdk handles keyboard navigation. */}
-      <Command shouldFilter={false}>
-        <CommandInput
-          placeholder="Search guides, foundations and components…"
-          aria-label="Search documentation"
-          value={search}
-          onValueChange={setSearch}
-        />
-        <CommandList>
-          {results ? (
-            results.length > 0 && (
-              <CommandGroup heading="Results">{results.map((entry) => item(entry, true))}</CommandGroup>
-            )
-          ) : (
-            <>
-              {GROUPS.map((group) => (
-                <CommandGroup key={group.title} heading={group.title}>
-                  {PAGE_ENTRIES.filter((e) => e.group === group.title).map((entry) => item(entry, false))}
-                </CommandGroup>
-              ))}
-              <CommandGroup heading="Components">{COMPONENT_ENTRIES.map((entry) => item(entry, true))}</CommandGroup>
-            </>
-          )}
-        </CommandList>
-        {/* Outside the listbox: an empty role="listbox" must not hold a non-option child. */}
-        {results?.length === 0 && <CommandEmpty>No results found.</CommandEmpty>}
-      </Command>
+      <CommandInput
+        placeholder="Search guides, foundations and components…"
+        aria-label="Search documentation"
+        value={search}
+        onValueChange={setSearch}
+      />
+      <CommandList>
+        {results ? (
+          results.length > 0 && (
+            <CommandGroup heading="Results">{results.map((entry) => item(entry, true))}</CommandGroup>
+          )
+        ) : (
+          <>
+            {GROUPS.map((group) => (
+              <CommandGroup key={group.title} heading={group.title}>
+                {PAGE_ENTRIES.filter((e) => e.group === group.title).map((entry) => item(entry, false))}
+              </CommandGroup>
+            ))}
+            <CommandGroup heading="Components">{COMPONENT_ENTRIES.map((entry) => item(entry, true))}</CommandGroup>
+          </>
+        )}
+      </CommandList>
+      {/* Outside the listbox: an empty role="listbox" must not hold a non-option child. */}
+      {results?.length === 0 && <CommandEmpty>No results found.</CommandEmpty>}
     </CommandDialog>
   )
 }

@@ -60,7 +60,7 @@
   --shadow-floating: var(--shadow-floating);
   --shadow-overlay: var(--shadow-overlay);
   --shadow-toast: var(--shadow-toast);
-  /* App-level stacking: z-base … z-toast. Lapis overlays stack in Base UI portals. */
+  /* Stacking: z-base … z-toast. Dialogs use z-modal, popups z-popover, the toast viewport z-toast. */
   --z-index-base: var(--layer-base);
   --z-index-raised: var(--layer-raised);
   --z-index-dropdown: var(--layer-dropdown);

@@ -138,9 +138,11 @@ export function ThemingPage() {
                   <CardTitle>
                     <h3>{stage.title}</h3>
                   </CardTitle>
-                  <CardDescription className="font-mono text-xs break-all">{stage.file}</CardDescription>
+                  <CardDescription>
+                    <code className="text-xs break-all">{stage.file}</code>
+                  </CardDescription>
                 </CardHeader>
-                <CardContent className="text-sm">{stage.body}</CardContent>
+                <CardContent>{stage.body}</CardContent>
               </Card>
             </li>
           ))}

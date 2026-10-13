@@ -136,7 +136,9 @@ export function SpacingAndRadiusPage() {
                   <TableCell>
                     <div aria-hidden="true" className={cn(space.className, "h-4 rounded-xs bg-primary")} />
                   </TableCell>
-                  <TableCell className="hidden text-muted-foreground sm:table-cell">{space.use}</TableCell>
+                  <TableCell className="hidden sm:table-cell">
+                    <span className="text-muted-foreground">{space.use}</span>
+                  </TableCell>
                 </TableRow>
               )
             })}

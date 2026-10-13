@@ -3,6 +3,7 @@ import { MusicIcon } from "lucide-react"
 
 import { ScrollArea, ScrollBar } from "@ctrl-k/lapis-react/components/scroll-area"
 import { Separator } from "@ctrl-k/lapis-react/components/separator"
+import { cn } from "@ctrl-k/lapis-react/lib/utils"
 
 import { control, defineComponent, defineScenario, expr, indent, jsx } from "../define"
 
@@ -81,7 +82,7 @@ export const scrollAreaDoc = defineComponent({
         }),
       ],
       render: (p) => (
-        <ScrollArea className={`${p.height} w-48 rounded-md border`}>
+        <ScrollArea className={cn("w-48 rounded-md border", p.height === "h-48" ? "h-48" : "h-72")}>
           <div className="p-4">
             <h4 className="mb-4 text-sm leading-none font-medium">{p.heading}</h4>
             {TAGS.map((tag) => (
@@ -183,7 +184,11 @@ export const scrollAreaDoc = defineComponent({
         }),
       ],
       render: (p) => (
-        <ScrollArea role="region" aria-label={p.label} className={`${p.height} w-80 rounded-md border`}>
+        <ScrollArea
+          role="region"
+          aria-label={p.label}
+          className={cn("w-80 rounded-md border", p.height === "h-64" ? "h-64" : "h-48")}
+        >
           <pre className="p-4 font-mono text-xs leading-relaxed">{LOG.join("\n")}</pre>
           <ScrollBar orientation="horizontal" />
         </ScrollArea>
