@@ -1,0 +1,19 @@
+{
+  "name": "@ctrl-k/lapis-tokens",
+  "version": "0.0.0",
+  "description": "Design tokens for Lapis: color, type, spacing, radius, motion.",
+  "type": "module",
+  "sideEffects": false,
+  "files": ["dist"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "publishConfig": { "access": "public" }
+}

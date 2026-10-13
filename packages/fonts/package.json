@@ -1,0 +1,13 @@
+{
+  "name": "@ctrl-k/lapis-fonts",
+  "version": "0.0.0",
+  "description": "Self-hosted fonts and @font-face rules for Lapis.",
+  "type": "module",
+  "sideEffects": ["**/*.css"],
+  "files": ["src", "files"],
+  "exports": {
+    ".": "./src/fonts.css",
+    "./files/*": "./files/*"
+  },
+  "publishConfig": { "access": "public" }
+}

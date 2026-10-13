@@ -1,0 +1,28 @@
+{
+  "name": "@ctrl-k/lapis",
+  "version": "0.0.0",
+  "description": "Lapis design system: tokens, components and fundamentals.",
+  "type": "module",
+  "sideEffects": ["**/*.css"],
+  "files": ["dist"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@ctrl-k/lapis-fonts": "workspace:*",
+    "@ctrl-k/lapis-react": "workspace:*",
+    "@ctrl-k/lapis-tokens": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "publishConfig": { "access": "public" }
+}
