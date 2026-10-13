@@ -1,5 +1,6 @@
 import { render } from "@testing-library/react";
 import { Bar, BarChart, XAxis } from "recharts";
+import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -8,6 +9,8 @@ import {
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
+  chartMarkers,
+  chartPattern,
   type ChartConfig,
 } from "@ctrl-k/lapis-react/components/chart";
 
@@ -78,5 +81,84 @@ describe("Chart", () => {
       </ChartContainer>
     );
     expect(container.querySelector("style")).toBeNull();
+  });
+
+  describe("patterns", () => {
+    it("renders nothing pattern-related by default", () => {
+      const { container } = renderChart({ id: "sales" });
+      expect(container.querySelector("pattern")).toBeNull();
+      expect(container.querySelector("style")?.innerHTML).not.toContain("--pattern-");
+    });
+
+    it("renders one <pattern> per colored key, filled with the series color", () => {
+      const { container } = render(
+        <ChartContainer id="sales" config={config} patterns>
+          <BarChart data={data} />
+        </ChartContainer>
+      );
+      const patterns = [...container.querySelectorAll("pattern")];
+      expect(patterns.map((p) => p.id)).toEqual(["lapis-pattern-chart-sales-desktop", "lapis-pattern-chart-sales-mobile"]);
+      expect(patterns.map((p) => p.getAttribute("data-pattern"))).toEqual(["diagonal", "dots"]);
+      expect(patterns[0]?.querySelector("rect")).toHaveAttribute("fill", "var(--color-desktop)");
+      expect(patterns[1]?.querySelector("rect")).toHaveAttribute("fill", "var(--color-mobile)");
+      expect(container.querySelector("[data-slot=chart-patterns]")).toHaveAttribute("aria-hidden", "true");
+    });
+
+    it("maps each key to its pattern through a --pattern-<key> variable", () => {
+      const { container } = render(
+        <ChartContainer id="sales" config={config} patterns>
+          <BarChart data={data} />
+        </ChartContainer>
+      );
+      const css = container.querySelector("style")?.innerHTML ?? "";
+      expect(css).toContain("--pattern-desktop: url(#lapis-pattern-chart-sales-desktop);");
+      expect(css).toContain("--pattern-mobile: url(#lapis-pattern-chart-sales-mobile);");
+      expect(chartPattern("desktop")).toBe("var(--pattern-desktop)");
+    });
+
+    it("gives every instance unique pattern ids", () => {
+      const { container } = render(
+        <>
+          <ChartContainer config={config} patterns>
+            <BarChart data={data} />
+          </ChartContainer>
+          <ChartContainer config={config} patterns>
+            <BarChart data={data} />
+          </ChartContainer>
+        </>
+      );
+      const ids = [...container.querySelectorAll("pattern")].map((p) => p.id);
+      expect(ids).toHaveLength(4);
+      expect(new Set(ids).size).toBe(4);
+      for (const id of ids) expect(id).toMatch(/^lapis-pattern-chart-[\w-]+-(desktop|mobile)$/);
+    });
+  });
+
+  describe("chartMarkers", () => {
+    const renderMarker = (marker: ReactElement) => render(<svg>{marker}</svg>).container;
+
+    it.each([
+      ["circle", "circle"],
+      ["square", "path"],
+      ["triangle", "path"],
+      ["diamond", "path"],
+    ] as const)("%s draws a %s filled with the series color and a 2px surface ring", (shape, tag) => {
+      const container = renderMarker(chartMarkers[shape]({ cx: 10, cy: 10, stroke: "var(--color-api)" }));
+      const el = container.querySelector(`[data-marker=${shape}]`);
+      expect(el?.tagName.toLowerCase()).toBe(tag);
+      expect(el).toHaveAttribute("fill", "var(--color-api)");
+      expect(el).toHaveAttribute("stroke", "var(--background)");
+      expect(el).toHaveAttribute("stroke-width", "2");
+    });
+
+    it("renders an empty group for a missing point", () => {
+      const container = renderMarker(chartMarkers.square({ cx: undefined, cy: 10, stroke: "red" }));
+      expect(container.querySelector("[data-marker]")).toBeNull();
+    });
+
+    it("keeps markers at least 8px across", () => {
+      const container = renderMarker(chartMarkers.circle({ cx: 10, cy: 10, r: 2, stroke: "red" }));
+      expect(container.querySelector("circle")).toHaveAttribute("r", "4");
+    });
   });
 });

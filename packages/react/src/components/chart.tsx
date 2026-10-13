@@ -14,6 +14,8 @@ export type ChartConfig = Record<
   {
     label?: React.ReactNode
     icon?: React.ComponentType
+    /** Marker shape for this series. The legend draws it instead of a square swatch. */
+    marker?: ChartMarkerShape
   } & (
     | { color?: string; theme?: never }
     | { color?: never; theme: Record<keyof typeof THEMES, string> }
@@ -22,6 +24,7 @@ export type ChartConfig = Record<
 
 type ChartContextProps = {
   config: ChartConfig
+  patterns: boolean
 }
 
 const ChartContext = React.createContext<ChartContextProps | null>(null)
@@ -42,9 +45,17 @@ function ChartContainer({
   children,
   config,
   initialDimension = INITIAL_DIMENSION,
+  patterns = false,
   ...props
 }: React.ComponentProps<"div"> & {
   config: ChartConfig
+  /**
+   * Render one SVG fill pattern per colored config key and expose it as
+   * `--pattern-<key>` (use `chartPattern(key)` as a mark's `fill`). Patterns
+   * give each series a non-color cue for color-vision deficiency, grayscale
+   * printing and forced colors.
+   */
+  patterns?: boolean
   children: React.ComponentProps<
     typeof RechartsPrimitive.ResponsiveContainer
   >["children"]
@@ -57,7 +68,7 @@ function ChartContainer({
   const chartId = `chart-${id ?? uniqueId.replace(/:/g, "")}`
 
   return (
-    <ChartContext.Provider value={{ config }}>
+    <ChartContext.Provider value={{ config, patterns }}>
       <div
         data-slot="chart"
         data-chart={chartId}
@@ -67,7 +78,8 @@ function ChartContainer({
         )}
         {...props}
       >
-        <ChartStyle id={chartId} config={config} />
+        <ChartStyle id={chartId} config={config} patterns={patterns} />
+        {patterns && <ChartPatterns id={chartId} config={config} />}
         <RechartsPrimitive.ResponsiveContainer
           initialDimension={initialDimension}
         >
@@ -78,10 +90,208 @@ function ChartContainer({
   )
 }
 
-const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
-  const colorConfig = Object.entries(config).filter(
-    ([, config]) => config.theme ?? config.color
+/* ------------------------------------------------------------------ */
+/* Patterns                                                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Pattern tiles, in series order. Each tile is the series color with thin
+ * knock-out marks in the background color covering roughly 15-35% of the
+ * area, so the fill still reads as the series color (and keeps its 3:1
+ * contrast against the background) while the texture tells series apart
+ * without color.
+ */
+const PATTERNS = [
+  { name: "diagonal", size: 8, rotate: 45, marks: [{ type: "line", x: 0, width: 2 }] },
+  { name: "dots", size: 8, rotate: 0, marks: [{ type: "dot", r: 1.75 }] },
+  {
+    name: "crosshatch",
+    size: 8,
+    rotate: 45,
+    marks: [
+      { type: "line", x: 0, width: 1.5 },
+      { type: "hline", y: 0, width: 1.5 },
+    ],
+  },
+  { name: "horizontal", size: 6, rotate: 0, marks: [{ type: "hline", y: 0, width: 1.5 }] },
+  { name: "dense-diagonal", size: 4, rotate: -45, marks: [{ type: "line", x: 0, width: 1 }] },
+] as const
+
+const PATTERN_SURFACE = "var(--background)"
+
+function patternId(chartId: string, key: string) {
+  return `lapis-pattern-${chartId}-${key}`.replace(/[^\w-]/g, "")
+}
+
+/** `fill` value that paints a mark with the series pattern. Requires `<ChartContainer patterns>`. */
+function chartPattern(key: string) {
+  return `var(--pattern-${key})`
+}
+
+function colorEntries(config: ChartConfig) {
+  return Object.entries(config).filter(([, item]) => item.theme ?? item.color)
+}
+
+function ChartPatterns({ id, config }: { id: string; config: ChartConfig }) {
+  const entries = colorEntries(config)
+  if (!entries.length) return null
+
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      width="0"
+      height="0"
+      data-slot="chart-patterns"
+      className="pointer-events-none absolute"
+    >
+      <defs>
+        {entries.map(([key], index) => {
+          const pattern = PATTERNS[index % PATTERNS.length]!
+          const { size } = pattern
+          return (
+            <pattern
+              key={key}
+              id={patternId(id, key)}
+              data-pattern={pattern.name}
+              width={size}
+              height={size}
+              patternUnits="userSpaceOnUse"
+              patternTransform={pattern.rotate ? `rotate(${pattern.rotate})` : undefined}
+            >
+              <rect width={size} height={size} fill={`var(--color-${key})`} />
+              {pattern.marks.map((mark, i) =>
+                mark.type === "dot" ? (
+                  <circle key={i} cx={size / 2} cy={size / 2} r={mark.r} fill={PATTERN_SURFACE} />
+                ) : mark.type === "line" ? (
+                  <line
+                    key={i}
+                    x1={mark.x}
+                    y1={0}
+                    x2={mark.x}
+                    y2={size}
+                    stroke={PATTERN_SURFACE}
+                    strokeWidth={mark.width * 2}
+                  />
+                ) : (
+                  <line
+                    key={i}
+                    x1={0}
+                    y1={mark.y}
+                    x2={size}
+                    y2={mark.y}
+                    stroke={PATTERN_SURFACE}
+                    strokeWidth={mark.width * 2}
+                  />
+                )
+              )}
+            </pattern>
+          )
+        })}
+      </defs>
+    </svg>
   )
+}
+
+/* ------------------------------------------------------------------ */
+/* Markers                                                             */
+/* ------------------------------------------------------------------ */
+
+type ChartMarkerProps = {
+  cx?: number
+  cy?: number
+  r?: number | string
+  stroke?: string
+  fill?: string
+}
+
+const MARKER_RADIUS = 4
+
+function markerGeometry(shape: ChartMarkerShape, cx: number, cy: number, r: number) {
+  switch (shape) {
+    case "square":
+      return `M${cx - r * 0.9},${cy - r * 0.9}h${r * 1.8}v${r * 1.8}h${-r * 1.8}Z`
+    case "triangle": {
+      const h = r * 1.15
+      return `M${cx},${cy - h}L${cx + h},${cy + h * 0.8}L${cx - h},${cy + h * 0.8}Z`
+    }
+    case "diamond":
+      return `M${cx},${cy - r * 1.25}L${cx + r * 1.25},${cy}L${cx},${cy + r * 1.25}L${cx - r * 1.25},${cy}Z`
+    default:
+      return null
+  }
+}
+
+/**
+ * Builds a marker renderer for `Line`/`Area` `dot` and `activeDot`. The shape
+ * is filled with the series color (the line's `stroke`) and ringed 2px in the
+ * background color so it stays legible where lines cross.
+ */
+function createMarker(shape: ChartMarkerShape) {
+  function Marker({ cx, cy, r, stroke, fill }: ChartMarkerProps) {
+    if (cx == null || cy == null || Number.isNaN(cx) || Number.isNaN(cy)) {
+      return <g />
+    }
+    const radius = Math.max(MARKER_RADIUS, Number(r) || 0)
+    const color = stroke && stroke !== "none" && stroke !== "#fff" ? stroke : fill
+    const common = {
+      fill: color,
+      stroke: PATTERN_SURFACE,
+      strokeWidth: 2,
+      "data-marker": shape,
+      className: "recharts-dot",
+    }
+    const d = markerGeometry(shape, cx, cy, radius)
+    return d ? <path d={d} {...common} /> : <circle cx={cx} cy={cy} r={radius} {...common} />
+  }
+  Marker.displayName = `ChartMarker(${shape})`
+  return Marker
+}
+
+type ChartMarkerShape = "circle" | "square" | "triangle" | "diamond"
+
+/**
+ * Distinct marker shapes for line and area series. Pass one per series:
+ * `dot={chartMarkers.square}`. Use them with `strokeDasharray` variation so
+ * lines differ by more than color.
+ */
+const chartMarkers: Record<ChartMarkerShape, (props: ChartMarkerProps) => React.ReactElement> = {
+  circle: createMarker("circle"),
+  square: createMarker("square"),
+  triangle: createMarker("triangle"),
+  diamond: createMarker("diamond"),
+}
+
+/** Legend/tooltip glyph for a marker shape, drawn in a 12px box. */
+function MarkerGlyph({ shape, color }: { shape: ChartMarkerShape; color: string }) {
+  const d = markerGeometry(shape, 6, 6, 4.2)
+  return (
+    <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3 shrink-0">
+      {d ? <path d={d} fill={color} /> : <circle cx={6} cy={6} r={4.5} fill={color} />}
+    </svg>
+  )
+}
+
+/** Swaps a pattern fill for its solid series color (for HTML swatches). */
+function solidColor(color: string | undefined) {
+  return color?.replace(/var\(--pattern-([^)]+)\)/, "var(--color-$1)")
+}
+
+/* ------------------------------------------------------------------ */
+/* Style                                                               */
+/* ------------------------------------------------------------------ */
+
+const ChartStyle = ({
+  id,
+  config,
+  patterns = false,
+}: {
+  id: string
+  config: ChartConfig
+  /** Also emit `--pattern-<key>: url(#…)` for each colored key. */
+  patterns?: boolean
+}) => {
+  const colorConfig = colorEntries(config)
 
   if (!colorConfig.length) {
     return null
@@ -99,7 +309,9 @@ ${colorConfig
     const color =
       itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ??
       itemConfig.color
-    return color ? `  --color-${key}: ${color};` : null
+    if (!color) return null
+    const pattern = patterns ? `\n  --pattern-${key}: url(#${patternId(id, key)});` : ""
+    return `  --color-${key}: ${color};${pattern}`
   })
   .join("\n")}
 }
@@ -199,7 +411,9 @@ function ChartTooltipContent({
           .map((item, index) => {
             const key = `${nameKey ?? item.name ?? item.dataKey ?? "value"}`
             const itemConfig = getPayloadConfigFromPayload(config, item, key)
-            const indicatorColor = color ?? item.payload?.fill ?? item.color
+            const indicatorColor = solidColor(
+              color ?? item.payload?.fill ?? item.color
+            )
 
             return (
               <div
@@ -279,7 +493,7 @@ function ChartLegendContent({
   hideIcon?: boolean
   nameKey?: string
 } & RechartsPrimitive.DefaultLegendContentProps) {
-  const { config } = useChart()
+  const { config, patterns } = useChart()
 
   if (!payload?.length) {
     return null
@@ -308,6 +522,20 @@ function ChartLegendContent({
             >
               {itemConfig?.icon && !hideIcon ? (
                 <itemConfig.icon />
+              ) : itemConfig?.marker ? (
+                <MarkerGlyph
+                  shape={itemConfig.marker}
+                  color={solidColor(item.color) ?? "currentColor"}
+                />
+              ) : patterns ? (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 12 12"
+                  className="size-3 shrink-0"
+                  data-slot="chart-legend-swatch"
+                >
+                  <rect width={12} height={12} rx={2} fill={item.color} />
+                </svg>
               ) : (
                 <div
                   className="h-2 w-2 shrink-0 rounded-[2px]"
@@ -367,4 +595,7 @@ export {
   ChartLegend,
   ChartLegendContent,
   ChartStyle,
+  chartMarkers,
+  chartPattern,
+  type ChartMarkerShape,
 }

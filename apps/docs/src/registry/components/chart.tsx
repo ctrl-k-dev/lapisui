@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import type { PieLabelRenderProps } from "recharts"
 import {
   Area,
   AreaChart,
@@ -22,6 +23,8 @@ import {
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
+  chartMarkers,
+  chartPattern,
   type ChartConfig,
 } from "@ctrl-k/lapis-react/components/chart"
 
@@ -56,10 +59,13 @@ const LATENCY = [
 ]
 
 const latencyConfig = {
-  api: { label: "API", color: "var(--chart-1)" },
-  search: { label: "Search", color: "var(--chart-2)" },
-  checkout: { label: "Checkout", color: "var(--chart-3)" },
+  api: { label: "API", color: "var(--chart-1)", marker: "circle" },
+  search: { label: "Search", color: "var(--chart-2)", marker: "square" },
+  checkout: { label: "Checkout", color: "var(--chart-3)", marker: "triangle" },
 } satisfies ChartConfig
+
+/** One dash pattern per line series, so lines differ by more than color. */
+const LATENCY_DASHES = { api: undefined, search: "6 3", checkout: "2 3" } as const
 
 const STORAGE = [
   { quarter: "Q1 2025", images: 4.2, video: 6.1, documents: 1.8 },
@@ -94,6 +100,23 @@ const browsersConfig = {
   other: { label: "Other", color: "var(--chart-5)" },
 } satisfies ChartConfig
 
+const TICKETS = [
+  { channel: "email", tickets: 1840, fill: chartPattern("email") },
+  { channel: "chat", tickets: 1320, fill: chartPattern("chat") },
+  { channel: "phone", tickets: 760, fill: chartPattern("phone") },
+  { channel: "forum", tickets: 540, fill: chartPattern("forum") },
+  { channel: "social", tickets: 310, fill: chartPattern("social") },
+]
+
+const ticketsConfig = {
+  tickets: { label: "Tickets" },
+  email: { label: "Email", color: "var(--chart-1)" },
+  chat: { label: "Chat", color: "var(--chart-2)" },
+  phone: { label: "Phone", color: "var(--chart-3)" },
+  forum: { label: "Forum", color: "var(--chart-4)" },
+  social: { label: "Social", color: "var(--chart-5)" },
+} satisfies ChartConfig
+
 const LANGUAGES = [
   { language: "TypeScript", repos: 412 },
   { language: "Python", repos: 318 },
@@ -113,6 +136,34 @@ const languagesConfig = {
 
 const compact = (value: number) =>
   value >= 1000 ? `${(value / 1000).toLocaleString("en-US", { maximumFractionDigits: 1 })}K` : String(value)
+
+/**
+ * Direct label for a pie slice: the series label and its value, at the end of
+ * a leader line. Text uses text tokens, never the slice color.
+ */
+function pieLabel(config: ChartConfig, nameKey: string) {
+  return function PieSliceLabel(props: PieLabelRenderProps) {
+    const { x, y, textAnchor, value } = props
+    const key = String((props.payload as Record<string, unknown> | undefined)?.[nameKey] ?? props.name)
+    return (
+      <text x={x} y={y} textAnchor={textAnchor} dominantBaseline="central" className="fill-foreground text-xs">
+        <tspan className="fill-muted-foreground">{config[key]?.label ?? key}</tspan>
+        <tspan dx={4} className="font-medium tabular-nums">
+          {Number(value).toLocaleString("en-US")}
+        </tspan>
+      </text>
+    )
+  }
+}
+
+const PIE_LABEL_CODE = [
+  "const renderLabel = ({ x, y, textAnchor, value, payload }: PieLabelRenderProps) => (",
+  `  <text x={x} y={y} textAnchor={textAnchor} dominantBaseline="central" className="fill-foreground text-xs">`,
+  `    <tspan className="fill-muted-foreground">{chartConfig[payload.KEY].label}</tspan>`,
+  `    <tspan dx={4} className="font-medium tabular-nums">{value.toLocaleString()}</tspan>`,
+  "  </text>",
+  ")",
+]
 
 /** A figure with a visible title and a text summary of the data (the chart's text alternative). */
 function ChartFigure({ title, summary, children }: { title: string; summary: string; children: ReactNode }) {
@@ -151,11 +202,14 @@ const configCode = (name: string, config: ChartConfig) =>
     .map(([key, value]) => {
       const parts = [`label: ${JSON.stringify(value.label)}`]
       if (value.color) parts.push(`color: ${JSON.stringify(value.color)}`)
+      if ("marker" in value && value.marker) parts.push(`marker: ${JSON.stringify(value.marker)}`)
       return `  ${key}: { ${parts.join(", ")} },`
     })
     .join("\n")}\n} satisfies ChartConfig`
 
 const CHART_CLASS = "h-64 w-full max-w-xl"
+/** Pies with direct labels need room above and below for the leader lines. */
+const PIE_CLASS = "h-80 w-full max-w-xl"
 
 /* ------------------------------------------------------------------ */
 /* Doc                                                                 */
@@ -169,6 +223,8 @@ const STORAGE_SUMMARY =
   "Total storage grew from 12.1 TB in Q1 2025 to 22.1 TB in Q2 2026. Video is the largest and fastest-growing share."
 const BROWSERS_SUMMARY =
   "Chrome accounts for half of 9,500 visitors (4,620). Safari has 2,310, Firefox 1,180, Edge 940 and other browsers 450."
+const TICKETS_SUMMARY =
+  "Email brings in 1,840 of 4,770 support tickets, then chat 1,320, phone 760, forum 540 and social 310."
 const LANGUAGES_SUMMARY =
   "TypeScript leads with 412 repositories, then Python 318, Go 196, Rust 141, Java 87 and Ruby 42."
 
@@ -178,13 +234,26 @@ export const chartDoc = defineComponent({
   description: "Bar, line, area and pie charts built on Recharts, themed with the Lapis chart tokens.",
   category: "Data display",
   tags: ["chart", "graph", "plot", "data visualization", "dataviz", "recharts", "bar", "line", "area", "pie", "donut"],
-  importPath: "@ctrl-k/lapis-react/components/chart",
-  imports: ["ChartContainer", "ChartTooltip", "ChartTooltipContent", "ChartLegend", "ChartLegendContent", "type ChartConfig"],
+  importPath: "@ctrl-k/lapis",
+  subpath: "chart",
+  imports: [
+    "ChartContainer",
+    "ChartTooltip",
+    "ChartTooltipContent",
+    "ChartLegend",
+    "ChartLegendContent",
+    "chartPattern",
+    "chartMarkers",
+    "type ChartConfig",
+  ],
   usage: [
     "Compose Recharts primitives (`BarChart`, `LineChart`, `AreaChart`, `PieChart`) inside `ChartContainer`. It wraps them in a `ResponsiveContainer` and themes axes, grid and tooltip cursor.",
     "Describe every series once in a `ChartConfig`: a `label` for the tooltip and legend, and a `color`. `ChartContainer` turns each entry into a scoped `--color-<key>` variable, so marks use `fill=\"var(--color-desktop)\"`.",
     "Use the `--chart-1` to `--chart-5` tokens in order and never cycle them. They are five distinct hues, each at least 3:1 against the background in both themes. With more than five series, fold the tail into \"Other\" or split into small multiples.",
     "Color follows the series, not its rank: if a filter hides a series, the others keep their colors. A single series uses `--chart-1` and needs no legend; the title names it.",
+    "Never rely on color alone. The chart tokens are tuned to stay apart under protanopia, deuteranopia and tritanopia, but about 1 in 12 men see color differently and charts get printed in grayscale. Add a second cue: `patterns` for filled marks, marker shapes and dashes for lines, direct labels for slices.",
+    "`<ChartContainer patterns>` adds one SVG pattern per colored config key (diagonal hatch, dots, crosshatch, horizontal lines, dense diagonal, in series order) and exposes it as `--pattern-<key>`. Use `fill={chartPattern(\"desktop\")}` on a `Bar`, `Area` or pie `Cell`. The legend swatch picks up the pattern.",
+    "For lines, give each series a `marker` in its config entry and pass the matching `chartMarkers` shape (`circle`, `square`, `triangle`, `diamond`) as `dot`; vary `strokeDasharray` too. The legend draws the marker shape.",
     "`ChartContainer` needs a height. Set it with `className` (for example `h-64 w-full`); otherwise it falls back to `aspect-video`.",
     "Pick the form from the data's job: bars for comparing amounts, lines for change over time, stacked areas for a total split into parts, donuts only for part-to-whole with six or fewer slices.",
     "Keep marks thin and chrome quiet: horizontal grid lines only, no dashed rules, bars capped with `maxBarSize`, lines 2px. Label values selectively, never on every point.",
@@ -196,6 +265,8 @@ export const chartDoc = defineComponent({
     { name: "ChartTooltip / ChartTooltipContent", description: "Recharts `Tooltip` and a styled content component that reads labels and colors from the config." },
     { name: "ChartLegend / ChartLegendContent", description: "Recharts `Legend` and a styled legend that shows a swatch and the config label per series." },
     { name: "ChartStyle", description: "The `<style>` tag that `ChartContainer` renders. Exported for custom containers." },
+    { name: "chartPattern(key)", description: "Returns `var(--pattern-<key>)`, the `fill` for a patterned mark. Needs `<ChartContainer patterns>`; pattern ids are unique per chart instance." },
+    { name: "chartMarkers", description: "Marker renderers for `Line`/`Area` `dot` and `activeDot`: `circle`, `square`, `triangle`, `diamond`. 8px, filled with the series color, with a 2px ring in the background color." },
   ],
   scenarios: [
     defineScenario({
@@ -215,10 +286,14 @@ export const chartDoc = defineComponent({
           description: "Not a prop: gives both `Bar`s the same `stackId`.",
           propType: "—",
         }),
+        control.boolean("patterns", "Patterns", false, {
+          description: "The `patterns` prop of `ChartContainer`. Fills each `Bar` with `chartPattern(key)` so series differ by texture as well as color.",
+          propType: "boolean",
+        }),
       ],
       render: (p) => (
         <ChartFigure title="Monthly visitors, January to June" summary={VISITORS_SUMMARY}>
-          <ChartContainer config={visitorsConfig} className={CHART_CLASS}>
+          <ChartContainer config={visitorsConfig} className={CHART_CLASS} patterns={p.patterns}>
             <BarChart data={VISITORS} margin={{ left: 0, right: 8 }}>
               {p.showGrid && <CartesianGrid vertical={false} />}
               <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
@@ -227,7 +302,7 @@ export const chartDoc = defineComponent({
               {p.showLegend && <ChartLegend itemSorter={null} content={<ChartLegendContent />} />}
               <Bar
                 dataKey="new"
-                fill="var(--color-new)"
+                fill={p.patterns ? chartPattern("new") : "var(--color-new)"}
                 stackId={p.stacked ? "visitors" : undefined}
                 radius={p.stacked ? 0 : [4, 4, 0, 0]}
                 stroke={p.stacked ? "var(--background)" : undefined}
@@ -237,7 +312,7 @@ export const chartDoc = defineComponent({
               />
               <Bar
                 dataKey="returning"
-                fill="var(--color-returning)"
+                fill={p.patterns ? chartPattern("returning") : "var(--color-returning)"}
                 stackId={p.stacked ? "visitors" : undefined}
                 radius={[4, 4, 0, 0]}
                 stroke={p.stacked ? "var(--background)" : undefined}
@@ -251,6 +326,7 @@ export const chartDoc = defineComponent({
       ),
       code: (p) => {
         const stack = p.stacked ? ` stackId="visitors" stroke="var(--background)" strokeWidth={2}` : ""
+        const fill = (key: string) => (p.patterns ? `{chartPattern("${key}")}` : `"var(--color-${key})"`)
         return [
           dataCode("data", VISITORS),
           "",
@@ -260,15 +336,15 @@ export const chartDoc = defineComponent({
             "Monthly visitors, January to June",
             VISITORS_SUMMARY,
             [
-              `<ChartContainer config={chartConfig} className="${CHART_CLASS}">`,
+              `<ChartContainer config={chartConfig} className="${CHART_CLASS}"${p.patterns ? " patterns" : ""}>`,
               `  <BarChart data={data} margin={{ left: 0, right: 8 }}>`,
               p.showGrid ? `    <CartesianGrid vertical={false} />` : null,
               `    <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />`,
               `    <YAxis tickLine={false} axisLine={false} width={40} ticks={[0, 500, 1000, 1500, 2000, 2500]} />`,
               `    <ChartTooltip cursor={false} content={<ChartTooltipContent />} />`,
               p.showLegend ? `    <ChartLegend itemSorter={null} content={<ChartLegendContent />} />` : null,
-              `    <Bar dataKey="new" fill="var(--color-new)"${stack} radius={${p.stacked ? "0" : "[4, 4, 0, 0]"}} maxBarSize={24} />`,
-              `    <Bar dataKey="returning" fill="var(--color-returning)"${stack} radius={[4, 4, 0, 0]} maxBarSize={24} />`,
+              `    <Bar dataKey="new" fill=${fill("new")}${stack} radius={${p.stacked ? "0" : "[4, 4, 0, 0]"}} maxBarSize={24} />`,
+              `    <Bar dataKey="returning" fill=${fill("returning")}${stack} radius={[4, 4, 0, 0]} maxBarSize={24} />`,
               `  </BarChart>`,
               `</ChartContainer>`,
             ]
@@ -283,8 +359,12 @@ export const chartDoc = defineComponent({
       name: "Line chart",
       description: "Three services' daily p95 latency over a week.",
       controls: [
-        control.boolean("dots", "Dots", true, {
-          description: "Not a prop: `dot` on each `Line`. Dots are 8px with a 2px ring in the background color.",
+        control.boolean("dots", "Markers", true, {
+          description: "Not a prop: `dot={chartMarkers[shape]}` on each `Line`, a different shape per series (circle, square, triangle). Markers are 8px with a 2px ring in the background color.",
+          propType: "—",
+        }),
+        control.boolean("dashes", "Dashes", true, {
+          description: "Not a prop: a different `strokeDasharray` per `Line` (solid, dashed, dotted), so lines differ without color.",
           propType: "—",
         }),
         control.select("curve", "Curve", ["monotone", "linear", "step"] as const, "monotone", {
@@ -301,30 +381,33 @@ export const chartDoc = defineComponent({
               <YAxis tickLine={false} axisLine={false} width={40} />
               <ChartTooltip content={<ChartTooltipContent indicator="line" />} />
               <ChartLegend itemSorter={null} content={<ChartLegendContent />} />
-              {(Object.keys(latencyConfig) as (keyof typeof latencyConfig)[]).map((key) => (
-                <Line
-                  key={key}
-                  dataKey={key}
-                  type={p.curve}
-                  stroke={`var(--color-${key})`}
-                  strokeWidth={2}
-                  dot={p.dots ? { r: 4, fill: `var(--color-${key})`, stroke: "var(--background)", strokeWidth: 2 } : false}
-                  activeDot={{ r: 5, stroke: "var(--background)", strokeWidth: 2 }}
-                  isAnimationActive={false}
-                />
-              ))}
+              {(Object.keys(latencyConfig) as (keyof typeof latencyConfig)[]).map((key) => {
+                const marker = chartMarkers[latencyConfig[key].marker]
+                return (
+                  <Line
+                    key={key}
+                    dataKey={key}
+                    type={p.curve}
+                    stroke={`var(--color-${key})`}
+                    strokeWidth={2}
+                    strokeDasharray={p.dashes ? LATENCY_DASHES[key] : undefined}
+                    dot={p.dots ? marker : false}
+                    activeDot={marker}
+                    isAnimationActive={false}
+                  />
+                )
+              })}
             </LineChart>
           </ChartContainer>
         </ChartFigure>
       ),
       code: (p) => {
-        const dot = p.dots
-          ? 'dot={{ r: 4, fill: `var(--color-${key})`, stroke: "var(--background)", strokeWidth: 2 }}'
-          : "dot={false}"
+        const dot = p.dots ? "dot={chartMarkers[chartConfig[key].marker]}" : "dot={false}"
         return [
           dataCode("data", LATENCY),
           "",
           configCode("chartConfig", latencyConfig),
+          ...(p.dashes ? ["", `const dashes = { api: undefined, search: "6 3", checkout: "2 3" }`] : []),
           "",
           FIGURE_CODE(
             "p95 latency by service (ms), last 7 days",
@@ -344,7 +427,9 @@ export const chartDoc = defineComponent({
               `        type="${p.curve}"`,
               "        stroke={`var(--color-${key})`}",
               `        strokeWidth={2}`,
+              ...(p.dashes ? ["        strokeDasharray={dashes[key]}"] : []),
               `        ${dot}`,
+              "        activeDot={chartMarkers[chartConfig[key].marker]}",
               `      />`,
               `    ))}`,
               `  </LineChart>`,
@@ -360,15 +445,19 @@ export const chartDoc = defineComponent({
       description: "Storage used per file type, stacked to show the total and each part.",
       controls: [
         control.boolean("gradient", "Gradient fill", true, {
-          description: "Not a prop: fills each `Area` with an SVG `linearGradient` that fades toward the baseline instead of a flat wash.",
+          description: "Not a prop: fills each `Area` with an SVG `linearGradient` that fades toward the baseline instead of a flat wash. Ignored when patterns are on.",
           propType: "—",
+        }),
+        control.boolean("patterns", "Patterns", false, {
+          description: "The `patterns` prop of `ChartContainer`. Fills each `Area` with `chartPattern(key)` at full opacity, so stacked layers differ by texture as well as color.",
+          propType: "boolean",
         }),
       ],
       render: (p) => (
         <ChartFigure title="Storage used by file type (TB)" summary={STORAGE_SUMMARY}>
-          <ChartContainer config={storageConfig} className={CHART_CLASS}>
+          <ChartContainer config={storageConfig} className={CHART_CLASS} patterns={p.patterns}>
             <AreaChart data={STORAGE} margin={{ left: 0, right: 12, top: 8 }}>
-              {p.gradient && (
+              {p.gradient && !p.patterns && (
                 <defs>
                   {Object.keys(storageConfig).map((key) => (
                     <linearGradient key={key} id={`fill-${key}`} x1="0" y1="0" x2="0" y2="1">
@@ -397,8 +486,8 @@ export const chartDoc = defineComponent({
                   stackId="storage"
                   stroke={`var(--color-${key})`}
                   strokeWidth={2}
-                  fill={p.gradient ? `url(#fill-${key})` : `var(--color-${key})`}
-                  fillOpacity={p.gradient ? 1 : 0.12}
+                  fill={p.patterns ? chartPattern(key) : p.gradient ? `url(#fill-${key})` : `var(--color-${key})`}
+                  fillOpacity={p.patterns || p.gradient ? 1 : 0.12}
                   isAnimationActive={false}
                 />
               ))}
@@ -406,8 +495,9 @@ export const chartDoc = defineComponent({
           </ChartContainer>
         </ChartFigure>
       ),
-      code: (p) =>
-        [
+      code: (p) => {
+        const gradient = p.gradient && !p.patterns
+        return [
           dataCode("data", STORAGE),
           "",
           configCode("chartConfig", storageConfig),
@@ -416,9 +506,9 @@ export const chartDoc = defineComponent({
             "Storage used by file type (TB)",
             STORAGE_SUMMARY,
             [
-              `<ChartContainer config={chartConfig} className="${CHART_CLASS}">`,
+              `<ChartContainer config={chartConfig} className="${CHART_CLASS}"${p.patterns ? " patterns" : ""}>`,
               `  <AreaChart data={data} margin={{ left: 0, right: 12, top: 8 }}>`,
-              ...(p.gradient
+              ...(gradient
                 ? [
                     `    <defs>`,
                     `      {Object.keys(chartConfig).map((key) => (`,
@@ -443,16 +533,19 @@ export const chartDoc = defineComponent({
               `        stackId="storage"`,
               "        stroke={`var(--color-${key})`}",
               `        strokeWidth={2}`,
-              p.gradient
-                ? "        fill={`url(#fill-${key})`}"
-                : "        fill={`var(--color-${key})`}\n        fillOpacity={0.12}",
+              p.patterns
+                ? "        fill={chartPattern(key)}"
+                : gradient
+                  ? "        fill={`url(#fill-${key})`}"
+                  : "        fill={`var(--color-${key})`}\n        fillOpacity={0.12}",
               `      />`,
               `    ))}`,
               `  </AreaChart>`,
               `</ChartContainer>`,
             ].join("\n")
           ),
-        ].join("\n"),
+        ].join("\n")
+      },
     }),
     defineScenario({
       id: "pie-donut",
@@ -466,10 +559,14 @@ export const chartDoc = defineComponent({
           description: "The `innerRadius` prop of `Pie`, in pixels. `0` draws a full pie (and drops the center label).",
           propType: "number | string",
         }),
+        control.boolean("labels", "Direct labels", true, {
+          description: "Not a prop: `label` and `labelLine` on `Pie` put each slice's name and value at the end of a leader line, so the legend is not the only key.",
+          propType: "—",
+        }),
       ],
       render: (p) => (
         <ChartFigure title="Visitors by browser, June" summary={BROWSERS_SUMMARY}>
-          <ChartContainer config={browsersConfig} className={CHART_CLASS}>
+          <ChartContainer config={browsersConfig} className={PIE_CLASS}>
             <PieChart>
               <ChartTooltip content={<ChartTooltipContent nameKey="browser" hideLabel />} />
               <Pie
@@ -478,6 +575,8 @@ export const chartDoc = defineComponent({
                 nameKey="browser"
                 innerRadius={p.innerRadius}
                 outerRadius={90}
+                label={p.labels ? pieLabel(browsersConfig, "browser") : false}
+                labelLine={p.labels ? { className: "stroke-muted-foreground" } : false}
                 stroke="var(--background)"
                 strokeWidth={2}
                 isAnimationActive={false}
@@ -515,13 +614,14 @@ export const chartDoc = defineComponent({
           ),
           "const total = data.reduce((sum, row) => sum + row.visitors, 0)",
           "",
+          ...(p.labels ? [...PIE_LABEL_CODE.map((line) => line.replace("KEY", "browser")), ""] : []),
           configCode("chartConfig", browsersConfig),
           "",
           FIGURE_CODE(
             "Visitors by browser, June",
             BROWSERS_SUMMARY,
             [
-              `<ChartContainer config={chartConfig} className="${CHART_CLASS}">`,
+              `<ChartContainer config={chartConfig} className="${PIE_CLASS}">`,
               `  <PieChart>`,
               `    <ChartTooltip content={<ChartTooltipContent nameKey="browser" hideLabel />} />`,
               `    <Pie`,
@@ -530,6 +630,7 @@ export const chartDoc = defineComponent({
               `      nameKey="browser"`,
               `      innerRadius={${p.innerRadius}}`,
               `      outerRadius={90}`,
+              ...(p.labels ? [`      label={renderLabel}`, `      labelLine={{ className: "stroke-muted-foreground" }}`] : []),
               `      stroke="var(--background)"`,
               `      strokeWidth={2}`,
               ...(p.innerRadius >= 40
@@ -553,6 +654,72 @@ export const chartDoc = defineComponent({
                   ]
                 : [`    />`]),
               `    <ChartLegend itemSorter={null} content={<ChartLegendContent nameKey="browser" />} />`,
+              `  </PieChart>`,
+              `</ChartContainer>`,
+            ].join("\n")
+          ),
+        ].join("\n"),
+    }),
+    defineScenario({
+      id: "cvd-safe",
+      name: "Color-vision safe",
+      description: "All five chart colors with patterns, direct labels and a legend, so no series depends on color alone.",
+      controls: [],
+      render: () => (
+        <ChartFigure title="Support tickets by channel, September" summary={TICKETS_SUMMARY}>
+          <ChartContainer config={ticketsConfig} className={PIE_CLASS} patterns>
+            <PieChart>
+              <ChartTooltip content={<ChartTooltipContent nameKey="channel" hideLabel />} />
+              <Pie
+                data={TICKETS}
+                dataKey="tickets"
+                nameKey="channel"
+                innerRadius={50}
+                outerRadius={90}
+                stroke="var(--background)"
+                strokeWidth={2}
+                label={pieLabel(ticketsConfig, "channel")}
+                labelLine={{ className: "stroke-muted-foreground" }}
+                isAnimationActive={false}
+              >
+                {TICKETS.map((row) => (
+                  <Cell key={row.channel} fill={row.fill} />
+                ))}
+              </Pie>
+              <ChartLegend itemSorter={null} content={<ChartLegendContent nameKey="channel" />} />
+            </PieChart>
+          </ChartContainer>
+        </ChartFigure>
+      ),
+      code: () =>
+        [
+          `const data = [`,
+          ...TICKETS.map((row) => `  { channel: "${row.channel}", tickets: ${row.tickets}, fill: chartPattern("${row.channel}") },`),
+          `]`,
+          "",
+          configCode("chartConfig", ticketsConfig),
+          "",
+          ...PIE_LABEL_CODE.map((line) => line.replace("KEY", "channel")),
+          "",
+          FIGURE_CODE(
+            "Support tickets by channel, September",
+            TICKETS_SUMMARY,
+            [
+              `<ChartContainer config={chartConfig} className="${PIE_CLASS}" patterns>`,
+              `  <PieChart>`,
+              `    <ChartTooltip content={<ChartTooltipContent nameKey="channel" hideLabel />} />`,
+              `    <Pie`,
+              `      data={data}`,
+              `      dataKey="tickets"`,
+              `      nameKey="channel"`,
+              `      innerRadius={50}`,
+              `      outerRadius={90}`,
+              `      stroke="var(--background)"`,
+              `      strokeWidth={2}`,
+              `      label={renderLabel}`,
+              `      labelLine={{ className: "stroke-muted-foreground" }}`,
+              `    />`,
+              `    <ChartLegend itemSorter={null} content={<ChartLegendContent nameKey="channel" />} />`,
               `  </PieChart>`,
               `</ChartContainer>`,
             ].join("\n")
@@ -628,8 +795,11 @@ export const chartDoc = defineComponent({
     ],
     notes: [
       "WCAG 1.1.1 Non-text Content: provide the data in text. Put the numbers in a [Table](/components/table) next to the chart or behind a \"Show data\" toggle, or list them in the caption for small sets.",
-      "WCAG 1.4.1 Use of Color: never rely on color alone. Show a legend whenever there are two or more series, use the config `label` in tooltips, and label selected values directly.",
-      "WCAG 1.4.11 Non-text Contrast: `--chart-1` to `--chart-5` each reach at least 3:1 against the background in light and dark themes. Custom colors must meet the same bar.",
+      "WCAG 1.4.1 Use of Color: never rely on color alone. Show a legend whenever there are two or more series, use the config `label` in tooltips, and add a non-color cue: `patterns` on bars, areas and slices, `chartMarkers` shapes and dash patterns on lines, direct labels on pie and donut slices.",
+      "Color-vision deficiency: the five chart colors are ordered and stepped so every pair stays apart under simulated protanopia, deuteranopia and tritanopia (Machado 2009, full severity). The tokens package tests this on every build (`test/cvd.test.ts`): OKLab ΔE ≥ 8 and CIEDE2000 ≥ 12 for every pair under each simulation, ≥ 15 OKLab with normal vision, every color still ≥ 3:1 against the background under each simulation, and in grayscale each pair either differs in lightness by ≥ 0.08 or passes all three simulations. The [Colors](/foundations/colors) page shows the palette under each simulation.",
+      "Passing the simulation test does not make color enough on its own. Lightness is squeezed by the 3:1 rule, so several pairs look alike in grayscale and on poor displays; the patterns, markers and labels cover that.",
+      "Data-table alternative: put the same numbers in a [Table](/components/table) beside the chart or behind a \"Show data\" toggle. It is the one view that works for screen readers, colorblind readers and printouts alike.",
+      "WCAG 1.4.11 Non-text Contrast: `--chart-1` to `--chart-5` each reach at least 3:1 against the background in light and dark themes. Custom colors must meet the same bar. Pattern fills knock out at most a third of each tile in the background color, so the mark still reads as its series color.",
       "Text in charts (axis ticks, value labels, the center label) uses text tokens such as `fill-foreground` and `fill-muted-foreground`, never the series color.",
       "Disable animation (`isAnimationActive={false}`) when the user prefers reduced motion; tooltips and hover states remain usable without it.",
     ],

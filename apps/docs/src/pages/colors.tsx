@@ -6,6 +6,15 @@ import {
   CardHeader,
   CardTitle,
 } from "@ctrl-k/lapis-react/components/card"
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@ctrl-k/lapis-react/components/table"
 import { Link } from "react-router"
 
 import { PageHeader } from "@/components/page-header"
@@ -14,10 +23,12 @@ import { useDocumentTitle } from "@/hooks/use-document-title"
 import { pageMeta } from "@/lib/site"
 import {
   CHART_PAIRS,
+  CVD_THRESHOLDS,
   PRIMITIVE_SCALES,
   SEMANTIC_PAIRS,
   contrast,
   scaleSteps,
+  chartVisionRows,
   semantic,
   textLevel,
   token,
@@ -82,6 +93,25 @@ export function ColorsPage() {
             </li>
           ))}
         </ul>
+        <div className="flex flex-col gap-1 pt-2">
+          <h3 id="cvd-heading" className="font-heading text-base font-semibold tracking-tight">
+            Color-vision simulation
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            The same five colors as seen with protanopia, deuteranopia and tritanopia (Machado 2009,
+            full severity) and in grayscale, for both themes. Each row shows its closest pair. The
+            tokens test fails the build if any simulated pair drops below CIEDE2000{" "}
+            {CVD_THRESHOLDS.ciede2000} or OKLab ΔE {CVD_THRESHOLDS.oklabSimulated}, or if any color falls
+            below 3:1 against the background under a simulation. Grayscale is held to the same ΔE
+            bar and fails on purpose: with every color kept at 3:1, lightness alone cannot separate
+            five series, which is why charts add patterns, markers and labels.
+          </p>
+        </div>
+        <div className="grid gap-4 xl:grid-cols-2" data-testid="cvd-strip">
+          {(["light", "dark"] as const).map((theme) => (
+            <VisionStrip key={theme} theme={theme} />
+          ))}
+        </div>
       </section>
 
       <section aria-labelledby="primitive-heading" className="flex flex-col gap-4">
@@ -155,6 +185,87 @@ function SemanticSwatch({ pair, theme }: { pair: SemanticPair; theme: "light" | 
           </span>
         </div>
       </CardHeader>
+    </Card>
+  )
+}
+
+function VisionStrip({ theme }: { theme: "light" | "dark" }) {
+  const rows = chartVisionRows(theme)
+  const background = semantic(theme, "background")
+  const captionId = `cvd-${theme}-caption`
+
+  return (
+    <Card size="sm" className="w-full">
+      <CardHeader>
+        <CardTitle className="capitalize">{theme} theme</CardTitle>
+        <CardDescription>
+          Swatches drawn on the {theme} background ({background}).
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Table aria-describedby={captionId}>
+          <TableCaption id={captionId} className="sr-only">
+            Chart colors 1 to 5 in the {theme} theme under each vision mode, with the smallest
+            CIEDE2000 difference between any two colors.
+          </TableCaption>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">Vision</TableHead>
+              <TableHead scope="col">chart-1 to chart-5</TableHead>
+              <TableHead scope="col" className="text-right">
+                Min ΔE
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row) => {
+              const gated = row.mode !== "grayscale"
+              return (
+                <TableRow key={row.mode} data-vision={row.mode}>
+                  <TableHead scope="row" className="font-medium">
+                    {row.label}
+                  </TableHead>
+                  <TableCell>
+                    <div
+                      className="flex w-fit gap-1 rounded-md border p-1"
+                      style={{ background }}
+                    >
+                      {row.swatches.map((swatch) => (
+                        <span
+                          key={swatch.name}
+                          className="size-7 rounded-sm"
+                          style={{ background: swatch.hex }}
+                          title={`${swatch.name} ${swatch.hex}`}
+                          aria-hidden="true"
+                        />
+                      ))}
+                    </div>
+                    <span className="sr-only">
+                      {row.swatches.map((swatch) => `${swatch.name} ${swatch.hex}`).join(", ")}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex flex-col items-end gap-1">
+                      <Badge
+                        variant={!gated ? "outline" : row.passes ? "secondary" : "destructive"}
+                        data-testid="cvd-min-delta"
+                        data-pass={gated ? String(row.passes) : undefined}
+                      >
+                        <span className="tabular-nums">{row.minCiede2000.toFixed(1)}</span>
+                        {row.passes ? " Pass" : " Fail"}
+                      </Badge>
+                      <span className="font-mono text-[0.6875rem] text-muted-foreground">
+                        {row.worstPair[0].replace("chart-", "")} vs {row.worstPair[1].replace("chart-", "")} · OKLab{" "}
+                        {row.minOklab.toFixed(1)}
+                      </span>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )
+            })}
+          </TableBody>
+        </Table>
+      </CardContent>
     </Card>
   )
 }

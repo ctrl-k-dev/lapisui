@@ -32,6 +32,12 @@ const pairs: Pair[] = [
   ['border', 'background', HINT],
   ['input', 'background', UI],
   ['ring', 'background', UI],
+  // AI marker: `ai` doubles as text (labels) and as a fill behind `ai-foreground`.
+  ['ai-foreground', 'ai', TEXT],
+  ['ai', 'background', TEXT],
+  ['ai', 'card', TEXT],
+  ['ai', 'ai-muted', TEXT],
+  ['foreground', 'ai-muted', TEXT],
 ];
 
 for (const theme of ['light', 'dark'] as const) {

@@ -1,4 +1,15 @@
-import { wcagContrast } from "culori"
+import {
+  type Color,
+  differenceCiede2000,
+  differenceEuclidean,
+  filterDeficiencyDeuter,
+  filterDeficiencyProt,
+  filterDeficiencyTrit,
+  formatHex,
+  oklch,
+  parse,
+  wcagContrast,
+} from "culori"
 import rawTokens from "@ctrl-k/lapis-tokens/tokens.json"
 
 /** Flat dot-path token map, e.g. `semantic.light.primary`, `neutral.500`. */
@@ -69,4 +80,86 @@ export const CHART_PAIRS: SemanticPair[] = [1, 2, 3, 4, 5].map((n) => ({
 
 export function semantic(theme: "light" | "dark", name: string): string {
   return token(`semantic.${theme}.${name}`)
+}
+
+/* ------------------------------------------------------------------ */
+/* Color-vision deficiency                                             */
+/* ------------------------------------------------------------------ */
+
+/** Thresholds from packages/tokens/test/cvd.test.ts. Keep in sync. */
+export const CVD_THRESHOLDS = {
+  /** CIEDE2000, every pair, normal vision and each simulation. */
+  ciede2000: 12,
+  /** OKLab ΔE ×100 under each simulation. */
+  oklabSimulated: 8,
+  /** OKLab ΔE ×100 with normal vision. */
+  oklabNormal: 15,
+} as const
+
+export type VisionMode = "normal" | "protanopia" | "deuteranopia" | "tritanopia" | "grayscale"
+
+const identity = (color: Color): Color => color
+const grayscale = (color: Color): Color => {
+  const { l } = oklch(color) ?? { l: 0 }
+  return { mode: "oklch", l, c: 0, h: 0 }
+}
+
+export const VISION_MODES: { mode: VisionMode; label: string; simulate: (color: Color) => Color }[] = [
+  { mode: "normal", label: "Normal", simulate: identity },
+  { mode: "protanopia", label: "Protanopia", simulate: filterDeficiencyProt(1) },
+  { mode: "deuteranopia", label: "Deuteranopia", simulate: filterDeficiencyDeuter(1) },
+  { mode: "tritanopia", label: "Tritanopia", simulate: filterDeficiencyTrit(1) },
+  { mode: "grayscale", label: "Grayscale", simulate: grayscale },
+]
+
+const ciede2000 = differenceCiede2000()
+const oklabDelta = differenceEuclidean("oklab")
+
+export interface VisionRow {
+  mode: VisionMode
+  label: string
+  /** Simulated swatches as hex, in chart order. */
+  swatches: { name: string; hex: string }[]
+  /** Smallest pairwise CIEDE2000 and the pair that produced it. */
+  minCiede2000: number
+  minOklab: number
+  worstPair: [string, string]
+  passes: boolean
+}
+
+/** The chart palette for one theme, simulated under each vision mode, with its worst pair. */
+export function chartVisionRows(theme: "light" | "dark"): VisionRow[] {
+  const names = CHART_PAIRS.map((pair) => pair.foreground)
+  const colors = names.map((name) => {
+    const parsed = parse(semantic(theme, name))
+    if (!parsed) throw new Error(`Cannot parse ${name}`)
+    return parsed
+  })
+
+  return VISION_MODES.map(({ mode, label, simulate }) => {
+    const simulated = colors.map(simulate)
+    let minCiede2000 = Infinity
+    let minOklab = Infinity
+    let worstPair: [string, string] = [names[0]!, names[1]!]
+    for (let i = 0; i < simulated.length; i++) {
+      for (let j = i + 1; j < simulated.length; j++) {
+        const de = ciede2000(simulated[i]!, simulated[j]!)
+        minOklab = Math.min(minOklab, oklabDelta(simulated[i]!, simulated[j]!) * 100)
+        if (de < minCiede2000) {
+          minCiede2000 = de
+          worstPair = [names[i]!, names[j]!]
+        }
+      }
+    }
+    const oklabFloor = mode === "normal" ? CVD_THRESHOLDS.oklabNormal : CVD_THRESHOLDS.oklabSimulated
+    return {
+      mode,
+      label,
+      swatches: simulated.map((color, i) => ({ name: names[i]!, hex: formatHex(color) ?? "#000000" })),
+      minCiede2000,
+      minOklab,
+      worstPair,
+      passes: minCiede2000 >= CVD_THRESHOLDS.ciede2000 && minOklab >= oklabFloor,
+    }
+  })
 }
