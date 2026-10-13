@@ -41,12 +41,15 @@ function sectionId(title: string) {
   return `nav-${title.toLowerCase().replace(/\s+/g, "-")}`
 }
 
+/** `id` of the desktop sidebar nav; the header toggle points `aria-controls` at it. */
+export const SITE_NAV_ID = "site-nav"
+
 /** Primary navigation. Rendered in the desktop sidebar and the mobile sheet. */
-export function SiteNav({ onNavigate }: { onNavigate?: () => void }) {
+export function SiteNav({ id, onNavigate }: { id?: string; onNavigate?: () => void }) {
   const { pathname } = useLocation()
 
   return (
-    <nav aria-label="Documentation" className="flex flex-col gap-4 p-4">
+    <nav id={id} aria-label="Documentation" className="flex flex-col gap-4 p-4">
       {SECTIONS.map((section) => {
         const headingId = sectionId(section.title)
         return (

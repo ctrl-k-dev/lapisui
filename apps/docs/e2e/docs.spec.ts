@@ -84,3 +84,119 @@ test("command menu ranks component names first", async ({ page }) => {
   await input.fill("dialog");
   await expect(page.getByRole("option").first()).toContainText("Dialog");
 });
+
+test.describe("collapsible navigation", () => {
+  test("header toggle hides and shows the sidebar nav", async ({ page }) => {
+    await gotoReady(page, "/guides/theming");
+    const toggle = page.getByTestId("nav-toggle");
+    const nav = page.locator("#site-nav");
+    await expect(toggle).toHaveAttribute("aria-controls", "site-nav");
+    await expect(toggle).toHaveAttribute("aria-keyshortcuts", "[");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(toggle).toHaveAccessibleName("Hide navigation");
+    await expect(nav).toBeVisible();
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle).toHaveAccessibleName("Show navigation");
+    await expect(nav).toBeHidden();
+    // Collapsed nav is inert: none of its links can take focus.
+    const link = nav.getByRole("link").first();
+    await link.evaluate((el) => (el as HTMLElement).focus());
+    await expect(link).not.toBeFocused();
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(nav).toBeVisible();
+  });
+
+  test("[ toggles the nav, but not while typing", async ({ page }) => {
+    await gotoReady(page, "/components");
+    const toggle = page.getByTestId("nav-toggle");
+    await page.locator("body").click({ position: { x: 5, y: 300 } });
+    await page.keyboard.press("[");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    await page.getByTestId("component-search").fill("[");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByTestId("component-search")).toHaveValue("[");
+
+    await page.getByTestId("component-search").blur();
+    await page.keyboard.press("[");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  });
+
+  test("collapsed state persists across reloads", async ({ page }) => {
+    await gotoReady(page, "/");
+    await page.getByTestId("nav-toggle").click();
+    await expect(page.getByTestId("nav-toggle")).toHaveAttribute("aria-expanded", "false");
+    expect(await page.evaluate(() => localStorage.getItem("lapis-nav-collapsed"))).toBe("true");
+    await page.reload();
+    await expect(page.getByTestId("nav-toggle")).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("#site-nav")).toBeHidden();
+  });
+
+  test("toggle is hidden below lg", async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 900 });
+    await gotoReady(page, "/");
+    await expect(page.getByTestId("nav-toggle")).toBeHidden();
+    await expect(page.getByTestId("mobile-nav-trigger")).toBeVisible();
+  });
+});
+
+test.describe("resizable detail layout", () => {
+  test("docs/playground handle resizes with the keyboard", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await gotoReady(page, "/components/button");
+    const handle = page.getByRole("separator", { name: "Resize documentation and playground" });
+    await expect(handle).toBeVisible();
+    await expect(handle).toHaveAttribute("aria-valuenow", /\d/);
+    const docs = page.locator("#docs-panel");
+    const start = Number(await handle.getAttribute("aria-valuenow"));
+    const width = (await docs.boundingBox())!.width;
+
+    await handle.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(async () => {
+      expect(Number(await handle.getAttribute("aria-valuenow"))).toBeLessThan(start);
+    }).toPass();
+    expect((await docs.boundingBox())!.width).toBeLessThan(width);
+
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await expect(async () => {
+      expect(Number(await handle.getAttribute("aria-valuenow"))).toBeGreaterThan(start);
+    }).toPass();
+  });
+
+  test("no resizable panels below xl", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await gotoReady(page, "/components/button");
+    await expect(page.locator("[data-slot=resizable-handle]")).toHaveCount(0);
+  });
+
+  test("controls handle and sidebar toggle stay in sync", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await gotoReady(page, "/components/button");
+    const toggle = page.getByTestId("playground-sidebar-toggle");
+    const controls = page.getByTestId("playground-controls");
+    const handle = page.getByRole("separator", { name: "Resize preview and controls" });
+    await expect(controls).toBeVisible();
+
+    // End moves the handle all the way right, collapsing the controls panel.
+    await handle.focus();
+    await page.keyboard.press("End");
+    await expect(controls).toBeHidden();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    // The toggle expands it again...
+    await toggle.click();
+    await expect(controls).toBeVisible();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+    // ...and collapsing with the toggle moves the handle to the edge.
+    await toggle.click();
+    await expect(controls).toBeHidden();
+    await expect(handle).toHaveAttribute("aria-valuenow", "100");
+  });
+});

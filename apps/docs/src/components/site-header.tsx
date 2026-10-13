@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { GemIcon, MenuIcon, SearchIcon } from "lucide-react"
+import { GemIcon, MenuIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, SearchIcon } from "lucide-react"
 import { useLocation } from "react-router"
 
 import { Button } from "@ctrl-k/lapis-react/components/button"
@@ -13,12 +13,21 @@ import {
   SheetTrigger,
 } from "@ctrl-k/lapis-react/components/sheet"
 import { ScrollArea } from "@ctrl-k/lapis-react/components/scroll-area"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ctrl-k/lapis-react/components/tooltip"
 import { ButtonLink } from "@/components/button-link"
-import { SiteNav } from "@/components/site-nav"
+import { SITE_NAV_ID, SiteNav } from "@/components/site-nav"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { modKey } from "@/lib/platform"
 
-export function SiteHeader({ onOpenSearch }: { onOpenSearch: () => void }) {
+export function SiteHeader({
+  onOpenSearch,
+  navCollapsed,
+  onToggleNav,
+}: {
+  onOpenSearch: () => void
+  navCollapsed: boolean
+  onToggleNav: () => void
+}) {
   const [menuOpen, setMenuOpen] = useState(false)
   const { pathname } = useLocation()
 
@@ -45,6 +54,31 @@ export function SiteHeader({ onOpenSearch }: { onOpenSearch: () => void }) {
           </ScrollArea>
         </SheetContent>
       </Sheet>
+
+      {/* Desktop sidebar toggle. Below lg the Sheet above replaces the sidebar. */}
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon"
+              className="hidden lg:inline-flex"
+              aria-label={navCollapsed ? "Show navigation" : "Hide navigation"}
+              aria-expanded={!navCollapsed}
+              aria-controls={SITE_NAV_ID}
+              aria-keyshortcuts="["
+              data-testid="nav-toggle"
+              onClick={onToggleNav}
+            />
+          }
+        >
+          {navCollapsed ? <PanelLeftOpenIcon /> : <PanelLeftCloseIcon />}
+        </TooltipTrigger>
+        <TooltipContent>
+          {navCollapsed ? "Show navigation" : "Hide navigation"}
+          <Kbd>[</Kbd>
+        </TooltipContent>
+      </Tooltip>
 
       {/* Icon buttons grow to 44px on coarse pointers (globals.css); the text
           buttons opt in here so every header target is >= 44px on touch. */}
