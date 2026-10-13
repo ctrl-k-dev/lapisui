@@ -21,7 +21,8 @@ export const toastDoc = defineComponent({
   description: "A brief, non-blocking notification that appears in a corner and dismisses itself.",
   category: "Feedback",
   tags: ["notification", "snackbar", "alert", "message", "feedback", "sonner"],
-  importPath: "@ctrl-k/lapis-react/components/toast",
+  importPath: "@ctrl-k/lapis",
+  subpath: "toast",
   imports: ["toast", "Toaster"],
   usage: [
     "Mount `<Toaster />` once near the app root, then call `toast.add({ title, description, type })` from anywhere.",

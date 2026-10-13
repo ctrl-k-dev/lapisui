@@ -24,7 +24,8 @@ export const kbdDoc = defineComponent({
   description: "Displays a keyboard key or shortcut.",
   category: "Data display",
   tags: ["keyboard", "shortcut", "hotkey", "key", "keybinding"],
-  importPath: "@ctrl-k/lapis-react/components/kbd",
+  importPath: "@ctrl-k/lapis",
+  subpath: "kbd",
   imports: ["Kbd", "KbdGroup"],
   usage: [
     "Use to show keyboard shortcuts in menus, tooltips, buttons and help text.",

@@ -137,7 +137,8 @@ export const radioGroupDoc = defineComponent({
   description: "Lets the user pick exactly one option from a short list.",
   category: "Forms",
   tags: ["radio", "option", "single select", "choice", "exclusive", "form"],
-  importPath: "@ctrl-k/lapis-react/components/radio-group",
+  importPath: "@ctrl-k/lapis",
+  subpath: "radio-group",
   imports: ["RadioGroup", "RadioGroupItem"],
   usage: [
     "Use for 2–7 mutually exclusive options that should all be visible. For longer lists use `Select`; for toggling a view or mode inline, use `ToggleGroup`.",

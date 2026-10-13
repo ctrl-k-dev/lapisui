@@ -123,7 +123,8 @@ export const dropdownMenuDoc = defineComponent({
   description: "A menu of actions or options that opens from a button.",
   category: "Overlay",
   tags: ["menu", "actions", "overflow", "context", "options", "popover"],
-  importPath: "@ctrl-k/lapis-react/components/dropdown-menu",
+  importPath: "@ctrl-k/lapis",
+  subpath: "dropdown-menu",
   imports: [
     "DropdownMenu",
     "DropdownMenuTrigger",

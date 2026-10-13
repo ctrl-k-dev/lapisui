@@ -199,7 +199,8 @@ export const comboboxDoc = defineComponent({
   description: "A text input with a filterable list of options to choose from.",
   category: "Forms",
   tags: ["autocomplete", "select", "search", "typeahead", "filter", "picker"],
-  importPath: "@ctrl-k/lapis-react/components/combobox",
+  importPath: "@ctrl-k/lapis",
+  subpath: "combobox",
   imports: [
     "Combobox",
     "ComboboxInput",

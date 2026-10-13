@@ -91,7 +91,8 @@ export const sliderDoc = defineComponent({
   description: "Lets users pick a value or range by dragging a thumb along a track.",
   category: "Forms",
   tags: ["range", "input", "volume", "range slider", "form", "number"],
-  importPath: "@ctrl-k/lapis-react/components/slider",
+  importPath: "@ctrl-k/lapis",
+  subpath: "slider",
   imports: ["Slider"],
   usage: [
     "Use for approximate values where the relative position matters (volume, opacity, price range). For exact numbers, use an Input or NumberField.",

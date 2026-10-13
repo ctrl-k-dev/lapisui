@@ -41,7 +41,8 @@ export const emptyDoc = defineComponent({
   description: "A placeholder for views with no data yet, with an optional next step.",
   category: "Feedback",
   tags: ["empty state", "placeholder", "no results", "blank slate", "zero state"],
-  importPath: "@ctrl-k/lapis-react/components/empty",
+  importPath: "@ctrl-k/lapis",
+  subpath: "empty",
   imports: ["Empty", "EmptyHeader", "EmptyMedia", "EmptyTitle", "EmptyDescription", "EmptyContent"],
   usage: [
     "Use when a list, table or page has nothing to show, whether it's new or filtered down to zero results.",

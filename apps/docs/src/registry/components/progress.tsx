@@ -21,7 +21,8 @@ export const progressDoc = defineComponent({
   description: "Shows the completion status of a task that takes a while, such as an upload.",
   category: "Feedback",
   tags: ["progress bar", "loading", "upload", "percentage", "status", "indicator"],
-  importPath: "@ctrl-k/lapis-react/components/progress",
+  importPath: "@ctrl-k/lapis",
+  subpath: "progress",
   imports: ["Progress", "ProgressLabel", "ProgressValue"],
   usage: [
     "Use for determinate work where the percentage is known; pass `value={null}` for indeterminate progress, or use Spinner for short waits.",

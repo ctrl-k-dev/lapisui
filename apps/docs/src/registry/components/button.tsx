@@ -44,7 +44,8 @@ export const buttonDoc = defineComponent({
   description: "Triggers an action or event, such as submitting a form or opening a dialog.",
   category: "Actions",
   tags: ["action", "cta", "submit", "click", "icon button", "link"],
-  importPath: "@ctrl-k/lapis-react/components/button",
+  importPath: "@ctrl-k/lapis",
+  subpath: "button",
   imports: ["Button", "buttonVariants"],
   usage: [
     "Use one `default` (primary) button per view for the main action; use `outline`, `secondary` or `ghost` for supporting actions.",

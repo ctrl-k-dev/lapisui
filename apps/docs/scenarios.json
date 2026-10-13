@@ -16,6 +16,50 @@
     "scenarioId": "with-icons"
   },
   {
+    "slug": "ai-label",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "ai-label",
+    "scenarioId": "inline"
+  },
+  {
+    "slug": "ai-label",
+    "scenarioId": "explainer"
+  },
+  {
+    "slug": "ai-label",
+    "scenarioId": "pending"
+  },
+  {
+    "slug": "ai-label",
+    "scenarioId": "in-text-field"
+  },
+  {
+    "slug": "ai-notice",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "ai-notice",
+    "scenarioId": "inline"
+  },
+  {
+    "slug": "ai-notice",
+    "scenarioId": "learn-more"
+  },
+  {
+    "slug": "ai-prefill-field",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "ai-prefill-field",
+    "scenarioId": "presentational"
+  },
+  {
+    "slug": "ai-prefill-field",
+    "scenarioId": "verified-select"
+  },
+  {
     "slug": "alert",
     "scenarioId": "default"
   },
@@ -96,6 +140,22 @@
     "scenarioId": "with-icons"
   },
   {
+    "slug": "bubble",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "bubble",
+    "scenarioId": "group"
+  },
+  {
+    "slug": "bubble",
+    "scenarioId": "reactions"
+  },
+  {
+    "slug": "bubble",
+    "scenarioId": "as-button"
+  },
+  {
     "slug": "button",
     "scenarioId": "default"
   },
@@ -169,7 +229,55 @@
   },
   {
     "slug": "chart",
+    "scenarioId": "cvd-safe"
+  },
+  {
+    "slug": "chart",
     "scenarioId": "horizontal-bar"
+  },
+  {
+    "slug": "chat-message",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "chat-message",
+    "scenarioId": "streaming"
+  },
+  {
+    "slug": "chat-message",
+    "scenarioId": "with-actions"
+  },
+  {
+    "slug": "chat-message",
+    "scenarioId": "tool-and-system"
+  },
+  {
+    "slug": "chat-panel",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "chat-panel",
+    "scenarioId": "empty"
+  },
+  {
+    "slug": "chat-panel",
+    "scenarioId": "errors"
+  },
+  {
+    "slug": "chat-status",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "chat-status",
+    "scenarioId": "custom-messages"
+  },
+  {
+    "slug": "chat-status",
+    "scenarioId": "indicator"
+  },
+  {
+    "slug": "chat-status",
+    "scenarioId": "in-message"
   },
   {
     "slug": "checkbox",
@@ -380,6 +488,42 @@
     "scenarioId": "wrapping"
   },
   {
+    "slug": "marker",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "marker",
+    "scenarioId": "date-divider"
+  },
+  {
+    "slug": "marker",
+    "scenarioId": "in-thread"
+  },
+  {
+    "slug": "message",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "message",
+    "scenarioId": "group"
+  },
+  {
+    "slug": "message",
+    "scenarioId": "assistant"
+  },
+  {
+    "slug": "message-actions",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "message-actions",
+    "scenarioId": "hover-reveal"
+  },
+  {
+    "slug": "message-actions",
+    "scenarioId": "custom-actions"
+  },
+  {
     "slug": "popover",
     "scenarioId": "default"
   },
@@ -408,6 +552,34 @@
     "scenarioId": "list"
   },
   {
+    "slug": "prompt-input",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "prompt-input",
+    "scenarioId": "with-attachments"
+  },
+  {
+    "slug": "prompt-input",
+    "scenarioId": "with-suggestions"
+  },
+  {
+    "slug": "questionnaire",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "questionnaire",
+    "scenarioId": "review"
+  },
+  {
+    "slug": "questionnaire",
+    "scenarioId": "single-page"
+  },
+  {
+    "slug": "questionnaire",
+    "scenarioId": "primitive"
+  },
+  {
     "slug": "radio-group",
     "scenarioId": "default"
   },
@@ -422,6 +594,34 @@
   {
     "slug": "radio-group",
     "scenarioId": "invalid"
+  },
+  {
+    "slug": "resizable",
+    "scenarioId": "horizontal"
+  },
+  {
+    "slug": "resizable",
+    "scenarioId": "vertical"
+  },
+  {
+    "slug": "resizable",
+    "scenarioId": "with-handle-grip"
+  },
+  {
+    "slug": "response-feedback",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "response-feedback",
+    "scenarioId": "with-reasons"
+  },
+  {
+    "slug": "response-feedback",
+    "scenarioId": "no-reasons"
+  },
+  {
+    "slug": "response-feedback",
+    "scenarioId": "in-message"
   },
   {
     "slug": "scroll-area",

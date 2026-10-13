@@ -103,7 +103,8 @@ export const collapsibleDoc = defineComponent({
   description: "A single region of content that the user can show or hide.",
   category: "Layout",
   tags: ["disclosure", "expand", "collapse", "toggle", "show more"],
-  importPath: "@ctrl-k/lapis-react/components/collapsible",
+  importPath: "@ctrl-k/lapis",
+  subpath: "collapsible",
   imports: ["Collapsible", "CollapsibleTrigger", "CollapsibleContent"],
   usage: [
     "Use to hide secondary details, such as advanced options or the rest of a list, behind a toggle.",

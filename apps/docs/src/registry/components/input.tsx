@@ -74,7 +74,8 @@ export const inputDoc = defineComponent({
   description: "A single-line text field for short free-form values such as names, emails or numbers.",
   category: "Forms",
   tags: ["text field", "textbox", "form", "email", "password", "file upload", "search"],
-  importPath: "@ctrl-k/lapis-react/components/input",
+  importPath: "@ctrl-k/lapis",
+  subpath: "input",
   imports: ["Input"],
   usage: [
     "Always give the input a visible label with `Field` + `FieldLabel`. Placeholders are hints, not labels; they disappear once the user types.",

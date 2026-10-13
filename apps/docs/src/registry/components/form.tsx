@@ -110,8 +110,7 @@ function signUpCode(validateOn: ValidateOn, showDescriptions: boolean) {
   const emailDescription = showDescriptions ? `\n                description="We'll send a confirmation link."` : ""
   const passwordDescription = showDescriptions ? `\n                description="At least 8 characters."` : ""
   return `import { z } from "zod"
-import { Field } from "@ctrl-k/lapis-react/components/field"
-import { useForm } from "@ctrl-k/lapis-react/components/form"
+import { Field, useForm } from "@ctrl-k/lapis"
 
 const signUpSchema = z.object({
   name: z.string().min(1, "Enter your name."),
@@ -221,8 +220,7 @@ function AsyncValidationDemo() {
 }
 
 const ASYNC_CODE = `import { z } from "zod"
-import { Field } from "@ctrl-k/lapis-react/components/field"
-import { useForm } from "@ctrl-k/lapis-react/components/form"
+import { Field, useForm } from "@ctrl-k/lapis"
 
 export function UsernameForm() {
   const form = useForm({
@@ -337,9 +335,7 @@ function DynamicArrayDemo() {
 
 const ARRAY_CODE = `import { XIcon } from "lucide-react"
 import { z } from "zod"
-import { Button } from "@ctrl-k/lapis-react/components/button"
-import { Field, FieldDescription, FieldGroup, FieldLegend, FieldSet } from "@ctrl-k/lapis-react/components/field"
-import { useForm } from "@ctrl-k/lapis-react/components/form"
+import { Button, Field, FieldDescription, FieldGroup, FieldLegend, FieldSet, useForm } from "@ctrl-k/lapis"
 
 const inviteSchema = z.object({
   emails: z
@@ -474,8 +470,7 @@ function AllFieldTypesDemo() {
 }
 
 const ALL_FIELDS_CODE = `import { z } from "zod"
-import { Field } from "@ctrl-k/lapis-react/components/field"
-import { useForm } from "@ctrl-k/lapis-react/components/form"
+import { Field, useForm } from "@ctrl-k/lapis"
 
 const ROLES = [
   { value: "engineer", label: "Engineer" },
@@ -590,8 +585,7 @@ function ServerErrorsDemo() {
   )
 }
 
-const SERVER_CODE = `import { Field } from "@ctrl-k/lapis-react/components/field"
-import { useForm } from "@ctrl-k/lapis-react/components/form"
+const SERVER_CODE = `import { Field, useForm } from "@ctrl-k/lapis"
 
 export function CreateAccountForm() {
   const form = useForm({
@@ -638,7 +632,8 @@ export const formDoc = defineComponent({
   description: "Type-safe forms built on TanStack Form, with fields pre-wired to Lapis Field, labels and errors.",
   category: "Forms",
   tags: ["form", "tanstack", "validation", "zod", "submit", "field", "async", "array"],
-  importPath: "@ctrl-k/lapis-react/components/form",
+  importPath: "@ctrl-k/lapis",
+  subpath: "form",
   imports: ["useForm"],
   usage: [
     "Create a form with `useForm({ defaultValues, validators, onSubmit })`. It is TanStack Form's `useAppForm` with the Lapis field and form components attached.",

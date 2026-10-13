@@ -181,7 +181,8 @@ export const fieldDoc = defineComponent({
   description: "Lays out a form control with its label, description and error message.",
   category: "Forms",
   tags: ["form", "label", "description", "error", "validation", "fieldset", "layout"],
-  importPath: "@ctrl-k/lapis-react/components/field",
+  importPath: "@ctrl-k/lapis",
+  subpath: "field",
   imports: [
     "Field",
     "FieldContent",
@@ -202,7 +203,7 @@ export const fieldDoc = defineComponent({
     "In horizontal layouts, wrap the label and description in `FieldContent` so they stack beside the control.",
     "`FieldError` takes children or an `errors` array (e.g. from a form library); duplicates are dropped and several messages render as a list.",
     "FieldDescription and FieldError are not linked automatically. Give them an `id` and reference it from the control's `aria-describedby`.",
-    "For real forms with validation and submit handling, use the Form (TanStack) component (`@ctrl-k/lapis-react/components/form`): its fields render these parts with labels, descriptions and errors already wired.",
+    "For real forms with validation and submit handling, use the Form (TanStack) component (`useForm` from `@ctrl-k/lapis`): its fields render these parts with labels, descriptions and errors already wired.",
   ],
   anatomy: [
     { name: "FieldGroup", description: "Stacks several Fields with consistent spacing." },

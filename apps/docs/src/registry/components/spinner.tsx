@@ -20,7 +20,8 @@ export const spinnerDoc = defineComponent({
   description: "An animated indicator for short, indeterminate waits.",
   category: "Feedback",
   tags: ["loading", "loader", "busy", "pending", "activity indicator"],
-  importPath: "@ctrl-k/lapis-react/components/spinner",
+  importPath: "@ctrl-k/lapis",
+  subpath: "spinner",
   imports: ["Spinner"],
   usage: [
     "Use for short waits with no known duration, such as a request in flight or a button submitting.",

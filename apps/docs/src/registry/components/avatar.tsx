@@ -31,7 +31,8 @@ export const avatarDoc = defineComponent({
   description: "A small round image or initials that represent a person or entity.",
   category: "Data display",
   tags: ["user", "profile", "picture", "initials", "image", "presence", "group", "stack"],
-  importPath: "@ctrl-k/lapis-react/components/avatar",
+  importPath: "@ctrl-k/lapis",
+  subpath: "avatar",
   imports: ["Avatar", "AvatarImage", "AvatarFallback", "AvatarBadge", "AvatarGroup", "AvatarGroupCount"],
   usage: [
     "Always include an `AvatarFallback`. It shows while the image loads and whenever it fails or is missing.",

@@ -35,7 +35,8 @@ export const tooltipDoc = defineComponent({
   description: "A short text label that appears when a control is hovered or focused.",
   category: "Overlay",
   tags: ["hint", "label", "hover", "title", "popover", "shortcut", "icon button"],
-  importPath: "@ctrl-k/lapis-react/components/tooltip",
+  importPath: "@ctrl-k/lapis",
+  subpath: "tooltip",
   imports: ["Tooltip", "TooltipContent", "TooltipTrigger"],
   usage: [
     "Use tooltips to name icon-only buttons and to show keyboard shortcuts. Keep them to a few words of plain text.",

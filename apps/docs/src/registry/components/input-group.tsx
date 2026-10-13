@@ -136,7 +136,8 @@ export const inputGroupDoc = defineComponent({
   description: "An input or textarea combined with icons, text or buttons in one bordered control.",
   category: "Forms",
   tags: ["input", "addon", "prefix", "suffix", "icon", "search", "textarea"],
-  importPath: "@ctrl-k/lapis-react/components/input-group",
+  importPath: "@ctrl-k/lapis",
+  subpath: "input-group",
   imports: [
     "InputGroup",
     "InputGroupAddon",

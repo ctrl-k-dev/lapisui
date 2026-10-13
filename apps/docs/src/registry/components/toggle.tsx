@@ -42,7 +42,8 @@ export const toggleDoc = defineComponent({
   description: "A two-state button that can be switched on or off.",
   category: "Actions",
   tags: ["toggle button", "pressed", "on off", "formatting", "toolbar"],
-  importPath: "@ctrl-k/lapis-react/components/toggle",
+  importPath: "@ctrl-k/lapis",
+  subpath: "toggle",
   imports: ["Toggle"],
   usage: [
     "Use for an on/off state that applies immediately, such as bold in an editor toolbar or a \"favourite\" button.",

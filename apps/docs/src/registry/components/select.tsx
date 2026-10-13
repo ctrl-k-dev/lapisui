@@ -142,7 +142,8 @@ export const selectDoc = defineComponent({
   description: "Lets users pick one or more values from a short, predefined list in a popup.",
   category: "Forms",
   tags: ["dropdown", "picker", "listbox", "combobox", "options", "form", "multiple"],
-  importPath: "@ctrl-k/lapis-react/components/select",
+  importPath: "@ctrl-k/lapis",
+  subpath: "select",
   imports: [
     "Select",
     "SelectContent",

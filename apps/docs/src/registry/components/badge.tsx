@@ -27,7 +27,8 @@ export const badgeDoc = defineComponent({
   description: "A small label for a status, count or category.",
   category: "Data display",
   tags: ["status", "tag", "label", "pill", "chip", "count", "indicator"],
-  importPath: "@ctrl-k/lapis-react/components/badge",
+  importPath: "@ctrl-k/lapis",
+  subpath: "badge",
   imports: ["Badge"],
   usage: [
     "Keep the label to one or two words. Badges don't wrap (`whitespace-nowrap`), so long text will overflow its container.",

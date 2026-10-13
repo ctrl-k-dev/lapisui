@@ -66,7 +66,8 @@ export const cardDoc = defineComponent({
   description: "A surface that groups related content and actions about a single subject.",
   category: "Layout",
   tags: ["container", "panel", "surface", "tile", "box", "section"],
-  importPath: "@ctrl-k/lapis-react/components/card",
+  importPath: "@ctrl-k/lapis",
+  subpath: "card",
   imports: ["Card", "CardHeader", "CardTitle", "CardDescription", "CardAction", "CardContent", "CardFooter"],
   usage: [
     "Use the full composition: `CardHeader` with `CardTitle` and `CardDescription`, the body in `CardContent`, actions in `CardFooter`. Don't put everything in `CardContent`.",

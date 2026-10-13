@@ -64,7 +64,8 @@ export const alertDialogDoc = defineComponent({
   description: "A modal dialog that interrupts the user to confirm an important or destructive action.",
   category: "Overlay",
   tags: ["confirm", "modal", "dialog", "delete", "destructive", "warning"],
-  importPath: "@ctrl-k/lapis-react/components/alert-dialog",
+  importPath: "@ctrl-k/lapis",
+  subpath: "alert-dialog",
   imports: [
     "AlertDialog",
     "AlertDialogTrigger",

@@ -88,7 +88,8 @@ export const dialogDoc = defineComponent({
   description: "A modal window over the page for focused tasks that need the user's attention before they continue.",
   category: "Overlay",
   tags: ["modal", "popup", "overlay", "window", "lightbox", "form", "confirm"],
-  importPath: "@ctrl-k/lapis-react/components/dialog",
+  importPath: "@ctrl-k/lapis",
+  subpath: "dialog",
   imports: [
     "Dialog",
     "DialogClose",

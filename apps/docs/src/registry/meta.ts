@@ -18,6 +18,54 @@ export const registryMeta: ComponentMeta[] = [
     ]
   },
   {
+    "slug": "ai-label",
+    "name": "AI label",
+    "description": "Marks content or controls that AI produced or powers, and optionally explains how.",
+    "category": "AI",
+    "tags": [
+      "ai",
+      "label",
+      "badge",
+      "disclosure",
+      "sparkle",
+      "generated",
+      "explainer",
+      "transparency"
+    ]
+  },
+  {
+    "slug": "ai-notice",
+    "name": "AI notice",
+    "description": "States the limits of AI output next to it: a specific caveat and an optional link to learn more.",
+    "category": "AI",
+    "tags": [
+      "ai",
+      "disclaimer",
+      "caveat",
+      "disclosure",
+      "notice",
+      "limitations",
+      "transparency"
+    ]
+  },
+  {
+    "slug": "ai-prefill-field",
+    "name": "AI prefill field",
+    "description": "Marks a form value the AI filled in, asks the user to check it, and lets them revert an edit.",
+    "category": "AI",
+    "tags": [
+      "ai",
+      "prefill",
+      "form",
+      "suggestion",
+      "verify",
+      "revert",
+      "confidence",
+      "tanstack",
+      "extraction"
+    ]
+  },
+  {
     "slug": "alert",
     "name": "Alert",
     "description": "A callout that draws attention to important information, a warning or an error.",
@@ -91,6 +139,21 @@ export const registryMeta: ComponentMeta[] = [
     ]
   },
   {
+    "slug": "bubble",
+    "name": "Bubble",
+    "description": "The coloured surface of a chat message, with optional reactions.",
+    "category": "AI",
+    "tags": [
+      "chat",
+      "message",
+      "speech bubble",
+      "conversation",
+      "reactions",
+      "emoji",
+      "assistant"
+    ]
+  },
+  {
     "slug": "button",
     "name": "Button",
     "description": "Triggers an action or event, such as submitting a form or opening a dialog.",
@@ -148,6 +211,55 @@ export const registryMeta: ComponentMeta[] = [
       "area",
       "pie",
       "donut"
+    ]
+  },
+  {
+    "slug": "chat-message",
+    "name": "Chat message",
+    "description": "One chat turn with the speaker in text, the AI label, and aria-busy while a response streams.",
+    "category": "AI",
+    "tags": [
+      "ai",
+      "chat",
+      "message",
+      "bubble",
+      "assistant",
+      "streaming",
+      "conversation",
+      "tool",
+      "system"
+    ]
+  },
+  {
+    "slug": "chat-panel",
+    "name": "Chat Panel",
+    "description": "A complete AI chat: transcript with user, tool and assistant messages, streaming state, announcements, suggestions and a composer.",
+    "category": "AI",
+    "tags": [
+      "chat",
+      "assistant",
+      "conversation",
+      "copilot",
+      "streaming",
+      "composer",
+      "pattern"
+    ]
+  },
+  {
+    "slug": "chat-status",
+    "name": "Chat status",
+    "description": "Announces when an AI response starts and finishes, and shows a visible pending indicator before the first token.",
+    "category": "AI",
+    "tags": [
+      "ai",
+      "chat",
+      "status",
+      "live region",
+      "streaming",
+      "loading",
+      "thinking",
+      "shimmer",
+      "screen reader"
     ]
   },
   {
@@ -337,6 +449,55 @@ export const registryMeta: ComponentMeta[] = [
     ]
   },
   {
+    "slug": "marker",
+    "name": "Marker",
+    "description": "A system note or labelled divider inside a conversation, such as a date or a join event.",
+    "category": "AI",
+    "tags": [
+      "chat",
+      "system message",
+      "divider",
+      "date",
+      "separator",
+      "event",
+      "status line",
+      "conversation"
+    ]
+  },
+  {
+    "slug": "message",
+    "name": "Message",
+    "description": "One row of a conversation: avatar, sender, message surface and footer, aligned to a side.",
+    "category": "AI",
+    "tags": [
+      "chat",
+      "conversation",
+      "message row",
+      "avatar",
+      "sender",
+      "timestamp",
+      "assistant",
+      "thread"
+    ]
+  },
+  {
+    "slug": "message-actions",
+    "name": "Message actions",
+    "description": "A labelled row of icon actions under a chat message: copy, regenerate, feedback and your own.",
+    "category": "AI",
+    "tags": [
+      "ai",
+      "chat",
+      "message",
+      "copy",
+      "regenerate",
+      "retry",
+      "toolbar",
+      "actions",
+      "icon button"
+    ]
+  },
+  {
     "slug": "popover",
     "name": "Popover",
     "description": "Shows rich, non-modal content in a floating panel anchored to a trigger.",
@@ -365,6 +526,40 @@ export const registryMeta: ComponentMeta[] = [
     ]
   },
   {
+    "slug": "prompt-input",
+    "name": "Prompt input",
+    "description": "Chat composer: a labelled textarea with Send/Stop, attachments, tools and suggestion chips.",
+    "category": "AI",
+    "tags": [
+      "ai",
+      "chat",
+      "composer",
+      "prompt",
+      "textarea",
+      "send",
+      "stop",
+      "attachments",
+      "suggestions"
+    ]
+  },
+  {
+    "slug": "questionnaire",
+    "name": "Questionnaire",
+    "description": "Multi-step intake on Lapis Form: one question per page, branching, check-your-answers review, autosave and AI prefill.",
+    "category": "AI",
+    "tags": [
+      "wizard",
+      "multi-step",
+      "intake",
+      "survey",
+      "steps",
+      "branching",
+      "review",
+      "prefill",
+      "form"
+    ]
+  },
+  {
     "slug": "radio-group",
     "name": "Radio Group",
     "description": "Lets the user pick exactly one option from a short list.",
@@ -376,6 +571,37 @@ export const registryMeta: ComponentMeta[] = [
       "choice",
       "exclusive",
       "form"
+    ]
+  },
+  {
+    "slug": "resizable",
+    "name": "Resizable",
+    "description": "Panels that users resize by dragging, or with the keyboard, along a separator.",
+    "category": "Layout",
+    "tags": [
+      "split",
+      "split view",
+      "pane",
+      "panel",
+      "splitter",
+      "drag",
+      "layout"
+    ]
+  },
+  {
+    "slug": "response-feedback",
+    "name": "Response feedback",
+    "description": "Thumbs up and down for an AI response, with an optional reason after a thumbs down and an announced confirmation.",
+    "category": "AI",
+    "tags": [
+      "ai",
+      "feedback",
+      "thumbs up",
+      "thumbs down",
+      "rating",
+      "report",
+      "toggle",
+      "chat"
     ]
   },
   {

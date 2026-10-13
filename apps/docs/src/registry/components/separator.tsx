@@ -39,7 +39,8 @@ export const separatorDoc = defineComponent({
   description: "A thin rule that divides content horizontally or vertically.",
   category: "Layout",
   tags: ["divider", "hr", "rule", "line", "border"],
-  importPath: "@ctrl-k/lapis-react/components/separator",
+  importPath: "@ctrl-k/lapis",
+  subpath: "separator",
   imports: ["Separator"],
   usage: [
     "Use to divide groups of related content, such as menu sections, toolbar groups or list items.",

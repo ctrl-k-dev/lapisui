@@ -115,7 +115,8 @@ export const sheetDoc = defineComponent({
   description: "A modal panel that slides in from an edge of the screen for supplementary tasks.",
   category: "Overlay",
   tags: ["drawer", "side panel", "slide over", "modal", "dialog", "offcanvas"],
-  importPath: "@ctrl-k/lapis-react/components/sheet",
+  importPath: "@ctrl-k/lapis",
+  subpath: "sheet",
   imports: [
     "Sheet",
     "SheetClose",

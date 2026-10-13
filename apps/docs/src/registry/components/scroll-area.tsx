@@ -49,7 +49,8 @@ export const scrollAreaDoc = defineComponent({
   description: "A scrollable region with styled scrollbars that match the theme on every platform.",
   category: "Layout",
   tags: ["scroll", "scrollbar", "overflow", "viewport", "list"],
-  importPath: "@ctrl-k/lapis-react/components/scroll-area",
+  importPath: "@ctrl-k/lapis",
+  subpath: "scroll-area",
   imports: ["ScrollArea", "ScrollBar"],
   usage: [
     "Give the `ScrollArea` a fixed height (or width) so its content overflows; it fills that box.",

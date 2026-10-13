@@ -93,7 +93,8 @@ export const toggleGroupDoc = defineComponent({
   description: "A set of toggle buttons where one or several options can be pressed.",
   category: "Actions",
   tags: ["segmented control", "button group", "toolbar", "formatting", "toggle", "options"],
-  importPath: "@ctrl-k/lapis-react/components/toggle-group",
+  importPath: "@ctrl-k/lapis",
+  subpath: "toggle-group",
   imports: ["ToggleGroup", "ToggleGroupItem"],
   usage: [
     "Use for a small set of related options, such as text formatting or view modes (list / grid).",

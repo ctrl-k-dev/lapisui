@@ -27,7 +27,8 @@ export const alertDoc = defineComponent({
   description: "A callout that draws attention to important information, a warning or an error.",
   category: "Feedback",
   tags: ["callout", "banner", "notice", "message", "error", "warning", "info"],
-  importPath: "@ctrl-k/lapis-react/components/alert",
+  importPath: "@ctrl-k/lapis",
+  subpath: "alert",
   imports: ["Alert", "AlertTitle", "AlertDescription", "AlertAction"],
   usage: [
     "Use an Alert for persistent, in-page messages about the current context: a failed sync, an expiring trial, a form-level error. For transient confirmations (\"Saved\") use a toast.",

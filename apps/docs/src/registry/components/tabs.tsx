@@ -47,7 +47,8 @@ export const tabsDoc = defineComponent({
   description: "Switches between related panels of content in the same place, one panel at a time.",
   category: "Navigation",
   tags: ["tab", "tablist", "segmented", "panels", "sections", "switcher"],
-  importPath: "@ctrl-k/lapis-react/components/tabs",
+  importPath: "@ctrl-k/lapis",
+  subpath: "tabs",
   imports: ["Tabs", "TabsList", "TabsTrigger", "TabsContent"],
   usage: [
     "Use tabs to switch between peer views of the same object (e.g. Account / Password). Don't use them for sequential steps or to navigate between pages.",

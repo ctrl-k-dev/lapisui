@@ -67,7 +67,8 @@ export const popoverDoc = defineComponent({
   description: "Shows rich, non-modal content in a floating panel anchored to a trigger.",
   category: "Overlay",
   tags: ["overlay", "floating", "dropdown", "flyout", "panel", "anchor"],
-  importPath: "@ctrl-k/lapis-react/components/popover",
+  importPath: "@ctrl-k/lapis",
+  subpath: "popover",
   imports: [
     "Popover",
     "PopoverContent",

@@ -122,7 +122,8 @@ export const checkboxDoc = defineComponent({
   description: "Lets the user turn a single option on or off, or pick several options from a list.",
   category: "Forms",
   tags: ["check", "tick", "boolean", "toggle", "multi select", "terms", "consent", "form"],
-  importPath: "@ctrl-k/lapis-react/components/checkbox",
+  importPath: "@ctrl-k/lapis",
+  subpath: "checkbox",
   imports: ["Checkbox"],
   usage: [
     "Use a checkbox for choices that take effect when the form is submitted. For settings that apply immediately, use `Switch`.",

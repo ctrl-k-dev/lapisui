@@ -70,7 +70,8 @@ export const accordionDoc = defineComponent({
   description: "A vertically stacked set of headings that each reveal a section of content.",
   category: "Layout",
   tags: ["disclosure", "expand", "collapse", "faq", "sections", "panel"],
-  importPath: "@ctrl-k/lapis-react/components/accordion",
+  importPath: "@ctrl-k/lapis",
+  subpath: "accordion",
   imports: ["Accordion", "AccordionItem", "AccordionTrigger", "AccordionContent"],
   usage: [
     "Use for FAQs and settings pages where users only need one or two sections at a time.",

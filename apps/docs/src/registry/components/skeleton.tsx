@@ -28,7 +28,8 @@ export const skeletonDoc = defineComponent({
   description: "A pulsing placeholder that previews the shape of content while it loads.",
   category: "Feedback",
   tags: ["loading", "placeholder", "shimmer", "loader", "content loading"],
-  importPath: "@ctrl-k/lapis-react/components/skeleton",
+  importPath: "@ctrl-k/lapis",
+  subpath: "skeleton",
   imports: ["Skeleton"],
   usage: [
     "Use while content with a known layout loads, so the page doesn't jump when it arrives.",

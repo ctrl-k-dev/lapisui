@@ -117,7 +117,8 @@ export const switchDoc = defineComponent({
   description: "Turns a single setting on or off, taking effect immediately.",
   category: "Forms",
   tags: ["toggle", "on off", "boolean", "setting", "preference", "form"],
-  importPath: "@ctrl-k/lapis-react/components/switch",
+  importPath: "@ctrl-k/lapis",
+  subpath: "switch",
   imports: ["Switch"],
   usage: [
     "Use a switch for settings that apply as soon as they're flipped. If the change only happens on submit, use a `Checkbox`.",

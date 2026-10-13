@@ -160,7 +160,8 @@ export const commandDoc = defineComponent({
   description: "A searchable list of commands or destinations, often used as a command palette.",
   category: "Navigation",
   tags: ["command palette", "cmdk", "search", "menu", "launcher", "quick actions"],
-  importPath: "@ctrl-k/lapis-react/components/command",
+  importPath: "@ctrl-k/lapis",
+  subpath: "command",
   imports: [
     "Command",
     "CommandDialog",

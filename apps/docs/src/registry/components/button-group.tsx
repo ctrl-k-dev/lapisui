@@ -123,7 +123,8 @@ export const buttonGroupDoc = defineComponent({
   description: "Joins related buttons into a single segmented control.",
   category: "Actions",
   tags: ["segmented", "toolbar", "group", "split button", "actions"],
-  importPath: "@ctrl-k/lapis-react/components/button-group",
+  importPath: "@ctrl-k/lapis",
+  subpath: "button-group",
   imports: ["ButtonGroup", "ButtonGroupSeparator", "ButtonGroupText"],
   usage: [
     "Group a few related actions on the same object, such as Archive, Report and Snooze on a message.",

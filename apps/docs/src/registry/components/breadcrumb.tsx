@@ -37,7 +37,8 @@ export const breadcrumbDoc = defineComponent({
   description: "Shows where the current page sits in the site hierarchy, with links to its ancestors.",
   category: "Navigation",
   tags: ["navigation", "path", "hierarchy", "trail", "location"],
-  importPath: "@ctrl-k/lapis-react/components/breadcrumb",
+  importPath: "@ctrl-k/lapis",
+  subpath: "breadcrumb",
   imports: [
     "Breadcrumb",
     "BreadcrumbList",

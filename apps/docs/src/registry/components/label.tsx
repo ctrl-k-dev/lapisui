@@ -63,7 +63,8 @@ export const labelDoc = defineComponent({
   description: "An accessible caption for a form control.",
   category: "Forms",
   tags: ["form", "caption", "label", "htmlFor", "accessibility"],
-  importPath: "@ctrl-k/lapis-react/components/label",
+  importPath: "@ctrl-k/lapis",
+  subpath: "label",
   imports: ["Label"],
   usage: [
     "In forms, use `FieldLabel` inside a `Field`. It wraps Label and adds field-specific styles.",

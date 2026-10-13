@@ -72,7 +72,8 @@ export const textareaDoc = defineComponent({
   description: "A multi-line text field that grows with its content.",
   category: "Forms",
   tags: ["text area", "multiline", "comment", "message", "notes", "form"],
-  importPath: "@ctrl-k/lapis-react/components/textarea",
+  importPath: "@ctrl-k/lapis",
+  subpath: "textarea",
   imports: ["Textarea"],
   usage: [
     "Use for free-form text that may span several lines: comments, descriptions, messages. Use `Input` for single-line values.",

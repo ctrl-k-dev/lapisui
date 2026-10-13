@@ -103,7 +103,8 @@ export const tableDoc = defineComponent({
   description: "Styled HTML table parts for displaying rows of structured data.",
   category: "Data display",
   tags: ["data", "grid", "rows", "columns", "list", "invoice", "tabular"],
-  importPath: "@ctrl-k/lapis-react/components/table",
+  importPath: "@ctrl-k/lapis",
+  subpath: "table",
   imports: [
     "Table",
     "TableBody",
