@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react"
 import {
   AccessibilityIcon,
   AppWindowIcon,
+  BotIcon,
   DownloadIcon,
   FileTextIcon,
   FormInputIcon,
@@ -86,6 +87,12 @@ export const SITE_SECTIONS: SiteSection[] = [
         to: "/guides/linting",
         icon: ListChecksIcon,
         description: "Lint app code against Lapis conventions using Oxlint, @shadcn/lint and @ctrl-k/lapis-oxlint-config.",
+      },
+      {
+        title: "MCP for agents",
+        to: "/guides/mcp",
+        icon: BotIcon,
+        description: "Give coding agents Lapis docs, tokens and usage rules over MCP, and review their code with @ctrl-k/lapis-mcp.",
       },
       {
         title: "Contributing",

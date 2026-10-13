@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm run scenarios && vite",
-    "build": "pnpm run scenarios && vite build",
+    "build": "pnpm run scenarios && pnpm run mcp-index && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json && tsc -p e2e/tsconfig.json",
     "test": "playwright test",
@@ -16,6 +16,7 @@
     "test:contrast": "playwright test contrast",
     "test:mobile": "playwright test mobile",
     "scenarios": "node scripts/generate-scenarios.mjs",
+    "mcp-index": "node scripts/generate-mcp-index.mjs",
     "check:code-theme": "node scripts/check-code-theme.mjs"
   },
   "dependencies": {

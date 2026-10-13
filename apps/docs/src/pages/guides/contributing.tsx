@@ -116,6 +116,18 @@ export function ContributingPage() {
               </p>
             </Prose>
             <CodeBlock code={REGISTRY} label="Registry entry" />
+            <Prose>
+              <p>
+                The registry also feeds the{" "}
+                <Link to="/guides/mcp" className="font-medium text-primary underline underline-offset-4">
+                  MCP server
+                </Link>
+                . The docs build regenerates its index; after changing a registry entry, guide or
+                token without a full build, run{" "}
+                <InlineCode>pnpm --filter @ctrl-k/lapis-docs mcp-index</InlineCode> and commit{" "}
+                <InlineCode>packages/mcp/data/index.json</InlineCode>.
+              </p>
+            </Prose>
           </Step>
           <Step index={4} title="Add a unit test">
             <Prose>

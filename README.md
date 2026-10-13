@@ -10,6 +10,7 @@ A lightweight design system focused on clarity, accessibility and typography.
 | [`@ctrl-k/lapis-tokens`](packages/tokens) | Design tokens: color, type, spacing, radius, motion |
 | [`@ctrl-k/lapis-react`](packages/react) | React components (shadcn/ui `base-nova` on Base UI) and Tailwind v4 `globals.css` |
 | [`@ctrl-k/lapis-fonts`](packages/fonts) | Self-hosted fonts (Inter, JetBrains Mono via Fontsource) |
+| [`@ctrl-k/lapis-mcp`](packages/mcp) | MCP server for coding agents: component docs, guides, tokens, usage rules and `review_code` |
 | [`apps/docs`](apps/docs) | Documentation site (private) |
 
 ## Usage
@@ -27,6 +28,10 @@ import { Button } from "@ctrl-k/lapis-react/button"
 ```
 
 `packages/lapis` generates its subpath modules from `packages/react/src/components` at build time. The `components/` segment inside `packages/react` is the shadcn CLI alias; keep it out of docs and examples. See [`packages/react/README.md`](packages/react/README.md#imports) for the measured sizes.
+
+## MCP server for agents
+
+`@ctrl-k/lapis-mcp` serves the docs to coding agents over the Model Context Protocol: `list_components`, `get_component` (usage, props, a11y notes and ready-to-paste scenario code), `search`, `get_article`, `get_tokens` and `review_code`, which runs the Oxlint preset plus TSX composition and accessibility checks and returns findings with a score. Add it with `claude mcp add lapis -- npx -y @ctrl-k/lapis-mcp`; this repo's `.mcp.json` points agents at the local build (`pnpm build` first). Its knowledge base, `packages/mcp/data/index.json`, is generated from the docs registry and pages by the docs build (or `pnpm --filter @ctrl-k/lapis-docs mcp-index`) and committed. See [`packages/mcp/README.md`](packages/mcp/README.md) and the docs guide "MCP for agents".
 
 ## Development
 

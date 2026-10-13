@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "lapis": {
+      "command": "node",
+      "args": ["packages/mcp/dist/cli.js"],
+      "env": { "LAPIS_DOCS_URL": "http://localhost:5173" }
+    }
+  }
+}

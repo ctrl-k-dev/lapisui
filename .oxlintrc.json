@@ -15,10 +15,11 @@
     ".agents/**",
     // Lint fixtures contain violations on purpose.
     "packages/oxlint-config/test/fixtures/**",
-    // Only the library and docs sources are linted as TypeScript.
+    // Only the library, docs and MCP server sources are linted as TypeScript.
     "**/*.{ts,tsx,mts,cts}",
     "!packages/react/src/**",
-    "!apps/docs/src/**"
+    "!apps/docs/src/**",
+    "!packages/mcp/src/**"
   ],
   "rules": {
     // The docs app is part of the monorepo and imports @ctrl-k/lapis-react directly.

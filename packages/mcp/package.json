@@ -1,0 +1,47 @@
+{
+  "name": "@ctrl-k/lapis-mcp",
+  "version": "0.0.0",
+  "description": "MCP server for the Lapis design system: component docs, guides, tokens, usage rules and a code reviewer for coding agents.",
+  "type": "module",
+  "bin": {
+    "lapis-mcp": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "data",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./data/index.json": "./data/index.json",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ctrl-k/lapis-oxlint-config": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.1",
+    "@shadcn/lint": "^0.2.1",
+    "minisearch": "^7.2.0",
+    "oxc-parser": "^0.148.0",
+    "oxlint": "^1.87.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "vite": "^8.3.4",
+    "vitest": "^5.0.4"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
