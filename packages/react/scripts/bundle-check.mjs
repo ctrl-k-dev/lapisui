@@ -3,37 +3,58 @@
 // must not drag in cmdk, recharts, dialog or command code, and must stay
 // within the size budget.
 //
+// The consumer is a scratch dir whose node_modules links to the workspace
+// packages, so every specifier goes through the real package.json `exports`
+// maps. Before bundling, Node resolves each public subpath and server-renders
+// a Button from it.
+//
 //   pnpm --filter @ctrl-k/lapis-react size
-import { existsSync } from "node:fs";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { existsSync, realpathSync } from "node:fs";
+import { mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { build } from "vite";
 
 const pkgDir = fileURLToPath(new URL("..", import.meta.url));
 const dist = `${pkgDir}dist/`;
-const metaDist = fileURLToPath(new URL("../../lapis/dist/index.js", import.meta.url));
+const metaDir = fileURLToPath(new URL("../../lapis/", import.meta.url));
+const metaBuilt = existsSync(`${metaDir}dist/components/button.js`);
 const workDir = `${pkgDir}.bundle-check/`;
 
-// Budgets (min+gzip bytes): measured ~17.6 kB (almost all Base UI button
-// internals) + 20%. Raise deliberately.
+// Budget (min+gzip bytes), shared by every case: measured ~17.6 kB (almost
+// all Base UI button internals) + 20%. Raise deliberately.
+const budget = 21_100;
 const cases = [
-  {
-    name: "barrel: import { Button } from \"@ctrl-k/lapis-react\"",
-    code: `export { Button } from "@ctrl-k/lapis-react"`,
-    budget: 21_100,
-  },
-  {
-    name: "subpath: import { Button } from \"@ctrl-k/lapis-react/components/button\"",
-    code: `export { Button } from "@ctrl-k/lapis-react/components/button"`,
-    budget: 21_100,
-  },
-  {
-    name: "meta: import { Button } from \"@ctrl-k/lapis\"",
-    code: `export { Button } from "@ctrl-k/lapis"`,
-    budget: 21_100,
-    optional: !existsSync(metaDist),
-  },
+  ["barrel", "@ctrl-k/lapis-react"],
+  ["flat subpath", "@ctrl-k/lapis-react/button"],
+  ["shadcn subpath", "@ctrl-k/lapis-react/components/button"],
+  ["meta", "@ctrl-k/lapis", true],
+  ["meta subpath", "@ctrl-k/lapis/button", true],
+].map(([kind, spec, meta]) => ({
+  name: `${kind}: import { Button } from "${spec}"`,
+  spec,
+  code: `export { Button } from "${spec}"`,
+  budget,
+  optional: meta && !metaBuilt,
+}));
+
+// Specifier -> file it must resolve to (relative to the repo's packages/ dir).
+const resolutions = [
+  ["@ctrl-k/lapis-react", "react/dist/index.js"],
+  ["@ctrl-k/lapis-react/button", "react/dist/components/button.js"],
+  ["@ctrl-k/lapis-react/form", "react/dist/components/form.js"],
+  ["@ctrl-k/lapis-react/components/button", "react/dist/components/button.js"],
+  ["@ctrl-k/lapis-react/lib/utils", "react/dist/lib/utils.js"],
+  ["@ctrl-k/lapis-react/globals.css", "react/src/styles/globals.css"],
+  ...(metaBuilt
+    ? [
+        ["@ctrl-k/lapis", "lapis/dist/index.js"],
+        ["@ctrl-k/lapis/button", "lapis/dist/components/button.js"],
+        ["@ctrl-k/lapis/form", "lapis/dist/components/form.js"],
+        ["@ctrl-k/lapis/globals.css", "lapis/src/globals.css"],
+      ]
+    : []),
 ];
 
 // Strings that only exist in code that a Button-only import must not include.
@@ -50,10 +71,59 @@ if (!existsSync(`${dist}index.js`)) {
 }
 
 await rm(workDir, { recursive: true, force: true });
-await mkdir(workDir, { recursive: true });
+await mkdir(`${workDir}node_modules/@ctrl-k`, { recursive: true });
+await writeFile(`${workDir}package.json`, `{ "type": "module", "private": true }\n`);
+await symlink(pkgDir, `${workDir}node_modules/@ctrl-k/lapis-react`, "dir");
+if (metaBuilt) await symlink(metaDir, `${workDir}node_modules/@ctrl-k/lapis`, "dir");
+for (const dep of ["react", "react-dom"]) {
+  await symlink(`${pkgDir}node_modules/${dep}`, `${workDir}node_modules/${dep}`, "dir");
+}
 
 let failed = false;
 try {
+  // 1. Node resolves each public specifier through the exports maps.
+  const packagesDir = fileURLToPath(new URL("../../", import.meta.url));
+  const probe = `${workDir}resolve.mjs`;
+  await writeFile(
+    probe,
+    `import { realpathSync } from "node:fs";\nimport { fileURLToPath } from "node:url";\n` +
+      `for (const s of process.argv.slice(2)) console.log(realpathSync(fileURLToPath(import.meta.resolve(s))));\n`,
+  );
+  const resolved = execFileSync(process.execPath, [probe, ...resolutions.map(([s]) => s)], {
+    cwd: workDir,
+    encoding: "utf8",
+  }).trim().split("\n");
+  for (const [i, [spec, expected]] of resolutions.entries()) {
+    const ok = resolved[i] === realpathSync(`${packagesDir}${expected}`);
+    if (!ok) failed = true;
+    console.log(`${ok ? "ok  " : "FAIL"}  resolve ${spec} -> ${resolved[i].slice(packagesDir.length)}`);
+  }
+
+  // 2. Node imports Button from each JS entry and renders it.
+  const render = `${workDir}render.mjs`;
+  await writeFile(
+    render,
+    `import { createElement } from "react";\nimport { renderToStaticMarkup } from "react-dom/server";\n` +
+      `for (const s of process.argv.slice(2)) {\n` +
+      `  const { Button } = await import(s);\n` +
+      `  const html = renderToStaticMarkup(createElement(Button, null, "Save"));\n` +
+      `  if (!/^<button[^>]*data-slot="button"[^>]*>Save<\\/button>$/.test(html)) throw new Error(s + " rendered " + html);\n` +
+      `  console.log("ok    render <Button> from " + s);\n` +
+      `}\n`,
+  );
+  try {
+    process.stdout.write(
+      execFileSync(process.execPath, [render, ...cases.filter((c) => !c.optional).map((c) => c.spec)], {
+        cwd: workDir,
+        encoding: "utf8",
+      }),
+    );
+  } catch (error) {
+    failed = true;
+    console.log(`FAIL  render: ${error.stderr || error.message}`);
+  }
+
+  // 3. Bundle each case and check size and leaks.
   for (const [i, c] of cases.entries()) {
     if (c.optional) {
       console.log(`skip  ${c.name} (packages/lapis not built)`);
@@ -65,16 +135,9 @@ try {
       configFile: false,
       logLevel: "silent",
       root: workDir,
-      resolve: {
-        // Point at the built output, exactly as a published consumer would see
-        // it. package.json `sideEffects` still applies: rolldown reads the
-        // nearest package.json of each resolved file.
-        alias: [
-          { find: /^@ctrl-k\/lapis-react$/, replacement: `${dist}index.js` },
-          { find: /^@ctrl-k\/lapis-react\/(components|lib|hooks)\/(.*)$/, replacement: `${dist}$1/$2.js` },
-          { find: /^@ctrl-k\/lapis$/, replacement: metaDist },
-        ],
-      },
+      // No aliases: specifiers resolve through node_modules/@ctrl-k/* and the
+      // packages' `exports`, exactly as a published consumer would see them.
+      // package.json `sideEffects` still applies.
       build: {
         write: false,
         minify: true,

@@ -6,12 +6,11 @@ import { PageHeader } from "@/components/page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { pageMeta } from "@/lib/site"
 
-const INSTALL = `# @tanstack/react-form comes with @ctrl-k/lapis-react. Add zod (or any Standard Schema library) for schemas.
+const INSTALL = `# @tanstack/react-form comes with @ctrl-k/lapis. Add zod (or any Standard Schema library) for schemas.
 pnpm add zod`
 
 const BASIC = `import { z } from "zod"
-import { Field } from "@ctrl-k/lapis-react/components/field"
-import { useForm } from "@ctrl-k/lapis-react/components/form"
+import { Field, useForm } from "@ctrl-k/lapis"
 
 const schema = z.object({
   email: z.email("Enter a valid email address."),
@@ -92,8 +91,7 @@ const SERVER = `const form = useForm({
   },
 })`
 
-const CUSTOM = `import { Field, FieldError, FieldLabel } from "@ctrl-k/lapis-react/components/field"
-import { normalizeErrors } from "@ctrl-k/lapis-react/components/form"
+const CUSTOM = `import { Field, FieldError, FieldLabel, normalizeErrors } from "@ctrl-k/lapis"
 
 // A one-off control: use form.Field and compose the Field parts yourself.
 <form.Field
@@ -157,7 +155,8 @@ export function FormsPage() {
       <DocSection id="setup" title="Setup">
         <Prose>
           <p>
-            <InlineCode>@ctrl-k/lapis-react/components/form</InlineCode> calls TanStack's{" "}
+            The form module (<InlineCode>@ctrl-k/lapis/form</InlineCode>, also exported from{" "}
+            <InlineCode>@ctrl-k/lapis</InlineCode>) calls TanStack's{" "}
             <InlineCode>createFormHook</InlineCode> with the Lapis components and exports the result
             as <InlineCode>useForm</InlineCode> and <InlineCode>withForm</InlineCode>. You don't need
             to create your own contexts.

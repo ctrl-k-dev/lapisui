@@ -20,6 +20,12 @@ import {
   CardTitle,
 } from "@ctrl-k/lapis-react/components/card"
 import { Kbd } from "@ctrl-k/lapis-react/components/kbd"
+import {
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+  useResizableLayout,
+} from "@ctrl-k/lapis-react/components/resizable"
 import { Skeleton } from "@ctrl-k/lapis-react/components/skeleton"
 import {
   Table,
@@ -36,6 +42,7 @@ import { PageHeader } from "@/components/page-header"
 import { PreviewErrorBoundary } from "@/components/error-boundary"
 import { Playground, useActiveScenario } from "@/components/playground"
 import { useDocumentTitle } from "@/hooks/use-document-title"
+import { BREAKPOINTS, useMediaQuery } from "@/hooks/use-media-query"
 import { loadComponent } from "@/registry/load"
 import { getComponentMeta } from "@/registry/meta"
 import { defaultValues } from "@/registry/scenario"
@@ -70,33 +77,84 @@ function LoadedComponentDetail({ slug }: { slug: string }) {
   return <ComponentDetail doc={doc} />
 }
 
+/** Persisted split between the docs column and the playground (≥xl). */
+const DETAIL_LAYOUT_ID = "lapis-component-detail"
+
+/**
+ * Panels default to `overflow: auto`; keep the vertical axis visible so the
+ * page scrolls as one and the playground can stay `sticky`. `clip` (unlike
+ * `hidden`) does not create a scroll container, so sticky still works.
+ */
+const PANEL_STYLE = { overflowX: "clip", overflowY: "visible", maxHeight: "none" } as const
+
 function DetailLayout({ meta, children, aside }: { meta: ComponentMeta; children: ReactNode; aside: ReactNode }) {
+  const wide = useMediaQuery(BREAKPOINTS.xl)
+  const article = (
+    <article className="flex min-w-0 flex-col gap-6" aria-labelledby="component-title">
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink render={<Link to="/components" />}>Components</BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>{meta.name}</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
+      <PageHeader
+        eyebrow={<Badge variant="secondary">{meta.category}</Badge>}
+        title={<span id="component-title">{meta.name}</span>}
+        description={meta.description}
+      />
+
+      {children}
+    </article>
+  )
+
+  // Below xl there is no room for a split view: stack docs above the playground.
+  if (!wide) {
+    return (
+      <div className="flex flex-col gap-8 p-6 lg:p-8">
+        {article}
+        <div className="min-w-0">{aside}</div>
+      </div>
+    )
+  }
+
   return (
-    <div className="mx-auto flex max-w-[1600px] flex-col gap-8 p-6 lg:p-8 xl:grid xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] xl:items-start">
-      <article className="flex min-w-0 flex-col gap-6" aria-labelledby="component-title">
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink render={<Link to="/components" />}>Components</BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage>{meta.name}</BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-
-        <PageHeader
-          eyebrow={<Badge variant="secondary">{meta.category}</Badge>}
-          title={<span id="component-title">{meta.name}</span>}
-          description={meta.description}
-        />
-
-        {children}
-      </article>
-
-      <div className="min-w-0 xl:sticky xl:top-20">{aside}</div>
+    <div className="p-8">
+      <ResizableDetail article={article} aside={aside} />
     </div>
+  )
+}
+
+function ResizableDetail({ article, aside }: { article: ReactNode; aside: ReactNode }) {
+  const layout = useResizableLayout({ id: DETAIL_LAYOUT_ID, onlySaveAfterUserInteractions: true })
+  return (
+    <ResizablePanelGroup
+      id="component-detail-layout"
+      orientation="horizontal"
+      defaultLayout={layout.defaultLayout}
+      onLayoutChanged={layout.onLayoutChanged}
+      style={{ height: "auto", overflow: "visible" }}
+    >
+      <ResizablePanel id="docs-panel" defaultSize="55%" minSize="30%" style={PANEL_STYLE} className="pr-6">
+        {article}
+      </ResizablePanel>
+      {/* Double-click resets to the default 55/45 split. The grip stays in view
+          while the (tall) handle scrolls. */}
+      <ResizableHandle
+        id="detail-resize-handle"
+        withHandle
+        aria-label="Resize documentation and playground"
+        className="items-start [&>[data-slot=resizable-handle-grip]]:sticky [&>[data-slot=resizable-handle-grip]]:top-[50svh]"
+      />
+      <ResizablePanel id="playground-panel" defaultSize="45%" minSize="30%" style={PANEL_STYLE} className="pl-6">
+        <div className="sticky top-20 min-w-0">{aside}</div>
+      </ResizablePanel>
+    </ResizablePanelGroup>
   )
 }
 
@@ -206,7 +264,10 @@ function BulletList({ items }: { items: string[] }) {
 }
 
 function OverviewTab({ doc }: { doc: ComponentDoc }) {
-  const importSnippet = `import { ${doc.imports.join(", ")} } from "${doc.importPath}"`
+  const names = `{ ${doc.imports.join(", ")} }`
+  const importSnippet =
+    `import ${names} from "${doc.importPath}"` +
+    (doc.subpath ? `\n// or: import ${names} from "${doc.importPath}/${doc.subpath}"` : "")
   return (
     <div className="flex flex-col gap-8">
       <Section title="Usage">

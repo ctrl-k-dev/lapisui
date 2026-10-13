@@ -8,6 +8,7 @@ export const CATEGORIES = [
   "Navigation",
   "Overlay",
   "Data display",
+  "AI",
 ] as const
 
 export type Category = (typeof CATEGORIES)[number]
@@ -114,8 +115,14 @@ export interface ComponentDoc {
   description: string
   category: Category
   tags: string[]
-  /** Module specifier, e.g. `@ctrl-k/lapis-react/components/button`. */
+  /** Module specifier shown in the import snippet: always `@ctrl-k/lapis`. */
   importPath: string
+  /**
+   * Per-component subpath, e.g. `button` for `@ctrl-k/lapis/button`. Shown as
+   * the alternative import. Never document the `components/` path segment:
+   * that alias exists only for the shadcn CLI.
+   */
+  subpath?: string
   /** Named exports used in the import snippet. */
   imports: string[]
   /** Usage guidance shown in the Overview tab. */

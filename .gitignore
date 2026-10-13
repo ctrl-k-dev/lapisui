@@ -11,3 +11,6 @@ blob-report/
 # Generated audit reports (apps/docs/scripts/audit-*.mjs)
 apps/docs/contrast-audit.json
 apps/docs/mobile-audit.json
+
+# Generated per-component re-exports (packages/lapis/scripts/generate-entries.mjs)
+packages/lapis/src/components/

@@ -15,11 +15,17 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./globals.css": "./src/globals.css"
+    "./globals.css": "./src/globals.css",
+    "./package.json": "./package.json",
+    "./*": {
+      "types": "./dist/components/*.d.ts",
+      "import": "./dist/components/*.js"
+    }
   },
   "scripts": {
-    "build": "vite build && tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json"
+    "generate": "node scripts/generate-entries.mjs",
+    "build": "node scripts/generate-entries.mjs && vite build && tsc -p tsconfig.build.json",
+    "typecheck": "node scripts/generate-entries.mjs && tsc -p tsconfig.json"
   },
   "dependencies": {
     "@ctrl-k/lapis-fonts": "workspace:*",

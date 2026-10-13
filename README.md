@@ -12,6 +12,22 @@ A lightweight design system focused on clarity, accessibility and typography.
 | [`@ctrl-k/lapis-fonts`](packages/fonts) | Self-hosted fonts (Inter, JetBrains Mono via Fontsource) |
 | [`apps/docs`](apps/docs) | Documentation site (private) |
 
+## Usage
+
+```tsx
+import "@ctrl-k/lapis/globals.css"
+import { Button, useForm } from "@ctrl-k/lapis"
+```
+
+Import from the package root: the barrel is tree-shakeable (importing `Button` adds about 17 kB min+gzip, all of it Base UI's button). Per-component subpaths are supported aliases and produce the same bundle:
+
+```tsx
+import { Button } from "@ctrl-k/lapis/button"
+import { Button } from "@ctrl-k/lapis-react/button"
+```
+
+`packages/lapis` generates its subpath modules from `packages/react/src/components` at build time. The `components/` segment inside `packages/react` is the shadcn CLI alias; keep it out of docs and examples. See [`packages/react/README.md`](packages/react/README.md#imports) for the measured sizes.
+
 ## Development
 
 ```sh

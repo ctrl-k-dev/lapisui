@@ -47,11 +47,11 @@ createRoot(document.getElementById("root")!).render(
   </StrictMode>
 )`
 
-const USE = `// Everything from the meta package…
+const USE = `// Import everything from the package root. Bundlers tree-shake unused components.
 import { Button, toast } from "@ctrl-k/lapis"
 
-// …or one component per module, as shown on each component page.
-import { Button } from "@ctrl-k/lapis-react/components/button"
+// Per-component subpaths work too, e.g. for tools that don't tree-shake.
+// import { Button } from "@ctrl-k/lapis/button"
 
 export function SaveButton() {
   return <Button onClick={() => toast.add({ title: "Saved" })}>Save</Button>
