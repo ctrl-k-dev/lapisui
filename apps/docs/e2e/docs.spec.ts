@@ -73,3 +73,14 @@ test("theme toggle switches .dark on <html>", async ({ page }) => {
   if (wasDark) await expect(html).not.toHaveClass(/\bdark\b/);
   else await expect(html).toHaveClass(/\bdark\b/);
 });
+
+test("command menu ranks component names first", async ({ page }) => {
+  await gotoReady(page, "/");
+  await page.getByRole("button", { name: "Search documentation" }).click();
+  const input = page.getByRole("dialog").getByRole("combobox");
+  await input.fill("button");
+  await expect(page.getByRole("option").first()).toContainText("Button");
+  await expect(page.getByRole("option").first()).not.toContainText("Group");
+  await input.fill("dialog");
+  await expect(page.getByRole("option").first()).toContainText("Dialog");
+});

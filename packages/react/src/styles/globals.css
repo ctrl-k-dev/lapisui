@@ -55,12 +55,29 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   body {
     @apply bg-background text-foreground;
   }
   html {
     @apply font-sans;
+  }
+
+  /* Touch targets: on coarse pointers (phones, tablets) icon-only buttons and
+     standalone toggles grow to 44px (WCAG 2.5.5 / platform guidance). Matches
+     on Button's `data-size` rather than `data-slot`, because triggers rendered
+     through a Button (`render={<Button size="icon" />}`) carry their own slot.
+     Text buttons keep their size so button groups and toolbars don't reflow;
+     buttons inside an InputGroup field or a combobox chip keep their size. */
+  @media (pointer: coarse) {
+    :is(button, a, [role="button"])[data-size^="icon"]:not(
+        [data-slot="input-group"] *,
+        [data-slot="combobox-chip"] *
+      ),
+    [data-slot="toggle"] {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+    }
   }
 }

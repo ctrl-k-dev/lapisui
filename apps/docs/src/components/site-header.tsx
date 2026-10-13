@@ -46,7 +46,9 @@ export function SiteHeader({ onOpenSearch }: { onOpenSearch: () => void }) {
         </SheetContent>
       </Sheet>
 
-      <ButtonLink to="/" variant="ghost" className="text-base font-semibold">
+      {/* Icon buttons grow to 44px on coarse pointers (globals.css); the text
+          buttons opt in here so every header target is >= 44px on touch. */}
+      <ButtonLink to="/" variant="ghost" className="text-base font-semibold pointer-coarse:min-h-11">
         <GemIcon data-icon="inline-start" />
         Lapis
       </ButtonLink>
@@ -54,7 +56,7 @@ export function SiteHeader({ onOpenSearch }: { onOpenSearch: () => void }) {
       <div className="ml-auto flex items-center gap-2">
         <Button
           variant="outline"
-          className="justify-between font-normal text-muted-foreground md:w-64"
+          className="justify-between font-normal text-muted-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11 md:w-64"
           onClick={onOpenSearch}
           aria-label="Search documentation"
           aria-keyshortcuts="Meta+K Control+K"

@@ -38,9 +38,18 @@ pnpm test                                      # everything: tokens, react unit,
 pnpm test:unit                                 # tokens contrast + react component tests (vitest, jsdom)
 pnpm --filter @ctrl-k/lapis-docs test:e2e      # screenshots + axe + docs smoke (Playwright, chromium)
 pnpm --filter @ctrl-k/lapis-docs test:a11y     # WCAG 2.0/2.1/2.2 A+AA axe scan only
+pnpm --filter @ctrl-k/lapis-docs test:contrast # WCAG contrast at rest, hover and focus (every scenario, both themes)
+pnpm --filter @ctrl-k/lapis-docs test:mobile   # overflow, touch targets, overlays, text resize at 320/375 + mobile baselines
 pnpm --filter @ctrl-k/lapis-docs test:e2e:update   # regenerate screenshot baselines
 ```
 
 - Visual tests render every `{slug, scenarioId}` from `apps/docs/scenarios.json` at `/preview/:slug/:scenarioId` in light and dark, and diff against `apps/docs/e2e/__screenshots__/` (committed).
 - Baselines have no platform suffix, so macOS and Linux CI share them. They were generated on macOS; font anti-aliasing differs by OS, so regenerate on Linux if CI diffs appear, e.g. `docker run --rm -v "$PWD":/w -w /w mcr.microsoft.com/playwright:v1.64.0-noble sh -c "corepack enable && pnpm i --frozen-lockfile && pnpm --filter @ctrl-k/lapis-docs test:e2e:update"`.
+- Audits: `e2e/contrast.spec.ts` and `e2e/mobile.spec.ts` fail on WCAG thresholds (4.5:1 text, 3:1 large text/UI/focus indicators; no horizontal overflow; touch targets >= 24px). For the full report, including passing measurements, disabled controls and < 44px warnings, start a dev server and run the audit script, which writes a gitignored JSON report next to it:
+  ```sh
+  pnpm --filter @ctrl-k/lapis-docs exec vite --port 4207 --strictPort &   # 4208 for the mobile audit
+  node apps/docs/scripts/audit-contrast.mjs   # -> apps/docs/contrast-audit.json (+ markdown table on stdout)
+  node apps/docs/scripts/audit-mobile.mjs     # -> apps/docs/mobile-audit.json
+  ```
+  Both import the shared checks from `apps/docs/e2e/lib/` (Node >= 22.18 type stripping).
 - jsdom unit tests skip `color-contrast` (no layout); contrast is covered by the tokens test and the browser axe scan.

@@ -249,7 +249,7 @@ export const tooltipDoc = defineComponent({
     notes: [
       "WCAG 1.4.13 Content on Hover or Focus: the tooltip is dismissible (Escape), hoverable (the pointer can move onto it without closing it; don't set `disableHoverablePopup`) and persistent (it stays until hover/focus leaves or Escape is pressed).",
       "WCAG 2.1.1 Keyboard: only attach tooltips to focusable triggers. A tooltip on a plain `<span>` or a disabled button is unreachable by keyboard.",
-      "WCAG 2.5.8 / touch: tooltips don't open on touch, so they must never hold the only copy of important information.",
+      "Touch: Base UI tooltips open on hover and keyboard focus only; a tap activates the trigger without showing the tooltip. Whatever the tooltip says must also be in the trigger's `aria-label` or visible text, so touch and screen-reader users get it too.",
       "WCAG 1.4.3 Contrast: the tooltip uses `--foreground` on `--background` (inverted), which meets 4.5:1 in both themes.",
       "WCAG 2.5.3 Label in Name: keep an icon button's `aria-label` the same as its tooltip text so voice-control users can say what they see.",
       "Keep `delay` short (or 0) for toolbars where users scan many icons, and longer for standalone triggers so tooltips don't flash during normal pointer movement.",

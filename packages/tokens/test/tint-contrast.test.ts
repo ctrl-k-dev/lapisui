@@ -52,3 +52,46 @@ for (const theme of ['light', 'dark'] as const) {
     });
   });
 }
+
+/**
+ * Focus indicators (WCAG 1.4.11 / 2.4.13): the ring or border drawn on focus must
+ * reach 3:1 against the surface the control sits on. Keep in sync with
+ * `focus-visible:ring-ring/75` (all controls), `focus-visible:border-destructive`
+ * and `dark:focus-visible:ring-destructive/60` (destructive Button/Badge), and
+ * `aria-invalid:focus-visible:ring-destructive/60` (invalid form controls).
+ */
+type Indicator = [label: string, color: string, alpha: number, surface: string];
+
+const indicators: Record<'light' | 'dark', Indicator[]> = {
+  light: [
+    ['focus ring', 'ring', 0.75, 'background'],
+    ['focus ring on muted', 'ring', 0.75, 'muted'],
+    ['focus ring on card', 'ring', 0.75, 'card'],
+    ['focus ring on popover', 'ring', 0.75, 'popover'],
+    ['destructive focus border', 'destructive', 1, 'background'],
+    ['invalid focus ring', 'destructive', 0.6, 'background'],
+  ],
+  dark: [
+    ['focus ring', 'ring', 0.75, 'background'],
+    ['focus ring on muted', 'ring', 0.75, 'muted'],
+    ['focus ring on card', 'ring', 0.75, 'card'],
+    ['focus ring on popover', 'ring', 0.75, 'popover'],
+    ['destructive focus ring', 'destructive', 0.6, 'background'],
+    ['invalid focus ring', 'destructive', 0.6, 'background'],
+  ],
+};
+
+for (const theme of ['light', 'dark'] as const) {
+  const color = (name: string): string => {
+    const value = flat[`semantic.${theme}.${name}`];
+    if (typeof value !== 'string') throw new Error(`missing semantic.${theme}.${name}`);
+    return value;
+  };
+
+  describe(`${theme} theme focus indicators`, () => {
+    it.each(indicators[theme])('%s: %s/%d over %s >= 3', (_label, indicator, alpha, surface) => {
+      const ratio = wcagContrast(over(color(indicator), color(surface), alpha), color(surface));
+      expect(ratio, `${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(3);
+    });
+  });
+}

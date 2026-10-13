@@ -257,9 +257,10 @@ export const buttonDoc = defineComponent({
       "Spinner exposes `role=\"status\"` with `aria-label=\"Loading\"`, so screen readers announce the pending state.",
     ],
     notes: [
-      "WCAG 2.5.8 Target Size (Minimum): the `xs`/`icon-xs` sizes (24px) meet the 24×24 minimum only with spacing around them; prefer `default` or larger on touch layouts.",
+      "WCAG 2.5.8 Target Size (Minimum): the `xs`/`icon-xs` sizes (24px) on fine pointers meet the 24×24 minimum only with spacing around them; prefer `default` or larger on touch layouts.",
       "WCAG 1.4.3 Contrast: all variants use semantic tokens checked for 4.5:1 text contrast on their background.",
-      "WCAG 2.4.7 Focus Visible: a 3px ring in `--ring` appears on keyboard focus only (`:focus-visible`).",
+      "WCAG 2.5.5 Target Size (Enhanced): on coarse pointers (`@media (pointer: coarse)`), icon sizes (`icon-xs` to `icon-lg`) get a 44×44px minimum via a `[data-size^=\"icon\"]` rule in `globals.css` (also when the Button is a trigger's `render`). Text buttons keep their height so button groups and toolbars don't reflow; buttons inside an `InputGroup` or a combobox chip are exempt.",
+      "WCAG 2.4.7 / 2.4.11 Focus Visible: a 3px ring in `--ring` at 75% opacity appears on keyboard focus only (`:focus-visible`), at least 3:1 against `--background` and `--muted` in both themes. The destructive variant switches to a solid `--destructive` border.",
       "Disabled buttons are removed from the tab order. If users need to discover why an action is unavailable, keep it enabled and explain on submit instead.",
       "Don't change the label on press (e.g. Save → Saved) without also announcing it via a live region or toast.",
     ],
