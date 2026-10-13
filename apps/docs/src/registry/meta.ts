@@ -465,6 +465,23 @@ export const registryMeta: ComponentMeta[] = [
     ]
   },
   {
+    "slug": "markdown",
+    "name": "Markdown",
+    "description": "Renders Markdown, including model output, with Lapis typography, tables and code blocks. Raw HTML and unsafe URLs are dropped.",
+    "category": "Data display",
+    "tags": [
+      "markdown",
+      "gfm",
+      "prose",
+      "rich text",
+      "ai",
+      "response",
+      "streaming",
+      "code block",
+      "chat"
+    ]
+  },
+  {
     "slug": "marker",
     "name": "Marker",
     "description": "A system note or labelled divider inside a conversation, such as a date or a join event.",

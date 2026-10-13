@@ -13,7 +13,7 @@ const SETUP = `pnpm install
 pnpm dev        # docs site
 pnpm build      # build all packages
 pnpm typecheck
-pnpm lint       # design-system and React rules`
+pnpm lint       # oxlint: design-system and React rules`
 
 const ADD = `cd packages/react && pnpm dlx shadcn@latest add <component> -y`
 
@@ -63,7 +63,8 @@ export function ContributingPage() {
         <CodeBlock code={SETUP} lang="bash" label="Development commands" />
         <Prose>
           <p>
-            <InlineCode>pnpm lint</InlineCode> runs the same preset apps use; see{" "}
+            <InlineCode>pnpm lint</InlineCode> runs Oxlint with the same preset apps use (install
+            the <InlineCode>oxc.oxc-vscode</InlineCode> extension for findings in the editor); see{" "}
             <Link to="/guides/linting" className="font-medium text-primary underline underline-offset-4">
               Linting
             </Link>{" "}

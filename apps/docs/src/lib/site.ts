@@ -1,9 +1,11 @@
 import type { LucideIcon } from "lucide-react"
 import {
   AccessibilityIcon,
+  AppWindowIcon,
   DownloadIcon,
   FileTextIcon,
   FormInputIcon,
+  LayersIcon,
   GitPullRequestIcon,
   CodeXmlIcon,
   ListChecksIcon,
@@ -16,6 +18,8 @@ import {
   TimerIcon,
   TypeIcon,
 } from "lucide-react"
+
+import { EXAMPLES } from "@/examples/meta"
 
 export interface SitePage {
   title: string
@@ -92,6 +96,18 @@ export const SITE_SECTIONS: SiteSection[] = [
     ],
   },
   {
+    title: "Examples",
+    pages: [
+      {
+        title: "All examples",
+        to: "/examples",
+        icon: AppWindowIcon,
+        description: "Full-screen example apps built with Lapis: dashboard, settings, AI assistant, onboarding and authentication.",
+      },
+      ...EXAMPLES.map(({ slug, title, icon, description }) => ({ title, to: `/examples/${slug}`, icon, description })),
+    ],
+  },
+  {
     title: "Foundations",
     pages: [
       {
@@ -111,6 +127,12 @@ export const SITE_SECTIONS: SiteSection[] = [
         to: "/foundations/spacing-and-radius",
         icon: RulerIcon,
         description: "The radius scale derived from --radius, the spacing steps in use and control heights.",
+      },
+      {
+        title: "Elevation",
+        to: "/foundations/elevation",
+        icon: LayersIcon,
+        description: "Shadow levels from flat to toast in light and dark, the z-index layers and when to use each.",
       },
       {
         title: "Motion",

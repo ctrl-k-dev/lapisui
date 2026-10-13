@@ -1,0 +1,15 @@
+{
+  "extends": ["../../index.json"],
+  "overrides": [
+    {
+      "files": ["**/components/**"],
+      "rules": {
+        "shadcn/no-restyle": "off",
+        "shadcn/no-arbitrary-values": "off",
+        "shadcn/require-static-classes": "off",
+        "lapis/no-dark-colors": "off",
+        "react/only-export-components": "off"
+      }
+    }
+  ]
+}

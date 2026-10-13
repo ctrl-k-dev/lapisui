@@ -15,43 +15,58 @@ import { PageHeader } from "@/components/page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { pageMeta } from "@/lib/site"
 
-const INSTALL_PNPM = `pnpm add -D eslint @ctrl-k/lapis-eslint-config`
+const INSTALL_PNPM = `pnpm add -D oxlint @shadcn/lint @ctrl-k/lapis-oxlint-config`
 
-const INSTALL_NPM = `npm install -D eslint @ctrl-k/lapis-eslint-config`
+const INSTALL_NPM = `npm install -D oxlint @shadcn/lint @ctrl-k/lapis-oxlint-config`
 
-const CONFIG = `// eslint.config.js
-import { lapis } from "@ctrl-k/lapis-eslint-config"
-import { defineConfig, globalIgnores } from "eslint/config"
+const CONFIG = `{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["./node_modules/@ctrl-k/lapis-oxlint-config/index.json"],
+  "ignorePatterns": ["dist/**"],
+  "overrides": [
+    {
+      "files": ["src/components/ui/**"],
+      "rules": {
+        "shadcn/no-restyle": "off",
+        "shadcn/no-arbitrary-values": "off",
+        "shadcn/require-static-classes": "off",
+        "lapis/no-dark-colors": "off"
+      }
+    }
+  ]
+}`
 
-export default defineConfig([
-  globalIgnores(["dist/**"]),
-  lapis({
-    files: ["src/**/*.{ts,tsx}"],
-    // Your own wrapper components may restyle Lapis parts.
-    componentDirs: ["src/components/ui/**"],
-  }),
-])`
-
-const OPTIONS = `lapis({
-  // Report findings as warnings while you clean up an existing app.
-  severity: "warn",
-  // Let a part take more than layout classes.
-  contracts: [{ pattern: "^Badge$", allow: ["layout", "typography"] }],
-  // Appended to every @shadcn/lint message, so agents find your rules.
-  note: "See DESIGN.md for approved exceptions.",
-})`
-
-const SCRIPTS = `{
-  "scripts": {
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
+const OPTIONS = `{
+  "extends": ["./node_modules/@ctrl-k/lapis-oxlint-config/index.json"],
+  "settings": {
+    "shadcn": {
+      "ui": ["@ctrl-k/lapis", "@ctrl-k/lapis-react"],
+      "note": "See DESIGN.md for approved exceptions."
+    }
+  },
+  "rules": {
+    "shadcn/no-raw-colors": "warn",
+    "shadcn/no-arbitrary-values": ["warn", { "allow": ["layout"] }],
+    "shadcn/no-restyle": [
+      "error",
+      {
+        "allow": ["layout"],
+        "contracts": [{ "pattern": "^Badge$", "allow": ["layout", "typography"] }]
+      }
+    ]
   }
 }`
 
-const VSCODE = `// .vscode/settings.json
+const SCRIPTS = `{
+  "scripts": {
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix"
+  }
+}`
+
+const VSCODE = `// .vscode/extensions.json
 {
-  "eslint.useFlatConfig": true,
-  "eslint.validate": ["javascript", "javascriptreact", "typescript", "typescriptreact"]
+  "recommendations": ["oxc.oxc-vscode"]
 }`
 
 const CI = `# .github/workflows/ci.yml
@@ -86,9 +101,19 @@ const RULES: { rule: string; catches: string; why: string }[] = [
     why: "Tailwind and the linter can only see complete class names. Map values to full class strings.",
   },
   {
-    rule: "no-restricted-syntax",
-    catches: "space-y-4, asChild, dark:bg-zinc-900",
-    why: "Use flex or grid with gap-*, the Base UI render prop, and tokens instead of manual dark: colors.",
+    rule: "lapis/no-space-utilities",
+    catches: "space-y-4, -space-x-2",
+    why: "Use flex or grid with gap-*. Only class strings are checked, not prose.",
+  },
+  {
+    rule: "lapis/no-as-child",
+    catches: "<Button asChild>",
+    why: "Lapis is built on Base UI: compose with the render prop instead.",
+  },
+  {
+    rule: "lapis/no-dark-colors",
+    catches: "dark:bg-zinc-900",
+    why: "Semantic tokens already switch in dark mode. Use a token instead of a manual dark: color.",
   },
   {
     rule: "no-restricted-imports",
@@ -106,22 +131,32 @@ export function LintingPage() {
       <PageHeader
         eyebrow={<Badge variant="secondary">Getting started</Badge>}
         title="Linting"
-        description="@ctrl-k/lapis-eslint-config checks that app code uses Lapis the way it is designed: variants instead of overrides, tokens instead of raw values, and gap instead of space utilities."
+        description="@ctrl-k/lapis-oxlint-config checks that app code uses Lapis the way it is designed: variants instead of overrides, tokens instead of raw values, and gap instead of space utilities."
       />
 
       <DocSection id="what" title="What it checks">
         <Prose>
           <p>
-            The preset is an ESLint flat config. It bundles{" "}
+            The preset is an{" "}
+            <a
+              href="https://oxc.rs/docs/guide/usage/linter"
+              className="font-medium text-primary underline underline-offset-4"
+            >
+              Oxlint
+            </a>{" "}
+            config. It loads{" "}
             <a
               href="https://github.com/shadcn-ui/lint"
               className="font-medium text-primary underline underline-offset-4"
             >
               @shadcn/lint
             </a>{" "}
-            for the design-system rules, plus typescript-eslint, react-hooks and react-refresh. Each
-            @shadcn/lint message names the variant, size or token to use instead, so people and
-            coding agents can fix a finding without opening the docs.
+            as a JS plugin for the design-system rules, a small <InlineCode>lapis</InlineCode> plugin
+            for the conventions below, and Oxlint&apos;s built-in TypeScript, React (including the
+            React Compiler rules such as <InlineCode>refs</InlineCode> and{" "}
+            <InlineCode>set-state-in-effect</InlineCode>) and import rules. Each @shadcn/lint
+            message names the variant, size or token to use instead, so people and coding agents
+            can fix a finding without opening the docs.
           </p>
         </Prose>
         <Table>
@@ -156,12 +191,24 @@ export function LintingPage() {
         <CodeBlock code={INSTALL_PNPM} lang="bash" title="pnpm" />
         <CodeBlock code={INSTALL_NPM} lang="bash" title="npm" />
         <Prose>
-          <p>Requires ESLint 9.30 or later and Node.js 20.19 or later.</p>
+          <p>
+            Requires Oxlint 1.80 or later (for JS plugins) and Node.js 20.19 or later. Install{" "}
+            <InlineCode>@shadcn/lint</InlineCode> next to the preset so editors and package managers
+            that don&apos;t hoist dependencies still find the plugin.
+          </p>
         </Prose>
       </DocSection>
 
       <DocSection id="configure" title="Configure">
-        <CodeBlock code={CONFIG} lang="ts" label="ESLint config" />
+        <CodeBlock code={CONFIG} lang="json" title=".oxlintrc.json" label="Oxlint config" />
+        <Prose>
+          <p>
+            Oxlint resolves <InlineCode>extends</InlineCode> entries as file paths, not package
+            names, so point it at the preset&apos;s <InlineCode>index.json</InlineCode> inside{" "}
+            <InlineCode>node_modules</InlineCode>. The override turns the restyle rules off in the
+            folder with your own wrapper components.
+          </p>
+        </Prose>
         <Prose>
           <p>
             You don&apos;t need a <InlineCode>components.json</InlineCode>. The preset tells
@@ -179,23 +226,23 @@ export function LintingPage() {
             ).
           </p>
         </Prose>
-        <CodeBlock code={OPTIONS} lang="ts" label="Preset options" />
+        <CodeBlock code={OPTIONS} lang="json" title=".oxlintrc.json" label="Adjusting the preset" />
         <BulletList>
           <li>
-            <InlineCode>severity</InlineCode>: <InlineCode>&quot;error&quot;</InlineCode> by
-            default. Use <InlineCode>&quot;warn&quot;</InlineCode> while adopting.
+            Severity: every rule is <InlineCode>&quot;error&quot;</InlineCode> by default. Set
+            single rules to <InlineCode>&quot;warn&quot;</InlineCode> while adopting.
           </li>
           <li>
-            <InlineCode>componentDirs</InlineCode>: folders with your own wrapper components. The
-            restyle rules are off there.
+            Options: Oxlint replaces a rule&apos;s options when you set it again, so repeat them
+            (<InlineCode>allow</InlineCode>, the preset&apos;s contracts) next to the new severity.
           </li>
           <li>
-            <InlineCode>contracts</InlineCode>: more <InlineCode>no-restyle</InlineCode>{" "}
-            exceptions, matched by component name.
+            Contracts: more <InlineCode>no-restyle</InlineCode> exceptions, matched by component
+            name. List the preset&apos;s contracts too if you still want them.
           </li>
           <li>
-            <InlineCode>restrictDeepImports</InlineCode>, <InlineCode>react</InlineCode>,{" "}
-            <InlineCode>typescript</InlineCode>: turn parts of the preset off.
+            <InlineCode>settings.shadcn.note</InlineCode>: appended to every @shadcn/lint message,
+            so agents find your rules.
           </li>
         </BulletList>
       </DocSection>
@@ -204,11 +251,12 @@ export function LintingPage() {
         <CodeBlock code={SCRIPTS} lang="json" label="package.json scripts" />
         <Prose>
           <p>
-            In VS Code, install the ESLint extension. It picks up{" "}
-            <InlineCode>eslint.config.js</InlineCode> and shows findings as you type.
+            In VS Code, install the Oxc extension (<InlineCode>oxc.oxc-vscode</InlineCode>). It
+            picks up <InlineCode>.oxlintrc.json</InlineCode>, runs the JS plugins and shows findings
+            as you type.
           </p>
         </Prose>
-        <CodeBlock code={VSCODE} lang="json" label="VS Code settings" />
+        <CodeBlock code={VSCODE} lang="json" label="VS Code extensions" />
         <Prose>
           <p>Run it in CI after the typecheck:</p>
         </Prose>

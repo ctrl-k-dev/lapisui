@@ -35,10 +35,10 @@ pnpm install
 pnpm dev        # docs site
 pnpm build      # build all packages
 pnpm typecheck
-pnpm lint       # ESLint with @ctrl-k/lapis-eslint-config (also: pnpm lint:fix)
+pnpm lint       # Oxlint with @ctrl-k/lapis-oxlint-config (also: pnpm lint:fix)
 ```
 
-`pnpm lint` runs the shareable preset in `packages/eslint-config` (`@shadcn/lint` design-system rules plus Lapis conventions) over the library and docs sources; apps can use the same preset, see the docs Linting guide.
+`pnpm lint` runs [Oxlint](https://oxc.rs/docs/guide/usage/linter) with the shareable preset in `packages/oxlint-config` (`@shadcn/lint` design-system rules plus Lapis conventions) over the library and docs sources, configured in `.oxlintrc.json`; apps can use the same preset, see the docs Linting guide. For findings in VS Code, install the recommended Oxc extension (`oxc.oxc-vscode`).
 
 Requires Node 22+ and pnpm 12. All packages are ESM-only and built with Vite in library mode; type declarations are emitted by `tsc` (TypeScript 7).
 

@@ -1,0 +1,68 @@
+{
+  "plugins": ["typescript", "unicorn", "oxc", "react", "import"],
+  "jsPlugins": ["@shadcn/lint", "./plugin.js"],
+  "categories": {
+    "correctness": "error"
+  },
+  "env": {
+    "browser": true,
+    "es2024": true
+  },
+  "settings": {
+    "shadcn": {
+      "ui": ["@ctrl-k/lapis", "@ctrl-k/lapis-react"]
+    }
+  },
+  "rules": {
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-empty-object-type": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-namespace": "error",
+    "typescript/no-require-imports": "error",
+    "typescript/no-unnecessary-type-constraint": "error",
+    "typescript/no-unsafe-function-type": "error",
+    "no-array-constructor": "error",
+    "no-unused-vars": ["error", { "ignoreRestSiblings": true }],
+
+    "react-hooks/rules-of-hooks": "error",
+    "react-hooks/exhaustive-deps": "warn",
+    "react/only-export-components": ["error", { "allowConstantExport": true }],
+    "react/no-children-prop": "off",
+    "react-hooks/incompatible-library": "warn",
+
+    "shadcn/no-restyle": [
+      "error",
+      {
+        "allow": ["layout"],
+        "contracts": [
+          {
+            "pattern": "^(Card(Header|Content|Footer)|Field(Group|Set)?|Collapsible(Content)?|(Dialog|Sheet|Drawer|AlertDialog)(Header|Footer)|Empty(Header|Content))$",
+            "allow": ["layout", "spacing"]
+          },
+          { "pattern": "^Table(Head|Cell)$", "allow": ["layout", "spacing", "typography"] },
+          { "pattern": "^Skeleton$", "allow": ["layout", "shape"] }
+        ]
+      }
+    ],
+    "shadcn/no-raw-colors": "error",
+    "shadcn/no-arbitrary-values": ["error", { "allow": ["layout"] }],
+    "shadcn/no-inline-styles": "error",
+    "shadcn/require-static-classes": "error",
+
+    "lapis/no-as-child": "error",
+    "lapis/no-space-utilities": "error",
+    "lapis/no-dark-colors": "error",
+
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "regex": "^@ctrl-k/lapis-react(/|$)",
+            "message": "Import from `@ctrl-k/lapis` (or `@ctrl-k/lapis/<component>`). `@ctrl-k/lapis-react` is an internal package."
+          }
+        ]
+      }
+    ]
+  }
+}

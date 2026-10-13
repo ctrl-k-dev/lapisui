@@ -21,7 +21,8 @@ jobs:
       - run: pnpm build
       - run: pnpm --filter @ctrl-k/lapis-react size
       - run: pnpm typecheck
-      - run: pnpm lint
+      - name: Lint (oxlint)
+        run: pnpm lint
       - run: pnpm test:unit
       - run: pnpm --filter @ctrl-k/lapis-docs exec playwright install --with-deps chromium
       - run: pnpm --filter @ctrl-k/lapis-docs test:e2e

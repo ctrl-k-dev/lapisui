@@ -1,0 +1,86 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // Dogfood the shareable preset exactly as an app would consume it.
+  "extends": ["./node_modules/@ctrl-k/lapis-oxlint-config/index.json"],
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/node_modules/**",
+    "**/test-results/**",
+    "**/playwright-report/**",
+    "apps/docs/e2e/__screenshots__/**",
+    "apps/docs/scenarios.json",
+    // Generated per-component re-exports (packages/lapis/scripts/generate-entries.mjs).
+    "packages/lapis/src/components/**",
+    // Vendored agent skills (examples, not product code).
+    ".agents/**",
+    // Lint fixtures contain violations on purpose.
+    "packages/oxlint-config/test/fixtures/**",
+    // Only the library and docs sources are linted as TypeScript.
+    "**/*.{ts,tsx,mts,cts}",
+    "!packages/react/src/**",
+    "!apps/docs/src/**"
+  ],
+  "rules": {
+    // The docs app is part of the monorepo and imports @ctrl-k/lapis-react directly.
+    "no-restricted-imports": "off"
+  },
+  "overrides": [
+    {
+      // The library defines the components, so restyling rules are off inside it.
+      // Components may tune token opacity per theme (dark:bg-input/30).
+      "files": ["packages/react/src/components/**"],
+      "rules": {
+        "shadcn/no-restyle": "off",
+        "shadcn/no-arbitrary-values": "off",
+        "shadcn/require-static-classes": "off",
+        "lapis/no-dark-colors": "off",
+        "react/only-export-components": "off"
+      }
+    },
+    {
+      // Upstream shadcn chart: series colors are runtime config, injected as CSS variables.
+      "files": ["packages/react/src/components/chart.tsx"],
+      "rules": { "shadcn/no-inline-styles": "off" }
+    },
+    {
+      // Registry entries export metadata next to demos; HMR full-reloads them, which is fine.
+      "files": ["apps/docs/src/registry/**", "apps/docs/src/router.tsx"],
+      "rules": { "react/only-export-components": "off" }
+    },
+    {
+      // Adopted after the docs app was written: existing findings are warnings until cleared.
+      // Flip to "error" (or drop this block) once `pnpm lint` reports none.
+      // Oxlint resets a rule's options when an override sets only its severity,
+      // so the preset's options are repeated here.
+      "files": ["apps/docs/src/**"],
+      "rules": {
+        "shadcn/no-restyle": [
+          "warn",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              {
+                "pattern": "^(Card(Header|Content|Footer)|Field(Group|Set)?|Collapsible(Content)?|(Dialog|Sheet|Drawer|AlertDialog)(Header|Footer)|Empty(Header|Content))$",
+                "allow": ["layout", "spacing"]
+              },
+              { "pattern": "^Table(Head|Cell)$", "allow": ["layout", "spacing", "typography"] },
+              { "pattern": "^Skeleton$", "allow": ["layout", "shape"] }
+            ]
+          }
+        ],
+        "shadcn/no-inline-styles": "warn",
+        "shadcn/no-arbitrary-values": ["warn", { "allow": ["layout"] }],
+        "shadcn/require-static-classes": "warn"
+      }
+    },
+    {
+      // These pages render the raw token values themselves (swatches, type scale, easing curves).
+      "files": [
+        "apps/docs/src/pages/colors.tsx",
+        "apps/docs/src/pages/typography.tsx",
+        "apps/docs/src/pages/foundations/**"
+      ],
+      "rules": { "shadcn/no-inline-styles": "off", "shadcn/no-arbitrary-values": "off" }
+    }
+  ]
+}

@@ -504,6 +504,22 @@
     "scenarioId": "wrapping"
   },
   {
+    "slug": "markdown",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "markdown",
+    "scenarioId": "streaming"
+  },
+  {
+    "slug": "markdown",
+    "scenarioId": "custom-code"
+  },
+  {
+    "slug": "markdown",
+    "scenarioId": "in-chat"
+  },
+  {
     "slug": "marker",
     "scenarioId": "default"
   },

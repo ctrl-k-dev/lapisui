@@ -17,6 +17,12 @@ export const router = createBrowserRouter([
     lazy: () => import("@/pages/preview").then((m) => ({ Component: m.PreviewPage })),
   },
   {
+    // Full-screen example apps: their own minimal frame, no docs chrome.
+    path: "/examples/:slug",
+    HydrateFallback,
+    lazy: () => import("@/pages/example-frame").then((m) => ({ Component: m.ExampleFramePage })),
+  },
+  {
     // Sandboxed playground runtime. main.tsx renders it directly when loaded in
     // its iframe; listed here so the router never treats it as a 404.
     path: FRAME_PATH,
@@ -31,6 +37,7 @@ export const router = createBrowserRouter([
       { path: "foundations/colors", lazy: () => import("@/pages/colors").then((m) => ({ Component: m.ColorsPage })) },
       { path: "foundations/typography", lazy: () => import("@/pages/typography").then((m) => ({ Component: m.TypographyPage })) },
       { path: "foundations/spacing-and-radius", lazy: () => import("@/pages/foundations/spacing-and-radius").then((m) => ({ Component: m.SpacingAndRadiusPage })) },
+      { path: "foundations/elevation", lazy: () => import("@/pages/foundations/elevation").then((m) => ({ Component: m.ElevationPage })) },
       { path: "foundations/motion", lazy: () => import("@/pages/foundations/motion").then((m) => ({ Component: m.MotionPage })) },
       { path: "foundations/iconography", lazy: () => import("@/pages/foundations/iconography").then((m) => ({ Component: m.IconographyPage })) },
       { path: "guides/installation", lazy: () => import("@/pages/guides/installation").then((m) => ({ Component: m.InstallationPage })) },
@@ -40,6 +47,7 @@ export const router = createBrowserRouter([
       { path: "guides/accessibility", lazy: () => import("@/pages/guides/accessibility").then((m) => ({ Component: m.AccessibilityPage })) },
       { path: "guides/linting", lazy: () => import("@/pages/guides/linting").then((m) => ({ Component: m.LintingPage })) },
       { path: "guides/contributing", lazy: () => import("@/pages/guides/contributing").then((m) => ({ Component: m.ContributingPage })) },
+      { path: "examples", lazy: () => import("@/pages/examples").then((m) => ({ Component: m.ExamplesPage })) },
       { path: "playground", lazy: () => import("@/pages/playground").then((m) => ({ Component: m.PlaygroundPage })) },
       { path: "components", lazy: () => import("@/pages/components").then((m) => ({ Component: m.ComponentsPage })) },
       { path: "components/:slug", lazy: () => import("@/pages/component-detail").then((m) => ({ Component: m.ComponentDetailPage })) },
