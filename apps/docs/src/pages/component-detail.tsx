@@ -1,0 +1,342 @@
+import type { ReactNode } from "react"
+import { Link, useParams } from "react-router"
+
+import { Badge } from "@ctrl-k/lapis-react/components/badge"
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@ctrl-k/lapis-react/components/breadcrumb"
+import { Button } from "@ctrl-k/lapis-react/components/button"
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@ctrl-k/lapis-react/components/card"
+import { Kbd } from "@ctrl-k/lapis-react/components/kbd"
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@ctrl-k/lapis-react/components/table"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ctrl-k/lapis-react/components/tabs"
+import { CodeBlock } from "@/components/code-block"
+import { PageHeader } from "@/components/page-header"
+import { PreviewErrorBoundary } from "@/components/error-boundary"
+import { Playground, useActiveScenario } from "@/components/playground"
+import { useDocumentTitle } from "@/hooks/use-document-title"
+import { getComponent } from "@/registry"
+import { defaultValues } from "@/registry/manifest"
+import type { ComponentDoc, Control } from "@/registry/types"
+import { NotFoundPage } from "@/pages/not-found"
+
+export function ComponentDetailPage() {
+  const { slug } = useParams()
+  const doc = getComponent(slug)
+
+  if (!doc) {
+    return (
+      <NotFoundPage
+        title="Component not found"
+        description={`There is no component called “${slug}”.`}
+      />
+    )
+  }
+
+  return <ComponentDetail key={doc.slug} doc={doc} />
+}
+
+function ComponentDetail({ doc }: { doc: ComponentDoc }) {
+  useDocumentTitle(doc.name)
+
+  return (
+    <div className="mx-auto flex max-w-[1600px] flex-col gap-8 p-6 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:p-8">
+      <article className="flex min-w-0 flex-col gap-6" aria-labelledby="component-title">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink render={<Link to="/components" />}>Components</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>{doc.name}</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+
+        <PageHeader
+          eyebrow={<Badge variant="secondary">{doc.category}</Badge>}
+          title={<span id="component-title">{doc.name}</span>}
+          description={doc.description}
+        />
+
+        <Tabs defaultValue="overview" className="gap-4">
+          <TabsList aria-label={`${doc.name} documentation`}>
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="api">API reference</TabsTrigger>
+            <TabsTrigger value="a11y">Accessibility</TabsTrigger>
+            <TabsTrigger value="examples">Examples</TabsTrigger>
+          </TabsList>
+          <TabsContent value="overview">
+            <OverviewTab doc={doc} />
+          </TabsContent>
+          <TabsContent value="api">
+            <ApiTab doc={doc} />
+          </TabsContent>
+          <TabsContent value="a11y">
+            <AccessibilityTab doc={doc} />
+          </TabsContent>
+          <TabsContent value="examples">
+            <ExamplesTab doc={doc} />
+          </TabsContent>
+        </Tabs>
+      </article>
+
+      <div className="min-w-0 lg:sticky lg:top-20">
+        <Playground doc={doc} />
+      </div>
+    </div>
+  )
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="font-heading text-lg font-semibold tracking-tight">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+function Prose({ text }: { text: string }) {
+  // Render `code` spans from registry copy.
+  const parts = text.split(/(`[^`]+`)/g)
+  return (
+    <>
+      {parts.map((part, index) =>
+        part.startsWith("`") && part.endsWith("`") ? (
+          <code key={index} className="rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.85em]">
+            {part.slice(1, -1)}
+          </code>
+        ) : (
+          part
+        )
+      )}
+    </>
+  )
+}
+
+function BulletList({ items }: { items: string[] }) {
+  return (
+    <ul className="flex list-disc flex-col gap-2 pl-5 text-sm leading-relaxed">
+      {items.map((item) => (
+        <li key={item}>
+          <Prose text={item} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function OverviewTab({ doc }: { doc: ComponentDoc }) {
+  const importSnippet = `import { ${doc.imports.join(", ")} } from "${doc.importPath}"`
+  return (
+    <div className="flex flex-col gap-8">
+      <Section title="Usage">
+        <BulletList items={doc.usage} />
+      </Section>
+      <Section title="Import">
+        <CodeBlock code={importSnippet} label="Import statement" />
+      </Section>
+      {doc.anatomy && doc.anatomy.length > 0 && (
+        <Section title="Anatomy">
+          <Table>
+            <TableCaption className="sr-only">{doc.name} parts</TableCaption>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">Part</TableHead>
+                <TableHead scope="col">Description</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {doc.anatomy.map((part) => (
+                <TableRow key={part.name}>
+                  <TableCell className="align-top font-mono text-xs">{part.name}</TableCell>
+                  <TableCell className="whitespace-normal">
+                    <Prose text={part.description} />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Section>
+      )}
+    </div>
+  )
+}
+
+function typeOf(control: Control): string {
+  if (control.propType) return control.propType
+  switch (control.type) {
+    case "boolean":
+      return "boolean"
+    case "select":
+      return control.options.map((option) => `"${option}"`).join(" | ")
+    case "text":
+      return "string"
+    case "number":
+    case "range":
+      return "number"
+  }
+}
+
+/** Real props across all scenarios. Demo-only controls (propType "—") are omitted. */
+function propsOf(doc: ComponentDoc): Control[] {
+  const seen = new Map<string, Control>()
+  for (const scenario of doc.scenarios) {
+    for (const control of scenario.controls) {
+      if (control.propType === "—" || seen.has(control.name)) continue
+      seen.set(control.name, control)
+    }
+  }
+  return [...seen.values()]
+}
+
+function ApiTab({ doc }: { doc: ComponentDoc }) {
+  const props = propsOf(doc)
+  return (
+    <Section title="Props">
+      <p className="text-sm text-muted-foreground">
+        Props exposed in the playground for <code className="font-mono">{doc.imports[0]}</code>. The
+        root also accepts the props of the underlying Base UI part or HTML element, including{" "}
+        <code className="font-mono">className</code> and <code className="font-mono">render</code>{" "}
+        where supported.
+      </p>
+      <Table data-testid="api-table">
+        <TableCaption className="sr-only">{doc.name} props</TableCaption>
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col">Prop</TableHead>
+            <TableHead scope="col">Type</TableHead>
+            <TableHead scope="col">Default</TableHead>
+            <TableHead scope="col">Description</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {props.map((control) => (
+            <TableRow key={control.name}>
+              <TableCell className="align-top font-mono text-xs font-medium">
+                {control.name}
+              </TableCell>
+              <TableCell className="max-w-48 align-top font-mono text-xs whitespace-normal text-muted-foreground">
+                {typeOf(control)}
+              </TableCell>
+              <TableCell className="align-top font-mono text-xs">
+                {JSON.stringify(control.defaultValue)}
+              </TableCell>
+              <TableCell className="min-w-48 align-top whitespace-normal">
+                {control.description ? <Prose text={control.description} /> : control.label}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </Section>
+  )
+}
+
+function AccessibilityTab({ doc }: { doc: ComponentDoc }) {
+  const { keyboard, aria, notes } = doc.a11y
+  return (
+    <div className="flex flex-col gap-8">
+      <Section title="Keyboard interactions">
+        {keyboard.length > 0 ? (
+          <Table data-testid="keyboard-table">
+            <TableCaption className="sr-only">Keyboard interactions for {doc.name}</TableCaption>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col" className="w-40">
+                  Key
+                </TableHead>
+                <TableHead scope="col">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {keyboard.map((row) => (
+                <TableRow key={row.key}>
+                  <TableCell className="align-top">
+                    <span className="flex flex-wrap gap-1">
+                      {row.key.split(" + ").map((key) => (
+                        <Kbd key={key}>{key}</Kbd>
+                      ))}
+                    </span>
+                  </TableCell>
+                  <TableCell className="whitespace-normal">
+                    <Prose text={row.action} />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {doc.name} is not interactive and has no keyboard interactions of its own.
+          </p>
+        )}
+      </Section>
+      <Section title="ARIA and semantics">
+        <BulletList items={aria} />
+      </Section>
+      <Section title="WCAG considerations">
+        <BulletList items={notes} />
+      </Section>
+    </div>
+  )
+}
+
+function ExamplesTab({ doc }: { doc: ComponentDoc }) {
+  const [active, setScenario] = useActiveScenario(doc)
+  return (
+    <div className="grid gap-4 xl:grid-cols-2">
+      {doc.scenarios.map((scenario) => (
+        <Card key={scenario.id}>
+          <CardHeader>
+            <CardTitle>
+              <h3>{scenario.name}</h3>
+            </CardTitle>
+            {scenario.description && (
+              <CardDescription>
+                <Prose text={scenario.description} />
+              </CardDescription>
+            )}
+            <CardAction>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={active.id === scenario.id}
+                onClick={() => setScenario(scenario.id)}
+              >
+                {active.id === scenario.id ? "In playground" : "Open in playground"}
+              </Button>
+            </CardAction>
+          </CardHeader>
+          <CardContent className="flex min-h-32 items-center justify-center">
+            <PreviewErrorBoundary>
+              {scenario.render(defaultValues(scenario.controls))}
+            </PreviewErrorBoundary>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  )
+}

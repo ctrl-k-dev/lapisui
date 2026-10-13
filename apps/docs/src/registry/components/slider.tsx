@@ -1,0 +1,173 @@
+import { useId, useState } from "react"
+
+import { Field, FieldLabel } from "@ctrl-k/lapis-react/components/field"
+import { Slider } from "@ctrl-k/lapis-react/components/slider"
+
+import { control, defineComponent, defineScenario, expr, jsx, nd } from "../define"
+
+function VolumeSlider(p: {
+  defaultValue: number
+  orientation: "horizontal" | "vertical"
+  disabled: boolean
+}) {
+  const labelId = useId()
+  const [value, setValue] = useState(p.defaultValue)
+  const horizontal = p.orientation === "horizontal"
+  return (
+    <Field data-disabled={p.disabled || undefined} className={horizontal ? "w-full max-w-sm" : "w-fit"}>
+      <div className="flex items-center justify-between gap-4">
+        <FieldLabel id={labelId}>Volume</FieldLabel>
+        <span className="text-sm text-muted-foreground tabular-nums">{value}</span>
+      </div>
+      <div className={horizontal ? undefined : "h-40"}>
+        <Slider
+          value={value}
+          onValueChange={(v) => setValue(v as number)}
+          orientation={p.orientation}
+          disabled={p.disabled}
+          aria-labelledby={labelId}
+        />
+      </div>
+    </Field>
+  )
+}
+
+function PriceRangeSlider(p: { step: number; disabled: boolean }) {
+  const labelId = useId()
+  const [value, setValue] = useState([25, 75])
+  return (
+    <Field data-disabled={p.disabled || undefined} className="w-full max-w-sm">
+      <div className="flex items-center justify-between gap-4">
+        <FieldLabel id={labelId}>Price range</FieldLabel>
+        <span className="text-sm text-muted-foreground tabular-nums">
+          ${value[0]} – ${value[1]}
+        </span>
+      </div>
+      <Slider
+        value={value}
+        onValueChange={(v) => setValue(v as number[])}
+        step={p.step}
+        disabled={p.disabled}
+        aria-labelledby={labelId}
+      />
+    </Field>
+  )
+}
+
+export const sliderDoc = defineComponent({
+  slug: "slider",
+  name: "Slider",
+  description: "Lets users pick a value or range by dragging a thumb along a track.",
+  category: "Forms",
+  tags: ["range", "input", "volume", "range slider", "form", "number"],
+  importPath: "@ctrl-k/lapis-react/components/slider",
+  imports: ["Slider"],
+  usage: [
+    "Use for approximate values where the relative position matters (volume, opacity, price range). For exact numbers, use an Input or NumberField.",
+    "Pass an array to `defaultValue` / `value`: one item for a single thumb, two for a range. A thumb is rendered per item.",
+    "Set `min`, `max` and `step` to match the domain. Defaults are 0, 100 and 1.",
+    "Every slider needs an accessible name. Prefer a visible `FieldLabel` with an `id`, referenced by `aria-labelledby` on the Slider; use `aria-label` only when the purpose is visually obvious. Show the current value next to the label.",
+    "Range thumbs are named \"Minimum\" and \"Maximum\" by default (inside the labelled group). Override with `getAriaLabel(index)`.",
+    "Vertical sliders need a height on their container; the control has a `min-h-40` floor.",
+  ],
+  scenarios: [
+    defineScenario({
+      id: "default",
+      name: "Slider",
+      description: "A single-thumb slider.",
+      controls: [
+        control.range("defaultValue", "Default value", 50, {
+          min: 0,
+          max: 100,
+          description: "Initial value (uncontrolled). Pass an array: one item per thumb.",
+          propType: "number[]",
+        }),
+        control.select("orientation", "Orientation", ["horizontal", "vertical"] as const, "horizontal", {
+          description: "Direction of the track. Also changes which arrow keys move the thumb.",
+          propType: `"horizontal" | "vertical"`,
+        }),
+        control.boolean("disabled", "Disabled", false, {
+          description: "Prevents interaction and dims the control.",
+        }),
+      ],
+      render: (p) => <VolumeSlider key={p.defaultValue} {...p} />,
+      code: (p) =>
+        [
+          `const [value, setValue] = useState(${p.defaultValue})`,
+          "",
+          jsx("Field", { "data-disabled": p.disabled, className: p.orientation === "horizontal" ? "max-w-sm" : undefined }, [
+            jsx("div", { className: "flex items-center justify-between gap-4" }, [
+              jsx("FieldLabel", { id: "volume-label" }, "Volume"),
+              jsx("span", { className: "text-sm text-muted-foreground tabular-nums" }, "{value}"),
+            ]),
+            jsx("Slider", {
+              value: expr("value"),
+              onValueChange: expr("(v) => setValue(v as number)"),
+              orientation: nd(p.orientation, "horizontal"),
+              disabled: p.disabled,
+              "aria-labelledby": "volume-label",
+            }),
+          ]),
+        ].join("\n"),
+    }),
+    defineScenario({
+      id: "range",
+      name: "Range",
+      description: "Two thumbs selecting a minimum and maximum.",
+      controls: [
+        control.range("step", "Step", 5, {
+          min: 1,
+          max: 25,
+          description: "Increment between values, also the arrow-key step.",
+          propType: "number",
+        }),
+        control.boolean("disabled", "Disabled", false, {
+          description: "Prevents interaction and dims the control.",
+        }),
+      ],
+      render: (p) => <PriceRangeSlider {...p} />,
+      code: (p) =>
+        [
+          "const [value, setValue] = useState([25, 75])",
+          "",
+          jsx("Field", { "data-disabled": p.disabled, className: "max-w-sm" }, [
+            jsx("div", { className: "flex items-center justify-between gap-4" }, [
+              jsx("FieldLabel", { id: "price-label" }, "Price range"),
+              jsx("span", { className: "text-sm text-muted-foreground tabular-nums" }, "${value[0]} – ${value[1]}"),
+            ]),
+            jsx("Slider", {
+              value: expr("value"),
+              onValueChange: expr("(v) => setValue(v as number[])"),
+              step: nd(p.step, 1),
+              disabled: p.disabled,
+              "aria-labelledby": "price-label",
+            }),
+          ]),
+        ].join("\n"),
+    }),
+  ],
+  a11y: {
+    keyboard: [
+      { key: "Arrow Right / Arrow Up", action: "Increases the focused thumb by one `step`." },
+      { key: "Arrow Left / Arrow Down", action: "Decreases the focused thumb by one `step`." },
+      { key: "Shift + Arrow", action: "Changes the value by `largeStep` (default 10)." },
+      { key: "Page Up / Page Down", action: "Increases or decreases the value by `largeStep`." },
+      { key: "Home / End", action: "Sets the thumb to `min` / `max` (bounded by the other thumb in a range)." },
+      { key: "Tab", action: "Moves focus between thumbs, then out of the slider." },
+    ],
+    aria: [
+      "Each thumb contains a visually hidden `<input type=\"range\">`, which exposes the `slider` role with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and `aria-orientation`.",
+      "In a range slider, each thumb's default `aria-valuetext` reads \"25 start range\" / \"75 end range\".",
+      "The root renders `role=\"group\"`. `aria-labelledby` on `Slider` labels the group and is forwarded by Base UI to every thumb input; `aria-label` is applied to the group and passed to the thumb by Lapis.",
+      "Range thumbs get `aria-label` \"Minimum\" / \"Maximum\" (or \"<aria-label> minimum\" / \"... maximum\" when `aria-label` is set), so each input has a distinct name inside the labelled group. Override with `getAriaLabel(index)`; add units with `getAriaValueText`.",
+      "When `disabled`, the inputs are disabled and the root gets `data-disabled`.",
+    ],
+    notes: [
+      "WCAG 4.1.2 Name, Role, Value / 1.3.1: a slider without a name fails axe `label` on the hidden range input. Always pass `aria-labelledby` (to a visible label) or `aria-label`.",
+      "WCAG 1.4.11 Non-text Contrast: the white thumb relies on its `border-ring` outline, and the `bg-primary` range on the `bg-muted` track. Both need 3:1 against adjacent colours, especially in dark mode.",
+      "WCAG 2.5.7 Dragging Movements: clicking the track jumps the thumb there, which provides a single-pointer alternative to dragging.",
+      "WCAG 2.5.8 Target Size: the thumb is 12px but has an invisible `after:-inset-2` hit area (28px). Keep at least 24px of spacing around it.",
+      "WCAG 1.3.1 Info and Relationships: show the current value as text (e.g. next to the label). The thumb position alone doesn't convey a precise value.",
+    ],
+  },
+})

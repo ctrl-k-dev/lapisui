@@ -4,19 +4,35 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "pnpm run scenarios && vite",
+    "build": "pnpm run scenarios && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "playwright test",
+    "test:e2e": "playwright test",
+    "test:e2e:update": "playwright test --update-snapshots",
+    "test:a11y": "playwright test a11y",
+    "scenarios": "node scripts/generate-scenarios.mjs"
   },
   "dependencies": {
     "@ctrl-k/lapis": "workspace:*",
+    "@ctrl-k/lapis-react": "workspace:*",
+    "@ctrl-k/lapis-tokens": "workspace:*",
+    "culori": "^4.0.2",
+    "lucide-react": "^1.55.0",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react-dom": "^19.3.0",
+    "react-router": "^8.4.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
+    "@playwright/test": "^1.64.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/culori": "^4.0.1",
+    "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.1.2"
+    "@vitejs/plugin-react": "^6.1.2",
+    "tailwindcss": "^4.3.3"
   }
 }

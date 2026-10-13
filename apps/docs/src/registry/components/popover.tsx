@@ -1,0 +1,110 @@
+import { Button } from "@ctrl-k/lapis-react/components/button"
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@ctrl-k/lapis-react/components/popover"
+
+import { control, defineComponent, defineScenario, expr, jsx, nd } from "../define"
+
+const SIDES = ["top", "right", "bottom", "left"] as const
+const ALIGNS = ["start", "center", "end"] as const
+
+export const popoverDoc = defineComponent({
+  slug: "popover",
+  name: "Popover",
+  description: "Shows rich, non-modal content in a floating panel anchored to a trigger.",
+  category: "Overlay",
+  tags: ["overlay", "floating", "dropdown", "flyout", "panel", "anchor"],
+  importPath: "@ctrl-k/lapis-react/components/popover",
+  imports: [
+    "Popover",
+    "PopoverContent",
+    "PopoverDescription",
+    "PopoverHeader",
+    "PopoverTitle",
+    "PopoverTrigger",
+  ],
+  usage: [
+    "Use for secondary content or small forms tied to a trigger, such as filters, share settings or a quick edit.",
+    "Use Tooltip for short, non-interactive hints and Dialog when the task needs the user's full attention.",
+    "Compose the trigger with `render`: `<PopoverTrigger render={<Button variant=\"outline\" />}>`. Don't nest a Button inside the trigger.",
+    "Add `PopoverTitle` (and `PopoverDescription`) so the popup gets an accessible name and description.",
+    "`side` and `align` are preferences: the popup flips and shifts to stay in the viewport.",
+  ],
+  anatomy: [
+    { name: "Popover", description: "Root. Holds open state (`open`, `defaultOpen`, `onOpenChange`)." },
+    { name: "PopoverTrigger", description: "Button that toggles the popup. Use `render` to style it as a Button." },
+    { name: "PopoverContent", description: "Portalled, positioned popup. Takes `side`, `align`, `sideOffset`, `alignOffset`." },
+    { name: "PopoverHeader", description: "Layout wrapper for the title and description." },
+    { name: "PopoverTitle", description: "Heading that labels the popup." },
+    { name: "PopoverDescription", description: "Supporting text that describes the popup." },
+  ],
+  scenarios: [
+    defineScenario({
+      id: "default",
+      name: "Popover",
+      description: "An outline button that opens a popover with a header.",
+      controls: [
+        control.select("side", "Side", SIDES, "bottom", {
+          description: "Preferred side of the trigger to place the popup on. Set on `PopoverContent`.",
+          propType: `"top" | "right" | "bottom" | "left" | "inline-start" | "inline-end"`,
+        }),
+        control.select("align", "Align", ALIGNS, "center", {
+          description: "Alignment against the trigger along the chosen side. Set on `PopoverContent`.",
+          propType: `"start" | "center" | "end"`,
+        }),
+        control.text("title", "Title", "Dimensions", {
+          description: "Content of `PopoverTitle`.",
+          propType: "ReactNode",
+        }),
+      ],
+      render: (p) => (
+        <Popover>
+          <PopoverTrigger render={<Button variant="outline" />}>Open popover</PopoverTrigger>
+          <PopoverContent side={p.side} align={p.align}>
+            <PopoverHeader>
+              <PopoverTitle>{p.title}</PopoverTitle>
+              <PopoverDescription>Set the dimensions for the layer.</PopoverDescription>
+            </PopoverHeader>
+          </PopoverContent>
+        </Popover>
+      ),
+      code: (p) =>
+        jsx("Popover", {}, [
+          jsx("PopoverTrigger", { render: expr(`<Button variant="outline" />`) }, "Open popover"),
+          jsx(
+            "PopoverContent",
+            { side: nd(p.side, "bottom"), align: nd(p.align, "center") },
+            [
+              jsx("PopoverHeader", {}, [
+                jsx("PopoverTitle", {}, p.title),
+                jsx("PopoverDescription", {}, "Set the dimensions for the layer."),
+              ]),
+            ]
+          ),
+        ]),
+    }),
+  ],
+  a11y: {
+    keyboard: [
+      { key: "Enter / Space", action: "On the trigger, opens or closes the popover." },
+      { key: "Tab", action: "Moves focus through the popup's content, then on to the rest of the page." },
+      { key: "Escape", action: "Closes the popover and returns focus to the trigger." },
+    ],
+    aria: [
+      "The trigger gets `aria-haspopup=\"dialog\"` and `aria-expanded`, plus `aria-controls` pointing to the popup while open.",
+      "The popup renders with `role=\"dialog\"`, labelled by `PopoverTitle` (`aria-labelledby`) and described by `PopoverDescription` (`aria-describedby`).",
+      "It is non-modal: the rest of the page stays reachable and clicking outside closes it.",
+    ],
+    notes: [
+      "WCAG 2.1.2 No Keyboard Trap: focus can always leave with Tab or Escape. Keep that behaviour; if users must not leave, use a Dialog.",
+      "WCAG 2.4.3 Focus Order: the popup is portalled, but focus moves into it on open and back to the trigger on close, so the order stays logical.",
+      "WCAG 1.4.13 Content on Hover or Focus: popovers open on click and stay until dismissed. Don't switch to `openOnHover` for content users must read or interact with.",
+      "WCAG 1.4.10 Reflow: the panel is `w-72` (288px) and fits a 320px viewport. Check custom widths at 400% zoom.",
+    ],
+  },
+})

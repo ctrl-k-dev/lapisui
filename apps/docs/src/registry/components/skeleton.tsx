@@ -1,0 +1,77 @@
+import { Skeleton } from "@ctrl-k/lapis-react/components/skeleton"
+
+import { control, defineComponent, defineScenario, jsx } from "../define"
+
+const LINE_WIDTHS = ["w-full", "w-5/6", "w-4/6", "w-3/6", "w-2/6"] as const
+
+function lineWidth(index: number) {
+  return LINE_WIDTHS[index % LINE_WIDTHS.length]
+}
+
+export const skeletonDoc = defineComponent({
+  slug: "skeleton",
+  name: "Skeleton",
+  description: "A pulsing placeholder that previews the shape of content while it loads.",
+  category: "Feedback",
+  tags: ["loading", "placeholder", "shimmer", "loader", "content loading"],
+  importPath: "@ctrl-k/lapis-react/components/skeleton",
+  imports: ["Skeleton"],
+  usage: [
+    "Use while content with a known layout loads, so the page doesn't jump when it arrives.",
+    "Mirror the real layout: match sizes with `size-*`, `h-*` and `w-*`, and use `rounded-full` for avatars.",
+    "Don't build custom `animate-pulse` divs; compose `Skeleton` instead.",
+    "For actions in progress (saving, submitting) use Spinner; for measurable work use Progress.",
+  ],
+  scenarios: [
+    defineScenario({
+      id: "default",
+      name: "Skeleton",
+      description: "A profile-card placeholder: avatar circle plus text lines.",
+      controls: [
+        control.range("lines", "Lines", 2, {
+          min: 1,
+          max: 5,
+          description: "Number of text-line skeletons. Each line is a `Skeleton` with a height and width.",
+          propType: "—",
+        }),
+        control.boolean("avatar", "Avatar", true, {
+          description: "Shows a circular avatar placeholder (`size-12 rounded-full`).",
+          propType: "—",
+        }),
+      ],
+      render: (p) => (
+        <div className="flex w-full max-w-sm items-center gap-4" aria-busy="true">
+          {p.avatar && <Skeleton className="size-12 shrink-0 rounded-full" />}
+          <div className="flex flex-1 flex-col gap-2">
+            {Array.from({ length: p.lines }, (_, i) => (
+              <Skeleton key={i} className={`h-4 ${lineWidth(i)}`} />
+            ))}
+          </div>
+        </div>
+      ),
+      code: (p) =>
+        jsx("div", { className: "flex w-full max-w-sm items-center gap-4", "aria-busy": "true" }, [
+          p.avatar ? jsx("Skeleton", { className: "size-12 shrink-0 rounded-full" }) : null,
+          jsx(
+            "div",
+            { className: "flex flex-1 flex-col gap-2" },
+            Array.from({ length: p.lines }, (_, i) => jsx("Skeleton", { className: `h-4 ${lineWidth(i)}` }))
+          ),
+        ]),
+    }),
+  ],
+  a11y: {
+    keyboard: [],
+    aria: [
+      "Renders a plain `<div>` with no role, so screen readers skip it (there's no text to read).",
+      "Set `aria-busy=\"true\"` on the container that is loading, and remove it once content arrives.",
+      "Announce completion or loading state with a live region or visually hidden text if the wait is long, since the skeleton itself is silent.",
+    ],
+    notes: [
+      "WCAG 2.3.3 Animation from Interactions: the pulse uses `animate-pulse`. Respect `prefers-reduced-motion` (e.g. `motion-reduce:animate-none`) for users who disable animation.",
+      "WCAG 2.2.2 Pause, Stop, Hide: pulsing that lasts more than 5 seconds counts as moving content. Replace long-running skeletons with a message or a Spinner plus status text.",
+      "WCAG 4.1.3 Status Messages: a skeleton conveys nothing to screen-reader users. Pair it with `aria-busy` on the region and a polite announcement when loading takes noticeable time.",
+      "WCAG 1.4.11 Non-text Contrast doesn't apply because skeletons are decorative, but keep `bg-muted` distinguishable from the surface so sighted users read it as loading.",
+    ],
+  },
+})

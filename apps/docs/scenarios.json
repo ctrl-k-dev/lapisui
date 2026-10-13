@@ -1,0 +1,330 @@
+[
+  {
+    "slug": "accordion",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "alert",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "alert",
+    "scenarioId": "destructive"
+  },
+  {
+    "slug": "alert",
+    "scenarioId": "with-action"
+  },
+  {
+    "slug": "alert",
+    "scenarioId": "title-only"
+  },
+  {
+    "slug": "alert-dialog",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "avatar",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "avatar",
+    "scenarioId": "with-image"
+  },
+  {
+    "slug": "avatar",
+    "scenarioId": "with-badge"
+  },
+  {
+    "slug": "avatar",
+    "scenarioId": "group"
+  },
+  {
+    "slug": "badge",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "badge",
+    "scenarioId": "with-icon"
+  },
+  {
+    "slug": "badge",
+    "scenarioId": "as-link"
+  },
+  {
+    "slug": "badge",
+    "scenarioId": "count"
+  },
+  {
+    "slug": "breadcrumb",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "button",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "button",
+    "scenarioId": "icon-button"
+  },
+  {
+    "slug": "button",
+    "scenarioId": "text-button"
+  },
+  {
+    "slug": "button",
+    "scenarioId": "loading"
+  },
+  {
+    "slug": "button",
+    "scenarioId": "with-icon"
+  },
+  {
+    "slug": "button",
+    "scenarioId": "destructive"
+  },
+  {
+    "slug": "button",
+    "scenarioId": "as-link"
+  },
+  {
+    "slug": "button-group",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "card",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "card",
+    "scenarioId": "with-form"
+  },
+  {
+    "slug": "card",
+    "scenarioId": "stat"
+  },
+  {
+    "slug": "checkbox",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "checkbox",
+    "scenarioId": "with-description"
+  },
+  {
+    "slug": "checkbox",
+    "scenarioId": "group"
+  },
+  {
+    "slug": "checkbox",
+    "scenarioId": "invalid"
+  },
+  {
+    "slug": "collapsible",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "combobox",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "command",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "dialog",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "dialog",
+    "scenarioId": "with-form"
+  },
+  {
+    "slug": "dialog",
+    "scenarioId": "scrollable"
+  },
+  {
+    "slug": "dropdown-menu",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "empty",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "field",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "input",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "input",
+    "scenarioId": "with-label-and-description"
+  },
+  {
+    "slug": "input",
+    "scenarioId": "invalid"
+  },
+  {
+    "slug": "input",
+    "scenarioId": "file"
+  },
+  {
+    "slug": "input-group",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "kbd",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "label",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "popover",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "progress",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "radio-group",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "radio-group",
+    "scenarioId": "with-descriptions"
+  },
+  {
+    "slug": "radio-group",
+    "scenarioId": "choice-cards"
+  },
+  {
+    "slug": "radio-group",
+    "scenarioId": "invalid"
+  },
+  {
+    "slug": "scroll-area",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "select",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "select",
+    "scenarioId": "with-groups"
+  },
+  {
+    "slug": "select",
+    "scenarioId": "with-field"
+  },
+  {
+    "slug": "select",
+    "scenarioId": "multiple"
+  },
+  {
+    "slug": "separator",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "sheet",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "skeleton",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "slider",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "slider",
+    "scenarioId": "range"
+  },
+  {
+    "slug": "spinner",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "switch",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "switch",
+    "scenarioId": "settings-row"
+  },
+  {
+    "slug": "switch",
+    "scenarioId": "settings-group"
+  },
+  {
+    "slug": "switch",
+    "scenarioId": "invalid"
+  },
+  {
+    "slug": "table",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "tabs",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "tabs",
+    "scenarioId": "with-icons"
+  },
+  {
+    "slug": "tabs",
+    "scenarioId": "vertical"
+  },
+  {
+    "slug": "textarea",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "textarea",
+    "scenarioId": "with-field"
+  },
+  {
+    "slug": "textarea",
+    "scenarioId": "invalid"
+  },
+  {
+    "slug": "textarea",
+    "scenarioId": "disabled"
+  },
+  {
+    "slug": "toast",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "toggle",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "toggle-group",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "tooltip",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "tooltip",
+    "scenarioId": "on-icon-button"
+  },
+  {
+    "slug": "tooltip",
+    "scenarioId": "with-kbd"
+  },
+  {
+    "slug": "tooltip",
+    "scenarioId": "delay"
+  }
+]

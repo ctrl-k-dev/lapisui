@@ -1,4 +1,12 @@
 {
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["vite/client"],
+    "resolveJsonModule": true,
+    "paths": {
+      "@/*": ["./src/*"],
+      "@ctrl-k/lapis-react/*": ["../../packages/react/src/*"]
+    }
+  },
   "include": ["src"]
 }
