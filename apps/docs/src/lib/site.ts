@@ -5,11 +5,14 @@ import {
   FileTextIcon,
   FormInputIcon,
   GitPullRequestIcon,
+  CodeXmlIcon,
+  ListChecksIcon,
   PaintbrushIcon,
   PaletteIcon,
   RulerIcon,
   ShapesIcon,
   SmileIcon,
+  SparklesIcon,
   TimerIcon,
   TypeIcon,
 } from "lucide-react"
@@ -45,6 +48,12 @@ export const SITE_SECTIONS: SiteSection[] = [
         description: "Install @ctrl-k/lapis, import the global stylesheet and set up providers.",
       },
       {
+        title: "Playground",
+        to: "/playground",
+        icon: CodeXmlIcon,
+        description: "Write and share Lapis code: a live editor with a sandboxed preview and starter templates.",
+      },
+      {
         title: "Theming",
         to: "/guides/theming",
         icon: PaintbrushIcon,
@@ -57,10 +66,22 @@ export const SITE_SECTIONS: SiteSection[] = [
         description: "Typed, accessible forms with TanStack Form: useForm, AppField, zod validation, async checks and arrays.",
       },
       {
+        title: "AI",
+        to: "/guides/ai",
+        icon: SparklesIcon,
+        description: "Designing AI features: marking AI content, accessible streaming, trust, errors, AI prefill and EU AI Act transparency.",
+      },
+      {
         title: "Accessibility",
         to: "/guides/accessibility",
         icon: AccessibilityIcon,
         description: "The accessibility commitments Lapis makes and how they are tested.",
+      },
+      {
+        title: "Linting",
+        to: "/guides/linting",
+        icon: ListChecksIcon,
+        description: "Lint app code against Lapis conventions with @ctrl-k/lapis-eslint-config and @shadcn/lint.",
       },
       {
         title: "Contributing",

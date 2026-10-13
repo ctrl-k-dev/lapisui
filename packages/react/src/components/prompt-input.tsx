@@ -142,7 +142,11 @@ function PromptInput({
         className={cn("flex w-full flex-col gap-1.5", className)}
         {...props}
       >
-        <InputGroup data-disabled={disabled || undefined} className="h-auto flex-col">
+        <InputGroup
+          data-disabled={disabled || undefined}
+          // The textarea keeps its own data-slot, so restate InputGroup's focus ring for it.
+          className="h-auto flex-col has-[[data-slot=prompt-input-textarea]:focus-visible]:border-ring has-[[data-slot=prompt-input-textarea]:focus-visible]:ring-3 has-[[data-slot=prompt-input-textarea]:focus-visible]:ring-ring/75"
+        >
           {children}
         </InputGroup>
         {disabled && disabledReason != null && (
@@ -342,6 +346,9 @@ function PromptInputSubmit({
         className={cn("rounded-full aria-disabled:opacity-60", className)}
         onClick={(event) => {
           onClick?.(event)
+          // Stopping re-renders this button as type="submit" before the click's
+          // default action runs, which would resubmit the draft. Cancel it.
+          event.preventDefault()
           ctx.stop?.()
         }}
         {...props}

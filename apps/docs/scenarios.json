@@ -92,6 +92,22 @@
     "scenarioId": "async-action"
   },
   {
+    "slug": "attachment",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "attachment",
+    "scenarioId": "group"
+  },
+  {
+    "slug": "attachment",
+    "scenarioId": "image"
+  },
+  {
+    "slug": "attachment",
+    "scenarioId": "in-message"
+  },
+  {
     "slug": "avatar",
     "scenarioId": "default"
   },
@@ -522,6 +538,18 @@
   {
     "slug": "message-actions",
     "scenarioId": "custom-actions"
+  },
+  {
+    "slug": "message-scroller",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "message-scroller",
+    "scenarioId": "follow"
+  },
+  {
+    "slug": "message-scroller",
+    "scenarioId": "jump"
   },
   {
     "slug": "popover",

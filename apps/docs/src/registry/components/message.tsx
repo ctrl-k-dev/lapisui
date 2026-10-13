@@ -1,5 +1,6 @@
 import { CopyIcon, RefreshCwIcon, SparklesIcon } from "lucide-react"
 
+import { AiLabel } from "@ctrl-k/lapis-react/components/ai-label"
 import { Avatar, AvatarFallback } from "@ctrl-k/lapis-react/components/avatar"
 import { Bubble, BubbleContent } from "@ctrl-k/lapis-react/components/bubble"
 import { Button } from "@ctrl-k/lapis-react/components/button"
@@ -42,7 +43,7 @@ export const messageDoc = defineComponent({
     "Make the speaker available as text: a visible `MessageHeader` with the name, or a visually hidden prefix (`<span className=\"sr-only\">You said: </span>`) when the header is hidden.",
     "Group consecutive rows from one sender with `MessageGroup`. Show the name once on the first row and the avatar once on the last.",
     "Put a `<time dateTime=\"…\">` in `MessageFooter` for timestamps, and message actions (copy, retry) for assistant answers. Keep actions visible, not hover-only.",
-    "For AI answers use a neutral mark in the avatar, not a human face, and a `ghost` Bubble for long answers.",
+    "For AI answers put an `AiLabel` in the header, use a neutral mark in the avatar (not a human face) and a `ghost` Bubble for long answers. `ChatMessage` does all of this for you.",
     "Inside a `MessageScroller`, wrap each Message (or MessageGroup) in a `MessageScrollerItem`.",
   ],
   anatomy: [
@@ -216,7 +217,10 @@ export const messageDoc = defineComponent({
               </Avatar>
             </MessageAvatar>
             <MessageContent>
-              <MessageHeader>Assistant</MessageHeader>
+              <MessageHeader className="gap-2">
+                Assistant
+                <AiLabel>AI</AiLabel>
+              </MessageHeader>
               {p.streaming && <ChatStatusIndicator>Searching 3 documents…</ChatStatusIndicator>}
               <Bubble variant={p.variant}>
                 <BubbleContent>
@@ -246,7 +250,7 @@ export const messageDoc = defineComponent({
             jsx("Avatar", {}, jsx("AvatarFallback", {}, `<SparklesIcon className="size-4" />`))
           ),
           jsx("MessageContent", {}, [
-            jsx("MessageHeader", {}, "Assistant"),
+            jsx("MessageHeader", { className: "gap-2" }, ["Assistant", "<AiLabel>AI</AiLabel>"]),
             p.streaming ? jsx("ChatStatusIndicator", {}, "Searching 3 documents…") : null,
             jsx(
               "Bubble",

@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { GlobeIcon, RefreshCwIcon } from "lucide-react"
+import { GlobeIcon, RefreshCwIcon, SparklesIcon } from "lucide-react"
 
 import { AiLabel } from "@ctrl-k/lapis-react/components/ai-label"
 import { AiNotice } from "@ctrl-k/lapis-react/components/ai-notice"
@@ -39,7 +39,6 @@ import {
 } from "@ctrl-k/lapis-react/components/prompt-input"
 import { ResponseFeedback } from "@ctrl-k/lapis-react/components/response-feedback"
 import { ToggleGroup, ToggleGroupItem } from "@ctrl-k/lapis-react/components/toggle-group"
-import { SparklesIcon } from "lucide-react"
 
 import { control, defineComponent, defineScenario } from "../define"
 
@@ -141,6 +140,7 @@ function ChatPanelDemo({ streaming, suggestions, notice, reveal, empty = false, 
         pendingLabel: mode.includes("web") ? "Searching the web and 3 tickets…" : "Searching 3 tickets…",
       },
     ])
+    setDraft("")
     setStatus("submitted")
     setAnnounce("submitted")
   }
@@ -333,7 +333,9 @@ function panelCode(p: { suggestions: boolean; notice: boolean; reveal: string })
   PromptSuggestion, PromptSuggestions, ResponseFeedback,
 } from "@ctrl-k/lapis"
 
-export function ChatPanel({ messages, status, onSend, onStop }: ChatPanelProps) {
+// status: "ready" | "submitted" | "streaming" | "error" (PromptInput)
+// announce: "idle" | "submitted" | "streaming" | "done" | "stopped" | "error" (ChatStatus)
+export function ChatPanel({ messages, status, announce, onSend, onStop }: ChatPanelProps) {
   const [draft, setDraft] = useState("")
   const pending = status === "submitted" || status === "streaming"
 
@@ -389,7 +391,16 @@ export function ChatPanel({ messages, status, onSend, onStop }: ChatPanelProps) 
         )}`
           : ""
       }
-        <PromptInput value={draft} onValueChange={setDraft} status={status} onSubmit={onSend} onStop={onStop}>
+        <PromptInput
+          value={draft}
+          onValueChange={setDraft}
+          status={status}
+          onSubmit={(text) => {
+            onSend(text)
+            setDraft("") // controlled: clear it yourself
+          }}
+          onStop={onStop}
+        >
           <PromptInputTextarea placeholder="Ask about tickets, customers or trends" />
           <PromptInputFooter>
             <PromptInputTools>
@@ -406,7 +417,8 @@ export function ChatPanel({ messages, status, onSend, onStop }: ChatPanelProps) 
             : ""
         }
       </div>
-      <ChatStatus status={status === "ready" ? "done" : status} />
+      {/* The only live announcement: start once, finish (or stop, or fail) once. */}
+      <ChatStatus status={announce} />
     </section>
   )
 }`

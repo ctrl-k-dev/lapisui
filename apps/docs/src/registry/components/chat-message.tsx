@@ -25,7 +25,7 @@ const TEXT: Record<ChatMessageRole, string> = {
 /** Static partial text for the streaming state (never a timer). */
 const PARTIAL = "SSO is included on the Team and Enterprise plans. On Team you can"
 
-const ERROR_TEXT = "The response couldn't be generated. Try again."
+const ERROR_TEXT = "Couldn't answer because the docs search timed out. Your question is kept: try again, or browse the pricing page."
 
 function assistantAvatar() {
   return (

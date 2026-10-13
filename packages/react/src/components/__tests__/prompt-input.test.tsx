@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -97,6 +98,21 @@ describe("PromptInput", () => {
     expect(stop).toHaveFocus();
     await user.keyboard("{Enter}");
     expect(onStop).toHaveBeenCalledTimes(1);
+  });
+
+  it("Stop does not resubmit the draft when status returns to ready", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    function Stoppable() {
+      const [status, setStatus] = useState<PromptInputProps["status"]>("streaming");
+      return <Composer status={status} onStop={() => setStatus("ready")} onSubmit={onSubmit} defaultValue="Kept draft" />;
+    }
+    render(<Stoppable />);
+    const stop = screen.getByRole("button", { name: "Stop generating" });
+    await user.click(stop);
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Send message" })).toHaveFocus();
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("Kept draft");
   });
 
   it("disabled composer explains why", () => {

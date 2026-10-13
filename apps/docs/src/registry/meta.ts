@@ -95,6 +95,22 @@ export const registryMeta: ComponentMeta[] = [
     ]
   },
   {
+    "slug": "attachment",
+    "name": "Attachment",
+    "description": "A file or image attached to a message or a prompt, with its upload state and actions.",
+    "category": "AI",
+    "tags": [
+      "chat",
+      "file",
+      "upload",
+      "image",
+      "attachment",
+      "prompt",
+      "document",
+      "progress"
+    ]
+  },
+  {
     "slug": "avatar",
     "name": "Avatar",
     "description": "A small round image or initials that represent a person or entity.",
@@ -495,6 +511,22 @@ export const registryMeta: ComponentMeta[] = [
       "toolbar",
       "actions",
       "icon button"
+    ]
+  },
+  {
+    "slug": "message-scroller",
+    "name": "Message scroller",
+    "description": "The scrolling transcript of a conversation: follows new messages, anchors each turn and offers a jump to the latest.",
+    "category": "AI",
+    "tags": [
+      "chat",
+      "scroll",
+      "transcript",
+      "thread",
+      "log",
+      "auto-scroll",
+      "stick to bottom",
+      "jump to latest"
     ]
   },
   {

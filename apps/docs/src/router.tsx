@@ -1,6 +1,8 @@
 import { createBrowserRouter } from "react-router"
 
 import { DocsLayout } from "@/layouts/docs-layout"
+import { PlaygroundFrame } from "@/pages/playground-frame"
+import { FRAME_PATH } from "@/playground/protocol"
 
 // Pages are code-split via `lazy`; the layout (header, nav, command menu)
 // stays in the entry chunk.
@@ -13,6 +15,12 @@ export const router = createBrowserRouter([
     path: "/preview/:slug/:scenarioId",
     HydrateFallback,
     lazy: () => import("@/pages/preview").then((m) => ({ Component: m.PreviewPage })),
+  },
+  {
+    // Sandboxed playground runtime. main.tsx renders it directly when loaded in
+    // its iframe; listed here so the router never treats it as a 404.
+    path: FRAME_PATH,
+    Component: PlaygroundFrame,
   },
   {
     path: "/",
@@ -28,8 +36,11 @@ export const router = createBrowserRouter([
       { path: "guides/installation", lazy: () => import("@/pages/guides/installation").then((m) => ({ Component: m.InstallationPage })) },
       { path: "guides/theming", lazy: () => import("@/pages/guides/theming").then((m) => ({ Component: m.ThemingPage })) },
       { path: "guides/forms", lazy: () => import("@/pages/guides/forms").then((m) => ({ Component: m.FormsPage })) },
+      { path: "guides/ai", lazy: () => import("@/pages/guides/ai").then((m) => ({ Component: m.AiPage })) },
       { path: "guides/accessibility", lazy: () => import("@/pages/guides/accessibility").then((m) => ({ Component: m.AccessibilityPage })) },
+      { path: "guides/linting", lazy: () => import("@/pages/guides/linting").then((m) => ({ Component: m.LintingPage })) },
       { path: "guides/contributing", lazy: () => import("@/pages/guides/contributing").then((m) => ({ Component: m.ContributingPage })) },
+      { path: "playground", lazy: () => import("@/pages/playground").then((m) => ({ Component: m.PlaygroundPage })) },
       { path: "components", lazy: () => import("@/pages/components").then((m) => ({ Component: m.ComponentsPage })) },
       { path: "components/:slug", lazy: () => import("@/pages/component-detail").then((m) => ({ Component: m.ComponentDetailPage })) },
       { path: "*", lazy: () => import("@/pages/not-found").then((m) => ({ Component: m.NotFoundPage })) },
