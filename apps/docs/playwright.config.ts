@@ -9,6 +9,9 @@ export default defineConfig({
   // rendering differs slightly across OSes; see README "Testing".
   snapshotPathTemplate: "{testDir}/__screenshots__/{testFilePath}/{arg}{ext}",
   fullyParallel: true,
+  // ~2,000 tests (visual, axe, contrast with hover/focus per control, mobile).
+  // Locally use most cores so the full run stays well under 15 minutes.
+  workers: CI ? undefined : "75%",
   forbidOnly: CI,
   retries: CI ? 1 : 0,
   reporter: CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
