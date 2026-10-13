@@ -1,13 +1,16 @@
 import {
   ChevronRightIcon,
+  CodeXmlIcon,
   ExternalLinkIcon,
   PanelRightCloseIcon,
   PanelRightOpenIcon,
   RotateCcwIcon,
+  Share2Icon,
 } from "lucide-react"
-import { useEffect, useId, useState, type ReactNode } from "react"
-import { useSearchParams } from "react-router"
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react"
+import { useNavigate, useSearchParams } from "react-router"
 
+import { Badge } from "@ctrl-k/lapis-react/components/badge"
 import { Button, buttonVariants } from "@ctrl-k/lapis-react/components/button"
 import {
   Collapsible,
@@ -31,14 +34,31 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ctrl-k/lapis-react/components/select"
+import { toast } from "@ctrl-k/lapis-react/components/toast"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ctrl-k/lapis-react/components/tooltip"
-import { CodeBlock } from "@/components/code-block"
 import { ControlField } from "@/components/control-field"
+import { CopyButton } from "@/components/copy-button"
 import { PreviewErrorBoundary } from "@/components/error-boundary"
+import { useTheme } from "@/components/theme-provider"
 import { useLocalStorage } from "@/hooks/use-local-storage"
 import { BREAKPOINTS, useMediaQuery } from "@/hooks/use-media-query"
+import {
+  SHARE_OPEN_ERROR,
+  ShareError,
+  clearShareHash,
+  encodeShare,
+  readShareHash,
+  type DetailShare,
+  type ShareTheme,
+} from "@/lib/share"
+import { SandboxStatusText } from "@/playground/console-panel"
+import { toExampleModule } from "@/playground/example-module"
+import { LazyCodeEditor } from "@/playground/lazy-editor"
+import { SandboxFrame } from "@/playground/sandbox-frame"
+import { copyShareLink } from "@/playground/share-actions"
+import { useSandbox } from "@/playground/use-sandbox"
 import { defaultValues, getScenario, previewPath } from "@/registry/scenario"
-import type { ComponentDoc, ControlValues, Scenario } from "@/registry/types"
+import type { ComponentDoc, Control, ControlValue, ControlValues, Scenario } from "@/registry/types"
 
 const SIDEBAR_STORAGE_KEY = "lapis-playground-controls-open"
 /** Persisted preview/controls split (≥xl), via `useResizableLayout`. */
@@ -66,9 +86,75 @@ export function useActiveScenario(doc: ComponentDoc) {
   return [scenario, setScenario] as const
 }
 
+/** Shared control values, kept only where they fit the scenario's controls. */
+function sharedValues(controls: readonly Control[], props: DetailShare["props"]): ControlValues {
+  const values = defaultValues(controls)
+  if (!props) return values
+  for (const control of controls) {
+    const value: ControlValue | undefined = Object.hasOwn(props, control.name) ? props[control.name] : undefined
+    if (value === undefined) continue
+    const valid =
+      control.type === "boolean"
+        ? typeof value === "boolean"
+        : control.type === "select"
+          ? typeof value === "string" && control.options.includes(value)
+          : control.type === "text"
+            ? typeof value === "string"
+            : typeof value === "number" &&
+              (control.min === undefined || value >= control.min) &&
+              (control.max === undefined || value <= control.max)
+    if (valid) values[control.name] = value
+  }
+  return values
+}
+
+/** A `#s=` share for this component, read once on mount. */
+function useDetailShare(doc: ComponentDoc, onScenario: (id: string) => void) {
+  const [share, setShare] = useState(() => {
+    const result = readShareHash(window.location.hash)
+    return result.status === "ok" &&
+      result.state.kind === "detail" &&
+      result.state.slug === doc.slug &&
+      getScenario(doc, result.state.scenario)
+      ? result.state
+      : null
+  })
+  const { theme, setTheme } = useTheme()
+  const handled = useRef(false)
+
+  useEffect(() => {
+    if (handled.current) return
+    handled.current = true
+    const result = readShareHash(window.location.hash)
+    if (result.status === "none") return
+    clearShareHash()
+    if (result.status === "error") {
+      toast.add({ title: SHARE_OPEN_ERROR, description: result.error.message, type: "error" })
+      return
+    }
+    const state = result.state
+    if (state.kind !== "detail" || state.slug !== doc.slug) {
+      toast.add({ title: SHARE_OPEN_ERROR, description: "That link is for a different page.", type: "error" })
+      return
+    }
+    if (!getScenario(doc, state.scenario)) {
+      toast.add({ title: SHARE_OPEN_ERROR, description: `${doc.name} has no "${state.scenario}" example.`, type: "error" })
+      return
+    }
+    if (state.theme !== theme) setTheme(state.theme)
+    onScenario(state.scenario)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per mount
+  }, [])
+
+  return [share, () => setShare(null)] as const
+}
+
 export function Playground({ doc }: { doc: ComponentDoc }) {
   const [scenario, setScenario] = useActiveScenario(doc)
   const [controlsOpen, setControlsOpen] = useLocalStorage(SIDEBAR_STORAGE_KEY, true)
+  const [share, consumeShare] = useDetailShare(doc, (id) => {
+    if (id !== scenario.id) setScenario(id)
+  })
 
   return (
     <PlaygroundView
@@ -79,6 +165,8 @@ export function Playground({ doc }: { doc: ComponentDoc }) {
       onScenarioChange={setScenario}
       controlsOpen={controlsOpen}
       onControlsOpenChange={setControlsOpen}
+      share={share?.scenario === scenario.id ? share : null}
+      onShareApplied={consumeShare}
     />
   )
 }
@@ -89,34 +177,86 @@ function PlaygroundView({
   onScenarioChange,
   controlsOpen,
   onControlsOpenChange,
+  share,
+  onShareApplied,
 }: {
   doc: ComponentDoc
   scenario: Scenario
   onScenarioChange: (id: string) => void
   controlsOpen: boolean
   onControlsOpenChange: (open: boolean) => void
+  /** State from a share link, applied on mount. */
+  share: DetailShare | null
+  onShareApplied: () => void
 }) {
-  const [values, setValues] = useState<ControlValues>(() => defaultValues(scenario.controls))
+  const [values, setValues] = useState<ControlValues>(() => sharedValues(scenario.controls, share?.props))
+  // "controls": rendered in the page from the control values (as before).
+  // "custom": the user edited the code; it runs in the sandboxed frame.
+  const [customCode, setCustomCode] = useState<string | null>(() => share?.code ?? null)
+  const custom = customCode !== null
+  const { theme } = useTheme()
+  const navigate = useNavigate()
+  const [shareLink, setShareLink] = useState<string | null>(null)
   const idPrefix = useId()
   const controlsId = `${idPrefix}-controls`
   const headingId = `${idPrefix}-heading`
   const scenarioItems = doc.scenarios.map((s) => ({ label: s.name, value: s.id }))
-  const code = scenario.code(values)
+  const generated = useMemo(() => toExampleModule(scenario.code(values), doc.imports), [scenario, values, doc.imports])
+  const code = customCode ?? generated
   const hasControls = scenario.controls.length > 0
+
+  useEffect(() => {
+    if (share) onShareApplied()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, after the shared state is applied
+  }, [])
+
+  function onCodeChange(next: string) {
+    if (!custom && next === generated) return
+    setCustomCode(next)
+  }
+
+  function shareState(): DetailShare {
+    const base = { v: 1 as const, kind: "detail" as const, slug: doc.slug, scenario: scenario.id, theme: theme as ShareTheme }
+    return custom ? { ...base, code: customCode } : { ...base, props: { ...values } }
+  }
+
+  async function copyLink() {
+    const search = scenario.id === doc.scenarios[0].id ? "" : `?scenario=${encodeURIComponent(scenario.id)}`
+    const url = await copyShareLink(`/components/${doc.slug}${search}`, shareState())
+    if (url) setShareLink(url)
+  }
+
+  function openInPlayground() {
+    try {
+      const payload = encodeShare({ v: 1, kind: "playground", code, theme: theme as ShareTheme })
+      void navigate(`/playground#s=${payload}`)
+    } catch (error) {
+      toast.add({
+        title: "Couldn't open the playground",
+        description: error instanceof ShareError ? error.message : "Something went wrong.",
+        type: "error",
+      })
+    }
+  }
   // ≥xl the controls strip is a collapsible resizable panel; below, plain flow layout.
   const resizable = useMediaQuery(BREAKPOINTS.xl)
 
   const main = (
     <div className="flex min-w-0 flex-1 flex-col">
-      <div
-        role="region"
-        aria-label="Component preview"
-        data-testid="playground-preview"
-        data-scenario={scenario.id}
-        className="flex min-h-80 flex-1 items-center justify-center overflow-auto bg-background p-8"
-      >
-        <PreviewErrorBoundary>{scenario.render(values)}</PreviewErrorBoundary>
-      </div>
+      {custom ? (
+        <CustomPreview code={customCode} scenarioId={scenario.id} title={`${doc.name}: ${scenario.name} (edited code)`} />
+      ) : (
+        <div
+          role="region"
+          aria-label="Component preview"
+          data-testid="playground-preview"
+          data-scenario={scenario.id}
+          data-mode="controls"
+          className="flex min-h-80 flex-1 items-center justify-center overflow-auto bg-background p-8"
+        >
+          <PreviewErrorBoundary>{scenario.render(values)}</PreviewErrorBoundary>
+        </div>
+      )}
       {scenario.description && (
         <p className="border-t px-4 py-2 text-sm text-muted-foreground">
           {scenario.description}
@@ -135,7 +275,23 @@ function PlaygroundView({
           </CollapsibleTrigger>
         </div>
         <CollapsibleContent className="px-2 pb-2">
-          <CodeBlock code={code} label={`${scenario.name} code`} />
+          <div className="flex min-w-0 flex-col overflow-hidden rounded-lg border bg-muted/50">
+            <div className="flex items-center justify-between gap-2 border-b py-1 pr-2 pl-4">
+              <span className="truncate font-mono text-xs text-muted-foreground">Example.tsx</span>
+              <CopyButton value={code} />
+            </div>
+            <LazyCodeEditor
+              value={code}
+              onChange={onCodeChange}
+              label={`${scenario.name} code`}
+              data-testid="playground-code-editor"
+            />
+          </div>
+          {!custom && (
+            <p className="px-2 pt-2 text-xs text-muted-foreground">
+              Edit the code to try your own changes. The preview then runs your code in a sandbox.
+            </p>
+          )}
         </CollapsibleContent>
       </Collapsible>
     </div>
@@ -146,20 +302,27 @@ function PlaygroundView({
       <ScrollArea className="sm:h-full sm:max-h-[36rem]">
         <form className="flex flex-col gap-3 p-4" onSubmit={(event) => event.preventDefault()}>
           <h3 className="text-xs font-medium text-muted-foreground">Props</h3>
+          {custom && (
+            <p className="text-sm text-muted-foreground" data-testid="playground-controls-disabled">
+              Controls are off while the preview runs your edited code.
+            </p>
+          )}
           {hasControls ? (
-            <FieldGroup className="gap-4">
-              {scenario.controls.map((control) => (
-                <ControlField
-                  key={control.name}
-                  control={control}
-                  value={values[control.name] ?? control.defaultValue}
-                  idPrefix={idPrefix}
-                  onChange={(value) =>
-                    setValues((current) => ({ ...current, [control.name]: value }))
-                  }
-                />
-              ))}
-            </FieldGroup>
+            <fieldset disabled={custom} className="contents">
+              <FieldGroup className="gap-4">
+                {scenario.controls.map((control) => (
+                  <ControlField
+                    key={control.name}
+                    control={control}
+                    value={values[control.name] ?? control.defaultValue}
+                    idPrefix={idPrefix}
+                    onChange={(value) =>
+                      setValues((current) => ({ ...current, [control.name]: value }))
+                    }
+                  />
+                ))}
+              </FieldGroup>
+            </fieldset>
           ) : (
             <p className="text-sm text-muted-foreground">This scenario has no controls.</p>
           )}
@@ -199,6 +362,25 @@ function PlaygroundView({
           </SelectContent>
         </Select>
 
+        <Badge
+          variant={custom ? "default" : "secondary"}
+          data-testid="playground-mode"
+          data-mode={custom ? "custom" : "controls"}
+        >
+          {custom ? "Edited code" : "Controls"}
+        </Badge>
+        {custom && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCustomCode(null)}
+            data-testid="playground-reset-to-controls"
+          >
+            <RotateCcwIcon data-icon="inline-start" />
+            Reset to controls
+          </Button>
+        )}
+
         <div className="ml-auto flex items-center gap-1">
           <Tooltip>
             <TooltipTrigger
@@ -206,8 +388,41 @@ function PlaygroundView({
                 <Button
                   variant="ghost"
                   size="icon-sm"
+                  aria-label="Copy share link"
+                  onClick={copyLink}
+                  data-testid="playground-share"
+                  data-share-url={shareLink ?? undefined}
+                />
+              }
+            >
+              <Share2Icon />
+            </TooltipTrigger>
+            <TooltipContent>Copy share link</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Open in playground"
+                  onClick={openInPlayground}
+                  data-testid="playground-open-in-playground"
+                />
+              }
+            >
+              <CodeXmlIcon />
+            </TooltipTrigger>
+            <TooltipContent>Open in playground</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
                   aria-label="Reset controls"
-                  disabled={!hasControls}
+                  disabled={!hasControls || custom}
                   onClick={() => setValues(defaultValues(scenario.controls))}
                 />
               }
@@ -270,6 +485,37 @@ function PlaygroundView({
         </div>
       )}
     </section>
+  )
+}
+
+const CUSTOM_MIN_HEIGHT = 320
+const CUSTOM_MAX_HEIGHT = 720
+
+/** Edited code, compiled and rendered in the sandboxed frame (see /playground/frame). */
+function CustomPreview({ code, scenarioId, title }: { code: string; scenarioId: string; title: string }) {
+  const { resolvedTheme } = useTheme()
+  const sandbox = useSandbox({ code, theme: resolvedTheme })
+  const height = Math.min(CUSTOM_MAX_HEIGHT, Math.max(CUSTOM_MIN_HEIGHT, sandbox.height ?? CUSTOM_MIN_HEIGHT))
+  return (
+    <div
+      role="region"
+      aria-label="Component preview"
+      data-testid="playground-preview"
+      data-scenario={scenarioId}
+      data-mode="custom"
+      data-status={sandbox.status}
+      className="relative flex min-h-80 flex-1 flex-col bg-background"
+    >
+      <SandboxFrame frameProps={sandbox.frameProps} title={title} height={height} />
+      <div className="flex items-center gap-2 border-t px-4 py-1.5">
+        <SandboxStatusText status={sandbox.status} errorLine={sandbox.error?.line} />
+        {sandbox.error && (
+          <span className="min-w-0 truncate text-xs text-destructive" title={sandbox.error.message}>
+            {sandbox.error.message}
+          </span>
+        )}
+      </div>
+    </div>
   )
 }
 

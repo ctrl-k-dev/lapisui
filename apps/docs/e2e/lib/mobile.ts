@@ -56,6 +56,7 @@ export const DOCS_PAGES = [
   "/guides/forms",
   "/guides/accessibility",
   "/guides/contributing",
+  "/playground",
 ];
 
 export const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];

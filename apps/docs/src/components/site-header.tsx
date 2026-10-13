@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { GemIcon, MenuIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, SearchIcon } from "lucide-react"
+import { CodeXmlIcon, GemIcon, MenuIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, SearchIcon } from "lucide-react"
 import { useLocation } from "react-router"
 
 import { Button } from "@ctrl-k/lapis-react/components/button"
@@ -88,6 +88,16 @@ export function SiteHeader({
       </ButtonLink>
 
       <div className="ml-auto flex items-center gap-2">
+        <ButtonLink
+          to="/playground"
+          variant="ghost"
+          aria-current={pathname === "/playground" ? "page" : undefined}
+          className="hidden sm:inline-flex"
+          data-testid="header-playground-link"
+        >
+          <CodeXmlIcon data-icon="inline-start" />
+          Playground
+        </ButtonLink>
         <Button
           variant="outline"
           className="justify-between font-normal text-muted-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11 md:w-64"
