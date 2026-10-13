@@ -1,0 +1,17 @@
+{
+  "radius": {
+    "$type": "dimension",
+    "base": { "$value": "0.5rem" }
+  },
+  "duration": {
+    "$type": "duration",
+    "fast": { "$value": "100ms" },
+    "normal": { "$value": "150ms" },
+    "slow": { "$value": "250ms" }
+  },
+  "easing": {
+    "$type": "cubicBezier",
+    "standard": { "$value": [0.2, 0, 0, 1] },
+    "emphasized": { "$value": [0.3, 0, 0, 1] }
+  }
+}

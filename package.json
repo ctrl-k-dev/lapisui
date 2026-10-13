@@ -6,7 +6,9 @@
   "scripts": {
     "build": "pnpm -r build",
     "dev": "pnpm --filter @ctrl-k/lapis-docs dev",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "test:unit": "pnpm -r --filter=!@ctrl-k/lapis-docs test"
   },
   "devDependencies": {
     "typescript": "^7.0.2",
