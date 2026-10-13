@@ -10,7 +10,7 @@ import {
   CommandList,
 } from "@ctrl-k/lapis-react/components/command"
 import { COMPONENTS_PAGE, SITE_SECTIONS } from "@/lib/site"
-import { registry } from "@/registry"
+import { registryMeta } from "@/registry/meta"
 
 const GROUPS = SITE_SECTIONS.map((section) =>
   section.title === "Getting started"
@@ -43,7 +43,6 @@ export function CommandMenu({
       <Command>
         <CommandInput placeholder="Search guides, foundations and components…" aria-label="Search documentation" />
         <CommandList>
-          <CommandEmpty>No results found.</CommandEmpty>
           {GROUPS.map((group) => (
             <CommandGroup key={group.title} heading={group.title}>
               {group.pages.map(({ title, to, icon: Icon, description }) => (
@@ -60,7 +59,7 @@ export function CommandMenu({
             </CommandGroup>
           ))}
           <CommandGroup heading="Components">
-            {registry.map((doc) => (
+            {registryMeta.map((doc) => (
               <CommandItem
                 key={doc.slug}
                 value={doc.name}
@@ -73,6 +72,8 @@ export function CommandMenu({
             ))}
           </CommandGroup>
         </CommandList>
+        {/* Outside the listbox: an empty role="listbox" must not hold a non-option child. */}
+        <CommandEmpty>No results found.</CommandEmpty>
       </Command>
     </CommandDialog>
   )

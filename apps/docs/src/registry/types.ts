@@ -104,6 +104,9 @@ export interface KeyboardInteraction {
   action: string
 }
 
+/** The subset of a ComponentDoc that lists, navigation and search need (see ./meta). */
+export type ComponentMeta = Pick<ComponentDoc, "slug" | "name" | "description" | "category" | "tags">
+
 export interface ComponentDoc {
   slug: string
   name: string

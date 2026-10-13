@@ -9,7 +9,7 @@ import {
 } from "@ctrl-k/lapis-react/components/collapsible"
 import { ButtonLink } from "@/components/button-link"
 import { COMPONENTS_PAGE, SITE_SECTIONS } from "@/lib/site"
-import { registry } from "@/registry"
+import { registryMeta } from "@/registry/meta"
 
 interface NavItem {
   title: string
@@ -29,10 +29,10 @@ const SECTIONS: NavSection[] = [
   })),
   {
     title: "Components",
-    count: registry.length,
+    count: registryMeta.length,
     items: [
       { title: COMPONENTS_PAGE.title, to: COMPONENTS_PAGE.to },
-      ...registry.map((doc) => ({ title: doc.name, to: `/components/${doc.slug}` })),
+      ...registryMeta.map((doc) => ({ title: doc.name, to: `/components/${doc.slug}` })),
     ],
   },
 ]

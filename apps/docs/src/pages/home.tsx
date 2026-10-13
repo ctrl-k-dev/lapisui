@@ -29,7 +29,7 @@ import { Switch } from "@ctrl-k/lapis-react/components/switch"
 import { ButtonLink } from "@/components/button-link"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { pageMeta } from "@/lib/site"
-import { registry } from "@/registry"
+import { registryMeta } from "@/registry/meta"
 
 const FEATURES: { title: string; description: string; to: string; cta: string; icon: LucideIcon }[] = [
   {
@@ -58,7 +58,7 @@ const FEATURES: { title: string; description: string; to: string; cta: string; i
   },
   {
     title: "Playground",
-    description: `${registry.length} components with live controls, generated code, API tables and examples you can copy.`,
+    description: `${registryMeta.length} components with live controls, generated code, API tables and examples you can copy.`,
     to: "/components",
     cta: "Open the playground",
     icon: SlidersHorizontalIcon,

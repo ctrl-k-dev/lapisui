@@ -8,7 +8,7 @@ import {
 import { useId, useState } from "react"
 import { useSearchParams } from "react-router"
 
-import { Button } from "@ctrl-k/lapis-react/components/button"
+import { Button, buttonVariants } from "@ctrl-k/lapis-react/components/button"
 import {
   Collapsible,
   CollapsibleContent,
@@ -29,8 +29,7 @@ import { CodeBlock } from "@/components/code-block"
 import { ControlField } from "@/components/control-field"
 import { PreviewErrorBoundary } from "@/components/error-boundary"
 import { useLocalStorage } from "@/hooks/use-local-storage"
-import { getScenario } from "@/registry"
-import { defaultValues, previewPath } from "@/registry/manifest"
+import { defaultValues, getScenario, previewPath } from "@/registry/scenario"
 import type { ComponentDoc, ControlValues, Scenario } from "@/registry/types"
 
 const SIDEBAR_STORAGE_KEY = "lapis-playground-controls-open"
@@ -143,15 +142,14 @@ function PlaygroundView({
           </Tooltip>
           <Tooltip>
             <TooltipTrigger
+              // A real link styled as a button: `Button nativeButton={false}` would add role="button".
               render={
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
+                <a
+                  href={previewPath(doc.slug, scenario)}
+                  target="_blank"
+                  rel="noreferrer"
                   aria-label="Open isolated preview in a new tab"
-                  nativeButton={false}
-                  render={
-                    <a href={previewPath(doc.slug, scenario)} target="_blank" rel="noreferrer" />
-                  }
+                  className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
                 />
               }
             >

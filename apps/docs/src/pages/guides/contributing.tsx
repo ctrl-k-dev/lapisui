@@ -37,7 +37,8 @@ export const widgetDoc = defineComponent({
   a11y: { keyboard: [/* { key, action } */], aria: [/* … */], notes: [/* … */] },
 })
 
-// apps/docs/src/registry/index.ts: import widgetDoc and add it to \`registry\`.`
+// The file name must match the slug. The registry picks it up automatically;
+// \`pnpm dev\` / \`pnpm build\` regenerate src/registry/meta.ts and scenarios.json.`
 
 const TESTS = `pnpm test:unit                                      # tokens contrast + react component tests
 pnpm --filter @ctrl-k/lapis-docs test:e2e          # screenshots + axe + docs smoke

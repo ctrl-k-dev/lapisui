@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/page-header"
 import { ButtonLink } from "@/components/button-link"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { pageMeta } from "@/lib/site"
-import { registry } from "@/registry"
+import { registryMeta } from "@/registry/meta"
 
 const COMMITMENTS = [
   {
@@ -172,7 +172,7 @@ export function AccessibilityPage() {
           <p>Jump straight to a component's Accessibility tab:</p>
         </Prose>
         <ul className="flex flex-wrap gap-2">
-          {registry.map((doc) => (
+          {registryMeta.map((doc) => (
             <li key={doc.slug}>
               <ButtonLink
                 to={`/components/${doc.slug}?tab=a11y`}

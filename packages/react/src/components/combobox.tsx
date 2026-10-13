@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Combobox as ComboboxPrimitive } from "@base-ui/react"
+import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox"
 import { cn } from "cn"
 
 import { Button } from "@ctrl-k/lapis-react/components/button"
@@ -54,7 +54,7 @@ function ComboboxClear({ className, ...props }: ComboboxPrimitive.Clear.Props) {
 function ComboboxInput({
   className,
   children,
-  disabled = false,
+  disabled,
   showTrigger = true,
   showClear = false,
   ...props
@@ -64,8 +64,12 @@ function ComboboxInput({
 }) {
   return (
     <InputGroup className={cn("w-auto", className)}>
+      {/* `disabled` goes to the Base UI part, not the render element: Base UI merges it
+          with the root/Field disabled state, whereas a prop on the render element would
+          override that merged value. */}
       <ComboboxPrimitive.Input
-        render={<InputGroupInput disabled={disabled} />}
+        render={<InputGroupInput />}
+        disabled={disabled}
         {...props}
       />
       <InputGroupAddon align="inline-end">

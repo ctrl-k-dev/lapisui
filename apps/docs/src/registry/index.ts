@@ -1,91 +1,30 @@
+/**
+ * The full registry: every component doc with its scenarios, examples and their
+ * dependencies (recharts, TanStack Form, ...). Heavy, so the app never imports it.
+ * The site uses `./meta` (generated, metadata only) for lists and navigation and
+ * `./load` to fetch one doc on demand. This module feeds the generator
+ * (`scripts/generate-scenarios.mjs`), which writes `meta.ts` and `scenarios.json`.
+ *
+ * Docs are discovered from `./components/*.tsx`, so adding a file is enough.
+ */
+import { isComponentDoc, slugFromPath } from "./scenario"
 import type { ComponentDoc } from "./types"
 
-import { accordionDoc } from "./components/accordion"
-import { alertDoc } from "./components/alert"
-import { alertDialogDoc } from "./components/alert-dialog"
-import { avatarDoc } from "./components/avatar"
-import { badgeDoc } from "./components/badge"
-import { breadcrumbDoc } from "./components/breadcrumb"
-import { buttonDoc } from "./components/button"
-import { buttonGroupDoc } from "./components/button-group"
-import { cardDoc } from "./components/card"
-import { chartDoc } from "./components/chart"
-import { checkboxDoc } from "./components/checkbox"
-import { collapsibleDoc } from "./components/collapsible"
-import { comboboxDoc } from "./components/combobox"
-import { commandDoc } from "./components/command"
-import { dialogDoc } from "./components/dialog"
-import { dropdownMenuDoc } from "./components/dropdown-menu"
-import { emptyDoc } from "./components/empty"
-import { fieldDoc } from "./components/field"
-import { formDoc } from "./components/form"
-import { inputDoc } from "./components/input"
-import { inputGroupDoc } from "./components/input-group"
-import { kbdDoc } from "./components/kbd"
-import { labelDoc } from "./components/label"
-import { popoverDoc } from "./components/popover"
-import { progressDoc } from "./components/progress"
-import { radioGroupDoc } from "./components/radio-group"
-import { scrollAreaDoc } from "./components/scroll-area"
-import { selectDoc } from "./components/select"
-import { separatorDoc } from "./components/separator"
-import { sheetDoc } from "./components/sheet"
-import { skeletonDoc } from "./components/skeleton"
-import { sliderDoc } from "./components/slider"
-import { spinnerDoc } from "./components/spinner"
-import { switchDoc } from "./components/switch"
-import { tableDoc } from "./components/table"
-import { tabsDoc } from "./components/tabs"
-import { textareaDoc } from "./components/textarea"
-import { toastDoc } from "./components/toast"
-import { toggleDoc } from "./components/toggle"
-import { toggleGroupDoc } from "./components/toggle-group"
-import { tooltipDoc } from "./components/tooltip"
+const modules = import.meta.glob<Record<string, unknown>>("./components/*.tsx", { eager: true })
+
+function docFromModule(path: string, mod: Record<string, unknown>): ComponentDoc {
+  const docs = Object.values(mod).filter(isComponentDoc)
+  if (docs.length !== 1) throw new Error(`${path} must export exactly one ComponentDoc (found ${docs.length})`)
+  const doc = docs[0]!
+  // `./load` maps slugs back to files by name, so they have to agree.
+  if (doc.slug !== slugFromPath(path)) throw new Error(`${path} exports slug "${doc.slug}"; rename the file or the slug`)
+  return doc
+}
 
 /** Every documented component, sorted by name. */
-export const registry: ComponentDoc[] = [
-  accordionDoc,
-  alertDoc,
-  alertDialogDoc,
-  avatarDoc,
-  badgeDoc,
-  breadcrumbDoc,
-  buttonDoc,
-  buttonGroupDoc,
-  cardDoc,
-  chartDoc,
-  checkboxDoc,
-  collapsibleDoc,
-  comboboxDoc,
-  commandDoc,
-  dialogDoc,
-  dropdownMenuDoc,
-  emptyDoc,
-  fieldDoc,
-  formDoc,
-  inputDoc,
-  inputGroupDoc,
-  kbdDoc,
-  labelDoc,
-  popoverDoc,
-  progressDoc,
-  radioGroupDoc,
-  scrollAreaDoc,
-  selectDoc,
-  separatorDoc,
-  sheetDoc,
-  skeletonDoc,
-  sliderDoc,
-  spinnerDoc,
-  switchDoc,
-  tableDoc,
-  tabsDoc,
-  textareaDoc,
-  toastDoc,
-  toggleDoc,
-  toggleGroupDoc,
-  tooltipDoc,
-].sort((a, b) => a.name.localeCompare(b.name))
+export const registry: ComponentDoc[] = Object.entries(modules)
+  .map(([path, mod]) => docFromModule(path, mod))
+  .sort((a, b) => a.name.localeCompare(b.name))
 
 const bySlug = new Map(registry.map((doc) => [doc.slug, doc]))
 
@@ -93,9 +32,6 @@ export function getComponent(slug: string | undefined): ComponentDoc | undefined
   return slug ? bySlug.get(slug) : undefined
 }
 
-export function getScenario(doc: ComponentDoc, scenarioId: string | null | undefined) {
-  return doc.scenarios.find((scenario) => scenario.id === scenarioId)
-}
-
+export { getScenario } from "./scenario"
 export type { ComponentDoc, Control, ControlValues, Scenario, Category } from "./types"
 export { CATEGORIES } from "./types"

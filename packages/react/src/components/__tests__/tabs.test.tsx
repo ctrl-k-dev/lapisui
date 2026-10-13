@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ctrl-k/lapis-react/components/tabs";
@@ -46,7 +46,11 @@ describe("Tabs", () => {
     render(ui);
     await user.click(screen.getByRole("tab", { name: "Beta" }));
     expect(screen.getByRole("tab", { name: "Beta" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tabpanel")).toHaveTextContent("Panel B");
+    expect(screen.getByRole("tabpanel", { name: "Beta" })).toHaveTextContent("Panel B");
+    // Base UI keeps the outgoing panel mounted (inert, data-ending-style) until its exit
+    // transition finishes, then unmounts it asynchronously.
+    await waitFor(() => expect(screen.getAllByRole("tabpanel")).toHaveLength(1));
+    expect(screen.queryByText("Panel A")).not.toBeInTheDocument();
   });
 
   it("has no axe violations", async () => {

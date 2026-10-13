@@ -10,7 +10,7 @@ import {
 
 import { Avatar, AvatarFallback, AvatarGroup } from "@ctrl-k/lapis-react/components/avatar"
 
-import { Button } from "@ctrl-k/lapis-react/components/button"
+import { Button, buttonVariants } from "@ctrl-k/lapis-react/components/button"
 import {
   Card,
   CardContent,
@@ -146,10 +146,10 @@ export const emptyDoc = defineComponent({
               {p.secondary && <Button variant="outline">Import keys</Button>}
             </div>
             {p.learnMore && (
-              <Button variant="link" size="sm" render={<a href="#api-keys" />} nativeButton={false}>
+              <a href="#api-keys" className={buttonVariants({ variant: "link", size: "sm" })}>
                 Learn more about API keys
                 <ArrowUpRightIcon data-icon="inline-end" />
-              </Button>
+              </a>
             )}
           </EmptyContent>
         </Empty>
@@ -172,8 +172,8 @@ export const emptyDoc = defineComponent({
             ]),
             p.learnMore
               ? jsx(
-                  "Button",
-                  { variant: "link", size: "sm", render: expr(`<a href="#api-keys" />`), nativeButton: expr("false") },
+                  "a",
+                  { href: "#api-keys", className: expr(`buttonVariants({ variant: "link", size: "sm" })`) },
                   ["Learn more about API keys", `<ArrowUpRightIcon data-icon="inline-end" />`]
                 )
               : null,

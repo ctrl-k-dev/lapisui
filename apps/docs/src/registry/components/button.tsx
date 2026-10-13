@@ -6,7 +6,7 @@ import {
   Trash2Icon,
 } from "lucide-react"
 
-import { Button } from "@ctrl-k/lapis-react/components/button"
+import { Button, buttonVariants } from "@ctrl-k/lapis-react/components/button"
 import { Spinner } from "@ctrl-k/lapis-react/components/spinner"
 
 import { control, defineComponent, defineScenario, expr, jsx, nd } from "../define"
@@ -45,11 +45,11 @@ export const buttonDoc = defineComponent({
   category: "Actions",
   tags: ["action", "cta", "submit", "click", "icon button", "link"],
   importPath: "@ctrl-k/lapis-react/components/button",
-  imports: ["Button"],
+  imports: ["Button", "buttonVariants"],
   usage: [
     "Use one `default` (primary) button per view for the main action; use `outline`, `secondary` or `ghost` for supporting actions.",
     "Use `destructive` for actions that delete or irreversibly change data, and pair it with an AlertDialog confirmation.",
-    "Navigations should be links. Render the button as an anchor with `render={<a href=\"…\" />}` and `nativeButton={false}`.",
+    "Navigations should be links. Style a real `<a>` (or router `Link`) with `buttonVariants()` rather than rendering `Button` as an anchor: `render={<a />}` with `nativeButton={false}` adds `role=\"button\"`, which hides the link from link lists and changes what screen readers announce.",
     "There is no `loading` prop: compose a `Spinner` with `data-icon=\"inline-start\"` and set `disabled` while pending.",
     "Icons inside a button take `data-icon=\"inline-start\"` or `\"inline-end\"`; the button sizes them, so don't add size classes.",
   ],
@@ -221,21 +221,24 @@ export const buttonDoc = defineComponent({
     defineScenario({
       id: "as-link",
       name: "As link",
-      description: "Rendered as an anchor for navigation, keeping button styles.",
+      description: "A real anchor styled with `buttonVariants` for navigation.",
       controls: [variant, control.text("href", "href", "#", { propType: "string" })],
       render: (p) => (
-        <Button variant={p.variant} render={<a href={p.href} />} nativeButton={false}>
+        <a href={p.href} className={buttonVariants({ variant: p.variant })}>
           <PlusIcon data-icon="inline-start" />
           New project
-        </Button>
+        </a>
       ),
       code: (p) =>
         jsx(
-          "Button",
+          "a",
           {
-            variant: nd(p.variant, "default"),
-            render: expr(`<a href=${JSON.stringify(p.href)} />`),
-            nativeButton: expr("false"),
+            href: p.href,
+            className: expr(
+              p.variant === "default"
+                ? "buttonVariants()"
+                : `buttonVariants({ variant: ${JSON.stringify(p.variant)} })`
+            ),
           },
           [`<PlusIcon data-icon="inline-start" />`, "New project"]
         ),
@@ -250,7 +253,7 @@ export const buttonDoc = defineComponent({
     aria: [
       "Renders a native `<button>`, so the `button` role, focusability and keyboard activation come for free.",
       "Icon-only buttons must have an `aria-label` (or visually hidden text); the icon is decorative.",
-      "When rendered as a link (`render={<a />}` with `nativeButton={false}`) it keeps link semantics: Enter activates it, Space does not.",
+      "Links styled with `buttonVariants()` keep native link semantics: the `link` role, Enter activates them and Space does not.",
       "Spinner exposes `role=\"status\"` with `aria-label=\"Loading\"`, so screen readers announce the pending state.",
     ],
     notes: [

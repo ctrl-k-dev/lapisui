@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { Suspense, use, type ReactNode } from "react"
 import { Link, useParams, useSearchParams } from "react-router"
 
 import { Badge } from "@ctrl-k/lapis-react/components/badge"
@@ -20,6 +20,7 @@ import {
   CardTitle,
 } from "@ctrl-k/lapis-react/components/card"
 import { Kbd } from "@ctrl-k/lapis-react/components/kbd"
+import { Skeleton } from "@ctrl-k/lapis-react/components/skeleton"
 import {
   Table,
   TableBody,
@@ -35,16 +36,17 @@ import { PageHeader } from "@/components/page-header"
 import { PreviewErrorBoundary } from "@/components/error-boundary"
 import { Playground, useActiveScenario } from "@/components/playground"
 import { useDocumentTitle } from "@/hooks/use-document-title"
-import { getComponent } from "@/registry"
-import { defaultValues } from "@/registry/manifest"
-import type { ComponentDoc, Control } from "@/registry/types"
+import { loadComponent } from "@/registry/load"
+import { getComponentMeta } from "@/registry/meta"
+import { defaultValues } from "@/registry/scenario"
+import type { ComponentDoc, ComponentMeta, Control } from "@/registry/types"
 import { NotFoundPage } from "@/pages/not-found"
 
 export function ComponentDetailPage() {
   const { slug } = useParams()
-  const doc = getComponent(slug)
+  const meta = getComponentMeta(slug)
 
-  if (!doc) {
+  if (!meta) {
     return (
       <NotFoundPage
         title="Component not found"
@@ -53,7 +55,67 @@ export function ComponentDetailPage() {
     )
   }
 
-  return <ComponentDetail key={doc.slug} doc={doc} />
+  // The full doc (scenarios, examples and their dependencies) is a separate chunk
+  // per component; the header renders from metadata while it loads.
+  return (
+    <Suspense key={meta.slug} fallback={<ComponentDetailSkeleton meta={meta} />}>
+      <LoadedComponentDetail slug={meta.slug} />
+    </Suspense>
+  )
+}
+
+function LoadedComponentDetail({ slug }: { slug: string }) {
+  const doc = use(loadComponent(slug))
+  if (!doc) throw new Error(`No registry module for "${slug}"`)
+  return <ComponentDetail doc={doc} />
+}
+
+function DetailLayout({ meta, children, aside }: { meta: ComponentMeta; children: ReactNode; aside: ReactNode }) {
+  return (
+    <div className="mx-auto flex max-w-[1600px] flex-col gap-8 p-6 lg:p-8 xl:grid xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] xl:items-start">
+      <article className="flex min-w-0 flex-col gap-6" aria-labelledby="component-title">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink render={<Link to="/components" />}>Components</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>{meta.name}</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+
+        <PageHeader
+          eyebrow={<Badge variant="secondary">{meta.category}</Badge>}
+          title={<span id="component-title">{meta.name}</span>}
+          description={meta.description}
+        />
+
+        {children}
+      </article>
+
+      <div className="min-w-0 xl:sticky xl:top-20">{aside}</div>
+    </div>
+  )
+}
+
+function ComponentDetailSkeleton({ meta }: { meta: ComponentMeta }) {
+  useDocumentTitle(meta.name, `${meta.name}: ${meta.description}`)
+  return (
+    <DetailLayout
+      meta={meta}
+      aside={<Skeleton className="h-[28rem] w-full rounded-xl" />}
+    >
+      <div className="flex flex-col gap-4" aria-busy="true">
+        <Skeleton className="h-8 w-80 max-w-full" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-5/6" />
+        <Skeleton className="h-4 w-2/3" />
+        <Skeleton className="h-24 w-full" />
+      </div>
+    </DetailLayout>
+  )
 }
 
 const TABS = ["overview", "api", "a11y", "examples"] as const
@@ -79,52 +141,28 @@ function ComponentDetail({ doc }: { doc: ComponentDoc }) {
   }
 
   return (
-    <div className="mx-auto flex max-w-[1600px] flex-col gap-8 p-6 lg:p-8 xl:grid xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] xl:items-start">
-      <article className="flex min-w-0 flex-col gap-6" aria-labelledby="component-title">
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink render={<Link to="/components" />}>Components</BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage>{doc.name}</BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-
-        <PageHeader
-          eyebrow={<Badge variant="secondary">{doc.category}</Badge>}
-          title={<span id="component-title">{doc.name}</span>}
-          description={doc.description}
-        />
-
-        <Tabs value={tab} onValueChange={onTabChange} className="gap-4">
-          <TabsList aria-label={`${doc.name} documentation`} className="max-w-full justify-start overflow-x-auto">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="api">API reference</TabsTrigger>
-            <TabsTrigger value="a11y">Accessibility</TabsTrigger>
-            <TabsTrigger value="examples">Examples</TabsTrigger>
-          </TabsList>
-          <TabsContent value="overview">
-            <OverviewTab doc={doc} />
-          </TabsContent>
-          <TabsContent value="api">
-            <ApiTab doc={doc} />
-          </TabsContent>
-          <TabsContent value="a11y">
-            <AccessibilityTab doc={doc} />
-          </TabsContent>
-          <TabsContent value="examples">
-            <ExamplesTab doc={doc} />
-          </TabsContent>
-        </Tabs>
-      </article>
-
-      <div className="min-w-0 xl:sticky xl:top-20">
-        <Playground doc={doc} />
-      </div>
-    </div>
+    <DetailLayout meta={doc} aside={<Playground doc={doc} />}>
+      <Tabs value={tab} onValueChange={onTabChange} className="gap-4">
+        <TabsList aria-label={`${doc.name} documentation`} className="max-w-full justify-start overflow-x-auto">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="api">API reference</TabsTrigger>
+          <TabsTrigger value="a11y">Accessibility</TabsTrigger>
+          <TabsTrigger value="examples">Examples</TabsTrigger>
+        </TabsList>
+        <TabsContent value="overview">
+          <OverviewTab doc={doc} />
+        </TabsContent>
+        <TabsContent value="api">
+          <ApiTab doc={doc} />
+        </TabsContent>
+        <TabsContent value="a11y">
+          <AccessibilityTab doc={doc} />
+        </TabsContent>
+        <TabsContent value="examples">
+          <ExamplesTab doc={doc} />
+        </TabsContent>
+      </Tabs>
+    </DetailLayout>
   )
 }
 

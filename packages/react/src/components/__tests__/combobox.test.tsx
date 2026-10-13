@@ -95,15 +95,15 @@ describe("Combobox", () => {
       </Combobox>
     );
     expect(screen.getByRole("combobox")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Open", hidden: true })).toBeDisabled();
     await user.click(screen.getByRole("combobox"));
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 
-  // Real bug: ComboboxInput defaults `disabled = false` and forwards it to the rendered input,
-  // overriding the `disabled` that Combobox root injects, so the input lacks the disabled attribute.
-  it.skip("marks the input disabled when the root is disabled", () => {
+  it("marks the input disabled when the root is disabled", () => {
     render(ui({ disabled: true }));
     expect(screen.getByRole("combobox")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Open", hidden: true })).toBeDisabled();
   });
 
   it("has no axe violations (closed)", async () => {

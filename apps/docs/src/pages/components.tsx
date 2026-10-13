@@ -26,9 +26,10 @@ import {
 import { PageHeader } from "@/components/page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { pageMeta } from "@/lib/site"
-import { registry, type ComponentDoc } from "@/registry"
+import { registryMeta } from "@/registry/meta"
+import type { ComponentMeta } from "@/registry/types"
 
-function matches(doc: ComponentDoc, query: string) {
+function matches(doc: ComponentMeta, query: string) {
   if (!query) return true
   const haystack = [doc.name, doc.slug, doc.description, doc.category, ...doc.tags]
     .join(" ")
@@ -44,7 +45,7 @@ export function ComponentsPage() {
   useDocumentTitle("Components", pageMeta("/components")?.description)
   const [searchParams, setSearchParams] = useSearchParams()
   const query = searchParams.get("q") ?? ""
-  const results = registry.filter((doc) => matches(doc, query.trim()))
+  const results = registryMeta.filter((doc) => matches(doc, query.trim()))
 
   function setQuery(value: string) {
     setSearchParams(value ? { q: value } : {}, { replace: true, preventScrollReset: true })
@@ -54,7 +55,7 @@ export function ComponentsPage() {
     <div className="mx-auto flex max-w-6xl flex-col gap-6 p-6 lg:p-10">
       <PageHeader
         title="Components"
-        description={`${registry.length} accessible React components built on Base UI, styled with Lapis tokens.`}
+        description={`${registryMeta.length} accessible React components built on Base UI, styled with Lapis tokens.`}
       />
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -72,9 +73,9 @@ export function ComponentsPage() {
           />
         </InputGroup>
         <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
-          {results.length === registry.length
-            ? `${registry.length} components`
-            : `${results.length} of ${registry.length} components`}
+          {results.length === registryMeta.length
+            ? `${registryMeta.length} components`
+            : `${results.length} of ${registryMeta.length} components`}
         </p>
       </div>
 
