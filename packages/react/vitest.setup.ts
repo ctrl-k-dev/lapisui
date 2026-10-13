@@ -25,3 +25,5 @@ window.matchMedia ??= ((query: string) => ({
   removeListener() {},
   dispatchEvent: () => false,
 })) as typeof window.matchMedia;
+// Base UI ScrollArea calls getAnimations(), which jsdom lacks.
+Element.prototype.getAnimations ??= () => [];
