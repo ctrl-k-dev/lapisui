@@ -57,6 +57,7 @@ export const DOCS_PAGES = [
   "/guides/forms",
   "/guides/accessibility",
   "/guides/contributing",
+  "/guides/mcp",
   "/playground",
   "/examples",
   "/examples/dashboard",

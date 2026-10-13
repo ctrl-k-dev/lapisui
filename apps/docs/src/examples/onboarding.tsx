@@ -1,13 +1,19 @@
 import { useState } from "react"
 import { CheckIcon, GemIcon } from "lucide-react"
 
-import { AiLabel } from "@ctrl-k/lapis-react/components/ai-label"
-import { AiNotice } from "@ctrl-k/lapis-react/components/ai-notice"
-import { AiPrefillField } from "@ctrl-k/lapis-react/components/ai-prefill-field"
-import { Alert, AlertDescription, AlertTitle } from "@ctrl-k/lapis-react/components/alert"
-import { Card, CardContent } from "@ctrl-k/lapis-react/components/card"
-import { useForm } from "@ctrl-k/lapis-react/components/form"
-import { QuestionnaireForm, type QuestionnaireStep } from "@ctrl-k/lapis-react/components/questionnaire-form"
+import {
+  AiLabel,
+  AiNotice,
+  AiPrefillField,
+  Alert,
+  AlertDescription,
+  AlertTitle,
+  Card,
+  CardContent,
+  QuestionnaireForm,
+  type QuestionnaireStep,
+  useForm,
+} from "@ctrl-k/lapis"
 
 interface Setup {
   storeName: string

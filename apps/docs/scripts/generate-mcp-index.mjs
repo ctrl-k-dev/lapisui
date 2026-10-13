@@ -35,6 +35,8 @@ const { module } = await runnerImport("/src/mcp/collect.tsx", {
       },
       { find: /^@ctrl-k\/lapis-react$/, replacement: url("../../../packages/react/src/index.ts") },
       // `?raw` example sources are not needed here.
+      { find: /^@ctrl-k\/lapis$/, replacement: url("../../../packages/react/src/index.ts") },
+      { find: /^@ctrl-k\/lapis\/(?!globals\.css$)([^/]+)$/, replacement: url("../../../packages/react/src/components/$1.tsx") },
     ],
   },
 })

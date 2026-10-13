@@ -33,6 +33,17 @@ export default defineConfig({
         find: /^@ctrl-k\/lapis-react\/(components|lib|hooks)\//,
         replacement: fileURLToPath(new URL("../../packages/react/src/$1/", import.meta.url)),
       },
+      // The public package name, so example sources can use the documented
+      // consumer import (`@ctrl-k/lapis`) while sharing one component instance
+      // with the rest of the docs app. globals.css still resolves to the package.
+      {
+        find: /^@ctrl-k\/lapis$/,
+        replacement: fileURLToPath(new URL("../../packages/react/src/index.ts", import.meta.url)),
+      },
+      {
+        find: /^@ctrl-k\/lapis\/(?!globals\.css$)([^/]+)$/,
+        replacement: fileURLToPath(new URL("../../packages/react/src/components/$1.tsx", import.meta.url)),
+      },
       // The whole barrel, used only by the playground frame's lazy scope.
       {
         find: /^@ctrl-k\/lapis-react$/,

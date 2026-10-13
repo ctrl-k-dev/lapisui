@@ -25,6 +25,8 @@ const { module } = await runnerImport("/src/registry/manifest.ts", {
         find: /^@ctrl-k\/lapis-react\/(components|lib|hooks)\//,
         replacement: fileURLToPath(new URL("../../../packages/react/src/$1/", import.meta.url)),
       },
+      { find: /^@ctrl-k\/lapis$/, replacement: fileURLToPath(new URL("../../../packages/react/src/index.ts", import.meta.url)) },
+      { find: /^@ctrl-k\/lapis\/(?!globals\.css$)([^/]+)$/, replacement: fileURLToPath(new URL("../../../packages/react/src/components/$1.tsx", import.meta.url)) },
     ],
   },
 })

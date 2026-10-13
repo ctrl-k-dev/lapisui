@@ -1,21 +1,55 @@
 import { useEffect, useRef, useState } from "react"
 import { FileSpreadsheetIcon, PanelLeftIcon, SparklesIcon } from "lucide-react"
 
-import { AiLabel } from "@ctrl-k/lapis-react/components/ai-label"
-import { AiNotice } from "@ctrl-k/lapis-react/components/ai-notice"
-import { Attachment, AttachmentContent, AttachmentDescription, AttachmentGroup, AttachmentMedia, AttachmentTitle } from "@ctrl-k/lapis-react/components/attachment"
-import { Button } from "@ctrl-k/lapis-react/components/button"
-import { ChatMessage } from "@ctrl-k/lapis-react/components/chat-message"
-import { ChatStatus, type ChatStatusValue } from "@ctrl-k/lapis-react/components/chat-status"
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@ctrl-k/lapis-react/components/empty"
-import { Field, FieldLabel } from "@ctrl-k/lapis-react/components/field"
-import { Message, MessageContent } from "@ctrl-k/lapis-react/components/message"
-import { MessageActions, MessageCopyAction, MessageRegenerateAction } from "@ctrl-k/lapis-react/components/message-actions"
-import { MessageScroller, MessageScrollerButton, MessageScrollerContent, MessageScrollerItem, MessageScrollerProvider, MessageScrollerViewport } from "@ctrl-k/lapis-react/components/message-scroller"
-import { PromptInput, PromptInputFooter, PromptInputHint, PromptInputSubmit, PromptInputTextarea, PromptInputTools, PromptSuggestion, PromptSuggestions, type PromptInputStatus } from "@ctrl-k/lapis-react/components/prompt-input"
-import { ResponseFeedback } from "@ctrl-k/lapis-react/components/response-feedback"
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@ctrl-k/lapis-react/components/sheet"
-import { Switch } from "@ctrl-k/lapis-react/components/switch"
+import {
+  AiLabel,
+  AiNotice,
+  Attachment,
+  AttachmentContent,
+  AttachmentDescription,
+  AttachmentGroup,
+  AttachmentMedia,
+  AttachmentTitle,
+  Button,
+  ChatMessage,
+  ChatStatus,
+  type ChatStatusValue,
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  Field,
+  FieldLabel,
+  Message,
+  MessageActions,
+  MessageContent,
+  MessageCopyAction,
+  MessageRegenerateAction,
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+  PromptInput,
+  PromptInputFooter,
+  PromptInputHint,
+  type PromptInputStatus,
+  PromptInputSubmit,
+  PromptInputTextarea,
+  PromptInputTools,
+  PromptSuggestion,
+  PromptSuggestions,
+  ResponseFeedback,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  Switch,
+} from "@ctrl-k/lapis"
 
 type Msg = {
   id: string

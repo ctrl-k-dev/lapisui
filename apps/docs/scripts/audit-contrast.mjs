@@ -28,6 +28,7 @@ const PAGES = [
   "/components",
   "/components/button",
   "/foundations/colors",
+  "/guides/mcp",
   "/examples",
   "/examples/dashboard",
   "/examples/settings",

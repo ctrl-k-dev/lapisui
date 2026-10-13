@@ -2,25 +2,77 @@ import { useEffect, useState, type ComponentType, type ReactNode } from "react"
 import { BarChart3Icon, BoxIcon, ChevronLeftIcon, ChevronRightIcon, GemIcon, LayoutDashboardIcon, LogOutIcon, MenuIcon, PanelLeftIcon, SearchIcon, SearchXIcon, SettingsIcon, ShoppingCartIcon, TrendingDownIcon, TrendingUpIcon, UserIcon, UsersIcon } from "lucide-react"
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts"
 
-import { Avatar, AvatarFallback } from "@ctrl-k/lapis-react/components/avatar"
-import { Badge } from "@ctrl-k/lapis-react/components/badge"
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@ctrl-k/lapis-react/components/breadcrumb"
-import { Button } from "@ctrl-k/lapis-react/components/button"
-import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@ctrl-k/lapis-react/components/card"
-import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, chartMarkers, chartPattern, type ChartConfig } from "@ctrl-k/lapis-react/components/chart"
-import { Checkbox } from "@ctrl-k/lapis-react/components/checkbox"
-import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@ctrl-k/lapis-react/components/command"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@ctrl-k/lapis-react/components/dropdown-menu"
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@ctrl-k/lapis-react/components/empty"
-import { Field, FieldLabel } from "@ctrl-k/lapis-react/components/field"
-import { Kbd } from "@ctrl-k/lapis-react/components/kbd"
-import { Separator } from "@ctrl-k/lapis-react/components/separator"
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@ctrl-k/lapis-react/components/sheet"
-import { Skeleton } from "@ctrl-k/lapis-react/components/skeleton"
-import { Switch } from "@ctrl-k/lapis-react/components/switch"
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@ctrl-k/lapis-react/components/table"
-import { Tabs, TabsList, TabsTrigger } from "@ctrl-k/lapis-react/components/tabs"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@ctrl-k/lapis-react/components/tooltip"
+import {
+  Avatar,
+  AvatarFallback,
+  Badge,
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+  Button,
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  type ChartConfig,
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  chartMarkers,
+  chartPattern,
+  ChartTooltip,
+  ChartTooltipContent,
+  Checkbox,
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  Field,
+  FieldLabel,
+  Kbd,
+  Separator,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  Skeleton,
+  Switch,
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@ctrl-k/lapis"
 
 const NAV: { label: string; icon: ComponentType }[] = [
   { label: "Overview", icon: LayoutDashboardIcon },

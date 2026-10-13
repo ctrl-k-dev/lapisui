@@ -2,21 +2,63 @@ import { useState } from "react"
 import { CreditCardIcon, MailIcon, TriangleAlertIcon, UserPlusIcon } from "lucide-react"
 import { z } from "zod"
 
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogTitle, AlertDialogTrigger } from "@ctrl-k/lapis-react/components/alert-dialog"
-import { Avatar, AvatarFallback } from "@ctrl-k/lapis-react/components/avatar"
-import { Badge } from "@ctrl-k/lapis-react/components/badge"
-import { Button } from "@ctrl-k/lapis-react/components/button"
-import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@ctrl-k/lapis-react/components/card"
-import { Field, FieldContent, FieldDescription, FieldLabel, FieldTitle } from "@ctrl-k/lapis-react/components/field"
-import { useForm } from "@ctrl-k/lapis-react/components/form"
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@ctrl-k/lapis-react/components/input-group"
-import { Progress, ProgressLabel, ProgressValue } from "@ctrl-k/lapis-react/components/progress"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@ctrl-k/lapis-react/components/select"
-import { Separator } from "@ctrl-k/lapis-react/components/separator"
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@ctrl-k/lapis-react/components/table"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ctrl-k/lapis-react/components/tabs"
-import { toast } from "@ctrl-k/lapis-react/components/toast"
-import { ToggleGroup, ToggleGroupItem } from "@ctrl-k/lapis-react/components/toggle-group"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+  Avatar,
+  AvatarFallback,
+  Badge,
+  Button,
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldLabel,
+  FieldTitle,
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  Progress,
+  ProgressLabel,
+  ProgressValue,
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Separator,
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  toast,
+  ToggleGroup,
+  ToggleGroupItem,
+  useForm,
+} from "@ctrl-k/lapis"
 
 const TIMEZONES = [
   { value: "europe-berlin", label: "Berlin (UTC+2)" },

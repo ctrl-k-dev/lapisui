@@ -2,13 +2,35 @@ import { useId, useState } from "react"
 import { ArrowLeftIcon, EyeIcon, EyeOffIcon, GemIcon, MailCheckIcon } from "lucide-react"
 import { z } from "zod"
 
-import { Button } from "@ctrl-k/lapis-react/components/button"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@ctrl-k/lapis-react/components/card"
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@ctrl-k/lapis-react/components/empty"
-import { Field, FieldDescription, FieldError, FieldLabel, FieldSeparator } from "@ctrl-k/lapis-react/components/field"
-import { normalizeErrors, useFieldContext, useFieldHandlers, useForm } from "@ctrl-k/lapis-react/components/form"
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@ctrl-k/lapis-react/components/input-group"
-import { toast } from "@ctrl-k/lapis-react/components/toast"
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldSeparator,
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  normalizeErrors,
+  toast,
+  useFieldContext,
+  useFieldHandlers,
+  useForm,
+} from "@ctrl-k/lapis"
 
 type View = "sign-in" | "sign-up" | "forgot" | "sent"
 

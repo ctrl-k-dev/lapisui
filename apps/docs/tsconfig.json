@@ -5,6 +5,8 @@
     "resolveJsonModule": true,
     "paths": {
       "@/*": ["./src/*"],
+      "@ctrl-k/lapis": ["../../packages/react/src/index.ts"],
+      "@ctrl-k/lapis/*": ["../../packages/react/src/components/*"],
       "@ctrl-k/lapis-react": ["../../packages/react/src/index.ts"],
       "@ctrl-k/lapis-react/*": ["../../packages/react/src/*"]
     }
