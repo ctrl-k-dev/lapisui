@@ -34,6 +34,21 @@
     "sidebar-accent": { "$value": "{neutral.100}" },
     "sidebar-accent-foreground": { "$value": "{neutral.900}" },
     "sidebar-border": { "$value": "{neutral.300}" },
-    "sidebar-ring": { "$value": "{blue.600}" }
+    "sidebar-ring": { "$value": "{blue.600}" },
+    "shadow": {
+      "$type": "shadow",
+      "flat": { "$value": "{elevation.0}" },
+      "raised": { "$value": "{elevation.1}" },
+      "floating": { "$value": "{elevation.2}" },
+      "overlay": { "$value": "{elevation.3}" },
+      "toast": { "$value": "{elevation.4}" }
+    },
+    "elevation-border": {
+      "flat": { "$value": "transparent" },
+      "raised": { "$value": "transparent" },
+      "floating": { "$value": "transparent" },
+      "overlay": { "$value": "transparent" },
+      "toast": { "$value": "transparent" }
+    }
   }
 }

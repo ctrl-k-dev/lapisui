@@ -185,6 +185,22 @@ export function ThemingPage() {
             .
           </li>
           <li>
+            Shadows are variables too. Redefine <InlineCode>--shadow-raised</InlineCode>,{" "}
+            <InlineCode>--shadow-floating</InlineCode>, <InlineCode>--shadow-overlay</InlineCode> and{" "}
+            <InlineCode>--shadow-toast</InlineCode> in both <InlineCode>:root</InlineCode> and{" "}
+            <InlineCode>.dark</InlineCode> (any CSS <InlineCode>box-shadow</InlineCode> list), and
+            every component at that level follows. Keep each level visibly above the one below, and
+            in dark mode keep the 1px top highlight or a border, because dark shadows barely show.
+            See{" "}
+            <Link
+              to="/foundations/elevation"
+              className="font-medium text-primary underline underline-offset-4"
+            >
+              Elevation
+            </Link>
+            .
+          </li>
+          <li>
             To change the defaults for every app, edit the token JSON and run{" "}
             <InlineCode>pnpm build && pnpm test</InlineCode> in <InlineCode>packages/tokens</InlineCode>
             . The contrast suite fails on any pair below its threshold.

@@ -54,6 +54,21 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  /* Elevation: shadow-flat, shadow-raised, shadow-floating, shadow-overlay, shadow-toast. */
+  --shadow-flat: var(--shadow-flat);
+  --shadow-raised: var(--shadow-raised);
+  --shadow-floating: var(--shadow-floating);
+  --shadow-overlay: var(--shadow-overlay);
+  --shadow-toast: var(--shadow-toast);
+  /* App-level stacking: z-base … z-toast. Lapis overlays stack in Base UI portals. */
+  --z-index-base: var(--layer-base);
+  --z-index-raised: var(--layer-raised);
+  --z-index-dropdown: var(--layer-dropdown);
+  --z-index-sticky: var(--layer-sticky);
+  --z-index-overlay: var(--layer-overlay);
+  --z-index-modal: var(--layer-modal);
+  --z-index-popover: var(--layer-popover);
+  --z-index-toast: var(--layer-toast);
 }
 
 @layer base {

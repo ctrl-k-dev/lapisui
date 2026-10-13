@@ -1,0 +1,236 @@
+{
+  "elevation": {
+    "0": {
+      "$value": [
+        {
+          "color": "transparent",
+          "offsetX": "0px",
+          "offsetY": "0px",
+          "blur": "0px",
+          "spread": "0px"
+        }
+      ]
+    },
+    "1": {
+      "$value": [
+        {
+          "color": "oklch(0 0 0 / 0.05)",
+          "offsetX": "0px",
+          "offsetY": "1px",
+          "blur": "2px",
+          "spread": "0px"
+        }
+      ]
+    },
+    "2": {
+      "$value": [
+        {
+          "color": "oklch(0 0 0 / 0.1)",
+          "offsetX": "0px",
+          "offsetY": "4px",
+          "blur": "6px",
+          "spread": "-1px"
+        },
+        {
+          "color": "oklch(0 0 0 / 0.1)",
+          "offsetX": "0px",
+          "offsetY": "2px",
+          "blur": "4px",
+          "spread": "-2px"
+        }
+      ]
+    },
+    "3": {
+      "$value": [
+        {
+          "color": "oklch(0 0 0 / 0.1)",
+          "offsetX": "0px",
+          "offsetY": "10px",
+          "blur": "15px",
+          "spread": "-3px"
+        },
+        {
+          "color": "oklch(0 0 0 / 0.1)",
+          "offsetX": "0px",
+          "offsetY": "4px",
+          "blur": "6px",
+          "spread": "-4px"
+        }
+      ]
+    },
+    "4": {
+      "$value": [
+        {
+          "color": "oklch(0 0 0 / 0.12)",
+          "offsetX": "0px",
+          "offsetY": "12px",
+          "blur": "24px",
+          "spread": "-6px"
+        },
+        {
+          "color": "oklch(0 0 0 / 0.08)",
+          "offsetX": "0px",
+          "offsetY": "4px",
+          "blur": "8px",
+          "spread": "-4px"
+        }
+      ]
+    },
+    "$type": "shadow",
+    "$description": "Elevation scale. 0 flat, 1 raised, 2 floating, 3 overlay, 4 toast. Light-mode values; elevation.dark.* holds the dark-mode set (lower alpha plus a 1px top highlight).",
+    "dark": {
+      "0": {
+        "$value": [
+          {
+            "color": "transparent",
+            "offsetX": "0px",
+            "offsetY": "0px",
+            "blur": "0px",
+            "spread": "0px"
+          }
+        ]
+      },
+      "1": {
+        "$value": [
+          {
+            "color": "{highlight.1}",
+            "offsetX": "0px",
+            "offsetY": "1px",
+            "blur": "0px",
+            "spread": "0px",
+            "inset": true
+          },
+          {
+            "color": "oklch(0 0 0 / 0.04)",
+            "offsetX": "0px",
+            "offsetY": "1px",
+            "blur": "2px",
+            "spread": "0px"
+          }
+        ]
+      },
+      "2": {
+        "$value": [
+          {
+            "color": "{highlight.2}",
+            "offsetX": "0px",
+            "offsetY": "1px",
+            "blur": "0px",
+            "spread": "0px",
+            "inset": true
+          },
+          {
+            "color": "oklch(0 0 0 / 0.08)",
+            "offsetX": "0px",
+            "offsetY": "4px",
+            "blur": "6px",
+            "spread": "-1px"
+          },
+          {
+            "color": "oklch(0 0 0 / 0.08)",
+            "offsetX": "0px",
+            "offsetY": "2px",
+            "blur": "4px",
+            "spread": "-2px"
+          }
+        ]
+      },
+      "3": {
+        "$value": [
+          {
+            "color": "{highlight.3}",
+            "offsetX": "0px",
+            "offsetY": "1px",
+            "blur": "0px",
+            "spread": "0px",
+            "inset": true
+          },
+          {
+            "color": "oklch(0 0 0 / 0.08)",
+            "offsetX": "0px",
+            "offsetY": "10px",
+            "blur": "15px",
+            "spread": "-3px"
+          },
+          {
+            "color": "oklch(0 0 0 / 0.08)",
+            "offsetX": "0px",
+            "offsetY": "4px",
+            "blur": "6px",
+            "spread": "-4px"
+          }
+        ]
+      },
+      "4": {
+        "$value": [
+          {
+            "color": "{highlight.4}",
+            "offsetX": "0px",
+            "offsetY": "1px",
+            "blur": "0px",
+            "spread": "0px",
+            "inset": true
+          },
+          {
+            "color": "oklch(0 0 0 / 0.1)",
+            "offsetX": "0px",
+            "offsetY": "12px",
+            "blur": "24px",
+            "spread": "-6px"
+          },
+          {
+            "color": "oklch(0 0 0 / 0.06)",
+            "offsetX": "0px",
+            "offsetY": "4px",
+            "blur": "8px",
+            "spread": "-4px"
+          }
+        ]
+      }
+    }
+  },
+  "highlight": {
+    "1": {
+      "$value": "oklch(1 0 0 / 0.04)"
+    },
+    "2": {
+      "$value": "oklch(1 0 0 / 0.06)"
+    },
+    "3": {
+      "$value": "oklch(1 0 0 / 0.08)"
+    },
+    "4": {
+      "$value": "oklch(1 0 0 / 0.1)"
+    },
+    "$type": "color",
+    "$description": "Translucent white for the 1px top edge of raised surfaces in dark mode."
+  },
+  "layer": {
+    "$type": "number",
+    "$description": "z-index scale for app-level stacking (--layer-*). Lapis overlays render in Base UI portals and do not use it.",
+    "base": {
+      "$value": 0
+    },
+    "raised": {
+      "$value": 10
+    },
+    "dropdown": {
+      "$value": 20
+    },
+    "sticky": {
+      "$value": 30
+    },
+    "overlay": {
+      "$value": 40
+    },
+    "modal": {
+      "$value": 50
+    },
+    "popover": {
+      "$value": 60
+    },
+    "toast": {
+      "$value": 70
+    }
+  }
+}

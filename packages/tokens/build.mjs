@@ -18,6 +18,7 @@ const semantic = (theme) => `${root}tokens/semantic/${theme}.json`;
  *  - semantic.*       -> --background, --primary, ... (shadcn/ui contract, unprefixed)
  *  - radius.base      -> --radius
  *  - font.sans/mono   -> --font-sans, --font-mono
+ *  - layer.*          -> --layer-<name> (z-index scale for app authors)
  *  - everything else  -> --lapis-<path>, e.g. --lapis-neutral-500
  */
 StyleDictionary.registerTransform({
@@ -28,14 +29,39 @@ StyleDictionary.registerTransform({
     if (head === 'semantic') return rest.join('-');
     if (head === 'radius' && rest[0] === 'base') return 'radius';
     if (head === 'font') return ['font', ...rest].join('-');
+    if (head === 'layer') return ['layer', ...rest].join('-');
     return ['lapis', ...token.path].join('-');
   },
 });
 
-const cssTransforms = ['lapis/name/css', 'fontFamily/css', 'cubicBezier/css'];
+/** One DTCG shadow object (or a list of them) as a CSS `box-shadow` value. */
+function shadowCss(value) {
+  // Aliases of an already-transformed shadow arrive as the CSS string.
+  if (typeof value === 'string') return value;
+  const layers = Array.isArray(value) ? value : [value];
+  return layers
+    .map(({ inset, offsetX, offsetY, blur, spread, color }) =>
+      [inset ? 'inset' : '', offsetX, offsetY, blur, spread, color].filter(Boolean).join(' '),
+    )
+    .join(', ');
+}
 
-/** Resolved, untransformed value (DTCG `$value`). */
-const raw = (token) => token.$value;
+/** Shadows -> comma-joined CSS lists, e.g. `--shadow-floating: 0px 4px 6px -1px ..., ...`. */
+StyleDictionary.registerTransform({
+  name: 'lapis/shadow/css',
+  type: 'value',
+  transitive: true,
+  filter: (token) => token.$type === 'shadow',
+  transform: (token) => shadowCss(token.$value),
+});
+
+const cssTransforms = ['lapis/name/css', 'fontFamily/css', 'cubicBezier/css', 'lapis/shadow/css'];
+
+/**
+ * Resolved value (DTCG `$value`). Shadows are serialised to their CSS string so
+ * every output (JSON, JS) holds a value that can be used as-is.
+ */
+const raw = (token) => (token.$type === 'shadow' ? shadowCss(token.$value) : token.$value);
 
 /** Builds a nested object from tokens; `semantic.*` is grouped by theme. */
 function toTree(lightTokens, darkTokens, pick) {
@@ -126,7 +152,9 @@ StyleDictionary.registerFormat({
       `${header}export declare const tokens: ${toType(tree)};\n\n` +
       'export type Tokens = typeof tokens;\n' +
       'export type Theme = keyof Tokens["semantic"];\n' +
-      'export type SemanticColor = keyof Tokens["semantic"]["light"];\n'
+      'export type SemanticColor = Exclude<keyof Tokens["semantic"]["light"], "shadow" | "elevation-border">;\n' +
+      'export type Elevation = keyof Tokens["semantic"]["light"]["shadow"];\n' +
+      'export type Layer = keyof Tokens["layer"];\n'
     );
   },
 });

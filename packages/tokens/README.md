@@ -4,10 +4,20 @@ Design tokens for Lapis, written in [DTCG](https://design-tokens.github.io/commu
 
 ## Layers
 
-- `tokens/primitive/`: raw values. Colors (`white`, `black`, `neutral`, `blue`, `red` scales in OKLCH), typography (`font`, `weight`, `text`), shape and motion (`radius`, `duration`, `easing`).
+- `tokens/primitive/`: raw values. Colors (`white`, `black`, `neutral`, `blue`, `red` scales in OKLCH), typography (`font`, `weight`, `text`), shape and motion (`radius`, `duration`, `easing`), elevation (`elevation.0`–`4`, `elevation.dark.*`, `highlight`) and the z-index scale (`layer`).
 - `tokens/semantic/{light,dark}.json`: `semantic.*` roles that alias primitives (`"{neutral.950}"`). Names follow the shadcn/ui CSS variable contract (`background`, `primary`, `sidebar-ring`, ...).
 
 Components should use semantic tokens. Primitives are there for building new roles.
+
+## Elevation and layers
+
+| Group                         | CSS variables                                   | Tailwind                          | Notes                                                                                                   |
+| ----------------------------- | ----------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Elevation (`semantic.shadow`) | `--shadow-{flat,raised,floating,overlay,toast}` | `shadow-raised`, `shadow-floating` ... | DTCG `shadow` tokens, emitted as comma-joined `box-shadow` lists. Dark: lower alpha plus an inset 1px top highlight. |
+| Elevation border              | `--elevation-border-<level>`                    | `border-(--elevation-border-overlay)` | The dark-mode highlight color per level (`transparent` in light).                                     |
+| Layer (`layer.*`)             | `--layer-{base,raised,dropdown,sticky,overlay,modal,popover,toast}` | `z-sticky`, `z-modal` ... | z-index scale (0–70) for app code. Lapis overlays stack through Base UI portals and don't use it. |
+
+`test/elevation.test.ts` checks that every level exists in both themes, parses as CSS, grows with the level, and that dark shadows are no stronger than light ones.
 
 ## Adding a token
 
@@ -21,7 +31,7 @@ Components should use semantic tokens. Primitives are there for building new rol
 | ---------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `@ctrl-k/lapis-tokens/css`         | `css/tokens.css`      | `:root` holds the light semantic vars (`--background`, ...), `--radius`, `--font-sans/mono`, and `--lapis-*` primitives. `.dark` overrides the semantic vars. |
 | `@ctrl-k/lapis-tokens`             | `index.js`/`index.d.ts` | `tokens`: a typed nested tree with resolved values, `tokens.semantic.light` and `tokens.semantic.dark`. |
-| `@ctrl-k/lapis-tokens/tokens.json` | `tokens.json`         | Flat resolved map: `"neutral.500"`, `"semantic.dark.primary"`, ...                                         |
+| `@ctrl-k/lapis-tokens/tokens.json` | `tokens.json`         | Flat resolved map: `"neutral.500"`, `"semantic.dark.primary"`, `"semantic.light.shadow.floating"` (CSS string), `"layer.modal"`, ... |
 
 Semantic vars are unprefixed, so shadcn/ui components work without remapping. All aliases are resolved to final values.
 
