@@ -23,7 +23,18 @@ const ONLY = flag("--only");
 const STATES = args.includes("--no-states") ? ["rest"] : ["rest", "hover", "focus"];
 const CONCURRENCY = Number(flag("--jobs") ?? 6);
 const THEMES = ["light", "dark"];
-const PAGES = ["/", "/components", "/components/button", "/foundations/colors"];
+const PAGES = [
+  "/",
+  "/components",
+  "/components/button",
+  "/foundations/colors",
+  "/examples",
+  "/examples/dashboard",
+  "/examples/settings",
+  "/examples/assistant",
+  "/examples/onboarding",
+  "/examples/auth",
+];
 
 const root = new URL("..", import.meta.url);
 const scenarios = JSON.parse(readFileSync(new URL("scenarios.json", root), "utf8")).filter(

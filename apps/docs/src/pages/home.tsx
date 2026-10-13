@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react"
 import {
   AccessibilityIcon,
+  AppWindowIcon,
   ArrowRightIcon,
   CameraIcon,
   PaletteIcon,
@@ -62,6 +63,13 @@ const FEATURES: { title: string; description: string; to: string; cta: string; i
     to: "/components",
     cta: "Open the playground",
     icon: SlidersHorizontalIcon,
+  },
+  {
+    title: "Examples",
+    description: "Full-screen apps built only from Lapis: a dashboard, settings, an AI assistant, onboarding and sign-in.",
+    to: "/examples",
+    cta: "Browse examples",
+    icon: AppWindowIcon,
   },
 ]
 
@@ -163,7 +171,7 @@ export function HomePage() {
         <h2 id="features-heading" className="sr-only">
           Features
         </h2>
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(({ title, description, to, cta, icon: Icon }) => (
             <li key={title} className="flex">
               <Card className="w-full">

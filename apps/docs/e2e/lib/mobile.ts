@@ -49,6 +49,7 @@ export const DOCS_PAGES = [
   "/foundations/colors",
   "/foundations/typography",
   "/foundations/spacing-and-radius",
+  "/foundations/elevation",
   "/foundations/motion",
   "/foundations/iconography",
   "/guides/installation",
@@ -57,6 +58,12 @@ export const DOCS_PAGES = [
   "/guides/accessibility",
   "/guides/contributing",
   "/playground",
+  "/examples",
+  "/examples/dashboard",
+  "/examples/settings",
+  "/examples/assistant",
+  "/examples/onboarding",
+  "/examples/auth",
 ];
 
 export const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
