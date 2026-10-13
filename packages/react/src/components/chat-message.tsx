@@ -7,6 +7,7 @@ import { cn } from "cn"
 import { AiLabel } from "@ctrl-k/lapis-react/components/ai-label"
 import { Bubble, BubbleContent } from "@ctrl-k/lapis-react/components/bubble"
 import { ChatStatusIndicator } from "@ctrl-k/lapis-react/components/chat-status"
+import { Markdown } from "@ctrl-k/lapis-react/components/markdown"
 import { Marker, MarkerContent } from "@ctrl-k/lapis-react/components/marker"
 import {
   Message,
@@ -52,6 +53,21 @@ type ChatMessageProps = Omit<React.ComponentProps<"div">, "role"> & {
   footer?: React.ReactNode
   /** Task description while `pending`. Default "Working…". */
   pendingLabel?: React.ReactNode
+  /**
+   * Message text. Assistant messages render it as `Markdown` (streaming-aware
+   * while `status="streaming"`); other roles render it as plain text. Use
+   * `children` instead for fully custom content.
+   */
+  content?: string
+  /** Escape hatch: render `content` yourself (another renderer, extra plugins, citations). */
+  renderContent?: (content: string, state: ChatMessageContentState) => React.ReactNode
+}
+
+type ChatMessageContentState = {
+  role: ChatMessageRole
+  status: ChatMessageStatus
+  /** `status === "streaming"`. */
+  streaming: boolean
 }
 
 /**
@@ -69,11 +85,22 @@ function ChatMessage({
   actions,
   footer,
   pendingLabel,
+  content,
+  renderContent,
   className,
   children,
   ...props
 }: ChatMessageProps) {
   const speaker = speakerLabel ?? SPEAKER[role]
+  const state: ChatMessageContentState = { role, status, streaming: status === "streaming" }
+  const body =
+    content == null || content === ""
+      ? children
+      : renderContent
+        ? renderContent(content, state)
+        : role === "assistant"
+          ? <Markdown streaming={state.streaming}>{content}</Markdown>
+          : content
 
   if (role === "system") {
     return (
@@ -86,7 +113,7 @@ function ChatMessage({
       >
         <MarkerContent>
           <span className="sr-only">{speaker} </span>
-          {children}
+          {body}
         </MarkerContent>
       </Marker>
     )
@@ -131,10 +158,10 @@ function ChatMessage({
             className={cn(variant === "ghost" && "max-w-prose", role === "tool" && "font-mono text-xs")}
           >
             <span className="sr-only">{speaker} </span>
-            {status === "pending" && React.Children.count(children) === 0 ? (
+            {status === "pending" && React.Children.count(body) === 0 ? (
               <ChatStatusIndicator>{pendingLabel}</ChatStatusIndicator>
             ) : (
-              children
+              body
             )}
           </BubbleContent>
         </Bubble>
@@ -146,4 +173,4 @@ function ChatMessage({
 }
 
 export { ChatMessage }
-export type { ChatMessageProps, ChatMessageRole, ChatMessageStatus }
+export type { ChatMessageContentState, ChatMessageProps, ChatMessageRole, ChatMessageStatus }

@@ -56,3 +56,4 @@ export * from "./components/message-actions";
 export * from "./components/prompt-input";
 export * from "./components/questionnaire-form";
 export * from "./components/response-feedback";
+export * from "./components/markdown";

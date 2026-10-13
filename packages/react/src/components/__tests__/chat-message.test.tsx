@@ -47,6 +47,36 @@ describe("ChatMessage", () => {
     expect(screen.getByTestId("custom")).toBeInTheDocument();
   });
 
+  it("renders assistant content as Markdown and other roles as text", () => {
+    const { container, rerender } = render(
+      <ChatMessage role="assistant" status="streaming" content={"## Plans\n\n- **Team**\n\n```ts\nconst sso ="} />
+    );
+    const markdown = container.querySelector("[data-slot=markdown]")!;
+    expect(markdown).toHaveAttribute("data-streaming", "true");
+    expect(screen.getByRole("heading", { level: 2, name: "Plans" })).toBeInTheDocument();
+    expect(container.querySelector("pre code")).toHaveTextContent("const sso =");
+    rerender(<ChatMessage role="user" content="**not bold**" />);
+    expect(container.querySelector("[data-slot=markdown]")).toBeNull();
+    expect(container.querySelector("[data-slot=chat-message-content]")).toHaveTextContent("You said: **not bold**");
+  });
+
+  it("renderContent overrides how content renders", () => {
+    render(
+      <ChatMessage
+        role="assistant"
+        status="streaming"
+        content="raw"
+        renderContent={(text, { streaming, role }) => <p data-testid="custom">{`${role}:${streaming}:${text}`}</p>}
+      />
+    );
+    expect(screen.getByTestId("custom")).toHaveTextContent("assistant:true:raw");
+  });
+
+  it("shows the pending indicator when content is empty", () => {
+    const { container } = render(<ChatMessage role="assistant" status="pending" content="" pendingLabel="Searching…" />);
+    expect(container.querySelector("[data-slot=chat-message-content]")).toHaveTextContent("Searching…");
+  });
+
   it("has no axe violations", async () => {
     const { container } = render(
       <div>
@@ -54,6 +84,7 @@ describe("ChatMessage", () => {
         <ChatMessage role="user">Hello</ChatMessage>
         <ChatMessage role="tool" name="search_docs">3 results</ChatMessage>
         <ChatMessage role="assistant" status="streaming">Working on it</ChatMessage>
+        <ChatMessage role="assistant" content={"Use the [docs](https://example.com).\n\n| A | B |\n| - | - |\n| 1 | 2 |"} />
       </div>
     );
     await expectNoAxeViolations(container);

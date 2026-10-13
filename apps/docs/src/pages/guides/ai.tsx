@@ -327,6 +327,18 @@ export function AiPage() {
           </li>
         </BulletList>
         <CodeBlock code={STREAMING} label="Streaming without live text" />
+        <Prose>
+          <p>
+          Model output is Markdown from an untrusted source. Pass it to <InlineCode>ChatMessage</InlineCode>'s{" "}
+          <InlineCode>content</InlineCode> (or render <InlineCode>Markdown</InlineCode> yourself): raw HTML is
+          skipped and only <InlineCode>http(s)</InlineCode>, <InlineCode>mailto</InlineCode> and relative URLs
+          survive, so a <InlineCode>javascript:</InlineCode> link renders as text. While{" "}
+          <InlineCode>status="streaming"</InlineCode>, half-written fences, bold and links render in their
+          final shape instead of jumping. Never pass model text through <InlineCode>dangerouslySetInnerHTML</InlineCode>,
+          and ask the model for <InlineCode>###</InlineCode> headings and descriptive link text so the page
+          outline and link purpose hold up.
+          </p>
+        </Prose>
         <ComposerExample />
       </DocSection>
 

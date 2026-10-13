@@ -39,6 +39,18 @@ const cases = [
   optional: meta && !metaBuilt,
 }));
 
+// Markdown has its own budget: measured ~80 kB, of which ~52 kB is
+// react-markdown + remark-gfm, + 20%. The `forbidden` check also guards that
+// the Button cases above never pull it in.
+cases.push({
+  name: `markdown: import { Markdown } from "@ctrl-k/lapis-react/markdown"`,
+  spec: "@ctrl-k/lapis-react/markdown",
+  code: `export { Markdown } from "@ctrl-k/lapis-react/markdown"`,
+  budget: 98_200,
+  allow: ["markdown"],
+  skipRender: true,
+});
+
 // Specifier -> file it must resolve to (relative to the repo's packages/ dir).
 const resolutions = [
   ["@ctrl-k/lapis-react", "react/dist/index.js"],
@@ -63,6 +75,7 @@ const forbidden = [
   [/recharts/, "recharts"],
   [/"dialog-(content|overlay|popup|portal)"/, "dialog component"],
   [/"command-(input|list|item|group)"/, "command component"],
+  [/markdown-code-block/, "markdown"],
 ];
 
 if (!existsSync(`${dist}index.js`)) {
@@ -113,7 +126,7 @@ try {
   );
   try {
     process.stdout.write(
-      execFileSync(process.execPath, [render, ...cases.filter((c) => !c.optional).map((c) => c.spec)], {
+      execFileSync(process.execPath, [render, ...cases.filter((c) => !c.optional && !c.skipRender).map((c) => c.spec)], {
         cwd: workDir,
         encoding: "utf8",
       }),
@@ -152,7 +165,9 @@ try {
     const code = outputs.filter((o) => o.type === "chunk").map((o) => o.code).join("\n");
     const min = Buffer.byteLength(code);
     const gz = gzipSync(code, { level: 9 }).length;
-    const hits = forbidden.filter(([re]) => re.test(code)).map(([, label]) => label);
+    const hits = forbidden
+      .filter(([re, label]) => !c.allow?.includes(label) && re.test(code))
+      .map(([, label]) => label);
     const overBudget = c.budget > 0 && gz > c.budget;
     const ok = hits.length === 0 && !overBudget;
     if (!ok) failed = true;
