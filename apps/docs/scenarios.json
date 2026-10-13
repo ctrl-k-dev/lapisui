@@ -4,6 +4,18 @@
     "scenarioId": "default"
   },
   {
+    "slug": "accordion",
+    "scenarioId": "multiple"
+  },
+  {
+    "slug": "accordion",
+    "scenarioId": "disabled-item"
+  },
+  {
+    "slug": "accordion",
+    "scenarioId": "with-icons"
+  },
+  {
     "slug": "alert",
     "scenarioId": "default"
   },
@@ -22,6 +34,18 @@
   {
     "slug": "alert-dialog",
     "scenarioId": "default"
+  },
+  {
+    "slug": "alert-dialog",
+    "scenarioId": "confirm"
+  },
+  {
+    "slug": "alert-dialog",
+    "scenarioId": "with-details"
+  },
+  {
+    "slug": "alert-dialog",
+    "scenarioId": "async-action"
   },
   {
     "slug": "avatar",
@@ -60,6 +84,18 @@
     "scenarioId": "default"
   },
   {
+    "slug": "breadcrumb",
+    "scenarioId": "collapsed"
+  },
+  {
+    "slug": "breadcrumb",
+    "scenarioId": "custom-separator"
+  },
+  {
+    "slug": "breadcrumb",
+    "scenarioId": "with-icons"
+  },
+  {
     "slug": "button",
     "scenarioId": "default"
   },
@@ -92,6 +128,18 @@
     "scenarioId": "default"
   },
   {
+    "slug": "button-group",
+    "scenarioId": "icon-buttons"
+  },
+  {
+    "slug": "button-group",
+    "scenarioId": "split-button"
+  },
+  {
+    "slug": "button-group",
+    "scenarioId": "nested"
+  },
+  {
     "slug": "card",
     "scenarioId": "default"
   },
@@ -102,6 +150,26 @@
   {
     "slug": "card",
     "scenarioId": "stat"
+  },
+  {
+    "slug": "chart",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "chart",
+    "scenarioId": "line"
+  },
+  {
+    "slug": "chart",
+    "scenarioId": "area"
+  },
+  {
+    "slug": "chart",
+    "scenarioId": "pie-donut"
+  },
+  {
+    "slug": "chart",
+    "scenarioId": "horizontal-bar"
   },
   {
     "slug": "checkbox",
@@ -124,12 +192,44 @@
     "scenarioId": "default"
   },
   {
+    "slug": "collapsible",
+    "scenarioId": "in-card"
+  },
+  {
+    "slug": "collapsible",
+    "scenarioId": "controlled"
+  },
+  {
     "slug": "combobox",
     "scenarioId": "default"
   },
   {
+    "slug": "combobox",
+    "scenarioId": "with-groups"
+  },
+  {
+    "slug": "combobox",
+    "scenarioId": "multiple"
+  },
+  {
+    "slug": "combobox",
+    "scenarioId": "custom-items"
+  },
+  {
     "slug": "command",
     "scenarioId": "default"
+  },
+  {
+    "slug": "command",
+    "scenarioId": "in-dialog"
+  },
+  {
+    "slug": "command",
+    "scenarioId": "checked-items"
+  },
+  {
+    "slug": "command",
+    "scenarioId": "empty-state"
   },
   {
     "slug": "dialog",
@@ -148,12 +248,72 @@
     "scenarioId": "default"
   },
   {
+    "slug": "dropdown-menu",
+    "scenarioId": "checkbox-items"
+  },
+  {
+    "slug": "dropdown-menu",
+    "scenarioId": "radio-items"
+  },
+  {
+    "slug": "dropdown-menu",
+    "scenarioId": "submenu"
+  },
+  {
     "slug": "empty",
     "scenarioId": "default"
   },
   {
+    "slug": "empty",
+    "scenarioId": "actions"
+  },
+  {
+    "slug": "empty",
+    "scenarioId": "in-card"
+  },
+  {
+    "slug": "empty",
+    "scenarioId": "with-avatar"
+  },
+  {
     "slug": "field",
     "scenarioId": "default"
+  },
+  {
+    "slug": "field",
+    "scenarioId": "validation"
+  },
+  {
+    "slug": "field",
+    "scenarioId": "horizontal"
+  },
+  {
+    "slug": "field",
+    "scenarioId": "fieldset"
+  },
+  {
+    "slug": "field",
+    "scenarioId": "form"
+  },
+  {
+    "slug": "form",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "form",
+    "scenarioId": "async-validation"
+  },
+  {
+    "slug": "form",
+    "scenarioId": "dynamic-array"
+  },
+  {
+    "slug": "form",
+    "scenarioId": "all-field-types"
+  },
+  {
+    "slug": "form",
+    "scenarioId": "server-errors"
   },
   {
     "slug": "input",
@@ -176,20 +336,76 @@
     "scenarioId": "default"
   },
   {
+    "slug": "input-group",
+    "scenarioId": "text-addons"
+  },
+  {
+    "slug": "input-group",
+    "scenarioId": "with-button"
+  },
+  {
+    "slug": "input-group",
+    "scenarioId": "textarea"
+  },
+  {
+    "slug": "input-group",
+    "scenarioId": "with-kbd"
+  },
+  {
     "slug": "kbd",
     "scenarioId": "default"
+  },
+  {
+    "slug": "kbd",
+    "scenarioId": "combination"
+  },
+  {
+    "slug": "kbd",
+    "scenarioId": "in-button"
+  },
+  {
+    "slug": "kbd",
+    "scenarioId": "in-text"
   },
   {
     "slug": "label",
     "scenarioId": "default"
   },
   {
+    "slug": "label",
+    "scenarioId": "required"
+  },
+  {
+    "slug": "label",
+    "scenarioId": "wrapping"
+  },
+  {
     "slug": "popover",
     "scenarioId": "default"
   },
   {
+    "slug": "popover",
+    "scenarioId": "with-form"
+  },
+  {
+    "slug": "popover",
+    "scenarioId": "placement"
+  },
+  {
     "slug": "progress",
     "scenarioId": "default"
+  },
+  {
+    "slug": "progress",
+    "scenarioId": "indeterminate"
+  },
+  {
+    "slug": "progress",
+    "scenarioId": "custom-format"
+  },
+  {
+    "slug": "progress",
+    "scenarioId": "list"
   },
   {
     "slug": "radio-group",
@@ -212,6 +428,14 @@
     "scenarioId": "default"
   },
   {
+    "slug": "scroll-area",
+    "scenarioId": "horizontal"
+  },
+  {
+    "slug": "scroll-area",
+    "scenarioId": "both-axes"
+  },
+  {
     "slug": "select",
     "scenarioId": "default"
   },
@@ -232,12 +456,48 @@
     "scenarioId": "default"
   },
   {
+    "slug": "separator",
+    "scenarioId": "toolbar"
+  },
+  {
+    "slug": "separator",
+    "scenarioId": "with-label"
+  },
+  {
+    "slug": "separator",
+    "scenarioId": "decorative"
+  },
+  {
     "slug": "sheet",
     "scenarioId": "default"
   },
   {
+    "slug": "sheet",
+    "scenarioId": "with-form"
+  },
+  {
+    "slug": "sheet",
+    "scenarioId": "scrollable"
+  },
+  {
+    "slug": "sheet",
+    "scenarioId": "navigation"
+  },
+  {
     "slug": "skeleton",
     "scenarioId": "default"
+  },
+  {
+    "slug": "skeleton",
+    "scenarioId": "text"
+  },
+  {
+    "slug": "skeleton",
+    "scenarioId": "card"
+  },
+  {
+    "slug": "skeleton",
+    "scenarioId": "table"
   },
   {
     "slug": "slider",
@@ -248,8 +508,24 @@
     "scenarioId": "range"
   },
   {
+    "slug": "slider",
+    "scenarioId": "stepped"
+  },
+  {
     "slug": "spinner",
     "scenarioId": "default"
+  },
+  {
+    "slug": "spinner",
+    "scenarioId": "button"
+  },
+  {
+    "slug": "spinner",
+    "scenarioId": "badge"
+  },
+  {
+    "slug": "spinner",
+    "scenarioId": "empty"
   },
   {
     "slug": "switch",
@@ -270,6 +546,18 @@
   {
     "slug": "table",
     "scenarioId": "default"
+  },
+  {
+    "slug": "table",
+    "scenarioId": "status-badges"
+  },
+  {
+    "slug": "table",
+    "scenarioId": "selectable"
+  },
+  {
+    "slug": "table",
+    "scenarioId": "compact"
   },
   {
     "slug": "tabs",
@@ -304,12 +592,48 @@
     "scenarioId": "default"
   },
   {
+    "slug": "toast",
+    "scenarioId": "with-action"
+  },
+  {
+    "slug": "toast",
+    "scenarioId": "promise"
+  },
+  {
+    "slug": "toast",
+    "scenarioId": "high-priority"
+  },
+  {
     "slug": "toggle",
     "scenarioId": "default"
   },
   {
+    "slug": "toggle",
+    "scenarioId": "with-text"
+  },
+  {
+    "slug": "toggle",
+    "scenarioId": "sizes"
+  },
+  {
+    "slug": "toggle",
+    "scenarioId": "controlled"
+  },
+  {
     "slug": "toggle-group",
     "scenarioId": "default"
+  },
+  {
+    "slug": "toggle-group",
+    "scenarioId": "single"
+  },
+  {
+    "slug": "toggle-group",
+    "scenarioId": "vertical"
+  },
+  {
+    "slug": "toggle-group",
+    "scenarioId": "multiple"
   },
   {
     "slug": "tooltip",
