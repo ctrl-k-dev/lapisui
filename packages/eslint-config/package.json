@@ -1,0 +1,41 @@
+{
+  "name": "@ctrl-k/lapis-eslint-config",
+  "version": "0.0.0",
+  "description": "Shareable ESLint flat config for apps built with Lapis: @shadcn/lint design-system rules plus Lapis conventions.",
+  "type": "module",
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@shadcn/lint": "^0.2.1",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.7",
+    "globals": "^17.13.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.71.2"
+  },
+  "peerDependencies": {
+    "eslint": ">=9.30.0"
+  },
+  "devDependencies": {
+    "eslint": "^10.12.0",
+    "vitest": "^5.0.4"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

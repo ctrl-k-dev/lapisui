@@ -1,9 +1,9 @@
 import type { HighlighterCore, ThemedToken, ThemeRegistrationRaw } from "shiki/core"
 
 /** Languages the docs highlight. `ts`/`sh` are aliases. */
-export type CodeLang = "tsx" | "ts" | "bash" | "sh" | "css" | "json" | "html"
+export type CodeLang = "tsx" | "ts" | "bash" | "sh" | "css" | "json" | "html" | "yaml"
 
-type GrammarId = "tsx" | "typescript" | "shellscript" | "css" | "json" | "html"
+type GrammarId = "tsx" | "typescript" | "shellscript" | "css" | "json" | "html" | "yaml"
 
 const GRAMMAR: Record<CodeLang, GrammarId> = {
   tsx: "tsx",
@@ -13,6 +13,7 @@ const GRAMMAR: Record<CodeLang, GrammarId> = {
   css: "css",
   json: "json",
   html: "html",
+  yaml: "yaml",
 }
 
 /** Each grammar is its own chunk, fetched the first time a block in that language mounts. */
@@ -23,6 +24,7 @@ const GRAMMAR_LOADERS: Record<GrammarId, () => Promise<unknown>> = {
   css: () => import("shiki/langs/css.mjs"),
   json: () => import("shiki/langs/json.mjs"),
   html: () => import("shiki/langs/html.mjs"),
+  yaml: () => import("shiki/langs/yaml.mjs"),
 }
 
 const v = (name: string) => `var(--shiki-${name})`

@@ -35,7 +35,10 @@ pnpm install
 pnpm dev        # docs site
 pnpm build      # build all packages
 pnpm typecheck
+pnpm lint       # ESLint with @ctrl-k/lapis-eslint-config (also: pnpm lint:fix)
 ```
+
+`pnpm lint` runs the shareable preset in `packages/eslint-config` (`@shadcn/lint` design-system rules plus Lapis conventions) over the library and docs sources; apps can use the same preset, see the docs Linting guide.
 
 Requires Node 22+ and pnpm 12. All packages are ESM-only and built with Vite in library mode; type declarations are emitted by `tsc` (TypeScript 7).
 

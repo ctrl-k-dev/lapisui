@@ -7,8 +7,10 @@
     "build": "pnpm -r build",
     "dev": "pnpm --filter @ctrl-k/lapis-docs dev",
     "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "test": "pnpm -r test",
-    "test:unit": "pnpm -r --filter=!@ctrl-k/lapis-docs test"
+    "test:unit": "pnpm -r --filter=!@ctrl-k/lapis-docs test && pnpm --filter @ctrl-k/lapis-docs test:unit"
   },
   "devDependencies": {
     "@ctrl-k/lapis-eslint-config": "workspace:*",

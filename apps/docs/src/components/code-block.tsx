@@ -23,6 +23,7 @@ const LANG_LABEL: Record<CodeLang, string> = {
   css: "CSS",
   json: "JSON",
   html: "HTML",
+  yaml: "YAML",
 }
 
 type Token = { content: string; color?: string }

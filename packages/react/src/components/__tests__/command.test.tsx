@@ -80,7 +80,6 @@ describe("Command", () => {
   });
 
   it("opens inside a dialog via CommandDialog and closes on Escape", async () => {
-    const user = userEvent.setup();
     render(
       <CommandDialog open>
         <Command>

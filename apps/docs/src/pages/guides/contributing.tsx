@@ -1,4 +1,5 @@
 import { InfoIcon } from "lucide-react"
+import { Link } from "react-router"
 
 import { Alert, AlertDescription, AlertTitle } from "@ctrl-k/lapis-react/components/alert"
 import { Badge } from "@ctrl-k/lapis-react/components/badge"
@@ -11,7 +12,8 @@ import { pageMeta } from "@/lib/site"
 const SETUP = `pnpm install
 pnpm dev        # docs site
 pnpm build      # build all packages
-pnpm typecheck`
+pnpm typecheck
+pnpm lint       # design-system and React rules`
 
 const ADD = `cd packages/react && pnpm dlx shadcn@latest add <component> -y`
 
@@ -59,6 +61,15 @@ export function ContributingPage() {
 
       <DocSection id="setup" title="Set up" description="Requires Node 22+ and pnpm 12. All packages are ESM-only.">
         <CodeBlock code={SETUP} lang="bash" label="Development commands" />
+        <Prose>
+          <p>
+            <InlineCode>pnpm lint</InlineCode> runs the same preset apps use; see{" "}
+            <Link to="/guides/linting" className="font-medium text-primary underline underline-offset-4">
+              Linting
+            </Link>{" "}
+            for what each rule enforces.
+          </p>
+        </Prose>
       </DocSection>
 
       <DocSection id="add-component" title="Add a component">
