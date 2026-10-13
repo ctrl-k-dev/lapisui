@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client"
 import { RouterProvider } from "react-router/dom"
 
 import "@ctrl-k/lapis/globals.css"
+import "@/styles/code.css"
 import { Toaster } from "@ctrl-k/lapis-react/components/toast"
 import { TooltipProvider } from "@ctrl-k/lapis-react/components/tooltip"
 import { ThemeProvider } from "@/components/theme-provider"

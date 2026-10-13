@@ -57,7 +57,7 @@ export function ContributingPage() {
       />
 
       <DocSection id="setup" title="Set up" description="Requires Node 22+ and pnpm 12. All packages are ESM-only.">
-        <CodeBlock code={SETUP} label="Development commands" />
+        <CodeBlock code={SETUP} lang="bash" label="Development commands" />
       </DocSection>
 
       <DocSection id="add-component" title="Add a component">
@@ -70,7 +70,7 @@ export function ContributingPage() {
                 <InlineCode>src/components</InlineCode> with the package's import aliases.
               </p>
             </Prose>
-            <CodeBlock code={ADD} label="Add a shadcn component" />
+            <CodeBlock code={ADD} lang="bash" label="Add a shadcn component" />
             <Prose>
               <p>
                 Read the generated file. Keep semantic color utilities, use Base UI's{" "}
@@ -80,7 +80,7 @@ export function ContributingPage() {
             </Prose>
           </Step>
           <Step index={2} title="Export it from the barrel">
-            <CodeBlock code={BARREL} label="Barrel export" />
+            <CodeBlock code={BARREL} lang="ts" label="Barrel export" />
           </Step>
           <Step index={3} title="Document it in the registry">
             <Prose>
@@ -103,7 +103,7 @@ export function ContributingPage() {
             </Prose>
           </Step>
           <Step index={5} title="Regenerate baselines and run the suites">
-            <CodeBlock code={TESTS} label="Test commands" />
+            <CodeBlock code={TESTS} lang="bash" label="Test commands" />
             <Alert>
               <InfoIcon />
               <AlertTitle>Baselines are shared across platforms</AlertTitle>

@@ -145,9 +145,9 @@ export function ThemingPage() {
             </li>
           ))}
         </ol>
-        <CodeBlock code={TOKEN_JSON} label="Semantic token source" />
-        <CodeBlock code={GENERATED_CSS} label="Generated CSS variables" />
-        <CodeBlock code={THEME_INLINE} label="Tailwind theme mapping" />
+        <CodeBlock code={TOKEN_JSON} lang="json" label="Semantic token source" />
+        <CodeBlock code={GENERATED_CSS} lang="css" label="Generated CSS variables" />
+        <CodeBlock code={THEME_INLINE} lang="css" label="Tailwind theme mapping" />
         <Prose>
           <p>
             Semantic variables are unprefixed and follow the shadcn/ui contract (
@@ -167,7 +167,7 @@ export function ThemingPage() {
         title="Overriding variables"
         description="Redefine variables after importing globals.css. Override both :root and .dark."
       >
-        <CodeBlock code={OVERRIDE} label="Overriding theme variables" />
+        <CodeBlock code={OVERRIDE} lang="css" label="Overriding theme variables" />
         <BulletList>
           <li>
             Override roles in pairs: <InlineCode>--primary</InlineCode> with{" "}
@@ -237,7 +237,7 @@ export function ThemingPage() {
           </p>
         </Prose>
         <CodeBlock code={PROVIDER} label="Theme provider pattern" />
-        <CodeBlock code={NO_FLASH} label="Inline script to avoid a theme flash" />
+        <CodeBlock code={NO_FLASH} lang="html" label="Inline script to avoid a theme flash" />
       </DocSection>
     </DocPage>
   )

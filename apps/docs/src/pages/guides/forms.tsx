@@ -163,7 +163,7 @@ export function FormsPage() {
             to create your own contexts.
           </p>
         </Prose>
-        <CodeBlock code={INSTALL} label="Install zod" />
+        <CodeBlock code={INSTALL} lang="bash" label="Install zod" />
       </DocSection>
 
       <DocSection

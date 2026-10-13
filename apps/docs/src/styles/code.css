@@ -1,0 +1,44 @@
+/*
+ * Syntax colors for <CodeBlock>. The shiki theme in src/lib/highlighter.ts emits
+ * `color: var(--shiki-*)`; these map each role to a Lapis token per color scheme.
+ * Every value must stay >= 4.5:1 against the code block surface (bg-muted/50 over
+ * background or card): `pnpm --filter @ctrl-k/lapis-docs check:code-theme`.
+ */
+:root {
+  --shiki-foreground: var(--foreground);
+  --shiki-comment: var(--muted-foreground);
+  --shiki-punctuation: var(--lapis-neutral-700);
+  --shiki-keyword: var(--lapis-blue-700);
+  --shiki-string: var(--lapis-teal-700);
+  --shiki-function: var(--lapis-violet-700);
+  --shiki-property: var(--lapis-pink-700);
+  --shiki-constant: var(--lapis-orange-800);
+}
+
+.dark {
+  --shiki-foreground: var(--foreground);
+  --shiki-comment: var(--muted-foreground);
+  --shiki-punctuation: var(--lapis-neutral-300);
+  --shiki-keyword: var(--lapis-blue-400);
+  --shiki-string: var(--lapis-teal-400);
+  --shiki-function: var(--lapis-violet-400);
+  --shiki-property: var(--lapis-pink-400);
+  --shiki-constant: var(--lapis-orange-400);
+}
+
+/* Line numbers: CSS counters, so they are never copied, selected or announced. */
+.code-block-lines {
+  counter-reset: line;
+}
+
+.code-block-lines .line::before {
+  counter-increment: line;
+  content: counter(line);
+  content: counter(line) / ""; /* empty alt text: hidden from assistive tech */
+  display: inline-block;
+  width: 2ch;
+  margin-right: 1.5ch;
+  text-align: right;
+  color: var(--muted-foreground);
+  user-select: none;
+}

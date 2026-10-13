@@ -77,11 +77,11 @@ export function InstallationPage() {
               React 19 and React DOM are peer dependencies.
             </p>
           </Prose>
-          <CodeBlock code={INSTALL} label="Install commands" />
+          <CodeBlock code={INSTALL} lang="bash" label="Install commands" />
         </Step>
 
         <Step index={2} title="Add the Tailwind Vite plugin">
-          <CodeBlock code={VITE} label="Vite config" />
+          <CodeBlock code={VITE} lang="ts" label="Vite config" />
         </Step>
 
         <Step index={3} title="Import the global stylesheet">
@@ -106,7 +106,7 @@ export function InstallationPage() {
               </p>
             </AlertDescription>
           </Alert>
-          <CodeBlock code={SOURCE} label="Extra Tailwind source" />
+          <CodeBlock code={SOURCE} lang="css" label="Extra Tailwind source" />
         </Step>
 
         <Step index={4} title="Wrap the app in providers">

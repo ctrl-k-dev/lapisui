@@ -83,7 +83,7 @@ export function AccessibilityPage() {
             </li>
           ))}
         </ul>
-        <CodeBlock code={COMMANDS} label="Accessibility test commands" />
+        <CodeBlock code={COMMANDS} lang="bash" label="Accessibility test commands" />
       </DocSection>
 
       <DocSection
