@@ -1,4 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "@ctrl-k/lapis-react/*": ["./src/*"]
+    }
+  },
   "include": ["src"]
 }

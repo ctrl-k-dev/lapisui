@@ -3,13 +3,19 @@
   "version": "0.0.0",
   "description": "Lapis design system: tokens, components and fundamentals.",
   "type": "module",
-  "sideEffects": ["**/*.css"],
-  "files": ["dist"],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "dist",
+    "src/globals.css"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./globals.css": "./src/globals.css"
   },
   "scripts": {
     "build": "vite build && tsc -p tsconfig.build.json",
@@ -24,5 +30,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
-  "publishConfig": { "access": "public" }
+  "publishConfig": {
+    "access": "public"
+  }
 }

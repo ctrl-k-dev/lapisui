@@ -5,5 +5,8 @@
     "emitDeclarationOnly": true,
     "rootDir": "src",
     "outDir": "dist"
-  }
+  },
+  "exclude": [
+    "src/**/__tests__/**"
+  ]
 }
