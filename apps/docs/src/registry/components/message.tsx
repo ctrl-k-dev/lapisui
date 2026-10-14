@@ -32,7 +32,7 @@ export const messageDoc = defineComponent({
   slug: "message",
   name: "Message",
   description: "One row of a conversation: avatar, sender, message surface and footer, aligned to a side.",
-  category: "AI",
+  category: "Chat",
   tags: ["chat", "conversation", "message row", "avatar", "sender", "timestamp", "assistant", "thread"],
   importPath: "@ctrl-k/lapis",
   subpath: "message",

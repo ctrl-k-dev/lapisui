@@ -24,7 +24,7 @@ export const bubbleDoc = defineComponent({
   slug: "bubble",
   name: "Bubble",
   description: "The coloured surface of a chat message, with optional reactions.",
-  category: "AI",
+  category: "Chat",
   tags: ["chat", "message", "speech bubble", "conversation", "reactions", "emoji", "assistant"],
   importPath: "@ctrl-k/lapis",
   subpath: "bubble",

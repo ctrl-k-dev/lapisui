@@ -8,6 +8,7 @@ export const CATEGORIES = [
   "Navigation",
   "Overlay",
   "Data display",
+  "Chat",
   "AI",
 ] as const
 

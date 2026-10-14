@@ -341,7 +341,7 @@ export const promptInputDoc = defineComponent({
   slug: "prompt-input",
   name: "Prompt input",
   description: "Chat composer: a labelled textarea with Send/Stop, attachments, tools and suggestion chips.",
-  category: "AI",
+  category: "Chat",
   tags: ["ai", "chat", "composer", "prompt", "textarea", "send", "stop", "attachments", "suggestions"],
   importPath: "@ctrl-k/lapis",
   subpath: "prompt-input",

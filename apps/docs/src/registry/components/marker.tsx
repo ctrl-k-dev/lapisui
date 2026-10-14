@@ -17,7 +17,7 @@ export const markerDoc = defineComponent({
   slug: "marker",
   name: "Marker",
   description: "A system note or labelled divider inside a conversation, such as a date or a join event.",
-  category: "AI",
+  category: "Chat",
   tags: ["chat", "system message", "divider", "date", "separator", "event", "status line", "conversation"],
   importPath: "@ctrl-k/lapis",
   subpath: "marker",

@@ -450,7 +450,7 @@ export const chatPanelDoc = defineComponent({
   name: "Chat Panel",
   description:
     "A complete AI chat: transcript with user, tool and assistant messages, streaming state, announcements, suggestions and a composer.",
-  category: "AI",
+  category: "Chat",
   tags: ["chat", "assistant", "conversation", "copilot", "streaming", "composer", "pattern"],
   importPath: "@ctrl-k/lapis",
   imports: [

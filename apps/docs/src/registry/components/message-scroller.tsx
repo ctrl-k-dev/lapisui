@@ -92,7 +92,7 @@ export const messageScrollerDoc = defineComponent({
   name: "Message scroller",
   description:
     "The scrolling transcript of a conversation: follows new messages, anchors each turn and offers a jump to the latest.",
-  category: "AI",
+  category: "Chat",
   tags: ["chat", "scroll", "transcript", "thread", "log", "auto-scroll", "stick to bottom", "jump to latest"],
   importPath: "@ctrl-k/lapis",
   subpath: "message-scroller",

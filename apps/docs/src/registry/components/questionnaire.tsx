@@ -384,7 +384,7 @@ export const questionnaireDoc = defineComponent({
   name: "Questionnaire",
   description:
     "Multi-step intake on Lapis Form: one question per page, branching, check-your-answers review, autosave and AI prefill.",
-  category: "AI",
+  category: "Forms",
   tags: ["wizard", "multi-step", "intake", "survey", "steps", "branching", "review", "prefill", "form"],
   importPath: "@ctrl-k/lapis",
   subpath: "questionnaire-form",

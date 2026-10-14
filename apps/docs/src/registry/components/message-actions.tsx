@@ -33,7 +33,7 @@ export const messageActionsDoc = defineComponent({
   slug: "message-actions",
   name: "Message actions",
   description: "A labelled row of icon actions under a chat message: copy, regenerate, feedback and your own.",
-  category: "AI",
+  category: "Chat",
   tags: ["ai", "chat", "message", "copy", "regenerate", "retry", "toolbar", "actions", "icon button"],
   importPath: "@ctrl-k/lapis",
   subpath: "message-actions",

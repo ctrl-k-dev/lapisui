@@ -52,7 +52,7 @@ export const attachmentDoc = defineComponent({
   slug: "attachment",
   name: "Attachment",
   description: "A file or image attached to a message or a prompt, with its upload state and actions.",
-  category: "AI",
+  category: "Chat",
   tags: ["chat", "file", "upload", "image", "attachment", "prompt", "document", "progress"],
   importPath: "@ctrl-k/lapis",
   subpath: "attachment",

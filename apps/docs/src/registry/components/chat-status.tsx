@@ -28,7 +28,7 @@ export const chatStatusDoc = defineComponent({
   name: "Chat status",
   description:
     "Announces when an AI response starts and finishes, and shows a visible pending indicator before the first token.",
-  category: "AI",
+  category: "Chat",
   tags: ["ai", "chat", "status", "live region", "streaming", "loading", "thinking", "shimmer", "screen reader"],
   importPath: "@ctrl-k/lapis",
   subpath: "chat-status",

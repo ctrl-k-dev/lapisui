@@ -98,7 +98,7 @@ export const registryMeta: ComponentMeta[] = [
     "slug": "attachment",
     "name": "Attachment",
     "description": "A file or image attached to a message or a prompt, with its upload state and actions.",
-    "category": "AI",
+    "category": "Chat",
     "tags": [
       "chat",
       "file",
@@ -158,7 +158,7 @@ export const registryMeta: ComponentMeta[] = [
     "slug": "bubble",
     "name": "Bubble",
     "description": "The coloured surface of a chat message, with optional reactions.",
-    "category": "AI",
+    "category": "Chat",
     "tags": [
       "chat",
       "message",
@@ -250,7 +250,7 @@ export const registryMeta: ComponentMeta[] = [
     "slug": "chat-panel",
     "name": "Chat Panel",
     "description": "A complete AI chat: transcript with user, tool and assistant messages, streaming state, announcements, suggestions and a composer.",
-    "category": "AI",
+    "category": "Chat",
     "tags": [
       "chat",
       "assistant",
@@ -265,7 +265,7 @@ export const registryMeta: ComponentMeta[] = [
     "slug": "chat-status",
     "name": "Chat status",
     "description": "Announces when an AI response starts and finishes, and shows a visible pending indicator before the first token.",
-    "category": "AI",
+    "category": "Chat",
     "tags": [
       "ai",
       "chat",
@@ -485,7 +485,7 @@ export const registryMeta: ComponentMeta[] = [
     "slug": "marker",
     "name": "Marker",
     "description": "A system note or labelled divider inside a conversation, such as a date or a join event.",
-    "category": "AI",
+    "category": "Chat",
     "tags": [
       "chat",
       "system message",
@@ -501,7 +501,7 @@ export const registryMeta: ComponentMeta[] = [
     "slug": "message",
     "name": "Message",
     "description": "One row of a conversation: avatar, sender, message surface and footer, aligned to a side.",
-    "category": "AI",
+    "category": "Chat",
     "tags": [
       "chat",
       "conversation",
@@ -517,7 +517,7 @@ export const registryMeta: ComponentMeta[] = [
     "slug": "message-actions",
     "name": "Message actions",
     "description": "A labelled row of icon actions under a chat message: copy, regenerate, feedback and your own.",
-    "category": "AI",
+    "category": "Chat",
     "tags": [
       "ai",
       "chat",
@@ -534,7 +534,7 @@ export const registryMeta: ComponentMeta[] = [
     "slug": "message-scroller",
     "name": "Message scroller",
     "description": "The scrolling transcript of a conversation: follows new messages, anchors each turn and offers a jump to the latest.",
-    "category": "AI",
+    "category": "Chat",
     "tags": [
       "chat",
       "scroll",
@@ -578,7 +578,7 @@ export const registryMeta: ComponentMeta[] = [
     "slug": "prompt-input",
     "name": "Prompt input",
     "description": "Chat composer: a labelled textarea with Send/Stop, attachments, tools and suggestion chips.",
-    "category": "AI",
+    "category": "Chat",
     "tags": [
       "ai",
       "chat",
@@ -595,7 +595,7 @@ export const registryMeta: ComponentMeta[] = [
     "slug": "questionnaire",
     "name": "Questionnaire",
     "description": "Multi-step intake on Lapis Form: one question per page, branching, check-your-answers review, autosave and AI prefill.",
-    "category": "AI",
+    "category": "Forms",
     "tags": [
       "wizard",
       "multi-step",
