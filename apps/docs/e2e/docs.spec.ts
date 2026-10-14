@@ -19,6 +19,55 @@ test("search filters cards", async ({ page }) => {
   await expect(page.locator('[data-testid="component-card"][data-slug="button"]')).toBeVisible();
 });
 
+test("category toggles filter cards and sync the URL", async ({ page }) => {
+  await gotoReady(page, "/components");
+  const cards = page.getByTestId("component-card");
+  const total = await cards.count();
+  const filter = page.getByTestId("component-category-filter");
+  await expect(filter).toHaveAttribute("aria-label", "Filter by category");
+
+  const forms = filter.getByRole("button", { name: /^Forms\b/ });
+  await forms.click();
+  await expect(forms).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/[?&]category=Forms(&|$)/);
+  await expect(page.locator('[data-testid="component-card"][data-slug="input"]')).toBeVisible();
+  await expect(page.locator('[data-testid="component-card"][data-slug="button"]')).toHaveCount(0);
+  const n = await cards.count();
+  expect(n).toBeGreaterThan(0);
+  expect(n).toBeLessThan(total);
+  const badges = await cards.locator('[data-slot="badge"]').allTextContents();
+  expect(badges).toEqual(Array(n).fill("Forms"));
+
+  // Category and search combine, and each keeps the other in the URL.
+  await page.getByTestId("component-search").fill("text");
+  await expect(page).toHaveURL(/category=Forms/);
+  await expect(page).toHaveURL(/q=text/);
+  await expect(page.locator('[data-testid="component-card"][data-slug="textarea"]')).toBeVisible();
+  await expect(cards).not.toHaveCount(n);
+  await page.getByTestId("component-search").fill("");
+
+  // Pressing the active category again clears it.
+  await forms.click();
+  await expect(forms).toHaveAttribute("aria-pressed", "false");
+  await expect(page).not.toHaveURL(/category=/);
+  await expect(cards).toHaveCount(total);
+
+  // "All" also clears a selected category.
+  await filter.getByRole("button", { name: /^AI\b/ }).click();
+  await expect(page).toHaveURL(/category=AI/);
+  await filter.getByRole("button", { name: /^All\b/ }).click();
+  await expect(page).not.toHaveURL(/category=/);
+  await expect(cards).toHaveCount(total);
+});
+
+test("empty state clears search and category", async ({ page }) => {
+  await gotoReady(page, "/components?category=Actions&q=zzzz");
+  await expect(page.getByTestId("component-list-empty")).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page).not.toHaveURL(/[?&](q|category)=/);
+  await expect(page.getByTestId("component-list")).toBeVisible();
+});
+
 test("component page has tabs and a preview", async ({ page }) => {
   await gotoReady(page, "/components/button");
   await expect(page.getByRole("tablist").first()).toBeVisible();

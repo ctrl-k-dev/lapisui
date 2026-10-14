@@ -23,11 +23,26 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@ctrl-k/lapis-react/components/input-group"
+import { ToggleGroup, ToggleGroupItem } from "@ctrl-k/lapis-react/components/toggle-group"
 import { PageHeader } from "@/components/page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { pageMeta } from "@/lib/site"
 import { registryMeta } from "@/registry/meta"
-import type { ComponentMeta } from "@/registry/types"
+import { CATEGORIES, type Category, type ComponentMeta } from "@/registry/types"
+
+/** Value of the "All" toggle; it maps to "no category" in the URL. */
+const ALL = "all"
+
+const categoryCounts = new Map<Category, number>(
+  CATEGORIES.map((category) => [
+    category,
+    registryMeta.filter((doc) => doc.category === category).length,
+  ])
+)
+
+function parseCategory(value: string | null): Category | null {
+  return CATEGORIES.find((category) => category === value) ?? null
+}
 
 function matches(doc: ComponentMeta, query: string) {
   if (!query) return true
@@ -45,11 +60,35 @@ export function ComponentsPage() {
   useDocumentTitle("Components", pageMeta("/components")?.description)
   const [searchParams, setSearchParams] = useSearchParams()
   const query = searchParams.get("q") ?? ""
-  const results = registryMeta.filter((doc) => matches(doc, query.trim()))
+  const category = parseCategory(searchParams.get("category"))
+  const results = registryMeta.filter(
+    (doc) => (!category || doc.category === category) && matches(doc, query.trim())
+  )
 
-  function setQuery(value: string) {
-    setSearchParams(value ? { q: value } : {}, { replace: true, preventScrollReset: true })
+  function updateParams(next: { q?: string; category?: Category | null }) {
+    const params = new URLSearchParams(searchParams)
+    if (next.q !== undefined) {
+      if (next.q) params.set("q", next.q)
+      else params.delete("q")
+    }
+    if (next.category !== undefined) {
+      if (next.category) params.set("category", next.category)
+      else params.delete("category")
+    }
+    setSearchParams(params, { replace: true, preventScrollReset: true })
   }
+
+  const setQuery = (value: string) => updateParams({ q: value })
+  const setCategory = (value: Category | null) => updateParams({ category: value })
+
+  const trimmedQuery = query.trim()
+  const emptyTitle = trimmedQuery
+    ? category
+      ? `No ${category} components match “${trimmedQuery}”`
+      : `No components match “${trimmedQuery}”`
+    : category
+      ? `No ${category} components`
+      : "No components"
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 p-6 lg:p-10">
@@ -78,6 +117,27 @@ export function ComponentsPage() {
             : `${results.length} of ${registryMeta.length} components`}
         </p>
       </div>
+
+      <ToggleGroup
+        aria-label="Filter by category"
+        data-testid="component-category-filter"
+        variant="outline"
+        size="sm"
+        className="w-full flex-wrap"
+        value={[category ?? ALL]}
+        onValueChange={(value) => setCategory(parseCategory(value[0] ?? null))}
+      >
+        <ToggleGroupItem value={ALL}>
+          All
+          <span className="text-muted-foreground tabular-nums">{registryMeta.length}</span>
+        </ToggleGroupItem>
+        {CATEGORIES.map((name) => (
+          <ToggleGroupItem key={name} value={name}>
+            {name}
+            <span className="text-muted-foreground tabular-nums">{categoryCounts.get(name)}</span>
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
 
       {results.length > 0 ? (
         <ul
@@ -119,12 +179,16 @@ export function ComponentsPage() {
             <EmptyMedia variant="icon">
               <SearchXIcon />
             </EmptyMedia>
-            <EmptyTitle>No components match “{query}”</EmptyTitle>
-            <EmptyDescription>Try a different name, or search by category or tag.</EmptyDescription>
+            <EmptyTitle>{emptyTitle}</EmptyTitle>
+            <EmptyDescription>
+              {category
+                ? "Try a different search, or show components from every category."
+                : "Try a different name, or search by category or tag."}
+            </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Button variant="outline" onClick={() => setQuery("")}>
-              Clear search
+            <Button variant="outline" onClick={() => updateParams({ q: "", category: null })}>
+              {category ? "Clear filters" : "Clear search"}
             </Button>
           </EmptyContent>
         </Empty>
