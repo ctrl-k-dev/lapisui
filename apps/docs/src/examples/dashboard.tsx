@@ -219,7 +219,7 @@ export default function DashboardExample() {
                 <SheetTitle>Northwind</SheetTitle>
                 <SheetDescription>Store analytics</SheetDescription>
               </SheetHeader>
-              <div className="px-4">
+              <div className="px-5">
                 <SidebarNav active={active} onSelect={go} />
               </div>
             </SheetContent>
@@ -288,7 +288,7 @@ export default function DashboardExample() {
           </CommandList>
         </CommandDialog>
 
-        <div className="flex flex-col gap-6 p-4 lg:p-6">
+        <div className="flex flex-col gap-8 p-5 lg:p-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex flex-col gap-1">
               <h1 className="font-heading text-2xl font-semibold tracking-tight">{active}</h1>
@@ -302,7 +302,7 @@ export default function DashboardExample() {
             </div>
           </div>
 
-          <section aria-label="Key metrics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <section aria-label="Key metrics" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             {KPIS.map((kpi) => (
               <Card key={kpi.label}>
                 <CardHeader>
@@ -326,7 +326,7 @@ export default function DashboardExample() {
             ))}
           </section>
 
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid gap-5 xl:grid-cols-2">
             <ChartCard
               title="Revenue by channel"
               description="Thousands of dollars, January to June. Online grew from $41K to $61K."

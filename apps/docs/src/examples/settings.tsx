@@ -338,7 +338,7 @@ function DangerZone() {
 
 export default function SettingsExample() {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 sm:p-6 lg:py-10">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 p-5 sm:p-8 lg:py-12">
       <div className="flex flex-col gap-1">
         <h1 className="font-heading text-2xl font-semibold tracking-tight">Settings</h1>
         <p className="text-sm text-muted-foreground">Manage your profile, notifications, billing and team.</p>

@@ -237,7 +237,7 @@ function VisionStrip({ theme }: { theme: "light" | "dark" }) {
                       {row.swatches.map((swatch) => (
                         <span
                           key={swatch.name}
-                          className="size-7 rounded-sm"
+                          className="size-6 rounded-sm"
                           style={{ background: swatch.hex }}
                           title={`${swatch.name} ${swatch.hex}`}
                           aria-hidden="true"

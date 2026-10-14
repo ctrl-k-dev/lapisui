@@ -225,7 +225,7 @@ export const toggleDoc = defineComponent({
       "WCAG 4.1.2 Name, Role, Value: don't swap the label between states (\"Bold on\"/\"Bold off\"); `aria-pressed` already conveys the state.",
       "WCAG 1.4.11 Non-text Contrast: the pressed state is a `bg-muted` fill. Check it is distinguishable from the unpressed state, or use the `outline` variant.",
       "WCAG 1.4.1 Use of Color: if pressed and unpressed differ only by background tint, pair the toggle with a visible label or tooltip.",
-      "WCAG 2.5.8 Target Size: `sm` is 28px. Leave space around it on touch layouts.",
+      "WCAG 2.5.8 Target Size: `sm` is 32px. Leave space around it on touch layouts.",
     ],
   },
 })

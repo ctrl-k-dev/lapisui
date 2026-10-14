@@ -467,7 +467,7 @@ export const selectDoc = defineComponent({
       "WCAG 1.3.1 Info and Relationships / 3.3.2 Labels or Instructions: a placeholder item like \"Select a fruit\" is not a label; it disappears once a value is picked.",
       "WCAG 3.3.1 Error Identification: don't rely on the red border alone. Pair `aria-invalid` with a `FieldError` text message.",
       "WCAG 4.1.2 Name, Role, Value: the trigger's accessible value is the selected label from `items`. Without `items` it can show the raw value (e.g. `america-new_york`).",
-      "WCAG 2.5.8 Target Size (Minimum): `size=\"sm\"` (28px) passes; items are 28px tall. Keep the default size on touch-first layouts.",
+      "WCAG 2.5.8 Target Size (Minimum): `size=\"sm\"` (32px) passes; items are 32px tall. Keep the default size on touch-first layouts.",
       "WCAG 3.2.2 On Input: changing the value must not submit the form or navigate. Use an explicit submit button.",
       "With `multiple`, the trigger only shows a summary like \"3 fruits selected\". If users need to review the choices, list them elsewhere (e.g. as badges).",
     ],

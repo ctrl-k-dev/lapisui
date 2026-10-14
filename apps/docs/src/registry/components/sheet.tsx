@@ -88,7 +88,7 @@ function ProfileSheet(p: { side: (typeof SIDES)[number] }) {
             <SheetTitle>Edit profile</SheetTitle>
             <SheetDescription>Changes are visible to everyone in your workspace.</SheetDescription>
           </SheetHeader>
-          <FieldGroup className="px-4">
+          <FieldGroup className="px-5">
             <Field>
               <FieldLabel htmlFor={`${id}-name`}>Name</FieldLabel>
               <Input id={`${id}-name`} name="name" defaultValue="Ada Lovelace" />
@@ -239,7 +239,7 @@ export const sheetDoc = defineComponent({
                   "<SheetTitle>Edit profile</SheetTitle>",
                   "<SheetDescription>Changes are visible to everyone in your workspace.</SheetDescription>",
                 ]),
-                jsx("FieldGroup", { className: "px-4" }, [
+                jsx("FieldGroup", { className: "px-5" }, [
                   jsx("Field", {}, [
                     `<FieldLabel htmlFor="name">Name</FieldLabel>`,
                     `<Input id="name" name="name" defaultValue="Ada Lovelace" />`,
@@ -282,7 +282,7 @@ export const sheetDoc = defineComponent({
             <div
               tabIndex={0}
               aria-label="Changelog entries"
-              className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               {CHANGELOG.slice(0, p.entries).map((entry) => (
                 <article key={entry.version} className="flex flex-col gap-1">
@@ -311,7 +311,7 @@ export const sheetDoc = defineComponent({
                 tabIndex: 0,
                 "aria-label": "Changelog entries",
                 className:
-                  "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
               },
               CHANGELOG.slice(0, p.entries).map((entry) =>
                 jsx("article", { className: "flex flex-col gap-1" }, [

@@ -36,12 +36,12 @@ const RADII = [
 const SPACING = [
   { step: "0.5", className: "w-0.5", use: "Hairline offsets" },
   { step: "1", className: "w-1", use: "Icon to label in xs controls" },
-  { step: "1.5", className: "w-1.5", use: "Icon to label in buttons" },
-  { step: "2", className: "w-2", use: "Between related controls" },
-  { step: "2.5", className: "w-2.5", use: "Control inline padding" },
-  { step: "3", className: "w-3", use: "Field label to control" },
-  { step: "4", className: "w-4", use: "Card padding, between fields" },
-  { step: "5", className: "w-5", use: "Between card sections" },
+  { step: "1.5", className: "w-1.5", use: "Icon to label in sm controls" },
+  { step: "2", className: "w-2", use: "Icon to label in buttons, between related controls" },
+  { step: "2.5", className: "w-2.5", use: "Label to control" },
+  { step: "3", className: "w-3", use: "Control inline padding, popover padding" },
+  { step: "4", className: "w-4", use: "Small card padding" },
+  { step: "5", className: "w-5", use: "Card and dialog padding, between fields" },
   { step: "6", className: "w-6", use: "Between groups, page padding" },
   { step: "8", className: "w-8", use: "Between page sections" },
   { step: "10", className: "w-10", use: "Large page padding" },
@@ -51,9 +51,9 @@ const SPACING = [
 
 const CONTROL_HEIGHTS = [
   { size: "xs", height: "h-6", px: 24 },
-  { size: "sm", height: "h-7", px: 28 },
-  { size: "default", height: "h-8", px: 32 },
-  { size: "lg", height: "h-9", px: 36 },
+  { size: "sm", height: "h-8", px: 32 },
+  { size: "default", height: "h-9", px: 36 },
+  { size: "lg", height: "h-10", px: 40 },
 ] as const
 
 function trimNumber(value: number) {
@@ -157,8 +157,8 @@ export function SpacingAndRadiusPage() {
             Use <InlineCode>size-*</InlineCode> when width and height match.
           </li>
           <li>
-            Go up the scale as relationships loosen: 1.5–2 inside a control, 3–4 between related
-            fields, 6 between groups, 8–12 between page sections.
+            Go up the scale as relationships loosen: 2–3 inside a control, 5 between related
+            fields, 6–8 between groups, 8–12 between page sections.
           </li>
           <li>
             Don't override component padding or radius with <InlineCode>className</InlineCode>. Change{" "}
@@ -192,7 +192,7 @@ export function SpacingAndRadiusPage() {
               </div>
             ))}
             <div className="flex flex-wrap items-center gap-3">
-              <span className="w-full font-mono text-xs text-muted-foreground sm:w-32">Input · h-8 · 32px</span>
+              <span className="w-full font-mono text-xs text-muted-foreground sm:w-32">Input · h-9 · 36px</span>
               <Input aria-label="Example input" placeholder="you@company.com" className="max-w-56" />
               <Button>Subscribe</Button>
             </div>

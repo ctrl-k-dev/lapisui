@@ -190,7 +190,7 @@ export default function AssistantExample() {
                 <SheetTitle>Conversations</SheetTitle>
                 <SheetDescription>Your chats with the store assistant</SheetDescription>
               </SheetHeader>
-              <div className="px-4">{list}</div>
+              <div className="px-5">{list}</div>
             </SheetContent>
           </Sheet>
           <div className="flex min-w-48 flex-1 basis-0 items-center gap-2">
