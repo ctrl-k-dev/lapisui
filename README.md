@@ -17,6 +17,16 @@ A lightweight design system focused on clarity, accessibility and typography.
 
 ## Usage
 
+In an app with React 19 and React DOM 19, install Lapis and Tailwind CSS v4:
+
+```sh
+pnpm add @ctrl-k/lapis
+pnpm add -D tailwindcss@^4 @tailwindcss/vite@^4
+```
+
+Add `tailwindcss()` from `@tailwindcss/vite` to your Vite plugins, then import
+the stylesheet once at your app entry point:
+
 ```tsx
 import "@ctrl-k/lapis/globals.css"
 import { Button, useForm } from "@ctrl-k/lapis"
