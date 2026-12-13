@@ -2,6 +2,12 @@
   "name": "@ctrl-k/lapis-oxlint-config",
   "version": "0.0.0",
   "description": "Shareable Oxlint config for apps built with Lapis: @shadcn/lint design-system rules plus Lapis conventions.",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ctrl-k-dev/lapisui.git",
+    "directory": "packages/oxlint-config"
+  },
   "type": "module",
   "files": [
     "index.json",

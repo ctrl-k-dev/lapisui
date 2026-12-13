@@ -2,17 +2,21 @@
   "name": "@ctrl-k/lapis-fonts",
   "version": "0.0.0",
   "description": "Self-hosted fonts and @font-face rules for Lapis.",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ctrl-k-dev/lapisui.git",
+    "directory": "packages/fonts"
+  },
   "type": "module",
   "sideEffects": [
     "**/*.css"
   ],
   "files": [
-    "src",
-    "files"
+    "src"
   ],
   "exports": {
-    ".": "./src/fonts.css",
-    "./files/*": "./files/*"
+    ".": "./src/fonts.css"
   },
   "publishConfig": {
     "access": "public"

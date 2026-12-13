@@ -2,6 +2,12 @@
   "name": "@ctrl-k/lapis-react",
   "version": "0.0.0",
   "description": "React components for Lapis.",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ctrl-k-dev/lapisui.git",
+    "directory": "packages/react"
+  },
   "type": "module",
   "sideEffects": [
     "**/*.css"

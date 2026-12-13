@@ -2,6 +2,12 @@
   "name": "@ctrl-k/lapis",
   "version": "0.0.0",
   "description": "Lapis design system: tokens, components and fundamentals.",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ctrl-k-dev/lapisui.git",
+    "directory": "packages/lapis"
+  },
   "type": "module",
   "sideEffects": [
     "**/*.css"

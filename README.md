@@ -2,6 +2,8 @@
 
 A lightweight design system focused on clarity, accessibility and typography.
 
+> **License:** none yet. The source is public to read, but all rights are reserved until a license is added.
+
 ## Packages
 
 | Package | Description |

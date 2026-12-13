@@ -2,6 +2,12 @@
   "name": "@ctrl-k/lapis-mcp",
   "version": "0.0.0",
   "description": "MCP server for the Lapis design system: component docs, guides, tokens, usage rules and a code reviewer for coding agents.",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ctrl-k-dev/lapisui.git",
+    "directory": "packages/mcp"
+  },
   "type": "module",
   "bin": {
     "lapis-mcp": "./dist/cli.js"
