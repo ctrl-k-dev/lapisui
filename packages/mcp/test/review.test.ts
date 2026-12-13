@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 
+import { createThemeApp } from "../../oxlint-config/test/theme-app"
 import { createReviewer, type Finding } from "../src/review/index"
 import { BASE, fixture, index } from "./helpers"
 
@@ -35,6 +36,22 @@ describe("review_code", () => {
     expect(finding).toMatchObject({ severity: "error", line: 2 })
     expect(finding!.message).toContain("bg-blue-500")
     expect(finding!.suggestion).toContain("bg-primary")
+  })
+
+  it("suggests the success token for raw green, emerald and teal classes", async () => {
+    for (const cls of ["text-green-600", "bg-emerald-50", "text-teal-700"]) {
+      const { findings } = await review({ code: `export const Delta = () => <span className="${cls}">+20.1%</span>` })
+      const finding = findings.find((f) => f.ruleId === "styling/no-raw-colors")
+      expect(finding, cls).toBeDefined()
+      expect(finding!.suggestion).toContain("text-success")
+    }
+  })
+
+  it("accepts the success token classes", async () => {
+    const { findings } = await review({
+      code: `export const Status = () => <span className="bg-success/8 text-success">Healthy</span>`,
+    })
+    expect(findings.find((f) => f.ruleId === "styling/no-raw-colors")).toBeUndefined()
   })
 
   it("flags an icon button without aria-label", async () => {
@@ -95,5 +112,28 @@ describe("review_code", () => {
     const titles = result.findings.filter((f) => f.ruleId === "composition/overlay-title")
     expect(titles).toHaveLength(1)
     expect(titles[0]!.file).toBe(fixture("bad-dialog.tsx"))
+  })
+
+  it("counts Lapis tokens in an app that declares its own", async () => {
+    const app = await createThemeApp({
+      "src/promo.tsx": `export function Promo() {
+  return (
+    <div className="bg-primary text-muted-foreground">
+      <p className="bg-promotion-on text-destructive">Promo</p>
+      <p className="bg-promtion-on">Typo</p>
+    </div>
+  )
+}
+`,
+    })
+    try {
+      const { findings, summary } = await review({ files: [`${app.dir}/src/promo.tsx`] })
+      expect(summary.oxlint).toBe("ran")
+      // Only the misspelled app token is undeclared; the Lapis tokens come from @ctrl-k/lapis/globals.css.
+      expect(findings.map((f) => [f.ruleId, f.line])).toEqual([["styling/no-raw-colors", 5]])
+      expect(findings[0]!.message).toContain('Did you mean "bg-promotion-on"')
+    } finally {
+      await app.cleanup()
+    }
   })
 })

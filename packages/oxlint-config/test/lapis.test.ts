@@ -1,7 +1,10 @@
 import { execFile } from "node:child_process"
+import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 import { describe, expect, it } from "vitest"
+
+import { createThemeApp } from "./theme-app"
 
 const run = promisify(execFile)
 const oxlint = fileURLToPath(new URL("../node_modules/.bin/oxlint", import.meta.url))
@@ -16,11 +19,11 @@ interface Diagnostic {
 }
 
 /** Lint fixture files with oxlint and return its JSON diagnostics. */
-async function lint(files: string[], config = preset): Promise<Diagnostic[]> {
+async function lint(files: string[], config = preset, dir = cwd): Promise<Diagnostic[]> {
   const args = ["--config", config, "--format", "json", ...files]
   let stdout: string
   try {
-    ;({ stdout } = await run(oxlint, args, { cwd }))
+    ;({ stdout } = await run(oxlint, args, { cwd: dir }))
   } catch (error) {
     // oxlint exits with 1 when it reports errors; the JSON is still on stdout.
     stdout = (error as { stdout?: string }).stdout ?? ""
@@ -78,5 +81,58 @@ describe("@ctrl-k/lapis-oxlint-config", () => {
     const diagnostics = await lint(["fail.tsx"], configs("warn"))
     expect(diagnostics.length).toBeGreaterThan(0)
     expect(diagnostics.filter((d) => d.severity === "error")).toEqual([])
+  })
+
+  describe("in an app that declares its own color tokens", () => {
+    const page = `export function Page() {
+  return (
+    <div className="bg-primary text-muted-foreground">
+      <p className="text-destructive">Error</p>
+      <p className="bg-promotion-on text-primary-foreground">Promo</p>
+      <p className="bg-brand">Brand</p>
+      <p className="bg-teal-500">Raw</p>
+    </div>
+  )
+}
+`
+    const rawColors = (diagnostics: Diagnostic[]) =>
+      diagnostics.filter((d) => d.code === "shadcn(no-raw-colors)").map((d) => d.message.match(/^"([^"]+)"/)?.[1])
+
+    it("counts the Lapis theme next to the app's own tokens", async () => {
+      const app = await createThemeApp({ "src/page.tsx": page })
+      try {
+        // Lapis tokens (bg-primary, ...) and the app token are declared; @acme/brand is not a theme import.
+        expect(rawColors(await lint(["src/page.tsx"], preset, app.dir))).toEqual(["bg-brand", "bg-teal-500"])
+      } finally {
+        await app.cleanup()
+      }
+    })
+
+    it("needs the settings repeated in a config that extends the preset", async () => {
+      const settings = (JSON.parse(readFileSync(preset, "utf8")) as { settings: unknown }).settings
+      const app = await createThemeApp({
+        "src/page.tsx": page,
+        "inherit.json": JSON.stringify({ extends: [preset] }),
+        "repeat.json": JSON.stringify({ extends: [preset], settings }),
+      })
+      try {
+        // Oxlint does not inherit `settings` through `extends` (1.87 to 1.97), so Lapis tokens count as undeclared.
+        expect(rawColors(await lint(["src/page.tsx"], `${app.dir}/inherit.json`, app.dir))).toContain("bg-primary")
+        expect(rawColors(await lint(["src/page.tsx"], `${app.dir}/repeat.json`, app.dir))).toEqual(["bg-brand", "bg-teal-500"])
+      } finally {
+        await app.cleanup()
+      }
+    })
+
+    it("matches only the Lapis stylesheet packages", () => {
+      const { settings } = JSON.parse(readFileSync(preset, "utf8")) as { settings: { shadcn: { themeImports: string[] } } }
+      const matches = (spec: string) => settings.shadcn.themeImports.some((pattern) => new RegExp(pattern).test(spec))
+      for (const spec of ["@ctrl-k/lapis/globals.css", "@ctrl-k/lapis-react/globals.css", "@ctrl-k/lapis-tokens/css", "@ctrl-k/lapis-fonts"]) {
+        expect(matches(spec), spec).toBe(true)
+      }
+      for (const spec of ["@ctrl-k/lapis-brand/theme.css", "@ctrl-k/lapisx/theme.css", "@acme/lapis/globals.css", "./lapis.css"]) {
+        expect(matches(spec), spec).toBe(false)
+      }
+    })
   })
 })

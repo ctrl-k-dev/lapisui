@@ -24,7 +24,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@shadcn/lint": "^0.2.1"
+    "@shadcn/lint": "^0.2.3"
   },
   "peerDependencies": {
     "oxlint": ">=1.80.0"

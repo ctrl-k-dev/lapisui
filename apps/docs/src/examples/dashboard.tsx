@@ -311,7 +311,7 @@ export default function DashboardExample() {
                     {loading ? (
                       <Skeleton className="h-5 w-14" />
                     ) : (
-                      <Badge variant={kpi.up ? "secondary" : "destructive"}>
+                      <Badge variant={kpi.up ? "success" : "destructive"}>
                         {kpi.up ? <TrendingUpIcon data-icon="inline-start" /> : <TrendingDownIcon data-icon="inline-start" />}
                         {kpi.delta}
                       </Badge>

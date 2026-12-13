@@ -22,6 +22,12 @@ const INSTALL_NPM = `npm install -D oxlint @shadcn/lint @ctrl-k/lapis-oxlint-con
 const CONFIG = `{
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "extends": ["./node_modules/@ctrl-k/lapis-oxlint-config/index.json"],
+  "settings": {
+    "shadcn": {
+      "ui": ["@ctrl-k/lapis", "@ctrl-k/lapis-react"],
+      "themeImports": ["^@ctrl-k/lapis(-react|-tokens|-fonts)?(/|$)"]
+    }
+  },
   "ignorePatterns": ["dist/**"],
   "overrides": [
     {
@@ -41,6 +47,7 @@ const OPTIONS = `{
   "settings": {
     "shadcn": {
       "ui": ["@ctrl-k/lapis", "@ctrl-k/lapis-react"],
+      "themeImports": ["^@ctrl-k/lapis(-react|-tokens|-fonts)?(/|$)"],
       "note": "See DESIGN.md for approved exceptions."
     }
   },
@@ -200,7 +207,8 @@ export function LintingPage() {
         <CodeBlock code={INSTALL_NPM} lang="bash" title="npm" />
         <Prose>
           <p>
-            Requires Oxlint 1.80 or later (for JS plugins) and Node.js 20.19 or later. Install{" "}
+            Requires Oxlint 1.80 or later (for JS plugins), @shadcn/lint 0.2.3 or later (for{" "}
+            <InlineCode>themeImports</InlineCode>) and Node.js 20.19 or later. Install{" "}
             <InlineCode>@shadcn/lint</InlineCode> next to the preset so editors and package managers
             that don&apos;t hoist dependencies still find the plugin.
           </p>
@@ -216,14 +224,21 @@ export function LintingPage() {
             <InlineCode>node_modules</InlineCode>. The override turns the restyle rules off in the
             folder with your own wrapper components.
           </p>
+          <p>
+            Oxlint does not inherit <InlineCode>settings</InlineCode> through{" "}
+            <InlineCode>extends</InlineCode>: rules and plugins come from the preset, settings
+            don&apos;t. Copy the preset&apos;s <InlineCode>settings.shadcn</InlineCode> block as
+            shown, and add your own entries to it.
+          </p>
         </Prose>
         <Prose>
           <p>
-            You don&apos;t need a <InlineCode>components.json</InlineCode>. The preset tells
-            @shadcn/lint that imports from <InlineCode>@ctrl-k/lapis</InlineCode> are design-system
-            components. To suggest theme tokens, the linter reads the stylesheet that imports
-            Tailwind. If you do have a <InlineCode>components.json</InlineCode>, it reads the file
-            set in <InlineCode>tailwind.css</InlineCode>. That stylesheet is where you import{" "}
+            You don&apos;t need a <InlineCode>components.json</InlineCode>.{" "}
+            <InlineCode>ui</InlineCode> tells @shadcn/lint that imports from{" "}
+            <InlineCode>@ctrl-k/lapis</InlineCode> are design-system components. To suggest theme
+            tokens, the linter reads the stylesheet that imports Tailwind. If you do have a{" "}
+            <InlineCode>components.json</InlineCode>, it reads the file set in{" "}
+            <InlineCode>tailwind.css</InlineCode>. That stylesheet is where you import{" "}
             <InlineCode>@ctrl-k/lapis/globals.css</InlineCode> (see{" "}
             <Link
               to="/guides/installation"
@@ -232,6 +247,12 @@ export function LintingPage() {
               Installation
             </Link>
             ).
+          </p>
+          <p>
+            Tokens from stylesheets in <InlineCode>node_modules</InlineCode> only count when the
+            import matches <InlineCode>themeImports</InlineCode>. Without it, declaring one color
+            token of your own (an <InlineCode>@theme</InlineCode> block next to the Lapis import)
+            makes every Lapis token, such as <InlineCode>bg-primary</InlineCode>, look undeclared.
           </p>
         </Prose>
         <CodeBlock code={OPTIONS} lang="json" title=".oxlintrc.json" label="Adjusting the preset" />

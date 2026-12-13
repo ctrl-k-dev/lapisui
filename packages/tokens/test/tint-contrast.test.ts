@@ -26,19 +26,23 @@ type Tint = [label: string, text: string, tint: string, alpha: number, surface: 
 // Buttons, badges and bubbles sit on the page, on cards and on muted panels, so
 // each tint is checked over all three surfaces.
 const SURFACES = ['background', 'card', 'muted'] as const;
-const onSurfaces = (label: string, alpha: number): Tint[] =>
-  SURFACES.map((surface) => [label, 'destructive', 'destructive', alpha, surface]);
+const onSurfaces = (label: string, alpha: number, token = 'destructive'): Tint[] =>
+  SURFACES.map((surface) => [label, token, token, alpha, surface]);
 
 const tints: Record<'light' | 'dark', Tint[]> = {
   light: [
     ...onSurfaces('button/badge/bubble destructive', 0.08),
     ...onSurfaces('button/badge/bubble destructive :hover', 0.12),
+    ...onSurfaces('badge success', 0.08, 'success'),
+    ...onSurfaces('badge success :hover', 0.12, 'success'),
     ['alert dialog destructive media', 'destructive', 'destructive', 0.08, 'popover'],
     ['menu item destructive :focus', 'destructive', 'destructive', 0.1, 'popover'],
   ],
   dark: [
     ...onSurfaces('button/badge/bubble destructive', 0.1),
     ...onSurfaces('button/badge/bubble destructive :hover', 0.15),
+    ...onSurfaces('badge success', 0.1, 'success'),
+    ...onSurfaces('badge success :hover', 0.15, 'success'),
     ['alert dialog destructive media', 'destructive', 'destructive', 0.1, 'popover'],
     ['menu item destructive :focus', 'destructive', 'destructive', 0.2, 'popover'],
   ],
@@ -63,7 +67,8 @@ for (const theme of ['light', 'dark'] as const) {
  * Focus indicators (WCAG 1.4.11 / 2.4.13): the ring or border drawn on focus must
  * reach 3:1 against the surface the control sits on. Keep in sync with
  * `focus-visible:ring-ring/75` (all controls), `focus-visible:border-destructive`
- * and `dark:focus-visible:ring-destructive/60` (destructive Button/Badge), and
+ * and `dark:focus-visible:ring-destructive/60` (destructive Button/Badge),
+ * `dark:focus-visible:ring-success/60` (success Badge), and
  * `aria-invalid:focus-visible:ring-destructive/60` (invalid form controls).
  */
 type Indicator = [label: string, color: string, alpha: number, surface: string];
@@ -83,6 +88,7 @@ const indicators: Record<'light' | 'dark', Indicator[]> = {
     ['focus ring on card', 'ring', 0.75, 'card'],
     ['focus ring on popover', 'ring', 0.75, 'popover'],
     ['destructive focus ring', 'destructive', 0.6, 'background'],
+    ['success focus ring', 'success', 0.6, 'background'],
     ['invalid focus ring', 'destructive', 0.6, 'background'],
   ],
 };

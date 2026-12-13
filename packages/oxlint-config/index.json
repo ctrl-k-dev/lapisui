@@ -10,7 +10,8 @@
   },
   "settings": {
     "shadcn": {
-      "ui": ["@ctrl-k/lapis", "@ctrl-k/lapis-react"]
+      "ui": ["@ctrl-k/lapis", "@ctrl-k/lapis-react"],
+      "themeImports": ["^@ctrl-k/lapis(-react|-tokens|-fonts)?(/|$)"]
     }
   },
   "rules": {

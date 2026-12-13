@@ -21,7 +21,7 @@ export function token(path: string): string {
   return value
 }
 
-export const PRIMITIVE_SCALES = ["neutral", "blue", "red", "orange", "teal", "violet", "pink"] as const
+export const PRIMITIVE_SCALES = ["neutral", "blue", "red", "orange", "green", "teal", "violet", "pink"] as const
 export type PrimitiveScale = (typeof PRIMITIVE_SCALES)[number]
 
 export function scaleSteps(scale: PrimitiveScale) {
@@ -62,6 +62,7 @@ export const SEMANTIC_PAIRS: SemanticPair[] = [
   { background: "muted", foreground: "muted-foreground", kind: "text" },
   { background: "accent", foreground: "accent-foreground", kind: "text" },
   { background: "background", foreground: "destructive", kind: "text" },
+  { background: "background", foreground: "success", kind: "text" },
   { background: "background", foreground: "primary", kind: "text" },
   { background: "sidebar", foreground: "sidebar-foreground", kind: "text" },
   { background: "sidebar-primary", foreground: "sidebar-primary-foreground", kind: "text" },
