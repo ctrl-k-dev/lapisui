@@ -1,6 +1,6 @@
 {
   "name": "@ctrl-k/lapis-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MCP server for the Lapis design system: component docs, guides, tokens, usage rules and a code reviewer for coding agents.",
   "license": "UNLICENSED",
   "repository": {
