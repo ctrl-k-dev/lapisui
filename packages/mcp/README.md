@@ -91,6 +91,8 @@ Search uses [MiniSearch](https://github.com/lucaong/minisearch) with field boost
 
 Every finding names a rule from `lapis://rules`. Errors cost 12 points, warnings 4, info 1, at most 30 per rule. Bare JSX snippets are accepted (wrapped before parsing, positions mapped back), and lint noise that only means "this is a fragment" (unused imports, undefined helpers) is dropped for them.
 
+Theme tokens: Oxlint runs with the preset as the config, so its `settings.shadcn.themeImports` applies and Lapis tokens count next to an app's own `@theme` tokens. For `files`, `@shadcn/lint` finds the app's stylesheet from each file's nearest `package.json` (or `components.json`), so color classes are checked against the app's real theme. A `code` snippet is linted alone in a temporary directory with no stylesheet: Lapis tokens are not reported, but app tokens are not checked either (a misspelled `bg-promtion-on` passes). Review files on disk to check app tokens.
+
 Limits: the checks are static and per file. They can't follow props across files, see labels wired at runtime or judge rendered contrast, so a high score is not an accessibility audit.
 
 ## Programmatic use

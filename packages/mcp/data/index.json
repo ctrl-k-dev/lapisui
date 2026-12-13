@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-13T03:07:37.295Z",
+ "generatedAt": "2026-12-13T16:34:05.208Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.1.0"
@@ -2358,6 +2358,8 @@
     "Keep the label to one or two words. Badges don't wrap (`whitespace-nowrap`), so long text will overflow its container.",
     "Use `secondary` or `outline` for neutral metadata and keep `default` for the one status that should stand out.",
     "Use `destructive` for errors, failures and overdue items. Don't use it just to draw attention.",
+    "Use `success` for a positive outcome or healthy state: \"Deployed\", \"Healthy\", \"Passed\", a rising metric. Don't use it for neutral metadata or decoration.",
+    "`success` and `destructive` differ mainly in hue, which many colour-blind users can't tell apart. Always pair them with a label that states the status, and add an icon where the status matters.",
     "Badges are not buttons. If the badge links somewhere, render it as an anchor with `render={<a href=\"…\" />}`. Use a Button or Toggle for actions and filters.",
     "Icons take `data-icon=\"inline-start\"` or `\"inline-end\"`; the badge sizes them to 12px, so don't add size classes.",
     "Don't build custom status pills from styled spans; use Badge so colours and focus styles stay consistent."
@@ -2391,8 +2393,8 @@
      "A badge that changes at runtime (e.g. a live status) is not announced. Pair it with a live region or toast if the change matters."
     ],
     "notes": [
-     "WCAG 1.4.1 Use of Color: don't rely on the variant colour alone to convey status. Use a clear label and, where useful, an icon.",
-     "WCAG 1.4.3 Contrast: `default`, `secondary` and `outline` text meet 4.5:1. `destructive` uses tinted text on a 10% background; check it on custom surfaces.",
+     "WCAG 1.4.1 Use of Color: don't rely on the variant colour alone to convey status. `success` (green) and `destructive` (red) look alike with red-green colour blindness, so the label must state the status (\"Healthy\", \"Failed\") and an icon helps.",
+     "WCAG 1.4.3 Contrast: `default`, `secondary` and `outline` text meet 4.5:1. `destructive` and `success` use tinted text on an 8% (light) or 10% (dark) tint of the same colour, tested at 4.5:1 over `--background`, `--card` and `--muted`, including the link hover tint; check them on custom surfaces.",
      "WCAG 1.3.1 Info and Relationships: a badge is visual decoration of nearby content. If it states something important (e.g. \"Required\"), that information must also exist in the markup the control references.",
      "WCAG 2.5.8 Target Size (Minimum): badges are 20px tall. Link badges fall below the 24×24 target, so give them enough spacing or use a Button for primary navigation.",
      "WCAG 2.4.4 Link Purpose: link badges need text that makes sense out of context (\"Changelog\", not \"New\")."
@@ -2401,7 +2403,7 @@
    "props": [
     {
      "name": "variant",
-     "type": "\"default\" | \"secondary\" | \"outline\" | \"destructive\" | \"ghost\" | \"link\"",
+     "type": "\"default\" | \"secondary\" | \"outline\" | \"destructive\" | \"success\" | \"ghost\" | \"link\"",
      "default": "\"default\"",
      "description": "Visual emphasis of the badge."
     },
@@ -2440,6 +2442,7 @@
         "secondary",
         "outline",
         "destructive",
+        "success",
         "ghost",
         "link"
        ],
@@ -2468,6 +2471,7 @@
        "default": "verified",
        "options": [
         "verified",
+        "healthy",
         "failed"
        ],
        "description": "Demo only: picks the icon, label and variant together.",
@@ -2503,6 +2507,7 @@
         "secondary",
         "outline",
         "destructive",
+        "success",
         "ghost",
         "link"
        ],
@@ -2550,6 +2555,7 @@
         "secondary",
         "outline",
         "destructive",
+        "success",
         "ghost",
         "link"
        ],
@@ -14132,7 +14138,7 @@
     {
      "id": "overriding",
      "heading": "Overriding variables",
-     "text": "Redefine variables after importing globals.css. Override both :root and .dark.\n\n```\n/* src/app.css */\n@import \"@ctrl-k/lapis/globals.css\";\n\n:root {\n  --primary: oklch(0.5 0.2 150);\n  --primary-foreground: oklch(0.985 0 0);\n  --ring: oklch(0.5 0.2 150);\n  --radius: 0.375rem;\n}\n\n.dark {\n  --primary: oklch(0.75 0.17 150);\n  --primary-foreground: oklch(0.2 0 0);\n  --ring: oklch(0.75 0.17 150);\n}\n```\n\nOverride roles in pairs: --primary with --primary-foreground, and keep --ring visible. Check text pairs reach 4.5:1 and the ring 3:1 against the background.\n\n--radius drives every corner; see Spacing and radius.\n\nShadows are variables too. Redefine --shadow-raised, --shadow-floating, --shadow-overlay and --shadow-toast in both :root and .dark (any CSS box-shadow list), and every component at that level follows. Keep each level visibly above the one below, and in dark mode keep the 1px top highlight or a border, because dark shadows barely show. See Elevation.\n\nTo change the defaults for every app, edit the token JSON and run pnpm build && pnpm test in packages/tokens. The contrast suite fails on any pair below its threshold.\n\n```\n{/* Re-theme one region: variables cascade. */}\n<section style={{ \"--primary\": \"oklch(0.55 0.22 25)\" } as React.CSSProperties}>\n  <Button>Uses the local primary</Button>\n</section>\n\n{/* Force dark mode on a band, whatever the page theme is. */}\n<section className=\"dark bg-background text-foreground\">…</section>\n```"
+     "text": "Redefine variables after importing globals.css. Override both :root and .dark.\n\n```\n/* src/app.css */\n@import \"@ctrl-k/lapis/globals.css\";\n\n:root {\n  --primary: oklch(0.5 0.2 150);\n  --primary-foreground: oklch(0.985 0 0);\n  --ring: oklch(0.5 0.2 150);\n  --radius: 0.375rem;\n}\n\n.dark {\n  --primary: oklch(0.75 0.17 150);\n  --primary-foreground: oklch(0.2 0 0);\n  --ring: oklch(0.75 0.17 150);\n}\n```\n\nOverride roles in pairs: --primary with --primary-foreground, and keep --ring visible. Check text pairs reach 4.5:1 and the ring 3:1 against the background.\n\nThe status roles --destructive and --success have no foreground pair: components draw them as text on an 8% (light) or 10% (dark) tint of the same color. If you override one, check that text still reaches 4.5:1 over that tint on the background, card and muted surfaces.\n\n--radius drives every corner; see Spacing and radius.\n\nShadows are variables too. Redefine --shadow-raised, --shadow-floating, --shadow-overlay and --shadow-toast in both :root and .dark (any CSS box-shadow list), and every component at that level follows. Keep each level visibly above the one below, and in dark mode keep the 1px top highlight or a border, because dark shadows barely show. See Elevation.\n\nTo change the defaults for every app, edit the token JSON and run pnpm build && pnpm test in packages/tokens. The contrast suite fails on any pair below its threshold.\n\n```\n{/* Re-theme one region: variables cascade. */}\n<section style={{ \"--primary\": \"oklch(0.55 0.22 25)\" } as React.CSSProperties}>\n  <Button>Uses the local primary</Button>\n</section>\n\n{/* Force dark mode on a band, whatever the page theme is. */}\n<section className=\"dark bg-background text-foreground\">…</section>\n```"
     },
     {
      "id": "page-theme",
@@ -14348,12 +14354,12 @@
     {
      "id": "install",
      "heading": "Install",
-     "text": "pnpm\n\n```\npnpm add -D oxlint @shadcn/lint @ctrl-k/lapis-oxlint-config\n```\n\nnpm\n\n```\nnpm install -D oxlint @shadcn/lint @ctrl-k/lapis-oxlint-config\n```\n\nRequires Oxlint 1.80 or later (for JS plugins) and Node.js 20.19 or later. Install @shadcn/lint next to the preset so editors and package managers that don't hoist dependencies still find the plugin."
+     "text": "pnpm\n\n```\npnpm add -D oxlint @shadcn/lint @ctrl-k/lapis-oxlint-config\n```\n\nnpm\n\n```\nnpm install -D oxlint @shadcn/lint @ctrl-k/lapis-oxlint-config\n```\n\nRequires Oxlint 1.80 or later (for JS plugins), @shadcn/lint 0.2.3 or later (for themeImports) and Node.js 20.19 or later. Install @shadcn/lint next to the preset so editors and package managers that don't hoist dependencies still find the plugin."
     },
     {
      "id": "configure",
      "heading": "Configure",
-     "text": ".oxlintrc.json\n\n```\n{\n  \"$schema\": \"./node_modules/oxlint/configuration_schema.json\",\n  \"extends\": [\"./node_modules/@ctrl-k/lapis-oxlint-config/index.json\"],\n  \"ignorePatterns\": [\"dist/**\"],\n  \"overrides\": [\n    {\n      \"files\": [\"src/components/ui/**\"],\n      \"rules\": {\n        \"shadcn/no-restyle\": \"off\",\n        \"shadcn/no-arbitrary-values\": \"off\",\n        \"shadcn/require-static-classes\": \"off\",\n        \"lapis/no-dark-colors\": \"off\"\n      }\n    }\n  ]\n}\n```\n\nOxlint resolves extends entries as file paths, not package names, so point it at the preset's index.json inside node_modules. The override turns the restyle rules off in the folder with your own wrapper components.\n\nYou don't need a components.json. The preset tells @shadcn/lint that imports from @ctrl-k/lapis are design-system components. To suggest theme tokens, the linter reads the stylesheet that imports Tailwind. If you do have a components.json, it reads the file set in tailwind.css. That stylesheet is where you import @ctrl-k/lapis/globals.css (see Installation).\n\n.oxlintrc.json\n\n```\n{\n  \"extends\": [\"./node_modules/@ctrl-k/lapis-oxlint-config/index.json\"],\n  \"settings\": {\n    \"shadcn\": {\n      \"ui\": [\"@ctrl-k/lapis\", \"@ctrl-k/lapis-react\"],\n      \"note\": \"See DESIGN.md for approved exceptions.\"\n    }\n  },\n  \"rules\": {\n    \"shadcn/no-raw-colors\": \"warn\",\n    \"shadcn/no-arbitrary-values\": [\"warn\", { \"allow\": [\"layout\"] }],\n    \"shadcn/no-restyle\": [\n      \"error\",\n      {\n        \"allow\": [\"layout\"],\n        \"contracts\": [{ \"pattern\": \"^Badge$\", \"allow\": [\"layout\", \"typography\"] }]\n      }\n    ]\n  }\n}\n```\n\nSeverity: every rule is \"error\" by default. Set single rules to \"warn\" while adopting.\n\nOptions: Oxlint replaces a rule's options when you set it again, so repeat them (allow, the preset's contracts) next to the new severity.\n\nContracts: more no-restyle exceptions, matched by component name. List the preset's contracts too if you still want them.\n\nsettings.shadcn.note: appended to every @shadcn/lint message, so agents find your rules."
+     "text": ".oxlintrc.json\n\n```\n{\n  \"$schema\": \"./node_modules/oxlint/configuration_schema.json\",\n  \"extends\": [\"./node_modules/@ctrl-k/lapis-oxlint-config/index.json\"],\n  \"settings\": {\n    \"shadcn\": {\n      \"ui\": [\"@ctrl-k/lapis\", \"@ctrl-k/lapis-react\"],\n      \"themeImports\": [\"^@ctrl-k/lapis(-react|-tokens|-fonts)?(/|$)\"]\n    }\n  },\n  \"ignorePatterns\": [\"dist/**\"],\n  \"overrides\": [\n    {\n      \"files\": [\"src/components/ui/**\"],\n      \"rules\": {\n        \"shadcn/no-restyle\": \"off\",\n        \"shadcn/no-arbitrary-values\": \"off\",\n        \"shadcn/require-static-classes\": \"off\",\n        \"lapis/no-dark-colors\": \"off\"\n      }\n    }\n  ]\n}\n```\n\nOxlint resolves extends entries as file paths, not package names, so point it at the preset's index.json inside node_modules. The override turns the restyle rules off in the folder with your own wrapper components.\n\nOxlint does not inherit settings through extends: rules and plugins come from the preset, settings don't. Copy the preset's settings.shadcn block as shown, and add your own entries to it.\n\nYou don't need a components.json. ui tells @shadcn/lint that imports from @ctrl-k/lapis are design-system components. To suggest theme tokens, the linter reads the stylesheet that imports Tailwind. If you do have a components.json, it reads the file set in tailwind.css. That stylesheet is where you import @ctrl-k/lapis/globals.css (see Installation).\n\nTokens from stylesheets in node_modules only count when the import matches themeImports. Without it, declaring one color token of your own (an @theme block next to the Lapis import) makes every Lapis token, such as bg-primary, look undeclared.\n\n.oxlintrc.json\n\n```\n{\n  \"extends\": [\"./node_modules/@ctrl-k/lapis-oxlint-config/index.json\"],\n  \"settings\": {\n    \"shadcn\": {\n      \"ui\": [\"@ctrl-k/lapis\", \"@ctrl-k/lapis-react\"],\n      \"themeImports\": [\"^@ctrl-k/lapis(-react|-tokens|-fonts)?(/|$)\"],\n      \"note\": \"See DESIGN.md for approved exceptions.\"\n    }\n  },\n  \"rules\": {\n    \"shadcn/no-raw-colors\": \"warn\",\n    \"shadcn/no-arbitrary-values\": [\"warn\", { \"allow\": [\"layout\"] }],\n    \"shadcn/no-restyle\": [\n      \"error\",\n      {\n        \"allow\": [\"layout\"],\n        \"contracts\": [{ \"pattern\": \"^Badge$\", \"allow\": [\"layout\", \"typography\"] }]\n      }\n    ]\n  }\n}\n```\n\nSeverity: every rule is \"error\" by default. Set single rules to \"warn\" while adopting.\n\nOptions: Oxlint replaces a rule's options when you set it again, so repeat them (allow, the preset's contracts) next to the new severity.\n\nContracts: more no-restyle exceptions, matched by component name. List the preset's contracts too if you still want them.\n\nsettings.shadcn.note: appended to every @shadcn/lint message, so agents find your rules."
     },
     {
      "id": "run",
@@ -14431,7 +14437,7 @@
     {
      "id": "semantic",
      "heading": "Semantic pairs",
-     "text": "Showing the light theme. Toggle the theme (or press d) to check the other. Text pairs need 4.5:1 (WCAG 1.4.3); UI pairs such as borders and focus rings need 3:1 against the background (WCAG 1.4.11).\n\nAa\n\nforeground / background\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nmuted-foreground / background\n\nfg oklch(0.52 0.018 260) bg oklch(1 0 0)\n\n5.51:1 AA Meets the 4.5:1 minimum.\n\nAa\n\ncard-foreground / card\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\npopover-foreground / popover\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nprimary-foreground / primary\n\nfg oklch(1 0 0) bg oklch(0.488 0.243 264)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsecondary-foreground / secondary\n\nfg oklch(0.21 0.014 260) bg oklch(0.967 0.004 260)\n\n16.10:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nmuted-foreground / muted\n\nfg oklch(0.52 0.018 260) bg oklch(0.967 0.004 260)\n\n5.00:1 AA Meets the 4.5:1 minimum.\n\nAa\n\naccent-foreground / accent\n\nfg oklch(0.379 0.146 264) bg oklch(0.97 0.014 264)\n\n9.51:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\ndestructive / background\n\nfg oklch(0.505 0.213 27.518) bg oklch(1 0 0)\n\n6.57:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nprimary / background\n\nfg oklch(0.488 0.243 264) bg oklch(1 0 0)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-foreground / sidebar\n\nfg oklch(0.14 0.01 260) bg oklch(0.985 0.002 260)\n\n19.07:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-primary-foreground / sidebar-primary\n\nfg oklch(1 0 0) bg oklch(0.488 0.243 264)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-accent-foreground / sidebar-accent\n\nfg oklch(0.21 0.014 260) bg oklch(0.967 0.004 260)\n\n16.10:1 AAA Meets the 4.5:1 minimum.\n\ninput / background\n\nfg oklch(0.64 0.016 260) bg oklch(1 0 0)\n\n3.36:1 UI Pass Meets the 3:1 minimum.\n\nring / background\n\nfg oklch(0.546 0.245 264) bg oklch(1 0 0)\n\n5.27:1 UI Pass Meets the 3:1 minimum.\n\nborder / background\n\nfg oklch(0.86 0.01 260) bg oklch(1 0 0)\n\n1.53:1 UI Fail Does not meet the 3:1 minimum."
+     "text": "Showing the light theme. Toggle the theme (or press d) to check the other. Text pairs need 4.5:1 (WCAG 1.4.3); UI pairs such as borders and focus rings need 3:1 against the background (WCAG 1.4.11).\n\nAa\n\nforeground / background\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nmuted-foreground / background\n\nfg oklch(0.52 0.018 260) bg oklch(1 0 0)\n\n5.51:1 AA Meets the 4.5:1 minimum.\n\nAa\n\ncard-foreground / card\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\npopover-foreground / popover\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nprimary-foreground / primary\n\nfg oklch(1 0 0) bg oklch(0.488 0.243 264)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsecondary-foreground / secondary\n\nfg oklch(0.21 0.014 260) bg oklch(0.967 0.004 260)\n\n16.10:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nmuted-foreground / muted\n\nfg oklch(0.52 0.018 260) bg oklch(0.967 0.004 260)\n\n5.00:1 AA Meets the 4.5:1 minimum.\n\nAa\n\naccent-foreground / accent\n\nfg oklch(0.379 0.146 264) bg oklch(0.97 0.014 264)\n\n9.51:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\ndestructive / background\n\nfg oklch(0.505 0.213 27.518) bg oklch(1 0 0)\n\n6.57:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsuccess / background\n\nfg oklch(0.448 0.119 151.328) bg oklch(1 0 0)\n\n7.09:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nprimary / background\n\nfg oklch(0.488 0.243 264) bg oklch(1 0 0)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-foreground / sidebar\n\nfg oklch(0.14 0.01 260) bg oklch(0.985 0.002 260)\n\n19.07:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-primary-foreground / sidebar-primary\n\nfg oklch(1 0 0) bg oklch(0.488 0.243 264)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-accent-foreground / sidebar-accent\n\nfg oklch(0.21 0.014 260) bg oklch(0.967 0.004 260)\n\n16.10:1 AAA Meets the 4.5:1 minimum.\n\ninput / background\n\nfg oklch(0.64 0.016 260) bg oklch(1 0 0)\n\n3.36:1 UI Pass Meets the 3:1 minimum.\n\nring / background\n\nfg oklch(0.546 0.245 264) bg oklch(1 0 0)\n\n5.27:1 UI Pass Meets the 3:1 minimum.\n\nborder / background\n\nfg oklch(0.86 0.01 260) bg oklch(1 0 0)\n\n1.53:1 UI Fail Does not meet the 3:1 minimum."
     },
     {
      "id": "chart",
@@ -14467,6 +14473,11 @@
      "id": "orange",
      "heading": "orange",
      "text": "--color-orange-50 to --color-orange-950\n\n50\n\norange.50 oklch(0.98 0.016 73.684) W 1.1 · B 19.8\n\n100\n\norange.100 oklch(0.954 0.038 75.164) W 1.1 · B 18.3\n\n200\n\norange.200 oklch(0.901 0.076 70.697) W 1.4 · B 15.5\n\n300\n\norange.300 oklch(0.837 0.128 66.29) W 1.7 · B 12.4\n\n400\n\norange.400 oklch(0.75 0.183 55.934) W 2.3 · B 9.0\n\n500\n\norange.500 oklch(0.705 0.213 47.604) W 2.8 · B 7.4\n\n600\n\norange.600 oklch(0.646 0.222 41.116) W 3.6 · B 5.8\n\n700\n\norange.700 oklch(0.553 0.195 38.402) W 5.2 · B 4.0\n\n800\n\norange.800 oklch(0.47 0.157 37.304) W 7.4 · B 2.9\n\n900\n\norange.900 oklch(0.408 0.123 38.172) W 9.4 · B 2.2\n\n950\n\norange.950 oklch(0.266 0.079 36.259) W 15.7 · B 1.3"
+    },
+    {
+     "id": "green",
+     "heading": "green",
+     "text": "--color-green-50 to --color-green-950\n\n50\n\ngreen.50 oklch(0.982 0.018 155.826) W 1.0 · B 20.1\n\n100\n\ngreen.100 oklch(0.962 0.044 156.743) W 1.1 · B 19.1\n\n200\n\ngreen.200 oklch(0.925 0.084 155.995) W 1.2 · B 17.3\n\n300\n\ngreen.300 oklch(0.871 0.15 154.449) W 1.4 · B 15.0\n\n400\n\ngreen.400 oklch(0.792 0.209 151.711) W 1.8 · B 11.8\n\n500\n\ngreen.500 oklch(0.723 0.219 149.579) W 2.3 · B 9.3\n\n600\n\ngreen.600 oklch(0.627 0.194 149.214) W 3.3 · B 6.4\n\n700\n\ngreen.700 oklch(0.527 0.154 150.069) W 5.0 · B 4.2\n\n800\n\ngreen.800 oklch(0.448 0.119 151.328) W 7.1 · B 3.0\n\n900\n\ngreen.900 oklch(0.393 0.095 152.535) W 9.1 · B 2.3\n\n950\n\ngreen.950 oklch(0.266 0.065 152.934) W 14.9 · B 1.4"
     },
     {
      "id": "teal",
@@ -15103,6 +15114,18 @@
     ]
    },
    {
+    "name": "success",
+    "group": "color",
+    "light": "oklch(0.448 0.119 151.328)",
+    "dark": "oklch(0.792 0.209 151.711)",
+    "cssVar": "--success",
+    "utilities": [
+     "bg-success",
+     "text-success",
+     "border-success"
+    ]
+   },
+   {
     "name": "border",
     "group": "color",
     "light": "oklch(0.86 0.01 260)",
@@ -15692,6 +15715,72 @@
     "group": "orange",
     "value": "oklch(0.266 0.079 36.259)",
     "cssVar": "--lapis-orange-950"
+   },
+   {
+    "name": "green.50",
+    "group": "green",
+    "value": "oklch(0.982 0.018 155.826)",
+    "cssVar": "--lapis-green-50"
+   },
+   {
+    "name": "green.100",
+    "group": "green",
+    "value": "oklch(0.962 0.044 156.743)",
+    "cssVar": "--lapis-green-100"
+   },
+   {
+    "name": "green.200",
+    "group": "green",
+    "value": "oklch(0.925 0.084 155.995)",
+    "cssVar": "--lapis-green-200"
+   },
+   {
+    "name": "green.300",
+    "group": "green",
+    "value": "oklch(0.871 0.15 154.449)",
+    "cssVar": "--lapis-green-300"
+   },
+   {
+    "name": "green.400",
+    "group": "green",
+    "value": "oklch(0.792 0.209 151.711)",
+    "cssVar": "--lapis-green-400"
+   },
+   {
+    "name": "green.500",
+    "group": "green",
+    "value": "oklch(0.723 0.219 149.579)",
+    "cssVar": "--lapis-green-500"
+   },
+   {
+    "name": "green.600",
+    "group": "green",
+    "value": "oklch(0.627 0.194 149.214)",
+    "cssVar": "--lapis-green-600"
+   },
+   {
+    "name": "green.700",
+    "group": "green",
+    "value": "oklch(0.527 0.154 150.069)",
+    "cssVar": "--lapis-green-700"
+   },
+   {
+    "name": "green.800",
+    "group": "green",
+    "value": "oklch(0.448 0.119 151.328)",
+    "cssVar": "--lapis-green-800"
+   },
+   {
+    "name": "green.900",
+    "group": "green",
+    "value": "oklch(0.393 0.095 152.535)",
+    "cssVar": "--lapis-green-900"
+   },
+   {
+    "name": "green.950",
+    "group": "green",
+    "value": "oklch(0.266 0.065 152.934)",
+    "cssVar": "--lapis-green-950"
    },
    {
     "name": "teal.50",
@@ -16459,7 +16548,7 @@
   {
    "id": "styling/no-raw-colors",
    "title": "Use semantic color tokens",
-   "summary": "Use semantic tokens (`bg-primary`, `text-muted-foreground`, `border-border`, `text-destructive`) or Badge variants, never the raw palette (`bg-blue-500`, `text-gray-600`) or literal colors (`text-[#333]`). Tokens switch in dark mode and keep their contrast pairs.",
+   "summary": "Use semantic tokens (`bg-primary`, `text-muted-foreground`, `border-border`, `text-destructive`, `text-success`) or Badge variants, never the raw palette (`bg-blue-500`, `text-gray-600`) or literal colors (`text-[#333]`). Tokens switch in dark mode and keep their contrast pairs.",
    "severity": "error",
    "category": "styling",
    "checks": [
@@ -16470,7 +16559,7 @@
     "shadcn(no-raw-colors)"
    ],
    "bad": "<span className=\"text-emerald-600\">+20.1%</span>",
-   "good": "<Badge variant=\"secondary\">+20.1%</Badge>",
+   "good": "<Badge variant=\"success\">+20.1%</Badge>",
    "source": "@shadcn/lint no-raw-colors, .agents/skills/shadcn/rules/styling.md",
    "docsPath": "/foundations/colors"
   },

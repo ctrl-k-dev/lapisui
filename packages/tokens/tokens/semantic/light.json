@@ -16,6 +16,7 @@
     "accent": { "$value": "{blue.50}" },
     "accent-foreground": { "$value": "{blue.900}" },
     "destructive": { "$value": "{red.700}" },
+    "success": { "$value": "{green.800}" },
     "border": { "$value": "{neutral.300}" },
     "input": { "$value": "{neutral.500}" },
     "ring": { "$value": "{blue.600}" },

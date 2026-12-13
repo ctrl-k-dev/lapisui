@@ -140,7 +140,7 @@ export function lapisGuidance(index: LapisIndex): string {
     `- ${c.primitives}`,
     "- Compose the documented parts (CardHeader/CardTitle/CardContent, DialogHeader/DialogTitle, TabsList/TabsTrigger, SelectGroup/SelectItem…). Get the exact parts and a working example with get_component before writing JSX.",
     "- Use variants and sizes for appearance; className is for layout only (margin, width, flex, grid, gap).",
-    "- Colors come from semantic tokens (bg-background, text-muted-foreground, border-border, bg-primary text-primary-foreground, text-destructive, text-ai). Never the raw palette or dark: overrides.",
+    "- Colors come from semantic tokens (bg-background, text-muted-foreground, border-border, bg-primary text-primary-foreground, text-destructive, text-success, text-ai). Never the raw palette or dark: overrides.",
     "",
     "## Accessibility (required)",
     "- Every Dialog/Sheet/Drawer/AlertDialog has its *Title (sr-only if hidden).",

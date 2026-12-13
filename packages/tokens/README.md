@@ -4,7 +4,7 @@ Design tokens for Lapis, written in [DTCG](https://design-tokens.github.io/commu
 
 ## Layers
 
-- `tokens/primitive/`: raw values. Colors (`white`, `black`, `neutral`, `blue`, `red` scales in OKLCH), typography (`font`, `weight`, `text`), shape and motion (`radius`, `duration`, `easing`), elevation (`elevation.0`–`4`, `elevation.dark.*`, `highlight`) and the z-index scale (`layer`).
+- `tokens/primitive/`: raw values. Colors (`white`, `black` and the `neutral`, `blue`, `red`, `orange`, `green`, `teal`, `violet`, `pink` scales in OKLCH), typography (`font`, `weight`, `text`), shape and motion (`radius`, `duration`, `easing`), elevation (`elevation.0`–`4`, `elevation.dark.*`, `highlight`) and the z-index scale (`layer`).
 - `tokens/semantic/{light,dark}.json`: `semantic.*` roles that alias primitives (`"{neutral.950}"`). Names follow the shadcn/ui CSS variable contract (`background`, `primary`, `sidebar-ring`, ...).
 
 Components should use semantic tokens. Primitives are there for building new roles.
@@ -24,6 +24,10 @@ Components should use semantic tokens. Primitives are there for building new rol
 1. Add the value under `tokens/primitive/` with `$value` and `$type`.
 2. If it is a themeable role, add it to **both** `semantic/light.json` and `semantic/dark.json` as an alias.
 3. Run `pnpm build && pnpm test`. The contrast suite (`test/contrast.test.ts`) checks the WCAG 2.1 AA pairs. Add a pair there for any new foreground/background role.
+4. If components draw the role as a translucent tint (`bg-x/8 text-x`, like `destructive` and `success`), add the tint and its hover alpha over `background`, `card` and `muted` to `test/tint-contrast.test.ts`, plus any focus ring it uses.
+5. Expose the role to Tailwind in `packages/react/src/styles/globals.css` (`--color-x: var(--x)` in `@theme inline`) and list it in the docs (`apps/docs/src/lib/tokens.ts`).
+
+Status roles: `destructive` (errors, failures) and `success` (healthy, deployed, completed). Both are text colors used on a tint of themselves (Badge `destructive` and `success`), so neither has a `-foreground` pair.
 
 ## Outputs (`pnpm build` → `dist/`)
 

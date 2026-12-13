@@ -175,7 +175,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     {
       title: "Get Lapis design tokens",
       description:
-        'Semantic tokens (light and dark values, CSS variable, Tailwind utilities) and primitives. `group` filters: "semantic", "primitive", a semantic group (color, chart, sidebar, ai, shadow, elevation-border) or a primitive group (neutral, blue, red, orange, teal, violet, pink, layer, radius, duration, easing, font, weight, text…).',
+        'Semantic tokens (light and dark values, CSS variable, Tailwind utilities) and primitives. `group` filters: "semantic", "primitive", a semantic group (color, chart, sidebar, ai, shadow, elevation-border) or a primitive group (neutral, blue, red, orange, green, teal, violet, pink, layer, radius, duration, easing, font, weight, text…).',
       inputSchema: {
         group: z.string().optional(),
         theme: z.enum(["light", "dark"]).optional().describe("Return only this theme's semantic values."),

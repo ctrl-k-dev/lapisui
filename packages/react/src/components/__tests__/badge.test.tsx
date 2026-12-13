@@ -29,6 +29,20 @@ describe("Badge", () => {
     expect(screen.getByText("a").className).not.toBe(screen.getByText("b").className);
   });
 
+  it("styles the success variant with the success token tint", () => {
+    render(<Badge variant="success">Deployed</Badge>);
+    const badge = screen.getByText("Deployed");
+    expect(badge).toHaveAttribute("data-variant", "success");
+    expect(badge).toHaveClass("text-success", "bg-success/8", "dark:bg-success/10");
+    expect(badge).not.toHaveClass("text-destructive");
+    expect(badge).not.toHaveClass("bg-primary");
+  });
+
+  it("success badge has no axe violations", async () => {
+    const { container } = render(<Badge variant="success">Healthy</Badge>);
+    await expectNoAxeViolations(container);
+  });
+
   it("can render as another element via render prop", () => {
     render(<Badge render={<a href="/x" />}>Link</Badge>);
     const link = screen.getByRole("link", { name: "Link" });

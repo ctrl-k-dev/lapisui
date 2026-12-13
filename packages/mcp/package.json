@@ -33,7 +33,7 @@
   "dependencies": {
     "@ctrl-k/lapis-oxlint-config": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.32.1",
-    "@shadcn/lint": "^0.2.1",
+    "@shadcn/lint": "^0.2.3",
     "minisearch": "^7.2.0",
     "oxc-parser": "^0.148.0",
     "oxlint": "^1.87.0",

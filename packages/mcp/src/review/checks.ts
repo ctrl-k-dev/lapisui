@@ -716,7 +716,7 @@ const TOKEN_HINTS: [RegExp, string][] = [
   [/^bg-(gray|slate|zinc|neutral|stone)-(8|9)\d\d|^bg-black/, "bg-foreground / bg-primary"],
   [/^border-(gray|slate|zinc|neutral|stone)/, "border-border"],
   [/^(text|bg|border)-(red|rose)-/, "text-destructive / bg-destructive/10 / border-destructive"],
-  [/^(text|bg)-(green|emerald|lime)-/, "a Badge variant, or define a success token in the app theme"],
+  [/^(text|bg|border)-(green|emerald|lime|teal)-/, 'text-success / bg-success/8, or <Badge variant="success">'],
   [/^(text|bg|border|ring)-(blue|indigo|sky)-/, "text-primary / bg-primary / ring-ring"],
   [/^(text|bg)-(violet|purple)-/, "text-ai / bg-ai-muted (for AI content)"],
 ]

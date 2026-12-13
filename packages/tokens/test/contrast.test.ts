@@ -26,6 +26,11 @@ const pairs: Pair[] = [
   ['muted-foreground', 'muted', TEXT],
   ['muted-foreground', 'background', TEXT],
   ['destructive', 'background', TEXT],
+  // Success: tinted status text (Badge), and non-text marks such as arrows and icons.
+  ['success', 'background', TEXT],
+  ['success', 'card', TEXT],
+  ['success', 'muted', TEXT],
+  ['success', 'popover', TEXT],
   ['sidebar-foreground', 'sidebar', TEXT],
   ['sidebar-primary-foreground', 'sidebar-primary', TEXT],
   ['sidebar-accent-foreground', 'sidebar-accent', TEXT],

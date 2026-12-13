@@ -2,6 +2,13 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   // Dogfood the shareable preset exactly as an app would consume it.
   "extends": ["./node_modules/@ctrl-k/lapis-oxlint-config/index.json"],
+  // Oxlint does not inherit `settings` through `extends`: repeat the preset's block.
+  "settings": {
+    "shadcn": {
+      "ui": ["@ctrl-k/lapis", "@ctrl-k/lapis-react"],
+      "themeImports": ["^@ctrl-k/lapis(-react|-tokens|-fonts)?(/|$)"]
+    }
+  },
   "ignorePatterns": [
     "**/dist/**",
     "**/node_modules/**",
