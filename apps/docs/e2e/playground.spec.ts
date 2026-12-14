@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type FrameLocator, type Page } from "@playwright/test";
+import { expect, test, type FrameLocator, type Page } from "./fixtures";
 import { AXE_TAGS, VIEWPORTS, checkOverflow, mobileContextOptions } from "./lib/mobile";
 
 /**

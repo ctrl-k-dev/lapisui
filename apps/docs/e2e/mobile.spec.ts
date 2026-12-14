@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { loadScenarios, previewUrl } from "./manifest";
 import {
   OVERLAY_SLUGS,

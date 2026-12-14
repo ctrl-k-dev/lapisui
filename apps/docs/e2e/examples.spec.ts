@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
 import { auditPage, failuresOf, formatFailures } from "./lib/contrast";
 import { AXE_TAGS, VIEWPORTS, checkOverflow, checkTouchTargets, mobileContextOptions } from "./lib/mobile";
 import { VISUAL } from "./manifest";

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { gotoReady } from "./helpers";
 import { VIEWPORTS, mobileContextOptions } from "./lib/mobile";
 import { THEMES, VISUAL, loadScenarios, previewUrl } from "./manifest";

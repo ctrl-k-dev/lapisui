@@ -4,7 +4,7 @@
  * Kept to erasable TypeScript (type-only imports, no enums) so Node can load it
  * directly with type stripping from the audit script.
  */
-import type { Page } from "@playwright/test";
+import type { Page, Request } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 export type Viewport = { name: string; width: number; height: number; touch: boolean };
@@ -74,16 +74,30 @@ export const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 /* -------------------------------------------------------------------------- */
 
 export async function gotoReady(page: Page, url: string) {
+  // Collect image requests so previews (e.g. Avatar, whose <img> mounts only
+  // after the image loads) are screenshotted with their images, not fallbacks.
+  const images: Promise<unknown>[] = [];
+  const onRequest = (req: Request) => {
+    if (req.resourceType() === "image") images.push(req.response());
+  };
+  page.on("request", onRequest);
   await page.goto(url);
   await page.locator("#root > *").first().waitFor();
   if (url.includes("/preview/")) {
     await page.locator('[data-testid="preview-stage"][data-ready="true"]').waitFor();
+    await Promise.all(images);
+    // Two frames for components to swap in the loaded image, then let it decode.
+    await page.evaluate(
+      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+    );
+    await page.waitForFunction(() => [...document.images].every((img) => img.complete));
   } else {
     // Docs routes are lazy: wait for the page itself, not just the layout shell.
     await page.locator("#main-content > *").first().waitFor();
     if (/^\/components\/[^/?]+/.test(url)) await page.getByTestId("playground").waitFor();
     await page.waitForLoadState("networkidle");
   }
+  page.off("request", onRequest);
   await page.evaluate(() => document.fonts.ready);
 }
 
