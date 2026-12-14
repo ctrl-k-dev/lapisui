@@ -2,13 +2,15 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { auditPage, failuresOf, formatFailures } from "./lib/contrast";
 import { AXE_TAGS, VIEWPORTS, checkOverflow, checkTouchTargets, mobileContextOptions } from "./lib/mobile";
+import { VISUAL } from "./manifest";
 
 /**
  * The full-screen example apps at /examples/<slug>: render without console
  * errors at desktop and phone widths, no horizontal overflow, axe-clean in
  * both themes (axe and the contrast audit at rest, hover and focus), touch
  * targets at 375, their key interactions, and "Open in playground".
- * Screenshot tests are named "visual: …" so `--grep-invert visual` skips them.
+ * Screenshot tests are tagged `@visual` (see e2e/visual.spec.ts), so
+ * `--grep @visual` runs them with the other baselines and `--grep-invert @visual` skips them.
  */
 
 const EXAMPLES = ["dashboard", "settings", "assistant", "onboarding", "auth"] as const;
@@ -90,7 +92,7 @@ for (const slug of EXAMPLES) {
         expect(failures.length, formatFailures(failures)).toBe(0);
       });
 
-      test(`visual: example--${slug}--${theme}`, async ({ page }) => {
+      test(`visual: example--${slug}--${theme}`, VISUAL, async ({ page }) => {
         await gotoExample(page, slug, theme);
         await expect(page).toHaveScreenshot(`example--${slug}--${theme}.png`);
       });
