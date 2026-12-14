@@ -78,7 +78,7 @@ pnpm --filter @ctrl-k/lapis-docs test:e2e:audits   # everything except screensho
 pnpm --filter @ctrl-k/lapis-docs test:a11y     # WCAG 2.0/2.1/2.2 A+AA axe scan only
 pnpm --filter @ctrl-k/lapis-docs test:contrast # WCAG contrast at rest, hover and focus (every scenario, both themes)
 pnpm --filter @ctrl-k/lapis-docs test:mobile   # overflow, touch targets, overlays, text resize at 320/375
-pnpm --filter @ctrl-k/lapis-docs test:visual:update   # regenerate changed/missing screenshot baselines
+pnpm --filter @ctrl-k/lapis-docs test:visual:update   # rewrite every screenshot baseline (git keeps only real changes)
 pnpm --filter @ctrl-k/lapis-docs test:e2e:update      # same, while running the whole e2e suite
 ```
 

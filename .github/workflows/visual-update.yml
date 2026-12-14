@@ -67,7 +67,7 @@ jobs:
             exit 1
           fi
       - run: pnpm build
-      - name: Regenerate changed and missing baselines
+      - name: Rewrite every baseline (git commits only the bytes that changed)
         run: |
           touch "$RUNNER_TEMP/start-marker"
           pnpm --filter @ctrl-k/lapis-docs test:visual:update --shard=${{ matrix.shard }}/3
