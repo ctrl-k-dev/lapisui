@@ -72,15 +72,24 @@ then re-export it from `packages/react/src/index.ts`. Apps import `@ctrl-k/lapis
 ```sh
 pnpm test                                      # everything: tokens, react unit, docs e2e
 pnpm test:unit                                 # tokens contrast + react component tests (vitest, jsdom)
-pnpm --filter @ctrl-k/lapis-docs test:e2e      # screenshots + axe + docs smoke (Playwright, chromium)
+pnpm --filter @ctrl-k/lapis-docs test:e2e      # all docs e2e: screenshots + axe + contrast + mobile + docs smoke (Playwright, chromium)
+pnpm --filter @ctrl-k/lapis-docs test:visual   # screenshots only (tests tagged @visual)
+pnpm --filter @ctrl-k/lapis-docs test:e2e:audits   # everything except screenshots (what the CI e2e job runs)
 pnpm --filter @ctrl-k/lapis-docs test:a11y     # WCAG 2.0/2.1/2.2 A+AA axe scan only
 pnpm --filter @ctrl-k/lapis-docs test:contrast # WCAG contrast at rest, hover and focus (every scenario, both themes)
-pnpm --filter @ctrl-k/lapis-docs test:mobile   # overflow, touch targets, overlays, text resize at 320/375 + mobile baselines
-pnpm --filter @ctrl-k/lapis-docs test:e2e:update   # regenerate screenshot baselines
+pnpm --filter @ctrl-k/lapis-docs test:mobile   # overflow, touch targets, overlays, text resize at 320/375
+pnpm --filter @ctrl-k/lapis-docs test:visual:update   # rewrite every screenshot baseline (git keeps only real changes)
+pnpm --filter @ctrl-k/lapis-docs test:e2e:update      # same, while running the whole e2e suite
 ```
 
-- Visual tests render every `{slug, scenarioId}` from `apps/docs/scenarios.json` at `/preview/:slug/:scenarioId` in light and dark, and diff against `apps/docs/e2e/__screenshots__/` (committed).
-- Baselines have no platform suffix, so macOS and Linux CI share them. They were generated on macOS; font anti-aliasing differs by OS, so regenerate on Linux if CI diffs appear, e.g. `docker run --rm -v "$PWD":/w -w /w mcr.microsoft.com/playwright:v1.64.0-noble sh -c "corepack enable && pnpm i --frozen-lockfile && pnpm --filter @ctrl-k/lapis-docs test:e2e:update"`.
+- Visual tests render every `{slug, scenarioId}` from `apps/docs/scenarios.json` at `/preview/:slug/:scenarioId` in light and dark, at 1280 (`<slug>--<scenario>--<theme>.png`) and at 375 (`<slug>--<scenario>--mobile-<theme>.png`), plus the example pages, and diff against `apps/docs/e2e/__screenshots__/` (committed). All screenshot tests are tagged `@visual`.
+- **Baselines come from Linux CI.** The `Visual` workflow (`.github/workflows/visual.yml`) runs the `@visual` tests in the official `mcr.microsoft.com/playwright:v<version>-noble` container (the tag must match `@playwright/test` in `pnpm-lock.yaml`; a step checks it), in 3 shards, and fails when a render no longer matches its baseline. The job summary lists the changed screenshots, and the `visual-results-<shard>` artifact holds the expected, actual and diff PNGs. Font anti-aliasing differs by OS, so local macOS runs may report small diffs against the Linux baselines; don't commit baselines generated on a Mac.
+- **Accepting new renders:** add the `update-screenshots` label to the PR. The `Visual update` workflow (`.github/workflows/visual-update.yml`) regenerates the changed and missing baselines in the same container, commits them to the PR branch as "Update visual baselines" and removes the label. The PR's Files changed tab then shows every changed screenshot before and after (2-up, swipe, onion skin). You can also run it on any branch from Actions > Visual update > Run workflow. Notes:
+  - Commits pushed with `GITHUB_TOKEN` don't start new workflow runs, so the update workflow dispatches `CI` and `Visual` on the branch itself. That needs both workflows (with `workflow_dispatch`) on `main`; until then, push any commit or close and reopen the PR to rerun checks.
+  - The push fails if the branch moved while the baselines were being regenerated; re-add the label.
+  - PRs from forks get a read-only token, so the label does nothing there; a maintainer pushes the branch to this repository and runs `Visual update` on it.
+- **First run on Linux:** the committed baselines were generated on macOS, so the first `Visual` run fails on most screenshots. Establish the Linux set once by adding the `update-screenshots` label to the PR that introduces these workflows (or running `Visual update` on the branch).
+- With Docker you can also regenerate locally in the same image: `docker run --rm -v "$PWD":/w -w /w mcr.microsoft.com/playwright:v1.64.0-noble sh -c "corepack enable && pnpm i --frozen-lockfile && pnpm build && pnpm --filter @ctrl-k/lapis-docs test:visual:update"`.
 - Audits: `e2e/contrast.spec.ts` and `e2e/mobile.spec.ts` fail on WCAG thresholds (4.5:1 text, 3:1 large text/UI/focus indicators; no horizontal overflow; touch targets >= 24px). For the full report, including passing measurements, disabled controls and < 44px warnings, start a dev server and run the audit script, which writes a gitignored JSON report next to it:
   ```sh
   pnpm --filter @ctrl-k/lapis-docs exec vite --port 4207 --strictPort &   # 4208 for the mobile audit

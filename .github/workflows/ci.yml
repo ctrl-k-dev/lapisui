@@ -3,11 +3,18 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Also dispatched by visual-update.yml after it commits new baselines, because
+  # pushes made with GITHUB_TOKEN do not trigger pull_request/push runs.
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     env:
       CI: "1"
     steps:
@@ -24,12 +31,35 @@ jobs:
       - name: Lint (oxlint)
         run: pnpm lint
       - run: pnpm test:unit
+
+  # Docs e2e without screenshots (axe, contrast, mobile audits, smoke): ~2,200
+  # tests, sharded so each shard stays well inside its timeout. Screenshots
+  # run in visual.yml inside the Playwright Linux container.
+  e2e:
+    name: e2e (shard ${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      CI: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
       - run: pnpm --filter @ctrl-k/lapis-docs exec playwright install --with-deps chromium
-      - run: pnpm --filter @ctrl-k/lapis-docs test:e2e
+      - run: pnpm --filter @ctrl-k/lapis-docs test:e2e:audits --shard=${{ matrix.shard }}/4
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
+          name: e2e-report-${{ matrix.shard }}
           path: |
             apps/docs/playwright-report/
             apps/docs/test-results/

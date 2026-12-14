@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { loadScenarios, previewUrl } from "./manifest";
 import {
   OVERLAY_SLUGS,
@@ -18,7 +18,8 @@ import {
  * Mobile checks. Viewports are set per describe block with `test.use` so the
  * shared `playwright.config.ts` (desktop chromium project) needs no changes.
  * Shared logic lives in e2e/lib/mobile.ts and is also used by
- * scripts/audit-mobile.mjs for the full report.
+ * scripts/audit-mobile.mjs for the full report. Phone screenshots (375, both
+ * themes) live in visual.spec.ts with the other baselines.
  */
 
 const scenarios = loadScenarios();
@@ -102,17 +103,6 @@ test.describe("docs mobile UX @375", () => {
       const r = await checkOverflow(page);
       await ctx.close();
       expect(r.overflows, JSON.stringify(r.offenders)).toBe(false);
-    });
-  }
-});
-
-test.describe("visual-mobile @375", () => {
-  useViewport(VIEWPORTS.phone);
-  for (const s of scenarios) {
-    const name = `${s.slug}--${s.scenarioId}--mobile`;
-    test(`visual-mobile: ${name}`, async ({ page }) => {
-      await gotoReady(page, previewUrl(s, "light"));
-      await expect(page.locator("#root")).toHaveScreenshot(`${name}.png`);
     });
   }
 });

@@ -1,13 +1,39 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { gotoReady } from "./helpers";
-import { THEMES, loadScenarios, previewUrl } from "./manifest";
+import { VIEWPORTS, mobileContextOptions } from "./lib/mobile";
+import { THEMES, VISUAL, loadScenarios, previewUrl } from "./manifest";
 
-for (const scenario of loadScenarios()) {
+/**
+ * Screenshot baselines for every scenario in both themes, at desktop (1280)
+ * and phone (375) widths. Every test here is tagged `@visual`, so
+ * `--grep @visual` runs only screenshots and `--grep-invert @visual` skips them.
+ * Snapshot names: `<slug>--<scenario>--<theme>.png` (desktop) and
+ * `<slug>--<scenario>--mobile-<theme>.png` (375).
+ */
+
+const scenarios = loadScenarios();
+
+for (const scenario of scenarios) {
   for (const theme of THEMES) {
     const name = `${scenario.slug}--${scenario.scenarioId}--${theme}`;
-    test(`visual: ${name}`, async ({ page }) => {
+    test(`visual: ${name}`, VISUAL, async ({ page }) => {
       await gotoReady(page, previewUrl(scenario, theme));
       await expect(page.locator("#root")).toHaveScreenshot(`${name}.png`);
     });
   }
 }
+
+test.describe("visual-mobile @375", () => {
+  const { viewport, hasTouch, isMobile, deviceScaleFactor, reducedMotion } = mobileContextOptions(VIEWPORTS.phone);
+  test.use({ viewport, hasTouch, isMobile, deviceScaleFactor, reducedMotion });
+
+  for (const scenario of scenarios) {
+    for (const theme of THEMES) {
+      const name = `${scenario.slug}--${scenario.scenarioId}--mobile-${theme}`;
+      test(`visual-mobile: ${name}`, VISUAL, async ({ page }) => {
+        await gotoReady(page, previewUrl(scenario, theme));
+        await expect(page.locator("#root")).toHaveScreenshot(`${name}.png`);
+      });
+    }
+  }
+});

@@ -1,0 +1,86 @@
+name: Visual
+# Screenshot tests (@visual: every scenario at 1280 and 375, light and dark,
+# plus the example pages) against the committed baselines in
+# apps/docs/e2e/__screenshots__/. They run in the official Playwright Linux
+# image, which is the source of truth for baselines. To accept new renders, add
+# the `update-screenshots` label to the PR (see visual-update.yml).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Also dispatched by visual-update.yml after it commits new baselines.
+  workflow_dispatch:
+
+concurrency:
+  group: visual-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  visual:
+    name: visual (shard ${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Keep the tag in sync with @playwright/test in pnpm-lock.yaml (checked below).
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      CI: "1"
+      HOME: /root
+      PLAYWRIGHT_IMAGE_VERSION: 1.64.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Check the container matches @playwright/test
+        run: |
+          installed="$(pnpm --filter @ctrl-k/lapis-docs exec playwright --version)"
+          echo "$installed"
+          if [ "$installed" != "Version $PLAYWRIGHT_IMAGE_VERSION" ]; then
+            echo "::error::@playwright/test is '$installed' but the container image is v$PLAYWRIGHT_IMAGE_VERSION. Update the image tag in visual.yml and visual-update.yml."
+            exit 1
+          fi
+      - run: pnpm build
+      - name: Compare screenshots
+        run: pnpm --filter @ctrl-k/lapis-docs test:visual --shard=${{ matrix.shard }}/3
+      - name: Summarize changed screenshots
+        if: failure()
+        working-directory: apps/docs
+        run: |
+          changed="$(find test-results -name '*-actual.png' 2>/dev/null | sed -E 's#.*/##; s#-actual\.png$##' | sort -u)"
+          {
+            echo "## Visual changes (shard ${{ matrix.shard }}/3)"
+            echo
+            if [ -n "$changed" ]; then
+              echo "These screenshots no longer match the committed baselines:"
+              echo
+              echo "$changed" | sed 's/^/- `/; s/$/`/'
+              echo
+              echo "**If the new renders are intended, add the \`update-screenshots\` label to the PR.** A workflow regenerates the baselines on Linux and commits them to the branch; the PR's Files changed tab then shows each image before and after (2-up, swipe, onion skin)."
+              echo
+              echo "To inspect the diffs first, download the \`visual-results-${{ matrix.shard }}\` artifact (expected, actual and diff PNGs per screenshot) from this run."
+            else
+              echo "The visual run failed without screenshot mismatches; see the job log."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$changed" ]; then
+            echo "::error title=Visual changes::$(echo "$changed" | wc -l | tr -d ' ') screenshot(s) differ from the baselines. If intended, add the 'update-screenshots' label to the PR to commit new baselines."
+          fi
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: visual-results-${{ matrix.shard }}
+          path: |
+            apps/docs/test-results/
+            apps/docs/playwright-report/
+          retention-days: 14
