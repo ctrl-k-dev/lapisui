@@ -1,0 +1,171 @@
+name: Visual update
+# Regenerates screenshot baselines on Linux (the Playwright container, same as
+# visual.yml) and commits the changed PNGs to the branch as
+# "Update visual baselines". The PR's Files changed tab then shows each changed
+# image before and after.
+#
+# Triggers:
+# - the `update-screenshots` label on a PR from this repository (removed again
+#   when the run ends, so it can be re-added);
+# - workflow_dispatch on a branch (Actions > Visual update > Run workflow).
+#
+# Commits pushed with GITHUB_TOKEN do not start pull_request or push runs, so
+# after committing, the `commit` job dispatches CI and Visual on the branch.
+# The checks then report on the new head commit. (workflow_dispatch only works
+# once both workflows are on the default branch; until then push any commit, or
+# close and reopen the PR, to rerun checks.)
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+
+concurrency:
+  group: visual-update-${{ github.head_ref || github.ref_name }}-${{ github.event.label.name || 'dispatch' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  regenerate:
+    name: regenerate (shard ${{ matrix.shard }}/3)
+    # Fork PRs get a read-only token, so they cannot receive the commit.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.label.name == 'update-screenshots' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Keep the tag in sync with @playwright/test in pnpm-lock.yaml and visual.yml.
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      CI: "1"
+      HOME: /root
+      PLAYWRIGHT_IMAGE_VERSION: 1.64.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The PR head, not the merge commit: these baselines go onto the branch.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Check the container matches @playwright/test
+        run: |
+          installed="$(pnpm --filter @ctrl-k/lapis-docs exec playwright --version)"
+          echo "$installed"
+          if [ "$installed" != "Version $PLAYWRIGHT_IMAGE_VERSION" ]; then
+            echo "::error::@playwright/test is '$installed' but the container image is v$PLAYWRIGHT_IMAGE_VERSION. Update the image tag in visual.yml and visual-update.yml."
+            exit 1
+          fi
+      - run: pnpm build
+      - name: Regenerate changed and missing baselines
+        run: |
+          touch "$RUNNER_TEMP/start-marker"
+          pnpm --filter @ctrl-k/lapis-docs test:visual:update --shard=${{ matrix.shard }}/3
+      - name: Collect rewritten baselines
+        working-directory: apps/docs/e2e/__screenshots__
+        run: |
+          out="$RUNNER_TEMP/baselines"
+          mkdir -p "$out"
+          find . -name '*.png' -newer "$RUNNER_TEMP/start-marker" | sed 's#^\./##' | sort > "$out/changed-${{ matrix.shard }}.txt"
+          while IFS= read -r file; do
+            mkdir -p "$out/$(dirname "$file")"
+            cp "$file" "$out/$file"
+          done < "$out/changed-${{ matrix.shard }}.txt"
+          echo "$(wc -l < "$out/changed-${{ matrix.shard }}.txt" | tr -d ' ') baseline(s) rewritten"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: visual-baselines-${{ matrix.shard }}
+          path: ${{ runner.temp }}/baselines/
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: visual-update-results-${{ matrix.shard }}
+          path: |
+            apps/docs/test-results/
+            apps/docs/playwright-report/
+          retention-days: 7
+
+  commit:
+    needs: regenerate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    env:
+      BRANCH: ${{ github.head_ref || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: visual-baselines-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/baselines
+      - name: Commit baselines
+        id: commit
+        run: |
+          src="$RUNNER_TEMP/baselines"
+          cat "$src"/changed-*.txt > "$RUNNER_TEMP/changed.txt"
+          rm "$src"/changed-*.txt
+          if [ ! -s "$RUNNER_TEMP/changed.txt" ]; then
+            echo "Baselines already match the Linux renders; nothing to commit." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          cp -R "$src/." apps/docs/e2e/__screenshots__/
+          git add apps/docs/e2e/__screenshots__
+          if git diff --cached --quiet; then
+            echo "Rewritten baselines are byte-identical to the committed ones; nothing to commit." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          count="$(git diff --cached --name-only | wc -l | tr -d ' ')"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898233+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Update visual baselines" -m "Regenerated $count screenshot(s) on Linux in the Playwright container (run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+          # Fails if the branch moved since the regenerate jobs checked it out;
+          # re-add the label to regenerate against the new head.
+          git push origin "HEAD:refs/heads/$BRANCH"
+          {
+            echo "## Updated $count visual baseline(s) on \`$BRANCH\`"
+            echo
+            git show --name-only --format= HEAD | sed 's/^/- `/; s/$/`/'
+            echo
+            echo "Review them in the PR's Files changed tab (2-up, swipe, onion skin)."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+      - name: Rerun checks on the new commit
+        if: steps.commit.outputs.pushed == 'true'
+        run: |
+          if gh workflow run ci.yml --ref "$BRANCH" && gh workflow run visual.yml --ref "$BRANCH"; then
+            echo "Dispatched CI and Visual on \`$BRANCH\` for the new commit." >> "$GITHUB_STEP_SUMMARY"
+          else
+            msg="Could not dispatch CI and Visual on $BRANCH (both need workflow_dispatch on the default branch). Push any commit, or close and reopen the PR, to run checks on the new baselines."
+            echo "::warning::$msg"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  unlabel:
+    needs: [regenerate, commit]
+    if: always() && github.event.label.name == 'update-screenshots' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Remove the update-screenshots label
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/${{ github.event.pull_request.number }}/labels/update-screenshots" || true
