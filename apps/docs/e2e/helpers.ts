@@ -23,3 +23,66 @@ export async function gotoReady(page: Page, url: string) {
   page.off("request", onRequest);
   await page.evaluate(() => document.fonts.ready);
 }
+
+/**
+ * Page-coordinate box around what a preview actually renders: every visible
+ * element inside the stage or portalled to <body> (dialogs, popovers, toasts),
+ * plus `pad` px. Full-viewport layers such as backdrops are skipped so they
+ * don't stretch the crop; whatever they tint inside the box is still captured.
+ * Crops keep `maxDiffPixelRatio` meaningful for small components.
+ */
+export async function componentClip(page: Page, pad = 16) {
+  // Floating UI mounts popups at 0,0 and then moves them, so measure until
+  // the box holds still across a couple of frames.
+  // Settle animations the way toHaveScreenshot's `animations: "disabled"`
+  // does (finish finite ones, cancel infinite ones) so a spinning or
+  // fading element is measured in the state it will be captured in.
+  await page.evaluate(() => {
+    for (const a of document.getAnimations()) {
+      if (a.effect?.getComputedTiming().endTime === Infinity) a.cancel();
+      else a.finish();
+    }
+  });
+  let prev = "";
+  for (let i = 0; i < 20; i++) {
+    const clip = await measureClip(page, pad);
+    const key = JSON.stringify(clip);
+    if (key === prev) return clip;
+    prev = key;
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  }
+  return JSON.parse(prev) as Awaited<ReturnType<typeof measureClip>>;
+}
+
+function measureClip(page: Page, pad: number) {
+  return page.evaluate((pad) => {
+    const stage = document.querySelector('[data-testid="preview-stage"]');
+    const root = document.getElementById("root");
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const el of document.body.querySelectorAll("*")) {
+      if (el === stage || el === root || el.contains(stage)) continue;
+      if (!stage?.contains(el) && root?.contains(el)) continue;
+      if (el instanceof HTMLScriptElement || el instanceof HTMLStyleElement) continue;
+      const style = getComputedStyle(el);
+      if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") continue;
+      const r = el.getBoundingClientRect();
+      // Empty boxes, and 1px sr-only text / focus guards that can sit at 0,0.
+      if (r.width < 1 || r.height < 1 || (r.width <= 2 && r.height <= 2)) continue;
+      if (r.width >= vw && r.height >= vh) continue;
+      x0 = Math.min(x0, r.left);
+      y0 = Math.min(y0, r.top);
+      x1 = Math.max(x1, r.right);
+      y1 = Math.max(y1, r.bottom);
+    }
+    const docW = document.documentElement.scrollWidth;
+    const docH = document.documentElement.scrollHeight;
+    if (!Number.isFinite(x0)) return { x: 0, y: 0, width: vw, height: vh };
+    const left = Math.max(0, Math.floor(x0 + window.scrollX - pad));
+    const top = Math.max(0, Math.floor(y0 + window.scrollY - pad));
+    const right = Math.min(docW, Math.ceil(x1 + window.scrollX + pad));
+    const bottom = Math.min(docH, Math.ceil(y1 + window.scrollY + pad));
+    return { x: left, y: top, width: right - left, height: bottom - top };
+  }, pad);
+}

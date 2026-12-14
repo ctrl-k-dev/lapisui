@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { gotoReady } from "./helpers";
+import { componentClip, gotoReady } from "./helpers";
 import { VIEWPORTS, mobileContextOptions } from "./lib/mobile";
 import { THEMES, VISUAL, loadScenarios, previewUrl } from "./manifest";
 
@@ -7,6 +7,8 @@ import { THEMES, VISUAL, loadScenarios, previewUrl } from "./manifest";
  * Screenshot baselines for every scenario in both themes, at desktop (1280)
  * and phone (375) widths. Every test here is tagged `@visual`, so
  * `--grep @visual` runs only screenshots and `--grep-invert @visual` skips them.
+ * Each shot is cropped to the rendered component and any open overlay
+ * (see componentClip), so small changes stay above the diff threshold.
  * Snapshot names: `<slug>--<scenario>--<theme>.png` (desktop) and
  * `<slug>--<scenario>--mobile-<theme>.png` (375).
  */
@@ -18,7 +20,7 @@ for (const scenario of scenarios) {
     const name = `${scenario.slug}--${scenario.scenarioId}--${theme}`;
     test(`visual: ${name}`, VISUAL, async ({ page }) => {
       await gotoReady(page, previewUrl(scenario, theme));
-      await expect(page.locator("#root")).toHaveScreenshot(`${name}.png`);
+      await expect(page).toHaveScreenshot(`${name}.png`, { clip: await componentClip(page), fullPage: true });
     });
   }
 }
@@ -32,7 +34,7 @@ test.describe("visual-mobile @375", () => {
       const name = `${scenario.slug}--${scenario.scenarioId}--mobile-${theme}`;
       test(`visual-mobile: ${name}`, VISUAL, async ({ page }) => {
         await gotoReady(page, previewUrl(scenario, theme));
-        await expect(page.locator("#root")).toHaveScreenshot(`${name}.png`);
+        await expect(page).toHaveScreenshot(`${name}.png`, { clip: await componentClip(page), fullPage: true });
       });
     }
   }
