@@ -70,11 +70,12 @@ then re-export it from `packages/react/src/index.ts`. Apps import `@ctrl-k/lapis
 ## Testing
 
 ```sh
-pnpm test                                      # everything: tokens, react unit, docs e2e
+pnpm test                                      # everything: tokens, react unit, docs e2e (chromium)
 pnpm test:unit                                 # tokens contrast + react component tests (vitest, jsdom)
-pnpm --filter @ctrl-k/lapis-docs test:e2e      # all docs e2e: screenshots + axe + contrast + mobile + docs smoke (Playwright, chromium)
+pnpm --filter @ctrl-k/lapis-docs test:e2e      # all docs e2e: screenshots + axe + contrast + mobile + docs smoke (Playwright, chromium; theming also in firefox)
 pnpm --filter @ctrl-k/lapis-docs test:visual   # screenshots only (tests tagged @visual)
-pnpm --filter @ctrl-k/lapis-docs test:e2e:audits   # everything except screenshots (what the CI e2e job runs)
+pnpm --filter @ctrl-k/lapis-docs test:e2e:audits   # everything except screenshots, chromium (what the CI e2e job runs)
+pnpm --filter @ctrl-k/lapis-docs test:e2e:firefox  # the theming spec in firefox (CI job "e2e (firefox, theming)")
 pnpm --filter @ctrl-k/lapis-docs test:a11y     # WCAG 2.0/2.1/2.2 A+AA axe scan only
 pnpm --filter @ctrl-k/lapis-docs test:contrast # WCAG contrast at rest, hover and focus (every scenario, both themes)
 pnpm --filter @ctrl-k/lapis-docs test:mobile   # overflow, touch targets, overlays, text resize at 320/375
@@ -97,4 +98,5 @@ pnpm --filter @ctrl-k/lapis-docs test:e2e:update      # same, while running the 
   node apps/docs/scripts/audit-mobile.mjs     # -> apps/docs/mobile-audit.json
   ```
   Both import the shared checks from `apps/docs/e2e/lib/` (Node >= 22.18 type stripping).
+- Theming: `e2e/theme.spec.ts` server-renders a whole document with `react-dom/server` (`e2e/theme-ssr/`), hydrates it with React's development build and checks the first paint (before any module script runs), live system changes, reloads, cross-tab sync, blocked storage and that the console has no hydration warnings. It runs in Chromium and Firefox; the `firefox` project runs only this file. Install the browser with `pnpm --filter @ctrl-k/lapis-docs exec playwright install firefox`. If that Firefox build won't start on your machine, point `PLAYWRIGHT_FIREFOX_PATH` at another Playwright Firefox executable.
 - jsdom unit tests skip `color-contrast` (no layout); contrast is covered by the tokens test and the browser axe scan.

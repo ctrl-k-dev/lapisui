@@ -19,7 +19,7 @@ import DashboardExample from "@/examples/dashboard"
 import { EXAMPLES } from "@/examples/meta"
 import OnboardingExample from "@/examples/onboarding"
 import SettingsExample from "@/examples/settings"
-import { ThemeProviderContext, type ThemeProviderState } from "@/hooks/use-theme"
+import { ThemeProvider } from "@/components/theme-provider"
 import { SITE_SECTIONS } from "@/lib/site"
 import { ColorsPage } from "@/pages/colors"
 import { ElevationPage } from "@/pages/foundations/elevation"
@@ -229,24 +229,16 @@ const EXAMPLE_COMPONENTS: Record<string, ComponentType> = {
   auth: AuthExample,
 }
 
-const THEME: ThemeProviderState = {
-  theme: "light",
-  resolvedTheme: "light",
-  forcedTheme: null,
-  setTheme: () => {},
-  setForcedTheme: () => {},
-}
-
-/** Wraps a page in the providers `main.tsx` mounts, minus anything that touches `window`. */
+/** Wraps a page in the providers `main.tsx` mounts. All of them are server-safe. */
 function withProviders(path: string, page: ReactNode) {
   return (
-    <ThemeProviderContext.Provider value={THEME}>
+    <ThemeProvider forcedTheme="light">
       <TooltipProvider>
         <Toaster>
           <MemoryRouter initialEntries={[path]}>{page}</MemoryRouter>
         </Toaster>
       </TooltipProvider>
-    </ThemeProviderContext.Provider>
+    </ThemeProvider>
   )
 }
 

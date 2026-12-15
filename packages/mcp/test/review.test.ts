@@ -78,6 +78,22 @@ describe("review_code", () => {
     expect(topSuggestions[0]!.severity).toBe("error")
   })
 
+  it("flags suppressHydrationWarning on <html>", async () => {
+    const { findings } = await review({
+      code: `export const Root = ({ children }) => <html lang="en" suppressHydrationWarning><body>{children}</body></html>`,
+    })
+    const finding = findings.find((f) => f.ruleId === "composition/theme-html")
+    expect(finding).toMatchObject({ severity: "warning", docsUrl: `${BASE}/guides/theming` })
+    expect(finding!.suggestion).toContain("ThemeHtml")
+  })
+
+  it("accepts ThemeHtml", async () => {
+    const { findings } = await review({
+      code: `import { ThemeHtml, ThemeProvider } from "@ctrl-k/lapis"\nexport const Root = ({ children }) => <ThemeProvider><ThemeHtml lang="en"><body>{children}</body></ThemeHtml></ThemeProvider>`,
+    })
+    expect(findings.filter((f) => f.ruleId === "composition/theme-html" || f.ruleId === "imports/unknown-export")).toEqual([])
+  })
+
   it("passes clean code", async () => {
     const result = await review({ code: source("good.tsx") })
     expect(result.findings.filter((f) => f.severity === "error")).toEqual([])

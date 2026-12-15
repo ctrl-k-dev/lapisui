@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-13T17:43:23.997Z",
+ "generatedAt": "2026-12-15T06:05:22.081Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.2.0"
@@ -77,6 +77,7 @@
    "ButtonGroup",
    "ButtonGroupSeparator",
    "ButtonGroupText",
+   "COLOR_SCHEME_QUERY",
    "Card",
    "CardAction",
    "CardContent",
@@ -122,6 +123,8 @@
    "CommandList",
    "CommandSeparator",
    "CommandShortcut",
+   "DEFAULT_THEME",
+   "DEFAULT_THEME_STORAGE_KEY",
    "Dialog",
    "DialogClose",
    "DialogContent",
@@ -271,6 +274,7 @@
    "SubmitButton",
    "Switch",
    "SwitchField",
+   "THEMES",
    "Table",
    "TableBody",
    "TableCaption",
@@ -286,6 +290,10 @@
    "TextField",
    "Textarea",
    "TextareaField",
+   "ThemeHtml",
+   "ThemeProvider",
+   "ThemeScript",
+   "ThemeSwitch",
    "Toast",
    "ToastAction",
    "ToastClose",
@@ -315,10 +323,14 @@
    "fieldContext",
    "focusFirstInvalid",
    "formContext",
+   "getThemeScript",
+   "isTheme",
    "markerVariants",
    "normalizeErrors",
    "safeUrlTransform",
    "tabsListVariants",
+   "themeHtmlClassName",
+   "themeScript",
    "toast",
    "toggleVariants",
    "useComboboxAnchor",
@@ -326,12 +338,14 @@
    "useFieldHandlers",
    "useForm",
    "useFormContext",
+   "useHydrated",
    "useMessageScroller",
    "useMessageScrollerScrollable",
    "useMessageScrollerVisibility",
    "usePromptInput",
    "useResizableLayout",
    "useResizablePanelRef",
+   "useTheme",
    "useToastManager",
    "useTypedAppFormContext",
    "withFieldGroup",
@@ -381,13 +395,20 @@
    "RadioGroupFieldProps",
    "ResizablePanelHandle",
    "ResizablePanelSize",
+   "ResolvedTheme",
    "ResponseFeedbackProps",
    "SelectFieldProps",
    "SliderFieldProps",
    "SubmitButtonProps",
    "SwitchFieldProps",
    "TextFieldProps",
-   "TextareaFieldProps"
+   "TextareaFieldProps",
+   "Theme",
+   "ThemeContextValue",
+   "ThemeHtmlProps",
+   "ThemeOptions",
+   "ThemeProviderProps",
+   "ThemeSwitchProps"
   ]
  },
  "components": [
@@ -12933,6 +12954,92 @@
    ]
   },
   {
+   "slug": "theme-switch",
+   "name": "Theme Switch",
+   "description": "A light / dark / system segmented control for the app's ThemeProvider.",
+   "category": "Actions",
+   "tags": [
+    "dark mode",
+    "theme",
+    "color scheme",
+    "light",
+    "system",
+    "appearance",
+    "toggle"
+   ],
+   "importPath": "@ctrl-k/lapis",
+   "subpath": "theme-switch",
+   "imports": [
+    "ThemeSwitch"
+   ],
+   "importLine": "import { ThemeSwitch } from \"@ctrl-k/lapis\"",
+   "path": "/components/theme-switch",
+   "usage": [
+    "Needs a `ThemeProvider` above it. Set up the provider and the pre-paint script first: see the Theming guide, \"Dark mode\".",
+    "Pass translated text only: `label` names the group, `labels` names each option. Variant and size are built in, so there are no string styling props for a lint rule such as lingui's `no-unlocalized-strings` to flag.",
+    "Icons only by default, with each label as the option's accessible name. Set `showLabels` to show the text too.",
+    "Nothing is pressed until hydration ends: the server can't know the stored choice. With client-only rendering the choice shows on the first render.",
+    "Clicking the pressed option keeps it pressed; there is always a choice.",
+    "For a menu instead of a segmented control, build it from `useTheme()`: `theme` for the checked item, `setTheme` on select."
+   ],
+   "anatomy": [
+    {
+     "name": "ThemeSwitch",
+     "description": "A `ToggleGroup` (outline, sm, joined) with Sun, Moon and Monitor items bound to `useTheme()`."
+    }
+   ],
+   "a11y": {
+    "keyboard": [
+     {
+      "key": "Tab",
+      "action": "Moves focus into the group (to the pressed or first option) and then out of it."
+     },
+     {
+      "key": "Arrow Right / Arrow Left",
+      "action": "Moves focus between options."
+     },
+     {
+      "key": "Space / Enter",
+      "action": "Selects the focused option."
+     }
+    ],
+    "aria": [
+     "The root is `role=\"group\"` named by `label`.",
+     "Each option is a native `<button>` with `aria-pressed` and, when icon-only, `aria-label` from `labels`. Icons are `aria-hidden`."
+    ],
+    "notes": [
+     "WCAG 4.1.2 Name, Role, Value: every option has a name in either mode.",
+     "WCAG 1.4.11 Non-text Contrast: the outline variant keeps pressed and unpressed options distinguishable.",
+     "WCAG 2.5.8 Target Size: options are 32px; on coarse pointers keep enough space around the group."
+    ]
+   },
+   "props": [
+    {
+     "name": "showLabels",
+     "type": "boolean",
+     "default": "false",
+     "description": "Shows each option's label next to its icon."
+    }
+   ],
+   "scenarios": [
+    {
+     "id": "default",
+     "name": "Theme Switch",
+     "description": "Icon-only, labelled for assistive technology.",
+     "controls": [
+      {
+       "name": "showLabels",
+       "label": "Show labels",
+       "type": "boolean",
+       "default": false,
+       "description": "Shows each option's label next to its icon."
+      }
+     ],
+     "code": "import { ThemeSwitch } from \"@ctrl-k/lapis\"\n\n<ThemeSwitch\n  label=\"Theme\"\n  labels={{ light: \"Light\", dark: \"Dark\", system: \"System\" }}\n/>"
+    }
+   ]
+  },
+  {
    "slug": "toast",
    "name": "Toast",
    "description": "A brief, non-blocking notification that appears in a corner and dismisses itself.",
@@ -14153,7 +14260,37 @@
     {
      "id": "dark-mode",
      "heading": "Dark mode",
-     "text": "Dark mode is class-based: put .dark on <html> (or any ancestor) and the .dark variable block applies. The dark: variant matches the same class.\n\nDon't write dark: color overrides in components; semantic utilities such as bg-background already switch. Manage the class with a small provider that stores the choice and follows the system setting when the user picks \"System\".\n\n```\n// theme-provider.tsx (the pattern this site uses)\ntype Theme = \"light\" | \"dark\" | \"system\"\n\nexport function ThemeProvider({ children }: { children: React.ReactNode }) {\n  const [theme, setTheme] = useState<Theme>(\n    () => (localStorage.getItem(\"theme\") as Theme) ?? \"system\"\n  )\n\n  useEffect(() => {\n    const media = matchMedia(\"(prefers-color-scheme: dark)\")\n    const apply = () => {\n      const resolved = theme === \"system\" ? (media.matches ? \"dark\" : \"light\") : theme\n      document.documentElement.classList.remove(\"light\", \"dark\")\n      document.documentElement.classList.add(resolved)\n    }\n    apply()\n    if (theme !== \"system\") return\n    media.addEventListener(\"change\", apply)\n    return () => media.removeEventListener(\"change\", apply)\n  }, [theme])\n\n  const value = useMemo(() => ({\n    theme,\n    setTheme: (next: Theme) => {\n      localStorage.setItem(\"theme\", next)\n      setTheme(next)\n    },\n  }), [theme])\n\n  return <ThemeContext value={value}>{children}</ThemeContext>\n}\n```\n\n```\n<!-- index.html: set the class before first paint to avoid a flash -->\n<script>\n  try {\n    const stored = localStorage.getItem(\"theme\")\n    const dark = stored === \"dark\" ||\n      (stored !== \"light\" && matchMedia(\"(prefers-color-scheme: dark)\").matches)\n    document.documentElement.classList.add(dark ? \"dark\" : \"light\")\n  } catch {}\n</script>\n```"
+     "text": "Dark mode is class-based: .dark on <html> (or any ancestor) applies the .dark variable block, and the dark: variant matches the same class.\n\nDon't write dark: color overrides in components; semantic utilities such as bg-background already switch. Lapis ships the pieces that manage the class:\n\nThemeProvider stores the choice (light, dark or system) in localStorage under \"lapis-theme\", sets light or dark on <html>, follows the system setting live while the choice is system, and syncs across tabs. If storage is blocked (Safari private mode, Firefox with cookies blocked), the choice still works for the page.\n\nThe pre-paint script (<ThemeScript />, or the themeScript string) sets the class before the first paint, so a dark page never flashes light. It follows the same steps as the provider.\n\nThemeHtml renders <html> for apps that render the whole document with React, so hydration doesn't warn. See below.\n\nglobals.css sets color-scheme on :root and .dark, so scrollbars and native form controls follow the theme."
+    },
+    {
+     "id": "dark-mode-spa",
+     "heading": "Vite single-page app",
+     "text": "Put the script in <head> of index.html, before any body content. A small inline plugin does it from the package, so the copy never goes stale. You can also paste the string; it only changes when Lapis changes it.\n\n```\n// vite.config.ts: put the script in <head> of index.html\nimport { defineConfig, type Plugin } from \"vite\"\nimport react from \"@vitejs/plugin-react\"\nimport tailwindcss from \"@tailwindcss/vite\"\nimport { themeScript } from \"@ctrl-k/lapis/theme-script\"\n\nfunction lapisTheme(): Plugin {\n  return {\n    name: \"lapis-theme-script\",\n    transformIndexHtml: () => [\n      { tag: \"script\", children: themeScript, injectTo: \"head-prepend\" },\n    ],\n  }\n}\n\nexport default defineConfig({\n  plugins: [react(), tailwindcss(), lapisTheme()],\n})\n```\n\nThen wrap the app in ThemeProvider. React renders into #root and never owns <html>, so there is nothing to hydrate and you don't need ThemeHtml.\n\n```\n// src/main.tsx\nimport { createRoot } from \"react-dom/client\"\nimport { ThemeProvider } from \"@ctrl-k/lapis\"\n\ncreateRoot(document.getElementById(\"root\")!).render(\n  <ThemeProvider>\n    <App />\n  </ThemeProvider>\n)\n```"
+    },
+    {
+     "id": "dark-mode-ssr",
+     "heading": "Server rendering: TanStack Start, Next",
+     "text": "When React renders the whole document, wrap it in ThemeProvider, render <html> as ThemeHtml, and put <ThemeScript /> in <head>. It won't end up first: React hoists meta, title, stylesheet links and preloads above it, and Next adds its own async scripts. That's fine. It still runs before the browser parses <body>, and a render-blocking stylesheet ahead of it only delays it, not the first paint. The provider renders no DOM and doesn't touch window, document or storage on the server. ThemeScript has no \"use client\", so it works in a Next server component.\n\n```\n// src/routes/__root.tsx\nimport type { ReactNode } from \"react\"\nimport { HeadContent, Scripts, createRootRoute } from \"@tanstack/react-router\"\nimport { ThemeHtml, ThemeProvider, ThemeScript } from \"@ctrl-k/lapis\"\n\nexport const Route = createRootRoute({ shellComponent: RootDocument })\n\nfunction RootDocument({ children }: { children: ReactNode }) {\n  return (\n    <ThemeProvider>\n      <ThemeHtml lang=\"en\">\n        <head>\n          <ThemeScript />\n          <HeadContent />\n        </head>\n        <body>\n          {children}\n          <Scripts />\n        </body>\n      </ThemeHtml>\n    </ThemeProvider>\n  )\n}\n```\n\n```\n// app/layout.tsx (a server component)\nimport type { ReactNode } from \"react\"\nimport { ThemeHtml, ThemeProvider, ThemeScript } from \"@ctrl-k/lapis\"\n\nexport default function RootLayout({ children }: { children: ReactNode }) {\n  return (\n    <ThemeProvider>\n      <ThemeHtml lang=\"en\">\n        <head>\n          <ThemeScript />\n        </head>\n        <body>{children}</body>\n      </ThemeHtml>\n    </ThemeProvider>\n  )\n}\n```\n\nTanStack Start's ScriptOnce works too, with the same first paint and no warnings. But it renders themeScript + \";document.currentScript.remove()\" and adds a nonce when router.options.ssr.nonce is set, so its sha256 is not the one below. For a CSP that lists the hash, use <ThemeScript />. If your server hashes the inline scripts of its built shell at startup, either gets the right hash.\n\nPass classes for <html> to ThemeHtml's className; it adds the theme class to them. React then owns the whole class attribute, so a class that other code adds to <html> directly is removed the next time the theme changes; route every <html> class through className. Most apps need none: globals.css already sets the font on html and the background on body."
+    },
+    {
+     "id": "dark-mode-hydration",
+     "heading": "Why ThemeHtml, and no suppressHydrationWarning",
+     "text": "The script has to change <html> before React loads. React 19 compares every attribute of a hydrated element with its props, extra attributes included. We checked React 19.3.0 (TanStack Start, Vite SSR) and Next 16.5 with its bundled React, in development and production builds, in Chromium and Firefox. With a plain <html> the development build logs this once per page load, whether or not you pass a className:\n\n```\nA tree hydrated but some attributes of the server rendered HTML didn't match\nthe client properties. This won't be patched up. …\n\n  <html\n    lang=\"en\"\n-   className=\"dark\"\n  >\n```\n\nWith className=\"font-sans\" the diff reads + className=\"font-sans\" / - className=\"font-sans dark\". Setting an inline style=\"color-scheme: dark\" from the script adds a style line, which is why the script doesn't and globals.css sets color-scheme instead.\n\nsuppressHydrationWarning on <html> would hide that message, and any real mismatch on the same element with it. Don't use it. ThemeHtml avoids the mismatch instead: while hydrating, it reads the class the script set and renders it, so its props match the DOM. After that it renders resolvedTheme. Apps that follow this guide get no hydration warnings; the docs e2e suite checks that in Chromium and Firefox."
+    },
+    {
+     "id": "dark-mode-use-theme",
+     "heading": "Reading the theme",
+     "text": "useTheme() returns theme (the choice), resolvedTheme (\"light\" or \"dark\"), forcedTheme and setTheme. The server can't read localStorage or the system setting, so on a server-rendered page the server and the hydration pass see theme = defaultTheme with system resolving to light. The real values arrive in the render right after hydration, without a mismatch. With createRoot they are there from the first render.\n\nPrefer CSS for anything visual: dark: utilities and the token variables are right from the first paint. When markup must differ by theme, check useHydrated() and render a neutral placeholder until it is true.\n\n```\nimport { useHydrated, useTheme } from \"@ctrl-k/lapis\"\n\nfunction Logo() {\n  const { resolvedTheme } = useTheme()\n  // resolvedTheme is \"light\" until hydration ends on a server-rendered page.\n  const hydrated = useHydrated()\n  if (!hydrated) return <LogoPlaceholder />\n  return <img src={resolvedTheme === \"dark\" ? \"/logo-dark.svg\" : \"/logo.svg\"} alt=\"Acme\" />\n}\n```\n\nforcedTheme on the provider overrides the choice without storing it, for example on a page that is always dark. The script doesn't know about it, so such a page first paints in the stored theme and switches when it hydrates.\n\ndisableTransitionOnChange turns off CSS transitions for a frame while the theme changes, so colors don't animate."
+    },
+    {
+     "id": "dark-mode-options",
+     "heading": "Options and CSP",
+     "text": "storageKey (default \"lapis-theme\") and defaultTheme (default \"system\") go to both the script and the provider. Share one object so they can't drift.\n\n```\nimport { ThemeProvider, ThemeScript, type ThemeOptions } from \"@ctrl-k/lapis\"\n\n// One object for both, so the script and the provider read the same key.\nconst theme = { storageKey: \"acme-theme\", defaultTheme: \"dark\" } satisfies ThemeOptions\n\n<ThemeScript {...theme} />      // in <head>\n<ThemeProvider {...theme}>…</ThemeProvider>\n```\n\nThe script is a fixed string for given options: no nonce, nothing per request. A strict CSP can allow it by hash. The default themeScript hashes to sha256-ooVydyD+TTxqfqLNVCaesY9lL3O2ThVTE7IC5tdmd/w=; compute your own for custom options, or hash the inline scripts of your built shell at server start.\n\n```\nimport { createHash } from \"node:crypto\"\nimport { getThemeScript } from \"@ctrl-k/lapis/theme-script\"\n\nconst script = getThemeScript({ storageKey: \"acme-theme\" })\nconst hash = `'sha256-${createHash(\"sha256\").update(script).digest(\"base64\")}'`\n// Content-Security-Policy: script-src 'self' ${hash}\n```"
+    },
+    {
+     "id": "dark-mode-switch",
+     "heading": "Theme switch",
+     "text": "ThemeSwitch is a ready-made light / dark / system control. It takes only translated text, so lingui's no-unlocalized-strings has nothing to flag. See Theme Switch.\n\n```\nimport { useLingui } from \"@lingui/react/macro\"\nimport { ThemeSwitch } from \"@ctrl-k/lapis\"\n\nfunction AppearanceSetting() {\n  const { t } = useLingui()\n  return (\n    <ThemeSwitch\n      label={t`Theme`}\n      labels={{ light: t`Light`, dark: t`Dark`, system: t`System` }}\n    />\n  )\n}\n```"
     }
    ]
   },
@@ -14330,7 +14467,7 @@
     {
      "id": "per-component",
      "heading": "Per-component notes",
-     "text": "Each component page has an Accessibility tab with its keyboard map, ARIA wiring and WCAG notes.\n\nJump straight to a component's Accessibility tab:\n\nAccordion\n\nAI label\n\nAI notice\n\nAI prefill field\n\nAlert\n\nAlert Dialog\n\nAttachment\n\nAvatar\n\nBadge\n\nBreadcrumb\n\nBubble\n\nButton\n\nButton Group\n\nCard\n\nChart\n\nChat message\n\nChat Panel\n\nChat status\n\nCheckbox\n\nCollapsible\n\nCombobox\n\nCommand\n\nDialog\n\nDropdown Menu\n\nEmpty\n\nField\n\nForm (TanStack)\n\nInput\n\nInput Group\n\nKbd\n\nLabel\n\nMarkdown\n\nMarker\n\nMessage\n\nMessage actions\n\nMessage scroller\n\nPopover\n\nProgress\n\nPrompt input\n\nQuestionnaire\n\nRadio Group\n\nResizable\n\nResponse feedback\n\nScroll Area\n\nSelect\n\nSeparator\n\nSheet\n\nSkeleton\n\nSlider\n\nSpinner\n\nSwitch\n\nTable\n\nTabs\n\nTextarea\n\nToast\n\nToggle\n\nToggle Group\n\nTooltip"
+     "text": "Each component page has an Accessibility tab with its keyboard map, ARIA wiring and WCAG notes.\n\nJump straight to a component's Accessibility tab:\n\nAccordion\n\nAI label\n\nAI notice\n\nAI prefill field\n\nAlert\n\nAlert Dialog\n\nAttachment\n\nAvatar\n\nBadge\n\nBreadcrumb\n\nBubble\n\nButton\n\nButton Group\n\nCard\n\nChart\n\nChat message\n\nChat Panel\n\nChat status\n\nCheckbox\n\nCollapsible\n\nCombobox\n\nCommand\n\nDialog\n\nDropdown Menu\n\nEmpty\n\nField\n\nForm (TanStack)\n\nInput\n\nInput Group\n\nKbd\n\nLabel\n\nMarkdown\n\nMarker\n\nMessage\n\nMessage actions\n\nMessage scroller\n\nPopover\n\nProgress\n\nPrompt input\n\nQuestionnaire\n\nRadio Group\n\nResizable\n\nResponse feedback\n\nScroll Area\n\nSelect\n\nSeparator\n\nSheet\n\nSkeleton\n\nSlider\n\nSpinner\n\nSwitch\n\nTable\n\nTabs\n\nTextarea\n\nTheme Switch\n\nToast\n\nToggle\n\nToggle Group\n\nTooltip"
     }
    ]
   },
@@ -14801,7 +14938,7 @@
      "text": "Step 1 of 4\n\nx"
     },
     {
-     "id": "_R_em_",
+     "id": "_R_1qq_",
      "heading": "What's your store called?",
      "text": "Customers see this name in emails and at checkout.\n\nStore name\n\nSuggested by AI , show explanation High confidence Confirm\n\nContinue"
     }
@@ -16526,6 +16663,20 @@
    "good": "<Separator />",
    "source": ".agents/skills/shadcn/rules/composition.md",
    "docsPath": "/components/separator"
+  },
+  {
+   "id": "composition/theme-html",
+   "title": "ThemeHtml, not suppressHydrationWarning",
+   "summary": "When React renders the whole document, render `<html>` as `ThemeHtml` inside `ThemeProvider`. It matches the class the theme script sets, so hydration doesn't warn. `suppressHydrationWarning` on `<html>` would also hide real mismatches.",
+   "severity": "warning",
+   "category": "composition",
+   "checks": [
+    "review"
+   ],
+   "bad": "<html lang=\"en\" suppressHydrationWarning>…</html>",
+   "good": "<ThemeProvider>\n  <ThemeHtml lang=\"en\">…</ThemeHtml>\n</ThemeProvider>",
+   "source": "apps/docs/src/pages/guides/theming.tsx (Dark mode)",
+   "docsPath": "/guides/theming"
   },
   {
    "id": "styling/no-space-utilities",

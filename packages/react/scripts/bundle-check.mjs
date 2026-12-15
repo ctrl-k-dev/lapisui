@@ -9,7 +9,8 @@
 // a Button from it.
 //
 //   pnpm --filter @ctrl-k/lapis-react size
-import { existsSync, realpathSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -39,6 +40,16 @@ const cases = [
   optional: meta && !metaBuilt,
 }));
 
+// The CSP hash of the default theme script, as the theming guide publishes it.
+const publishedHash = readFileSync(
+  fileURLToPath(new URL("../../../apps/docs/src/lib/theme-script-hash.ts", import.meta.url)),
+  "utf8",
+).match(/"(sha256-[^"]+)"/)[1];
+// Measured ~1.6 kB (provider + script) and ~25.5 kB (switch: Base UI toggle
+// group and its composite internals, three lucide icons), + 20%.
+const THEME_BUDGET = 1_950;
+const THEME_SWITCH_BUDGET = 31_300;
+
 // Markdown has its own budget: measured ~80 kB, of which ~52 kB is
 // react-markdown + remark-gfm, + 20%. The `forbidden` check also guards that
 // the Button cases above never pull it in.
@@ -51,6 +62,30 @@ cases.push({
   skipRender: true,
 });
 
+// Theming: the provider and script must not pull in the switch's ToggleGroup
+// (or Button). Budgets: measured + 20%, see README. `script` cases also check
+// that the pre-paint script survives the consumer's minifier byte for byte.
+cases.push(
+  {
+    name: `theme: import { ThemeProvider, ThemeScript } from "@ctrl-k/lapis-react"`,
+    spec: "@ctrl-k/lapis-react",
+    code: `export { ThemeProvider, ThemeScript, themeScript, useTheme } from "@ctrl-k/lapis-react"`,
+    budget: THEME_BUDGET,
+    forbid: ["toggle group", "button"],
+    script: true,
+    skipRender: true,
+  },
+  {
+    name: `theme switch: import { ThemeSwitch } from "@ctrl-k/lapis/theme-switch"`,
+    spec: "@ctrl-k/lapis/theme-switch",
+    code: `export { ThemeSwitch } from "@ctrl-k/lapis/theme-switch"`,
+    budget: THEME_SWITCH_BUDGET,
+    allow: ["toggle group"],
+    optional: !metaBuilt,
+    skipRender: true,
+  },
+);
+
 // Specifier -> file it must resolve to (relative to the repo's packages/ dir).
 const resolutions = [
   ["@ctrl-k/lapis-react", "react/dist/index.js"],
@@ -58,12 +93,14 @@ const resolutions = [
   ["@ctrl-k/lapis-react/form", "react/dist/components/form.js"],
   ["@ctrl-k/lapis-react/components/button", "react/dist/components/button.js"],
   ["@ctrl-k/lapis-react/lib/utils", "react/dist/lib/utils.js"],
+  ["@ctrl-k/lapis-react/theme-script", "react/dist/components/theme-script.js"],
   ["@ctrl-k/lapis-react/globals.css", "react/src/styles/globals.css"],
   ...(metaBuilt
     ? [
         ["@ctrl-k/lapis", "lapis/dist/index.js"],
         ["@ctrl-k/lapis/button", "lapis/dist/components/button.js"],
         ["@ctrl-k/lapis/form", "lapis/dist/components/form.js"],
+        ["@ctrl-k/lapis/theme-provider", "lapis/dist/components/theme-provider.js"],
         ["@ctrl-k/lapis/globals.css", "lapis/src/globals.css"],
       ]
     : []),
@@ -76,7 +113,10 @@ const forbidden = [
   [/"dialog-(content|overlay|popup|portal)"/, "dialog component"],
   [/"command-(input|list|item|group)"/, "command component"],
   [/markdown-code-block/, "markdown"],
+  [/"toggle-group"/, "toggle group"],
 ];
+// Only checked where a case asks for it (Button-only cases include Button).
+const optIn = [[/"button"/, "button"]];
 
 if (!existsSync(`${dist}index.js`)) {
   console.error("dist/ not found; run `pnpm --filter @ctrl-k/lapis-react build` first.");
@@ -165,17 +205,30 @@ try {
     const code = outputs.filter((o) => o.type === "chunk").map((o) => o.code).join("\n");
     const min = Buffer.byteLength(code);
     const gz = gzipSync(code, { level: 9 }).length;
-    const hits = forbidden
+    const hits = [...forbidden, ...optIn.filter(([, label]) => c.forbid?.includes(label))]
       .filter(([re, label]) => !c.allow?.includes(label) && re.test(code))
       .map(([, label]) => label);
+    let scriptProblem = "";
+    if (c.script) {
+      // Import the minified consumer bundle and compare its script with the
+      // dist build's and with the hash the theming guide publishes.
+      const file = `${workDir}script-${i}.mjs`;
+      await writeFile(file, code);
+      const fromMin = (await import(file)).themeScript;
+      const fromDist = (await import(`${dist}components/theme-script.js`)).themeScript;
+      const hash = `sha256-${createHash("sha256").update(fromMin).digest("base64")}`;
+      if (fromMin !== fromDist) scriptProblem = "minified themeScript differs from dist";
+      else if (hash !== publishedHash) scriptProblem = `themeScript hash ${hash}, docs publish ${publishedHash}`;
+    }
     const overBudget = c.budget > 0 && gz > c.budget;
-    const ok = hits.length === 0 && !overBudget;
+    const ok = hits.length === 0 && !overBudget && !scriptProblem;
     if (!ok) failed = true;
     console.log(
       `${ok ? "ok  " : "FAIL"}  ${c.name}\n      ${(min / 1024).toFixed(2)} kB min, ${(gz / 1024).toFixed(2)} kB min+gz` +
         (c.budget ? ` (budget ${(c.budget / 1024).toFixed(2)} kB)` : "") +
         (hits.length ? `\n      pulled in: ${hits.join(", ")}` : "") +
-        (overBudget ? "\n      over budget" : ""),
+        (overBudget ? "\n      over budget" : "") +
+        (scriptProblem ? `\n      ${scriptProblem}` : c.script ? "\n      themeScript survives minification, hash matches the docs" : ""),
     );
   }
 } finally {

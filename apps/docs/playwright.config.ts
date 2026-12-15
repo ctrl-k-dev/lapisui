@@ -39,6 +39,21 @@ export default defineConfig({
         reducedMotion: "reduce",
       },
     },
+    {
+      // Theming only: first paint, hydration and storage behave differently
+      // enough across engines to be worth a second browser. CI runs it in its
+      // own job (ci.yml "e2e-firefox").
+      name: "firefox",
+      testMatch: /theme\.spec\.ts$/,
+      use: {
+        ...devices["Desktop Firefox"],
+        viewport: { width: 1280, height: 800 },
+        // Escape hatch for a local Firefox build that won't start.
+        launchOptions: process.env.PLAYWRIGHT_FIREFOX_PATH
+          ? { executablePath: process.env.PLAYWRIGHT_FIREFOX_PATH }
+          : {},
+      },
+    },
   ],
   webServer: {
     command: CI

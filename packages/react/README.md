@@ -18,6 +18,28 @@ Components ship Tailwind class names, not compiled CSS. Import the stylesheet fr
 @import "@ctrl-k/lapis-react/globals.css";
 ```
 
+## Dark mode
+
+Three modules handle light, dark and system themes:
+
+| Module | Exports | Notes |
+| --- | --- | --- |
+| `theme-provider` (`"use client"`) | `ThemeProvider`, `useTheme`, `ThemeHtml`, `useHydrated` | Stores the choice in localStorage (`"lapis-theme"`), sets `light`/`dark` on `<html>`, follows the system setting while the choice is `"system"`, syncs across tabs, works in memory when storage is blocked. Server-safe. |
+| `theme-script` (server-safe, no JSX) | `ThemeScript`, `themeScript`, `getThemeScript`, `ThemeOptions`, `Theme`, `ResolvedTheme` | The inline script that sets the class before first paint. A fixed string per options, so a CSP can allow it by sha256. |
+| `theme-switch` (`"use client"`) | `ThemeSwitch` | Light / dark / system `ToggleGroup`. Takes translated `label` and `labels` only. |
+
+```tsx
+// Whole-document SSR (TanStack Start, Next): no suppressHydrationWarning needed
+<ThemeProvider>
+  <ThemeHtml lang="en">
+    <head><ThemeScript /></head>
+    <body>{children}</body>
+  </ThemeHtml>
+</ThemeProvider>
+```
+
+React 19 logs a hydration mismatch for any attribute the script adds to a plain `<html>`; `ThemeHtml` renders the class the script set while hydrating, so the props match. A Vite SPA that mounts into `#root` puts `themeScript` in `index.html` and needs only `ThemeProvider`. Importing `ThemeProvider` doesn't pull in `ThemeSwitch` or `ToggleGroup` (~1.6 kB min+gzip for provider and script). See the docs Theming guide, "Dark mode".
+
 ## Imports
 
 Most apps install the meta package `@ctrl-k/lapis` and import from its root:
@@ -53,4 +75,4 @@ In `package.json` `exports`, `./*` maps to `dist/components/*`. Node and bundler
 
 ## Bundle check
 
-`pnpm --filter @ctrl-k/lapis-react size` installs both packages into a scratch consumer, checks that every public subpath resolves through `exports`, server-renders `Button` from each entry, and bundles each `Button` import. It fails if a path resolves to the wrong file, unrelated modules leak in, or the 20.6 kB min+gzip budget is exceeded. Run `pnpm build` first.
+`pnpm --filter @ctrl-k/lapis-react size` installs both packages into a scratch consumer, checks that every public subpath resolves through `exports`, server-renders `Button` from each entry, and bundles each `Button` import. It fails if a path resolves to the wrong file, unrelated modules leak in, or the 20.6 kB min+gzip budget is exceeded. It also bundles `ThemeProvider` (no `ToggleGroup` or `Button` allowed in, 1.9 kB budget) and `ThemeSwitch` (30.6 kB), and checks that `themeScript` comes out of a minified consumer bundle byte for byte, with the sha256 the theming guide publishes. Run `pnpm build` first.

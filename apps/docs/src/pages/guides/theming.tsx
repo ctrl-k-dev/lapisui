@@ -3,11 +3,13 @@ import { Link } from "react-router"
 import { Badge } from "@ctrl-k/lapis-react/components/badge"
 import { Button } from "@ctrl-k/lapis-react/components/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@ctrl-k/lapis-react/components/card"
+import { ThemeSwitch } from "@ctrl-k/lapis-react/components/theme-switch"
 import { CodeBlock } from "@/components/code-block"
 import { BulletList, DocPage, DocSection, InlineCode, Prose } from "@/components/doc-section"
 import { PageHeader } from "@/components/page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { pageMeta } from "@/lib/site"
+import { THEME_SCRIPT_SHA256 } from "@/lib/theme-script-hash"
 
 const PIPELINE = [
   {
@@ -75,47 +77,121 @@ const SCOPED = `{/* Re-theme one region: variables cascade. */}
 {/* Force dark mode on a band, whatever the page theme is. */}
 <section className="dark bg-background text-foreground">…</section>`
 
-const PROVIDER = `// theme-provider.tsx (the pattern this site uses)
-type Theme = "light" | "dark" | "system"
+const SPA_VITE = `// vite.config.ts: put the script in <head> of index.html
+import { defineConfig, type Plugin } from "vite"
+import react from "@vitejs/plugin-react"
+import tailwindcss from "@tailwindcss/vite"
+import { themeScript } from "@ctrl-k/lapis/theme-script"
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(
-    () => (localStorage.getItem("theme") as Theme) ?? "system"
+function lapisTheme(): Plugin {
+  return {
+    name: "lapis-theme-script",
+    transformIndexHtml: () => [
+      { tag: "script", children: themeScript, injectTo: "head-prepend" },
+    ],
+  }
+}
+
+export default defineConfig({
+  plugins: [react(), tailwindcss(), lapisTheme()],
+})`
+
+const SPA_MAIN = `// src/main.tsx
+import { createRoot } from "react-dom/client"
+import { ThemeProvider } from "@ctrl-k/lapis"
+
+createRoot(document.getElementById("root")!).render(
+  <ThemeProvider>
+    <App />
+  </ThemeProvider>
+)`
+
+const TANSTACK = `// src/routes/__root.tsx
+import type { ReactNode } from "react"
+import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router"
+import { ThemeHtml, ThemeProvider, ThemeScript } from "@ctrl-k/lapis"
+
+export const Route = createRootRoute({ shellComponent: RootDocument })
+
+function RootDocument({ children }: { children: ReactNode }) {
+  return (
+    <ThemeProvider>
+      <ThemeHtml lang="en">
+        <head>
+          <ThemeScript />
+          <HeadContent />
+        </head>
+        <body>
+          {children}
+          <Scripts />
+        </body>
+      </ThemeHtml>
+    </ThemeProvider>
   )
-
-  useEffect(() => {
-    const media = matchMedia("(prefers-color-scheme: dark)")
-    const apply = () => {
-      const resolved = theme === "system" ? (media.matches ? "dark" : "light") : theme
-      document.documentElement.classList.remove("light", "dark")
-      document.documentElement.classList.add(resolved)
-    }
-    apply()
-    if (theme !== "system") return
-    media.addEventListener("change", apply)
-    return () => media.removeEventListener("change", apply)
-  }, [theme])
-
-  const value = useMemo(() => ({
-    theme,
-    setTheme: (next: Theme) => {
-      localStorage.setItem("theme", next)
-      setTheme(next)
-    },
-  }), [theme])
-
-  return <ThemeContext value={value}>{children}</ThemeContext>
 }`
 
-const NO_FLASH = `<!-- index.html: set the class before first paint to avoid a flash -->
-<script>
-  try {
-    const stored = localStorage.getItem("theme")
-    const dark = stored === "dark" ||
-      (stored !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
-    document.documentElement.classList.add(dark ? "dark" : "light")
-  } catch {}
-</script>`
+const NEXT = `// app/layout.tsx (a server component)
+import type { ReactNode } from "react"
+import { ThemeHtml, ThemeProvider, ThemeScript } from "@ctrl-k/lapis"
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <ThemeProvider>
+      <ThemeHtml lang="en">
+        <head>
+          <ThemeScript />
+        </head>
+        <body>{children}</body>
+      </ThemeHtml>
+    </ThemeProvider>
+  )
+}`
+
+const OPTIONS = `import { ThemeProvider, ThemeScript, type ThemeOptions } from "@ctrl-k/lapis"
+
+// One object for both, so the script and the provider read the same key.
+const theme = { storageKey: "acme-theme", defaultTheme: "dark" } satisfies ThemeOptions
+
+<ThemeScript {...theme} />      // in <head>
+<ThemeProvider {...theme}>…</ThemeProvider>`
+
+const CSP = `import { createHash } from "node:crypto"
+import { getThemeScript } from "@ctrl-k/lapis/theme-script"
+
+const script = getThemeScript({ storageKey: "acme-theme" })
+const hash = \`'sha256-\${createHash("sha256").update(script).digest("base64")}'\`
+// Content-Security-Policy: script-src 'self' \${hash}`
+
+const HYDRATION_WARNING = `A tree hydrated but some attributes of the server rendered HTML didn't match
+the client properties. This won't be patched up. …
+
+  <html
+    lang="en"
+-   className="dark"
+  >`
+
+const USE_THEME = `import { useHydrated, useTheme } from "@ctrl-k/lapis"
+
+function Logo() {
+  const { resolvedTheme } = useTheme()
+  // resolvedTheme is "light" until hydration ends on a server-rendered page.
+  const hydrated = useHydrated()
+  if (!hydrated) return <LogoPlaceholder />
+  return <img src={resolvedTheme === "dark" ? "/logo-dark.svg" : "/logo.svg"} alt="Acme" />
+}`
+
+const SWITCH = `import { useLingui } from "@lingui/react/macro"
+import { ThemeSwitch } from "@ctrl-k/lapis"
+
+function AppearanceSetting() {
+  const { t } = useLingui()
+  return (
+    <ThemeSwitch
+      label={t\`Theme\`}
+      labels={{ light: t\`Light\`, dark: t\`Dark\`, system: t\`System\` }}
+    />
+  )
+}`
 
 export function ThemingPage() {
   const meta = pageMeta("/guides/theming")
@@ -250,18 +326,202 @@ export function ThemingPage() {
       <DocSection
         id="dark-mode"
         title="Dark mode"
-        description="Dark mode is class-based: put .dark on <html> (or any ancestor) and the .dark variable block applies. The dark: variant matches the same class."
+        description="Dark mode is class-based: .dark on <html> (or any ancestor) applies the .dark variable block, and the dark: variant matches the same class."
       >
         <Prose>
           <p>
             Don't write <InlineCode>dark:</InlineCode> color overrides in components; semantic
-            utilities such as <InlineCode>bg-background</InlineCode> already switch. Manage the class
-            with a small provider that stores the choice and follows the system setting when the
-            user picks "System".
+            utilities such as <InlineCode>bg-background</InlineCode> already switch. Lapis ships the
+            pieces that manage the class:
           </p>
         </Prose>
-        <CodeBlock code={PROVIDER} label="Theme provider pattern" />
-        <CodeBlock code={NO_FLASH} lang="html" label="Inline script to avoid a theme flash" />
+        <BulletList>
+          <li>
+            <InlineCode>ThemeProvider</InlineCode> stores the choice (light, dark or system) in
+            localStorage under <InlineCode>"lapis-theme"</InlineCode>, sets{" "}
+            <InlineCode>light</InlineCode> or <InlineCode>dark</InlineCode> on{" "}
+            <InlineCode>&lt;html&gt;</InlineCode>, follows the system setting live while the
+            choice is system, and syncs across tabs. If storage is blocked (Safari private mode,
+            Firefox with cookies blocked), the choice still works for the page.
+          </li>
+          <li>
+            The pre-paint script (<InlineCode>&lt;ThemeScript /&gt;</InlineCode>, or the{" "}
+            <InlineCode>themeScript</InlineCode> string) sets the class before the first paint, so a
+            dark page never flashes light. It follows the same steps as the provider.
+          </li>
+          <li>
+            <InlineCode>ThemeHtml</InlineCode> renders <InlineCode>&lt;html&gt;</InlineCode> for apps
+            that render the whole document with React, so hydration doesn't warn. See below.
+          </li>
+          <li>
+            <InlineCode>globals.css</InlineCode> sets <InlineCode>color-scheme</InlineCode> on{" "}
+            <InlineCode>:root</InlineCode> and <InlineCode>.dark</InlineCode>, so scrollbars and
+            native form controls follow the theme.
+          </li>
+        </BulletList>
+
+        <DocSection id="dark-mode-spa" level={3} title="Vite single-page app">
+          <Prose>
+            <p>
+              Put the script in <InlineCode>&lt;head&gt;</InlineCode> of{" "}
+              <InlineCode>index.html</InlineCode>, before any body content. A small inline plugin does it from the package, so
+              the copy never goes stale. You can also paste the string; it only changes when Lapis
+              changes it.
+            </p>
+          </Prose>
+          <CodeBlock code={SPA_VITE} label="Injecting the script into index.html" />
+          <Prose>
+            <p>
+              Then wrap the app in <InlineCode>ThemeProvider</InlineCode>. React renders into{" "}
+              <InlineCode>#root</InlineCode> and never owns <InlineCode>&lt;html&gt;</InlineCode>, so
+              there is nothing to hydrate and you don't need <InlineCode>ThemeHtml</InlineCode>.
+            </p>
+          </Prose>
+          <CodeBlock code={SPA_MAIN} label="ThemeProvider in a single-page app" />
+        </DocSection>
+
+        <DocSection id="dark-mode-ssr" level={3} title="Server rendering: TanStack Start, Next">
+          <Prose>
+            <p>
+              When React renders the whole document, wrap it in{" "}
+              <InlineCode>ThemeProvider</InlineCode>, render <InlineCode>&lt;html&gt;</InlineCode> as{" "}
+              <InlineCode>ThemeHtml</InlineCode>, and put <InlineCode>&lt;ThemeScript /&gt;</InlineCode>{" "}
+              in <InlineCode>&lt;head&gt;</InlineCode>. It won't end up first: React hoists{" "}
+              <InlineCode>meta</InlineCode>, <InlineCode>title</InlineCode>, stylesheet links and
+              preloads above it, and Next adds its own async scripts. That's fine. It still runs before
+              the browser parses <InlineCode>&lt;body&gt;</InlineCode>, and a render-blocking
+              stylesheet ahead of it only delays it, not the first paint. The provider renders no DOM and doesn't touch{" "}
+              <InlineCode>window</InlineCode>, <InlineCode>document</InlineCode> or storage on the
+              server. <InlineCode>ThemeScript</InlineCode> has no{" "}
+              <InlineCode>"use client"</InlineCode>, so it works in a Next server component.
+            </p>
+          </Prose>
+          <CodeBlock code={TANSTACK} label="TanStack Start root route" />
+          <CodeBlock code={NEXT} label="Next app router root layout" />
+          <Prose>
+            <p>
+              TanStack Start's <InlineCode>ScriptOnce</InlineCode> works too, with the same first paint
+              and no warnings. But it renders{" "}
+              <InlineCode>{'themeScript + ";document.currentScript.remove()"'}</InlineCode> and adds a
+              nonce when <InlineCode>router.options.ssr.nonce</InlineCode> is set, so its sha256 is not
+              the one below. For a CSP that lists the hash, use{" "}
+              <InlineCode>&lt;ThemeScript /&gt;</InlineCode>. If your server hashes the inline scripts
+              of its built shell at startup, either gets the right hash.
+            </p>
+          </Prose>
+          <Prose>
+            <p>
+              Pass classes for <InlineCode>&lt;html&gt;</InlineCode> to{" "}
+              <InlineCode>ThemeHtml</InlineCode>'s <InlineCode>className</InlineCode>; it adds the
+              theme class to them. React then owns the whole class attribute, so a class that other
+              code adds to <InlineCode>&lt;html&gt;</InlineCode> directly is removed the next time the
+              theme changes; route every <InlineCode>&lt;html&gt;</InlineCode> class through{" "}
+              <InlineCode>className</InlineCode>. Most apps need none:{" "}
+              <InlineCode>globals.css</InlineCode> already sets the font on{" "}
+              <InlineCode>html</InlineCode> and the background on <InlineCode>body</InlineCode>.
+            </p>
+          </Prose>
+        </DocSection>
+
+        <DocSection id="dark-mode-hydration" level={3} title="Why ThemeHtml, and no suppressHydrationWarning">
+          <Prose>
+            <p>
+              The script has to change <InlineCode>&lt;html&gt;</InlineCode> before React loads. React
+              19 compares every attribute of a hydrated element with its props, extra attributes
+              included. We checked React 19.3.0 (TanStack Start, Vite SSR) and Next 16.5 with its
+              bundled React, in development and production builds, in Chromium and Firefox. With a
+              plain <InlineCode>&lt;html&gt;</InlineCode> the development build logs this once per page
+              load, whether or not you pass a <InlineCode>className</InlineCode>:
+            </p>
+          </Prose>
+          <CodeBlock code={HYDRATION_WARNING} lang="sh" label="React's hydration warning" />
+          <Prose>
+            <p>
+              With <InlineCode>className="font-sans"</InlineCode> the diff reads{" "}
+              <InlineCode>+ className="font-sans"</InlineCode> /{" "}
+              <InlineCode>- className="font-sans dark"</InlineCode>. Setting an inline{" "}
+              <InlineCode>style="color-scheme: dark"</InlineCode> from the script adds a{" "}
+              <InlineCode>style</InlineCode> line, which is why the script doesn't and{" "}
+              <InlineCode>globals.css</InlineCode> sets <InlineCode>color-scheme</InlineCode> instead.
+            </p>
+            <p>
+              <InlineCode>suppressHydrationWarning</InlineCode> on <InlineCode>&lt;html&gt;</InlineCode>{" "}
+              would hide that message, and any real mismatch on the same element with it. Don't use
+              it. <InlineCode>ThemeHtml</InlineCode> avoids the mismatch instead: while hydrating, it
+              reads the class the script set and renders it, so its props match the DOM. After that it
+              renders <InlineCode>resolvedTheme</InlineCode>. Apps that follow this guide get no
+              hydration warnings; the docs e2e suite checks that in Chromium and Firefox.
+            </p>
+          </Prose>
+        </DocSection>
+
+        <DocSection id="dark-mode-use-theme" level={3} title="Reading the theme">
+          <Prose>
+            <p>
+              <InlineCode>useTheme()</InlineCode> returns <InlineCode>theme</InlineCode> (the choice),{" "}
+              <InlineCode>resolvedTheme</InlineCode> (<InlineCode>"light"</InlineCode> or{" "}
+              <InlineCode>"dark"</InlineCode>), <InlineCode>forcedTheme</InlineCode> and{" "}
+              <InlineCode>setTheme</InlineCode>. The server can't read localStorage or the system
+              setting, so on a server-rendered page the server and the hydration pass see{" "}
+              <InlineCode>theme = defaultTheme</InlineCode> with system resolving to light. The real
+              values arrive in the render right after hydration, without a mismatch. With{" "}
+              <InlineCode>createRoot</InlineCode> they are there from the first render.
+            </p>
+            <p>
+              Prefer CSS for anything visual: <InlineCode>dark:</InlineCode> utilities and the token
+              variables are right from the first paint. When markup must differ by theme, check{" "}
+              <InlineCode>useHydrated()</InlineCode> and render a neutral placeholder until it is true.
+            </p>
+          </Prose>
+          <CodeBlock code={USE_THEME} label="Theme-dependent markup" />
+          <BulletList>
+            <li>
+              <InlineCode>forcedTheme</InlineCode> on the provider overrides the choice without storing
+              it, for example on a page that is always dark. The script doesn't know about it, so such
+              a page first paints in the stored theme and switches when it hydrates.
+            </li>
+            <li>
+              <InlineCode>disableTransitionOnChange</InlineCode> turns off CSS transitions for a frame
+              while the theme changes, so colors don't animate.
+            </li>
+          </BulletList>
+        </DocSection>
+
+        <DocSection id="dark-mode-options" level={3} title="Options and CSP">
+          <Prose>
+            <p>
+              <InlineCode>storageKey</InlineCode> (default <InlineCode>"lapis-theme"</InlineCode>) and{" "}
+              <InlineCode>defaultTheme</InlineCode> (default <InlineCode>"system"</InlineCode>) go to
+              both the script and the provider. Share one object so they can't drift.
+            </p>
+          </Prose>
+          <CodeBlock code={OPTIONS} label="Shared theme options" />
+          <Prose>
+            <p>
+              The script is a fixed string for given options: no nonce, nothing per request. A strict
+              CSP can allow it by hash. The default <InlineCode>themeScript</InlineCode> hashes to{" "}
+              <InlineCode>{THEME_SCRIPT_SHA256}</InlineCode>; compute your own for custom options, or
+              hash the inline scripts of your built shell at server start.
+            </p>
+          </Prose>
+          <CodeBlock code={CSP} label="Hashing the script for a CSP" />
+        </DocSection>
+
+        <DocSection id="dark-mode-switch" level={3} title="Theme switch">
+          <Prose>
+            <p>
+              <InlineCode>ThemeSwitch</InlineCode> is a ready-made light / dark / system control. It
+              takes only translated text, so lingui's{" "}
+              <InlineCode>no-unlocalized-strings</InlineCode> has nothing to flag. See{" "}
+              <Link to="/components/theme-switch" className="font-medium text-primary underline underline-offset-4">
+                Theme Switch
+              </Link>
+              .
+            </p>
+          </Prose>
+          <ThemeSwitch label="Theme" labels={{ light: "Light", dark: "Dark", system: "System" }} />
+          <CodeBlock code={SWITCH} label="ThemeSwitch with lingui" />
+        </DocSection>
       </DocSection>
     </DocPage>
   )

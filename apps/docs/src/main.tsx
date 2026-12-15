@@ -25,7 +25,7 @@ if (window.location.pathname === FRAME_PATH) {
 } else {
   root.render(
     <StrictMode>
-      <ThemeProvider storageKey="lapis-theme" forcedTheme={forcedTheme}>
+      <ThemeProvider forcedTheme={forcedTheme}>
         <TooltipProvider>
           <Toaster>
             <RouterProvider router={router} />
