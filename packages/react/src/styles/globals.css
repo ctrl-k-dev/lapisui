@@ -82,6 +82,14 @@
   html {
     @apply font-sans;
   }
+  /* Scrollbars and native form controls follow the theme. A .dark band
+     inside a light page gets dark ones too. */
+  :root {
+    color-scheme: light;
+  }
+  .dark {
+    color-scheme: dark;
+  }
 
   /* Touch targets: on coarse pointers (phones, tablets) icon-only buttons and
      standalone toggles grow to 44px (WCAG 2.5.5 / platform guidance). Matches

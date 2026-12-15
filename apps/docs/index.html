@@ -5,23 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Lapis design system documentation" />
     <title>Lapis</title>
-    <script>
-      // Apply the theme before first paint to avoid a flash.
-      // Preview routes (/preview/...) honour ?theme=dark|light and ignore the stored preference.
-      (function () {
-        try {
-          var root = document.documentElement
-          var forced = null
-          if (location.pathname.indexOf("/preview/") === 0) {
-            forced = new URLSearchParams(location.search).get("theme") === "dark" ? "dark" : "light"
-          }
-          var stored = localStorage.getItem("lapis-theme")
-          var system = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
-          var theme = forced || (stored === "dark" || stored === "light" ? stored : system)
-          root.classList.add(theme)
-        } catch (e) {}
-      })()
-    </script>
+    <!-- The theme scripts are injected first in <head> by vite.config.ts. -->
   </head>
   <body>
     <div id="root"></div>

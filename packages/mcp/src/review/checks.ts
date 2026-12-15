@@ -493,6 +493,15 @@ export function runChecks(filename: string, code: string, context: CheckContext)
       })
     }
 
+    if (local === "html" && attrs.has("suppressHydrationWarning")) {
+      report(attrs.get("suppressHydrationWarning")!, {
+        ruleId: "composition/theme-html",
+        message:
+          "suppressHydrationWarning on <html> hides every mismatch on it. The theme class needs no suppression when <html> is rendered by ThemeHtml.",
+        suggestion: `<ThemeProvider><ThemeHtml lang="en">…</ThemeHtml></ThemeProvider>`,
+      })
+    }
+
     if (local === "hr") {
       report(opening, {
         ruleId: "composition/use-separator",

@@ -806,6 +806,21 @@ export const registryMeta: ComponentMeta[] = [
     ]
   },
   {
+    "slug": "theme-switch",
+    "name": "Theme Switch",
+    "description": "A light / dark / system segmented control for the app's ThemeProvider.",
+    "category": "Actions",
+    "tags": [
+      "dark mode",
+      "theme",
+      "color scheme",
+      "light",
+      "system",
+      "appearance",
+      "toggle"
+    ]
+  },
+  {
     "slug": "toast",
     "name": "Toast",
     "description": "A brief, non-blocking notification that appears in a corner and dismisses itself.",

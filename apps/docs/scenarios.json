@@ -832,6 +832,10 @@
     "scenarioId": "disabled"
   },
   {
+    "slug": "theme-switch",
+    "scenarioId": "default"
+  },
+  {
     "slug": "toast",
     "scenarioId": "default"
   },

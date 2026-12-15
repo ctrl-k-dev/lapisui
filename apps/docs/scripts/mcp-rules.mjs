@@ -218,6 +218,19 @@ export const RULES = [
     docsPath: "/components/separator",
   },
   {
+    id: "composition/theme-html",
+    title: "ThemeHtml, not suppressHydrationWarning",
+    summary:
+      "When React renders the whole document, render `<html>` as `ThemeHtml` inside `ThemeProvider`. It matches the class the theme script sets, so hydration doesn't warn. `suppressHydrationWarning` on `<html>` would also hide real mismatches.",
+    severity: "warning",
+    category: "composition",
+    checks: ["review"],
+    bad: `<html lang="en" suppressHydrationWarning>…</html>`,
+    good: `<ThemeProvider>\n  <ThemeHtml lang="en">…</ThemeHtml>\n</ThemeProvider>`,
+    source: "apps/docs/src/pages/guides/theming.tsx (Dark mode)",
+    docsPath: "/guides/theming",
+  },
+  {
     id: "styling/no-space-utilities",
     title: "Use gap, not space-x/space-y",
     summary: "Use `flex flex-col gap-*` (or `grid gap-*`) instead of `space-x-*` / `space-y-*`.",

@@ -64,3 +64,31 @@ jobs:
             apps/docs/playwright-report/
             apps/docs/test-results/
           retention-days: 7
+
+  # The theming spec (e2e/theme.spec.ts) again in Firefox: first paint,
+  # hydration warnings, storage events. Chromium runs it in the shards above.
+  e2e-firefox:
+    name: e2e (firefox, theming)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm --filter @ctrl-k/lapis-docs exec playwright install --with-deps firefox
+      - run: pnpm --filter @ctrl-k/lapis-docs test:e2e:firefox
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-report-firefox
+          path: |
+            apps/docs/playwright-report/
+            apps/docs/test-results/
+          retention-days: 7
