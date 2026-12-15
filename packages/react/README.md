@@ -38,7 +38,7 @@ Three modules handle light, dark and system themes:
 </ThemeProvider>
 ```
 
-React 19 logs a hydration mismatch for any attribute the script adds to a plain `<html>`; `ThemeHtml` renders the class the script set while hydrating, so the props match. A Vite SPA that mounts into `#root` puts `themeScript` in `index.html` and needs only `ThemeProvider`. Importing `ThemeProvider` doesn't pull in `ThemeSwitch` or `ToggleGroup` (~1.5 kB min+gzip for provider and script). See the docs Theming guide, "Dark mode".
+React 19 logs a hydration mismatch for any attribute the script adds to a plain `<html>`; `ThemeHtml` renders the class the script set while hydrating, so the props match. A Vite SPA that mounts into `#root` puts `themeScript` in `index.html` and needs only `ThemeProvider`. Importing `ThemeProvider` doesn't pull in `ThemeSwitch` or `ToggleGroup` (~1.6 kB min+gzip for provider and script). See the docs Theming guide, "Dark mode".
 
 ## Imports
 
@@ -75,4 +75,4 @@ In `package.json` `exports`, `./*` maps to `dist/components/*`. Node and bundler
 
 ## Bundle check
 
-`pnpm --filter @ctrl-k/lapis-react size` installs both packages into a scratch consumer, checks that every public subpath resolves through `exports`, server-renders `Button` from each entry, and bundles each `Button` import. It fails if a path resolves to the wrong file, unrelated modules leak in, or the 20.6 kB min+gzip budget is exceeded. It also bundles `ThemeProvider` (no `ToggleGroup` or `Button` allowed in, 1.76 kB budget) and `ThemeSwitch` (30.6 kB), and checks that `themeScript` comes out of a minified consumer bundle byte for byte, with the sha256 the theming guide publishes. Run `pnpm build` first.
+`pnpm --filter @ctrl-k/lapis-react size` installs both packages into a scratch consumer, checks that every public subpath resolves through `exports`, server-renders `Button` from each entry, and bundles each `Button` import. It fails if a path resolves to the wrong file, unrelated modules leak in, or the 20.6 kB min+gzip budget is exceeded. It also bundles `ThemeProvider` (no `ToggleGroup` or `Button` allowed in, 1.9 kB budget) and `ThemeSwitch` (30.6 kB), and checks that `themeScript` comes out of a minified consumer bundle byte for byte, with the sha256 the theming guide publishes. Run `pnpm build` first.

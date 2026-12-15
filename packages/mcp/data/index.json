@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-15T05:43:59.864Z",
+ "generatedAt": "2026-12-15T06:02:14.159Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.2.0"
@@ -329,6 +329,7 @@
    "normalizeErrors",
    "safeUrlTransform",
    "tabsListVariants",
+   "themeHtmlClassName",
    "themeScript",
    "toast",
    "toggleVariants",
@@ -14269,7 +14270,7 @@
     {
      "id": "dark-mode-ssr",
      "heading": "Server rendering: TanStack Start, Next",
-     "text": "When React renders the whole document, wrap it in ThemeProvider, render <html> as ThemeHtml, and put <ThemeScript /> first in <head>. The provider renders no DOM and doesn't touch window, document or storage on the server. ThemeScript has no \"use client\", so it works in a Next server component.\n\n```\n// src/routes/__root.tsx\nimport { HeadContent, Scripts, createRootRoute } from \"@tanstack/react-router\"\nimport { ThemeHtml, ThemeProvider, ThemeScript } from \"@ctrl-k/lapis\"\n\nexport const Route = createRootRoute({ shellComponent: RootDocument })\n\nfunction RootDocument({ children }: { children: React.ReactNode }) {\n  return (\n    <ThemeProvider>\n      <ThemeHtml lang=\"en\">\n        <head>\n          <ThemeScript />\n          <HeadContent />\n        </head>\n        <body>\n          {children}\n          <Scripts />\n        </body>\n      </ThemeHtml>\n    </ThemeProvider>\n  )\n}\n```\n\n```\n// app/layout.tsx (a server component)\nimport { ThemeHtml, ThemeProvider, ThemeScript } from \"@ctrl-k/lapis\"\n\nexport default function RootLayout({ children }: { children: React.ReactNode }) {\n  return (\n    <ThemeProvider>\n      <ThemeHtml lang=\"en\">\n        <head>\n          <ThemeScript />\n        </head>\n        <body>{children}</body>\n      </ThemeHtml>\n    </ThemeProvider>\n  )\n}\n```\n\nPass classes for <html> to ThemeHtml's className; it adds the theme class to them. Most apps need none: globals.css already sets the font on html and the background on body."
+     "text": "When React renders the whole document, wrap it in ThemeProvider, render <html> as ThemeHtml, and put <ThemeScript /> first in <head>. The provider renders no DOM and doesn't touch window, document or storage on the server. ThemeScript has no \"use client\", so it works in a Next server component.\n\n```\n// src/routes/__root.tsx\nimport { HeadContent, Scripts, createRootRoute } from \"@tanstack/react-router\"\nimport { ThemeHtml, ThemeProvider, ThemeScript } from \"@ctrl-k/lapis\"\n\nexport const Route = createRootRoute({ shellComponent: RootDocument })\n\nfunction RootDocument({ children }: { children: React.ReactNode }) {\n  return (\n    <ThemeProvider>\n      <ThemeHtml lang=\"en\">\n        <head>\n          <ThemeScript />\n          <HeadContent />\n        </head>\n        <body>\n          {children}\n          <Scripts />\n        </body>\n      </ThemeHtml>\n    </ThemeProvider>\n  )\n}\n```\n\n```\n// app/layout.tsx (a server component)\nimport { ThemeHtml, ThemeProvider, ThemeScript } from \"@ctrl-k/lapis\"\n\nexport default function RootLayout({ children }: { children: React.ReactNode }) {\n  return (\n    <ThemeProvider>\n      <ThemeHtml lang=\"en\">\n        <head>\n          <ThemeScript />\n        </head>\n        <body>{children}</body>\n      </ThemeHtml>\n    </ThemeProvider>\n  )\n}\n```\n\nPass classes for <html> to ThemeHtml's className; it adds the theme class to them. React then owns the whole class attribute, so a class that other code adds to <html> directly is removed the next time the theme changes; route every <html> class through className. Most apps need none: globals.css already sets the font on html and the background on body."
     },
     {
      "id": "dark-mode-hydration",

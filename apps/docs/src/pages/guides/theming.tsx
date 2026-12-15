@@ -398,9 +398,12 @@ export function ThemingPage() {
             <p>
               Pass classes for <InlineCode>&lt;html&gt;</InlineCode> to{" "}
               <InlineCode>ThemeHtml</InlineCode>'s <InlineCode>className</InlineCode>; it adds the
-              theme class to them. Most apps need none: <InlineCode>globals.css</InlineCode> already
-              sets the font on <InlineCode>html</InlineCode> and the background on{" "}
-              <InlineCode>body</InlineCode>.
+              theme class to them. React then owns the whole class attribute, so a class that other
+              code adds to <InlineCode>&lt;html&gt;</InlineCode> directly is removed the next time the
+              theme changes; route every <InlineCode>&lt;html&gt;</InlineCode> class through{" "}
+              <InlineCode>className</InlineCode>. Most apps need none:{" "}
+              <InlineCode>globals.css</InlineCode> already sets the font on{" "}
+              <InlineCode>html</InlineCode> and the background on <InlineCode>body</InlineCode>.
             </p>
           </Prose>
         </DocSection>

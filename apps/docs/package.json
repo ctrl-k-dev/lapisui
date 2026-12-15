@@ -8,7 +8,7 @@
     "build": "pnpm run scenarios && pnpm run mcp-index && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json && tsc -p e2e/tsconfig.json",
-    "test": "playwright test",
+    "test": "playwright test --project=chromium",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
     "test:e2e:update": "playwright test --update-snapshots",

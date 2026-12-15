@@ -1,3 +1,4 @@
+import { Activity } from "react";
 import { act, render, screen } from "@testing-library/react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
@@ -6,6 +7,7 @@ import { blockStorage, mockSystemTheme, resetHtml } from "./theme-test-utils";
 
 import {
   ThemeHtml,
+  themeHtmlClassName,
   ThemeProvider,
   useTheme,
   type ThemeProviderProps,
@@ -182,6 +184,99 @@ describe("ThemeProvider", () => {
     });
   });
 
+  describe("matchMedia", () => {
+    it("treats a missing matchMedia as light, without throwing", () => {
+      system.restore();
+      const matchMedia = window.matchMedia;
+      // @ts-expect-error simulate jsdom without a matchMedia polyfill
+      delete window.matchMedia;
+      try {
+        renderProvider();
+        expect(text("resolved")).toBe("light");
+        act(() => screen.getByText("dark").click());
+        expect(html.className).toBe("dark");
+      } finally {
+        window.matchMedia = matchMedia;
+        system = mockSystemTheme(false);
+      }
+    });
+
+    it("falls back to addListener when addEventListener is missing", () => {
+      system.restore();
+      let listener: (() => void) | null = null;
+      let matches = false;
+      const spy = vi.spyOn(window, "matchMedia").mockImplementation(
+        () =>
+          ({
+            get matches() {
+              return matches;
+            },
+            addListener: (l: () => void) => (listener = l),
+            removeListener: () => (listener = null),
+          }) as unknown as MediaQueryList,
+      );
+      try {
+        const { unmount } = renderProvider();
+        expect(listener).not.toBeNull();
+        matches = true;
+        act(() => listener!());
+        expect(html.className).toBe("dark");
+        unmount();
+        expect(listener).toBeNull();
+      } finally {
+        spy.mockRestore();
+        system = mockSystemTheme(false);
+      }
+    });
+  });
+
+  describe("re-reading storage", () => {
+    it("re-reads when the first listener subscribes again", () => {
+      // A hidden <Activity> unsubscribes but keeps the store. Storage written
+      // meanwhile (no event reached it) is picked up when it shows again.
+      const tree = (mode: "visible" | "hidden") => (
+        <Activity mode={mode}>
+          <ThemeProvider>
+            <Probe />
+          </ThemeProvider>
+        </Activity>
+      );
+      const { rerender } = render(tree("visible"));
+      expect(text("theme")).toBe("system");
+      rerender(tree("hidden"));
+      localStorage.setItem(KEY, "dark");
+      rerender(tree("visible"));
+      expect(text("theme")).toBe("dark");
+      expect(html.className).toBe("dark");
+    });
+
+    it("re-reads on a back/forward cache restore", () => {
+      renderProvider();
+      localStorage.setItem(KEY, "dark");
+      act(() => {
+        window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: false }));
+      });
+      expect(text("theme")).toBe("system");
+      act(() => {
+        window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+      });
+      expect(text("theme")).toBe("dark");
+      expect(html.className).toBe("dark");
+    });
+
+    it("keeps an in-memory choice when writes fail", () => {
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new DOMException("Quota exceeded", "QuotaExceededError");
+      });
+      renderProvider();
+      act(() => screen.getByText("dark").click());
+      act(() => {
+        window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+      });
+      expect(text("theme")).toBe("dark");
+    });
+  });
+
   it("forcedTheme overrides the choice without storing it", () => {
     localStorage.setItem(KEY, "light");
     renderProvider({ forcedTheme: "dark" });
@@ -270,5 +365,23 @@ describe("ThemeHtml", () => {
       </ThemeProvider>,
     );
     expect(markup).toMatch(/^<html class="font-sans" lang="en">/);
+  });
+
+  it("normalises className the way classList does", () => {
+    expect(themeHtmlClassName(undefined, null)).toBeUndefined();
+    expect(themeHtmlClassName("  ", null)).toBeUndefined();
+    expect(themeHtmlClassName("a  b  a ", "dark")).toBe("a b dark");
+    expect(themeHtmlClassName("\tfont-sans\n dark light", "light")).toBe("font-sans light");
+    expect(themeHtmlClassName("dark", null)).toBeUndefined();
+
+    // Same result as the script's classList edits on the server markup.
+    for (const className of ["a  b  a ", " x dark ", "light", ""]) {
+      const el = document.createElement("div");
+      const server = themeHtmlClassName(className, null);
+      if (server) el.setAttribute("class", server);
+      el.classList.remove("light");
+      el.classList.add("dark");
+      expect(el.getAttribute("class")).toBe(themeHtmlClassName(className, "dark"));
+    }
   });
 });

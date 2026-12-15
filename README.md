@@ -70,7 +70,7 @@ then re-export it from `packages/react/src/index.ts`. Apps import `@ctrl-k/lapis
 ## Testing
 
 ```sh
-pnpm test                                      # everything: tokens, react unit, docs e2e
+pnpm test                                      # everything: tokens, react unit, docs e2e (chromium)
 pnpm test:unit                                 # tokens contrast + react component tests (vitest, jsdom)
 pnpm --filter @ctrl-k/lapis-docs test:e2e      # all docs e2e: screenshots + axe + contrast + mobile + docs smoke (Playwright, chromium; theming also in firefox)
 pnpm --filter @ctrl-k/lapis-docs test:visual   # screenshots only (tests tagged @visual)

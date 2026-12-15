@@ -46,19 +46,22 @@ const ThemeContext = React.createContext<ThemeContextValue | null>(null)
 /* Storage. Every access is wrapped: Safari private mode and Firefox with
  * cookies blocked throw on `localStorage` itself or on setItem. */
 
-function readStorage(key: string): string | null {
+/** The stored value, or undefined when storage can't be read at all. */
+function readStorage(key: string): string | null | undefined {
   try {
     return window.localStorage.getItem(key)
   } catch {
-    return null
+    return undefined
   }
 }
 
-function writeStorage(key: string, value: string) {
+/** False when the write failed (blocked or full). */
+function writeStorage(key: string, value: string): boolean {
   try {
     window.localStorage.setItem(key, value)
+    return true
   } catch {
-    // Blocked or full: the choice still applies for this page.
+    return false
   }
 }
 
@@ -76,8 +79,13 @@ function readTheme(key: string, defaultTheme: Theme): Theme {
   return isTheme(stored) ? stored : defaultTheme
 }
 
+/** null where matchMedia doesn't exist (jsdom, some test setups). */
+function colorSchemeQuery(): MediaQueryList | null {
+  return typeof window.matchMedia === "function" ? window.matchMedia(COLOR_SCHEME_QUERY) : null
+}
+
 function systemPrefersDark() {
-  return window.matchMedia(COLOR_SCHEME_QUERY).matches
+  return colorSchemeQuery()?.matches ?? false
 }
 
 /** Sets exactly one of the `light`/`dark` classes on <html>, like the script. */
@@ -103,16 +111,32 @@ function disableTransitions() {
 /** The choice, kept in memory and mirrored to localStorage. */
 function createThemeStore(key: string, defaultTheme: Theme) {
   let current: Theme | null = null
+  // Set once a write fails: storage no longer reflects the choice, so never
+  // read it back over the in-memory value.
+  let memoryOnly = false
   const listeners = new Set<() => void>()
   const emit = () => listeners.forEach((listener) => listener())
+  const update = (next: Theme) => {
+    if (next === current) return
+    current = next
+    emit()
+  }
+  /** Re-reads storage: it may have changed while nobody listened. */
+  const resync = () => {
+    if (memoryOnly) return
+    const stored = readStorage(key)
+    if (stored === undefined) return
+    update(isTheme(stored) ? stored : defaultTheme)
+  }
   const onStorage = (event: StorageEvent) => {
     if (!isLocalStorage(event.storageArea)) return
     // key null: another tab called localStorage.clear().
     if (event.key !== null && event.key !== key) return
-    const next = isTheme(event.newValue) ? event.newValue : defaultTheme
-    if (next === current) return
-    current = next
-    emit()
+    update(isTheme(event.newValue) ? event.newValue : defaultTheme)
+  }
+  // A page restored from the back/forward cache missed storage events.
+  const onPageShow = (event: PageTransitionEvent) => {
+    if (event.persisted) resync()
   }
 
   return {
@@ -121,26 +145,38 @@ function createThemeStore(key: string, defaultTheme: Theme) {
       return current
     },
     set(theme: Theme) {
-      writeStorage(key, theme)
-      if (theme === current) return
-      current = theme
-      emit()
+      if (!writeStorage(key, theme)) memoryOnly = true
+      update(theme)
     },
     subscribe(listener: () => void) {
-      if (listeners.size === 0) window.addEventListener("storage", onStorage)
+      const first = listeners.size === 0
       listeners.add(listener)
+      if (first) {
+        window.addEventListener("storage", onStorage)
+        window.addEventListener("pageshow", onPageShow)
+        if (current !== null) resync()
+      }
       return () => {
         listeners.delete(listener)
-        if (listeners.size === 0) window.removeEventListener("storage", onStorage)
+        if (listeners.size === 0) {
+          window.removeEventListener("storage", onStorage)
+          window.removeEventListener("pageshow", onPageShow)
+        }
       }
     },
   }
 }
 
 function subscribeSystem(listener: () => void) {
-  const media = window.matchMedia(COLOR_SCHEME_QUERY)
-  media.addEventListener("change", listener)
-  return () => media.removeEventListener("change", listener)
+  const media = colorSchemeQuery()
+  if (!media) return () => {}
+  // Safari < 14 has only the deprecated addListener/removeListener.
+  if (typeof media.addEventListener === "function") {
+    media.addEventListener("change", listener)
+    return () => media.removeEventListener("change", listener)
+  }
+  media.addListener(listener)
+  return () => media.removeListener(listener)
 }
 
 const noopSubscribe = () => () => {}
@@ -231,6 +267,24 @@ function scriptTheme(): ResolvedTheme | null {
 export type ThemeHtmlProps = React.ComponentProps<"html">
 
 /**
+ * The class list the pre-paint script leaves behind: `classList` splits on
+ * whitespace, drops empties and duplicates and keeps first-seen order. The
+ * theme class is managed here, so `light`/`dark` in `className` are dropped.
+ * Exported for tests.
+ */
+export function themeHtmlClassName(
+  className: string | undefined,
+  theme: ResolvedTheme | null
+): string | undefined {
+  const classes = new Set<string>()
+  for (const name of (className ?? "").split(/\s+/)) {
+    if (name && name !== "light" && name !== "dark") classes.add(name)
+  }
+  if (theme) classes.add(theme)
+  return classes.size ? [...classes].join(" ") : undefined
+}
+
+/**
  * Renders <html> with the theme class, for apps that render the whole
  * document with React (TanStack Start, Next, React Router framework mode).
  * Place it inside `ThemeProvider`.
@@ -240,6 +294,10 @@ export type ThemeHtmlProps = React.ComponentProps<"html">
  * when you pass no className. While hydrating, this component reads that
  * class back from the DOM, so its props match what is there; after that it
  * renders `resolvedTheme`. No `suppressHydrationWarning` needed.
+ *
+ * React owns the whole class attribute: pass every <html> class through
+ * `className`. Classes other code adds to <html> directly are removed the
+ * next time the theme or `className` changes.
  *
  * Apps that mount into an element inside <body> (`createRoot` in a Vite SPA)
  * don't render <html> with React and don't need it.
@@ -255,8 +313,7 @@ export function ThemeHtml({ className, ...props }: ThemeHtmlProps) {
     : typeof document === "undefined"
       ? null
       : scriptTheme()
-  const classes = [className, theme].filter(Boolean).join(" ")
-  return <html className={classes || undefined} {...props} />
+  return <html className={themeHtmlClassName(className, theme)} {...props} />
 }
 
 /** Reads the theme from the nearest `ThemeProvider`. */

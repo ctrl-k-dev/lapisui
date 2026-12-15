@@ -45,9 +45,9 @@ const publishedHash = readFileSync(
   fileURLToPath(new URL("../../../apps/docs/src/lib/theme-script-hash.ts", import.meta.url)),
   "utf8",
 ).match(/"(sha256-[^"]+)"/)[1];
-// Measured ~1.5 kB (provider + script) and ~25.5 kB (switch: Base UI toggle
+// Measured ~1.6 kB (provider + script) and ~25.5 kB (switch: Base UI toggle
 // group and its composite internals, three lucide icons), + 20%.
-const THEME_BUDGET = 1_800;
+const THEME_BUDGET = 1_950;
 const THEME_SWITCH_BUDGET = 31_300;
 
 // Markdown has its own budget: measured ~80 kB, of which ~52 kB is

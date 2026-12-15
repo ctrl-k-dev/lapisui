@@ -112,6 +112,18 @@ test.describe("SSR + hydration", () => {
     await expect(switchItem(page, "System")).toHaveAttribute("aria-pressed", "true");
   });
 
+  test("a messy className on ThemeHtml hydrates without warnings", async ({ page, fixtureUrl }) => {
+    const problems = collectProblems(page);
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto(`${fixtureUrl}/?html=${encodeURIComponent(" a  b  a light ")}`);
+    expect((await firstPaint(page)).className).toBe("a b dark");
+    await hydrated(page);
+    await expect(page.locator("html")).toHaveAttribute("class", "a b dark");
+    await switchItem(page, "Light").click();
+    await expect(page.locator("html")).toHaveAttribute("class", "a b light");
+    expect(problems).toEqual([]);
+  });
+
   test("a plain <html> logs React's hydration mismatch (why ThemeHtml exists)", async ({ page, fixtureUrl }) => {
     // Documents the React 19 behaviour the guide describes. If this starts
     // failing after a React upgrade, React stopped diffing extra attributes on
