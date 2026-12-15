@@ -24,7 +24,7 @@ const cors = {
 };
 
 /**
- * Puts the Lapis pre-paint theme script first in <head>, so the first paint
+ * Puts the Lapis pre-paint theme script at the top of <head>, so the first paint
  * already has the stored or system theme. Preview routes (/preview/...) then
  * force ?theme=dark|light for deterministic screenshots, ignoring the stored
  * choice; the app keeps that override through ThemeProvider's forcedTheme.

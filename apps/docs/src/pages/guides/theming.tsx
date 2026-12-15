@@ -77,7 +77,7 @@ const SCOPED = `{/* Re-theme one region: variables cascade. */}
 {/* Force dark mode on a band, whatever the page theme is. */}
 <section className="dark bg-background text-foreground">…</section>`
 
-const SPA_VITE = `// vite.config.ts: put the script first in <head> of index.html
+const SPA_VITE = `// vite.config.ts: put the script in <head> of index.html
 import { defineConfig, type Plugin } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
@@ -107,12 +107,13 @@ createRoot(document.getElementById("root")!).render(
 )`
 
 const TANSTACK = `// src/routes/__root.tsx
+import type { ReactNode } from "react"
 import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router"
 import { ThemeHtml, ThemeProvider, ThemeScript } from "@ctrl-k/lapis"
 
 export const Route = createRootRoute({ shellComponent: RootDocument })
 
-function RootDocument({ children }: { children: React.ReactNode }) {
+function RootDocument({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider>
       <ThemeHtml lang="en">
@@ -130,9 +131,10 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 }`
 
 const NEXT = `// app/layout.tsx (a server component)
+import type { ReactNode } from "react"
 import { ThemeHtml, ThemeProvider, ThemeScript } from "@ctrl-k/lapis"
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider>
       <ThemeHtml lang="en">
@@ -165,7 +167,6 @@ the client properties. This won't be patched up. …
 
   <html
     lang="en"
-+   className={undefined}
 -   className="dark"
   >`
 
@@ -362,8 +363,8 @@ export function ThemingPage() {
         <DocSection id="dark-mode-spa" level={3} title="Vite single-page app">
           <Prose>
             <p>
-              Put the script first in <InlineCode>&lt;head&gt;</InlineCode> of{" "}
-              <InlineCode>index.html</InlineCode>. A small inline plugin does it from the package, so
+              Put the script in <InlineCode>&lt;head&gt;</InlineCode> of{" "}
+              <InlineCode>index.html</InlineCode>, before any body content. A small inline plugin does it from the package, so
               the copy never goes stale. You can also paste the string; it only changes when Lapis
               changes it.
             </p>
@@ -384,9 +385,12 @@ export function ThemingPage() {
             <p>
               When React renders the whole document, wrap it in{" "}
               <InlineCode>ThemeProvider</InlineCode>, render <InlineCode>&lt;html&gt;</InlineCode> as{" "}
-              <InlineCode>ThemeHtml</InlineCode>, and
-              put <InlineCode>&lt;ThemeScript /&gt;</InlineCode> first in{" "}
-              <InlineCode>&lt;head&gt;</InlineCode>. The provider renders no DOM and doesn't touch{" "}
+              <InlineCode>ThemeHtml</InlineCode>, and put <InlineCode>&lt;ThemeScript /&gt;</InlineCode>{" "}
+              in <InlineCode>&lt;head&gt;</InlineCode>. It won't end up first: React hoists{" "}
+              <InlineCode>meta</InlineCode>, <InlineCode>title</InlineCode>, stylesheet links and
+              preloads above it, and Next adds its own async scripts. That's fine. It still runs before
+              the browser parses <InlineCode>&lt;body&gt;</InlineCode>, and a render-blocking
+              stylesheet ahead of it only delays it, not the first paint. The provider renders no DOM and doesn't touch{" "}
               <InlineCode>window</InlineCode>, <InlineCode>document</InlineCode> or storage on the
               server. <InlineCode>ThemeScript</InlineCode> has no{" "}
               <InlineCode>"use client"</InlineCode>, so it works in a Next server component.
@@ -394,6 +398,17 @@ export function ThemingPage() {
           </Prose>
           <CodeBlock code={TANSTACK} label="TanStack Start root route" />
           <CodeBlock code={NEXT} label="Next app router root layout" />
+          <Prose>
+            <p>
+              TanStack Start's <InlineCode>ScriptOnce</InlineCode> works too, with the same first paint
+              and no warnings. But it renders{" "}
+              <InlineCode>{'themeScript + ";document.currentScript.remove()"'}</InlineCode> and adds a
+              nonce when <InlineCode>router.options.ssr.nonce</InlineCode> is set, so its sha256 is not
+              the one below. For a CSP that lists the hash, use{" "}
+              <InlineCode>&lt;ThemeScript /&gt;</InlineCode>. If your server hashes the inline scripts
+              of its built shell at startup, either gets the right hash.
+            </p>
+          </Prose>
           <Prose>
             <p>
               Pass classes for <InlineCode>&lt;html&gt;</InlineCode> to{" "}
@@ -412,10 +427,11 @@ export function ThemingPage() {
           <Prose>
             <p>
               The script has to change <InlineCode>&lt;html&gt;</InlineCode> before React loads. React
-              19 (checked with 19.3.0, development build, in Chromium and Firefox) compares every
-              attribute of a hydrated element with its props, extra attributes included. With a plain{" "}
-              <InlineCode>&lt;html&gt;</InlineCode> it logs this once per page load, whether or not you
-              pass a <InlineCode>className</InlineCode>:
+              19 compares every attribute of a hydrated element with its props, extra attributes
+              included. We checked React 19.3.0 (TanStack Start, Vite SSR) and Next 16.5 with its
+              bundled React, in development and production builds, in Chromium and Firefox. With a
+              plain <InlineCode>&lt;html&gt;</InlineCode> the development build logs this once per page
+              load, whether or not you pass a <InlineCode>className</InlineCode>:
             </p>
           </Prose>
           <CodeBlock code={HYDRATION_WARNING} lang="sh" label="React's hydration warning" />

@@ -61,8 +61,8 @@ function literal(value: string) {
 
 /**
  * The inline script that applies the stored theme before first paint. Put it
- * in <head>, before any stylesheet or body content. The result depends only on
- * the options, so a CSP can allow it by its sha256 hash.
+ * in <head>, before any body content. The result depends only on the options,
+ * so a CSP can allow it by its sha256 hash.
  */
 export function getThemeScript({
   storageKey = DEFAULT_THEME_STORAGE_KEY,
@@ -78,8 +78,8 @@ export function getThemeScript({
 export const themeScript: string = getThemeScript()
 
 /**
- * Renders the pre-paint script as an inline <script>. Render it first in
- * <head>. Works in server components and hydrates without a mismatch, because
+ * Renders the pre-paint script as an inline <script>. Render it in <head>;
+ * it doesn't need to be first, only before body content. Works in server components and hydrates without a mismatch, because
  * the content depends only on the props.
  */
 export function ThemeScript(props: ThemeOptions) {
