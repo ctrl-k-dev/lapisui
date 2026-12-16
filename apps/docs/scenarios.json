@@ -568,6 +568,18 @@
     "scenarioId": "jump"
   },
   {
+    "slug": "meter",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "meter",
+    "scenarioId": "segments"
+  },
+  {
+    "slug": "meter",
+    "scenarioId": "in-table"
+  },
+  {
     "slug": "popover",
     "scenarioId": "default"
   },

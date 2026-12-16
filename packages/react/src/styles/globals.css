@@ -136,6 +136,26 @@
   }
 }
 
+/* Diagonal stripes in the current text color, for a share that is on its way
+   (Meter's striped segment, a target being deployed). Static on purpose: the
+   pattern, not motion, tells it apart from a solid share. In forced colors
+   the browser drops gradients, so the stripes are redrawn in system colors. */
+@utility bg-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    currentColor 0 2px,
+    transparent 2px 4px
+  );
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    background-image: repeating-linear-gradient(
+      -45deg,
+      CanvasText 0 2px,
+      Canvas 2px 4px
+    );
+  }
+}
+
 /* Scrollbar helpers used by the adopted shadcn chat primitives. */
 @utility scrollbar-thin {
   scrollbar-width: thin;

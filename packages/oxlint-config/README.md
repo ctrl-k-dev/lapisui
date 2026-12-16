@@ -88,7 +88,7 @@ To count another design-system package too, append its pattern: `"themeImports":
 | `TableRow` | `even:bg-muted/50` | Striped rows |
 | `Skeleton` | shape | Placeholders match the shape they stand in for |
 | `Command`, `Empty`, `InputGroupAddon`, `ResizablePanelGroup`, `ScrollArea` (+ spacing on `Accordion`) | `border`, `border-t`/`-b`/`-0`, `border-dashed`, `rounded-md`/`-lg`/`-xl` | Frameless containers get framed by the page |
-| `FieldLabel`, `Label`, `ProgressLabel` | `font-normal`, `truncate` | Checkbox/radio option labels |
+| `FieldLabel`, `Label`, `ProgressLabel`, `MeterLabel` | `font-normal`, `truncate` | Checkbox/radio option labels |
 | `Collapsible`, `CollapsibleTrigger`, `CollapsibleContent` | everything | Unstyled primitives |
 | everything | `tabular-nums` | Numeral alignment only |
 

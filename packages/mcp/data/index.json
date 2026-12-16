@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-15T12:04:35.266Z",
+ "generatedAt": "2026-12-16T01:10:09.943Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.3.0"
@@ -200,6 +200,11 @@
    "MessageScrollerItem",
    "MessageScrollerProvider",
    "MessageScrollerViewport",
+   "Meter",
+   "MeterIndicator",
+   "MeterLabel",
+   "MeterTrack",
+   "MeterValue",
    "Popover",
    "PopoverContent",
    "PopoverDescription",
@@ -381,6 +386,9 @@
    "MessageActionsProps",
    "MessageCopyActionProps",
    "MessageRegenerateActionProps",
+   "MeterPattern",
+   "MeterProps",
+   "MeterSegment",
    "PromptInputAttachButtonProps",
    "PromptInputProps",
    "PromptInputStatus",
@@ -8969,6 +8977,154 @@
    ]
   },
   {
+   "slug": "meter",
+   "name": "Meter",
+   "description": "Shows a measurement against a known maximum, such as storage used or targets on a release, in one or more segments.",
+   "category": "Data display",
+   "tags": [
+    "meter",
+    "gauge",
+    "quota",
+    "usage",
+    "capacity",
+    "segmented bar",
+    "stacked bar",
+    "measurement"
+   ],
+   "importPath": "@ctrl-k/lapis",
+   "subpath": "meter",
+   "imports": [
+    "Meter",
+    "MeterLabel",
+    "MeterValue"
+   ],
+   "importLine": "import { Meter, MeterLabel, MeterValue } from \"@ctrl-k/lapis\"",
+   "path": "/components/meter",
+   "usage": [
+    "Use Meter for a value that sits somewhere in a known range and can go up or down: storage used, seats taken, targets on a release. Use Progress for a task that runs to completion.",
+    "Pass `value` for one bar, or `segments` for several parts drawn left to right. Each segment has a `value` and a `pattern`: `solid` (done, in place) or `striped` (on its way).",
+    "`aria-valuenow` is the sum of the segments. With more than one segment, `aria-valuetext` is required (TypeScript enforces it, and development builds warn) and must name each part, such as \"15 of 20, 3 deploying\".",
+    "Always give the meter a name: a `MeterLabel` child, or `aria-label` when the label is elsewhere (a table header).",
+    "Show the numbers as text too, with `MeterValue` or next to the meter. The bar repeats them for the eye.",
+    "The fill uses the `--tone` CSS variable when an ancestor sets it, and `primary` otherwise. Never color it through `className`.",
+    "Set `locale` when the formatted value must not depend on the browser, such as in tests, screenshots or server rendering."
+   ],
+   "anatomy": [
+    {
+     "name": "Meter",
+     "description": "Root (`role=\"meter\"`). Takes `value` or `segments`, `min`, `max`, `format` and `locale`, and renders the track."
+    },
+    {
+     "name": "MeterLabel",
+     "description": "Visible label, linked with `aria-labelledby`."
+    },
+    {
+     "name": "MeterValue",
+     "description": "Formatted value, right-aligned. Accepts a `(formattedValue, value) => ReactNode` child for custom text."
+    },
+    {
+     "name": "MeterTrack / MeterIndicator",
+     "description": "Bar parts for a single value. Exported for custom layouts, rendered by `Meter`."
+    }
+   ],
+   "a11y": {
+    "keyboard": [],
+    "aria": [
+     "The root renders `role=\"meter\"` with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and `aria-valuetext`.",
+     "With `segments`, `aria-valuenow` is the sum of the segment values (clamped to `max`). The parts are only in `aria-valuetext`, which is required when there is more than one segment.",
+     "`MeterLabel` is wired to the root with `aria-labelledby`. In a table, `aria-label` can repeat the column header.",
+     "Visible numbers that only repeat `aria-valuetext` can be `aria-hidden`, so a screen reader hears them once."
+    ],
+    "notes": [
+     "WCAG 1.1.1 / 4.1.2 Name, Role, Value: label every meter. A meter is a measurement, not task progress; use Progress (`role=\"progressbar\"`) for an upload or a job.",
+     "WCAG 1.4.1 Use of Color: solid and striped segments differ by pattern, not only by color, and the numbers are also shown as text.",
+     "WCAG 1.4.11 Non-text Contrast: the fill and the stripes reach 3:1 against the `muted` track and the page in both themes (`primary`, or a categorical tone). The docs contrast audit measures every segment.",
+     "WCAG 2.3.3 Animation from Interactions: the stripes never move. A width change transitions, and not at all with reduced motion.",
+     "Forced colors (Windows High Contrast): the track gets an outline, solid segments are drawn in `CanvasText` and stripes in `CanvasText` on `Canvas`, so both stay visible and distinct."
+    ]
+   },
+   "props": [
+    {
+     "name": "value",
+     "type": "number",
+     "default": "6.4",
+     "description": "Current value between `min` and `max`."
+    },
+    {
+     "name": "label",
+     "type": "ReactNode",
+     "default": "\"Storage\"",
+     "description": "Content of `MeterLabel`."
+    }
+   ],
+   "scenarios": [
+    {
+     "id": "default",
+     "name": "Meter",
+     "description": "Storage used against a quota, with a unit format.",
+     "controls": [
+      {
+       "name": "value",
+       "label": "Used (GB)",
+       "type": "range",
+       "default": 6.4,
+       "description": "Current value between `min` and `max`.",
+       "propType": "number"
+      },
+      {
+       "name": "label",
+       "label": "Label",
+       "type": "text",
+       "default": "Storage",
+       "description": "Content of `MeterLabel`.",
+       "propType": "ReactNode"
+      }
+     ],
+     "code": "import { Meter, MeterLabel, MeterValue } from \"@ctrl-k/lapis\"\n\n<Meter\n  value={6.4}\n  max={10}\n  locale=\"en-US\"\n  format={{ style: \"unit\", unit: \"gigabyte\", maximumFractionDigits: 1 }}\n  getAriaValueText={(formatted) => `${formatted} of 10 GB`}\n  className=\"w-60\"\n>\n  <MeterLabel>Storage</MeterLabel>\n  <MeterValue>{(formatted) => `${formatted} of 10 GB`}</MeterValue>\n</Meter>"
+    },
+    {
+     "id": "segments",
+     "name": "Segments",
+     "description": "Targets in a stage that run a release: solid for those it is on, striped for those it is being deployed to.",
+     "controls": [
+      {
+       "name": "on",
+       "label": "On the release",
+       "type": "range",
+       "default": 12,
+       "description": "Not a prop: `value` of the solid segment.",
+       "propType": "—"
+      },
+      {
+       "name": "deploying",
+       "label": "Deploying",
+       "type": "range",
+       "default": 3,
+       "description": "Not a prop: `value` of the striped segment.",
+       "propType": "—"
+      }
+     ],
+     "code": "import { Meter, MeterLabel, MeterValue } from \"@ctrl-k/lapis\"\n\n<Meter\n  max={20}\n  segments={[{ value: 12 }, { value: 3, pattern: \"striped\" }]}\n  aria-valuetext=\"15 of 20, 3 deploying\"\n  className=\"w-44\"\n>\n  <MeterLabel>Staging</MeterLabel>\n  <MeterValue>{() => \"15 of 20\"}</MeterValue>\n</Meter>"
+    },
+    {
+     "id": "in-table",
+     "name": "In a table",
+     "description": "A count over the bar, the striped share as text under it, and the stage name from the column header.",
+     "controls": [
+      {
+       "name": "deploying",
+       "label": "Deploying",
+       "type": "boolean",
+       "default": true,
+       "description": "Not a prop: adds a striped segment and its line of text.",
+       "propType": "—"
+      }
+     ],
+     "code": "import { Meter } from \"@ctrl-k/lapis\"\n\n<td>\n  <span\n    aria-hidden=\"true\"\n    className=\"mb-1 block font-semibold tabular-nums\"\n  >\n    15 <span className=\"font-normal text-muted-foreground\">of 20</span>\n  </span>\n  <Meter\n    max={20}\n    segments={[{ value: 12 }, { value: 3, pattern: \"striped\" }]}\n    aria-label=\"Staging\"\n    aria-valuetext=\"15 of 20, 3 deploying\"\n  />\n  <span\n    aria-hidden=\"true\"\n    className=\"mt-0.5 block text-xs text-muted-foreground\"\n  >\n    3 deploying\n  </span>\n</td>"
+    }
+   ]
+  },
+  {
    "slug": "popover",
    "name": "Popover",
    "description": "Shows rich, non-modal content in a floating panel anchored to a trigger.",
@@ -9254,7 +9410,7 @@
     "Always include a `ProgressLabel` so the bar has an accessible name.",
     "Add `ProgressValue` to show the formatted percentage. Pass `format` (Intl.NumberFormat options) for other units.",
     "Track and indicator are rendered for you. Children (label and value) are laid out above the bar.",
-    "To show a measurement that isn't task progress (disk usage, a score), use Meter semantics instead.",
+    "To show a measurement that isn't task progress (disk usage, seats taken, targets on a release), use Meter (`role=\"meter\"`). Meter also draws several segments, such as solid and striped shares.",
     "For counts or sizes, set `max` to the total and render `ProgressValue` with a function child `(formattedValue, value) => …` that returns text such as \"3 of 10\". Pass a matching `getAriaValueText` so screen readers hear the same thing.",
     "Set `locale` when you need formatting that doesn't depend on the user's browser (e.g. in tests or screenshots).",
     "When stacking several bars, give each its own `ProgressLabel` naming the item (file name, step)."
@@ -14467,7 +14623,7 @@
     {
      "id": "per-component",
      "heading": "Per-component notes",
-     "text": "Each component page has an Accessibility tab with its keyboard map, ARIA wiring and WCAG notes.\n\nJump straight to a component's Accessibility tab:\n\nAccordion\n\nAI label\n\nAI notice\n\nAI prefill field\n\nAlert\n\nAlert Dialog\n\nAttachment\n\nAvatar\n\nBadge\n\nBreadcrumb\n\nBubble\n\nButton\n\nButton Group\n\nCard\n\nChart\n\nChat message\n\nChat Panel\n\nChat status\n\nCheckbox\n\nCollapsible\n\nCombobox\n\nCommand\n\nDialog\n\nDropdown Menu\n\nEmpty\n\nField\n\nForm (TanStack)\n\nInput\n\nInput Group\n\nKbd\n\nLabel\n\nMarkdown\n\nMarker\n\nMessage\n\nMessage actions\n\nMessage scroller\n\nPopover\n\nProgress\n\nPrompt input\n\nQuestionnaire\n\nRadio Group\n\nResizable\n\nResponse feedback\n\nScroll Area\n\nSelect\n\nSeparator\n\nSheet\n\nSkeleton\n\nSlider\n\nSpinner\n\nSwitch\n\nTable\n\nTabs\n\nTextarea\n\nTheme Switch\n\nToast\n\nToggle\n\nToggle Group\n\nTooltip"
+     "text": "Each component page has an Accessibility tab with its keyboard map, ARIA wiring and WCAG notes.\n\nJump straight to a component's Accessibility tab:\n\nAccordion\n\nAI label\n\nAI notice\n\nAI prefill field\n\nAlert\n\nAlert Dialog\n\nAttachment\n\nAvatar\n\nBadge\n\nBreadcrumb\n\nBubble\n\nButton\n\nButton Group\n\nCard\n\nChart\n\nChat message\n\nChat Panel\n\nChat status\n\nCheckbox\n\nCollapsible\n\nCombobox\n\nCommand\n\nDialog\n\nDropdown Menu\n\nEmpty\n\nField\n\nForm (TanStack)\n\nInput\n\nInput Group\n\nKbd\n\nLabel\n\nMarkdown\n\nMarker\n\nMessage\n\nMessage actions\n\nMessage scroller\n\nMeter\n\nPopover\n\nProgress\n\nPrompt input\n\nQuestionnaire\n\nRadio Group\n\nResizable\n\nResponse feedback\n\nScroll Area\n\nSelect\n\nSeparator\n\nSheet\n\nSkeleton\n\nSlider\n\nSpinner\n\nSwitch\n\nTable\n\nTabs\n\nTextarea\n\nTheme Switch\n\nToast\n\nToggle\n\nToggle Group\n\nTooltip"
     }
    ]
   },

@@ -547,6 +547,22 @@ export const registryMeta: ComponentMeta[] = [
     ]
   },
   {
+    "slug": "meter",
+    "name": "Meter",
+    "description": "Shows a measurement against a known maximum, such as storage used or targets on a release, in one or more segments.",
+    "category": "Data display",
+    "tags": [
+      "meter",
+      "gauge",
+      "quota",
+      "usage",
+      "capacity",
+      "segmented bar",
+      "stacked bar",
+      "measurement"
+    ]
+  },
+  {
     "slug": "popover",
     "name": "Popover",
     "description": "Shows rich, non-modal content in a floating panel anchored to a trigger.",

@@ -21,6 +21,7 @@ export * from "./components/input";
 export * from "./components/kbd";
 export * from "./components/label";
 export * from "./components/popover";
+export * from "./components/meter";
 export * from "./components/progress";
 export * from "./components/radio-group";
 export * from "./components/scroll-area";
