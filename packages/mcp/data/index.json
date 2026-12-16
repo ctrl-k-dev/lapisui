@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-16T01:10:09.943Z",
+ "generatedAt": "2026-12-16T01:13:26.056Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.3.0"
@@ -299,6 +299,8 @@
    "ThemeProvider",
    "ThemeScript",
    "ThemeSwitch",
+   "Timestamp",
+   "TimestampProvider",
    "Toast",
    "ToastAction",
    "ToastClose",
@@ -416,7 +418,10 @@
    "ThemeHtmlProps",
    "ThemeOptions",
    "ThemeProviderProps",
-   "ThemeSwitchProps"
+   "ThemeSwitchProps",
+   "TimestampFormat",
+   "TimestampProps",
+   "TimestampProviderProps"
   ]
  },
  "components": [
@@ -8408,7 +8413,7 @@
     "Set `align=\"end\"` for the current user and `align=\"start\"` for everyone else, and pass the same `align` to the `Bubble` inside.",
     "Make the speaker available as text: a visible `MessageHeader` with the name, or a visually hidden prefix (`<span className=\"sr-only\">You said: </span>`) when the header is hidden.",
     "Group consecutive rows from one sender with `MessageGroup`. Show the name once on the first row and the avatar once on the last.",
-    "Put a `<time dateTime=\"…\">` in `MessageFooter` for timestamps, and message actions (copy, retry) for assistant answers. Keep actions visible, not hover-only.",
+    "Put a `Timestamp` in `MessageFooter` for the time (it renders a localised `<time dateTime>`; use `format=\"relative\"` for \"5 minutes ago\"), and message actions (copy, retry) for assistant answers. Keep actions visible, not hover-only.",
     "For AI answers put an `AiLabel` in the header, use a neutral mark in the avatar (not a human face) and a `ghost` Bubble for long answers. `ChatMessage` does all of this for you.",
     "Inside a `MessageScroller`, wrap each Message (or MessageGroup) in a `MessageScrollerItem`."
    ],
@@ -8526,7 +8531,7 @@
        "propType": "—"
       }
      ],
-     "code": "import { Avatar, AvatarFallback, Bubble, BubbleContent, Message, MessageAvatar, MessageContent, MessageFooter, MessageHeader } from \"@ctrl-k/lapis\"\n\n<Message>\n  <MessageAvatar aria-hidden=\"true\">\n    <Avatar><AvatarFallback>PS</AvatarFallback></Avatar>\n  </MessageAvatar>\n  <MessageContent>\n    <MessageHeader>Priya Shah</MessageHeader>\n    <Bubble variant=\"muted\">\n      <BubbleContent>Can we move the review to Thursday?</BubbleContent>\n    </Bubble>\n    <MessageFooter><time dateTime=\"2026-10-13T09:41\">9:41 AM</time></MessageFooter>\n  </MessageContent>\n</Message>"
+     "code": "import { Avatar, AvatarFallback, Bubble, BubbleContent, Message, MessageAvatar, MessageContent, MessageFooter, MessageHeader, Timestamp } from \"@ctrl-k/lapis\"\n\n<Message>\n  <MessageAvatar aria-hidden=\"true\">\n    <Avatar><AvatarFallback>PS</AvatarFallback></Avatar>\n  </MessageAvatar>\n  <MessageContent>\n    <MessageHeader>Priya Shah</MessageHeader>\n    <Bubble variant=\"muted\">\n      <BubbleContent>Can we move the review to Thursday?</BubbleContent>\n    </Bubble>\n    <MessageFooter>\n      <Timestamp date=\"2026-10-13T09:41\" options={{ timeStyle: \"short\" }} />\n    </MessageFooter>\n  </MessageContent>\n</Message>"
     },
     {
      "id": "group",
@@ -13196,6 +13201,207 @@
    ]
   },
   {
+   "slug": "timestamp",
+   "name": "Timestamp",
+   "description": "A date and time in the reader's locale, absolute (\"Dec 15, 2026, 9:41 AM\"), relative (\"5 hours ago\") or as an age (\"5h\").",
+   "category": "Data display",
+   "tags": [
+    "time",
+    "date",
+    "relative time",
+    "time ago",
+    "age",
+    "datetime",
+    "locale",
+    "intl"
+   ],
+   "importPath": "@ctrl-k/lapis",
+   "subpath": "timestamp",
+   "imports": [
+    "Timestamp",
+    "TimestampProvider"
+   ],
+   "importLine": "import { Timestamp, TimestampProvider } from \"@ctrl-k/lapis\"",
+   "path": "/components/timestamp",
+   "usage": [
+    "Use Timestamp instead of a hand-written `<time>`: it renders `<time dateTime>` with an ISO 8601 value and localised text.",
+    "`format=\"absolute\"` (default) takes `Intl.DateTimeFormat` options in `options`; the default is `{ dateStyle: \"medium\", timeStyle: \"short\" }`.",
+    "`format=\"relative\"` says \"5 hours ago\" or \"in 2 days\" with `Intl.RelativeTimeFormat`. `numeric=\"always\"` says \"1 day ago\" instead of \"yesterday\".",
+    "`format=\"age\"` says how old something is in the largest of days, hours and minutes: \"3d\", \"5h\", \"12m\", and \"0m\" under a minute. Use it in dense tables under a header such as \"Age\".",
+    "Relative times and ages re-render when their text changes, not on an interval: one timer per `TimestampProvider` wakes at the next change of any timestamp inside. Absolute times never tick.",
+    "Pass `now` (on the Timestamp or the provider) to freeze the time in tests, screenshots and stories. Nothing ticks then.",
+    "Server rendering: wrap the app in `TimestampProvider initialNow={requestTime}` with the server's time, and send the same value to the client. Timestamps render with it on the server and while hydrating, so the HTML matches, then follow the clock. Set `locale` too, since the server's default locale is not the reader's.",
+    "For the exact date of a relative time, compose a Tooltip whose trigger renders the Timestamp, and give screen readers the absolute date as text too."
+   ],
+   "anatomy": [
+    {
+     "name": "Timestamp",
+     "description": "A `<time>` element. Takes `date` (Date, ISO string or epoch ms), `format`, `now`, `locale`, `options`, `numeric` and `unitDisplay`, plus any `<time>` attribute."
+    },
+    {
+     "name": "TimestampProvider",
+     "description": "Shares one clock with the Timestamps inside, and optionally a fixed `now`, an `initialNow` for hydration and a `locale`."
+    }
+   ],
+   "a11y": {
+    "keyboard": [],
+    "aria": [
+     "Renders a `<time>` element with `dateTime` set to the ISO 8601 instant, so the value is machine readable whatever the text says.",
+     "Relative and age text updates in place without a live region: screen readers read the current text when they reach it, and are not interrupted every minute.",
+     "`age` text is short (\"5h\"). Screen readers read it as written, so keep it under a column header or a label (\"Age\") that says what it measures, or use `unitDisplay=\"long\"`."
+    ],
+    "notes": [
+     "WCAG 1.3.1 Info and Relationships: `dateTime` carries the exact instant. If the exact date matters to the reader, show it too (a tooltip on focus and hover, plus text for screen readers).",
+     "WCAG 3.1.2 Language of Parts: set `lang` on the Timestamp when its `locale` differs from the page's language.",
+     "WCAG 2.2.2 Pause, Stop, Hide: text changes at most once per unit (once a second only in the first minute of a relative time) and does not move or blink."
+    ]
+   },
+   "props": [
+    {
+     "name": "format",
+     "type": "\"absolute\" | \"relative\" | \"age\"",
+     "default": "\"relative\"",
+     "description": "`absolute` never updates; `relative` and `age` update when their text changes."
+    },
+    {
+     "name": "locale",
+     "type": "Intl.LocalesArgument",
+     "default": "\"en-US\"",
+     "description": "Any BCP 47 tag. Defaults to the provider's, then the runtime's."
+    },
+    {
+     "name": "style",
+     "type": "Intl.DateTimeFormatOptions",
+     "default": "\"long\"",
+     "description": "`options.dateStyle`."
+    },
+    {
+     "name": "timeZone",
+     "type": "string",
+     "default": "\"UTC\"",
+     "description": "`options.timeZone`. Without it the reader's zone is used."
+    }
+   ],
+   "scenarios": [
+    {
+     "id": "default",
+     "name": "Timestamp",
+     "description": "One time in each format. The demo fixes `now` so it never drifts.",
+     "controls": [
+      {
+       "name": "format",
+       "label": "Format",
+       "type": "select",
+       "default": "relative",
+       "options": [
+        "absolute",
+        "relative",
+        "age"
+       ],
+       "description": "`absolute` never updates; `relative` and `age` update when their text changes.",
+       "propType": "\"absolute\" | \"relative\" | \"age\""
+      },
+      {
+       "name": "ago",
+       "label": "Time",
+       "type": "select",
+       "default": "5 hours",
+       "options": [
+        "30 seconds",
+        "5 minutes",
+        "5 hours",
+        "1 day",
+        "3 days",
+        "in 2 hours"
+       ],
+       "description": "Not a prop: how long before `now` the `date` is.",
+       "propType": "—"
+      },
+      {
+       "name": "locale",
+       "label": "Locale",
+       "type": "select",
+       "default": "en-US",
+       "options": [
+        "en-US",
+        "en-GB",
+        "de-DE",
+        "fr-FR",
+        "ja-JP"
+       ],
+       "description": "Any BCP 47 tag. Defaults to the provider's, then the runtime's.",
+       "propType": "Intl.LocalesArgument"
+      }
+     ],
+     "code": "import { Timestamp } from \"@ctrl-k/lapis\"\n\n<p className=\"text-sm\">\n  Deployed\n  <Timestamp\n    date=\"2026-12-15T10:00:00.000Z\"\n    format=\"relative\"\n    now=\"2026-12-15T15:00:00Z\"\n    locale=\"en-US\"\n  />\n</p>"
+    },
+    {
+     "id": "absolute-options",
+     "name": "Absolute options",
+     "description": "`options` takes any `Intl.DateTimeFormat` options, such as a long date or a time zone.",
+     "controls": [
+      {
+       "name": "style",
+       "label": "Date style",
+       "type": "select",
+       "default": "long",
+       "options": [
+        "full",
+        "long",
+        "medium",
+        "short"
+       ],
+       "description": "`options.dateStyle`.",
+       "propType": "Intl.DateTimeFormatOptions"
+      },
+      {
+       "name": "time",
+       "label": "With time",
+       "type": "boolean",
+       "default": true,
+       "description": "Adds `timeStyle: \"short\"`.",
+       "propType": "—"
+      },
+      {
+       "name": "timeZone",
+       "label": "Time zone",
+       "type": "select",
+       "default": "UTC",
+       "options": [
+        "UTC",
+        "America/New_York",
+        "Europe/Berlin",
+        "Asia/Tokyo"
+       ],
+       "description": "`options.timeZone`. Without it the reader's zone is used.",
+       "propType": "string"
+      }
+     ],
+     "code": "import { Timestamp } from \"@ctrl-k/lapis\"\n\n<p className=\"text-sm\">\n  <Timestamp\n    date=\"2026-12-15T09:41:00Z\"\n    locale=\"en-US\"\n    options={{ dateStyle: \"long\", timeStyle: \"short\", timeZone: \"UTC\", timeZoneName: \"short\" }}\n  />\n</p>"
+    },
+    {
+     "id": "table",
+     "name": "Ages in a table",
+     "description": "A short age per row under an \"Age\" header, with one provider for the page. Here the provider fixes `now`.",
+     "controls": [
+      {
+       "name": "format",
+       "label": "Format",
+       "type": "select",
+       "default": "age",
+       "options": [
+        "age",
+        "relative"
+       ],
+       "description": "Format of the Age column.",
+       "propType": "\"relative\" | \"age\""
+      }
+     ],
+     "code": "import { Timestamp, TimestampProvider } from \"@ctrl-k/lapis\"\n\n<TimestampProvider now=\"2026-12-15T15:00:00Z\" locale=\"en-US\">\n  <table className=\"w-72 text-sm\">\n    <thead>…</thead>\n    <tbody>\n      {releases.map((release) => (\n        <tr key={release.name} className=\"border-t\">\n          <td className=\"py-1.5\">{release.name}</td>\n          <td className=\"py-1.5 text-right tabular-nums\">\n            <Timestamp date={release.createdAt} format=\"age\" />\n          </td>\n        </tr>\n      ))}\n    </tbody>\n  </table>\n</TimestampProvider>"
+    }
+   ]
+  },
+  {
    "slug": "toast",
    "name": "Toast",
    "description": "A brief, non-blocking notification that appears in a corner and dismisses itself.",
@@ -14623,7 +14829,7 @@
     {
      "id": "per-component",
      "heading": "Per-component notes",
-     "text": "Each component page has an Accessibility tab with its keyboard map, ARIA wiring and WCAG notes.\n\nJump straight to a component's Accessibility tab:\n\nAccordion\n\nAI label\n\nAI notice\n\nAI prefill field\n\nAlert\n\nAlert Dialog\n\nAttachment\n\nAvatar\n\nBadge\n\nBreadcrumb\n\nBubble\n\nButton\n\nButton Group\n\nCard\n\nChart\n\nChat message\n\nChat Panel\n\nChat status\n\nCheckbox\n\nCollapsible\n\nCombobox\n\nCommand\n\nDialog\n\nDropdown Menu\n\nEmpty\n\nField\n\nForm (TanStack)\n\nInput\n\nInput Group\n\nKbd\n\nLabel\n\nMarkdown\n\nMarker\n\nMessage\n\nMessage actions\n\nMessage scroller\n\nMeter\n\nPopover\n\nProgress\n\nPrompt input\n\nQuestionnaire\n\nRadio Group\n\nResizable\n\nResponse feedback\n\nScroll Area\n\nSelect\n\nSeparator\n\nSheet\n\nSkeleton\n\nSlider\n\nSpinner\n\nSwitch\n\nTable\n\nTabs\n\nTextarea\n\nTheme Switch\n\nToast\n\nToggle\n\nToggle Group\n\nTooltip"
+     "text": "Each component page has an Accessibility tab with its keyboard map, ARIA wiring and WCAG notes.\n\nJump straight to a component's Accessibility tab:\n\nAccordion\n\nAI label\n\nAI notice\n\nAI prefill field\n\nAlert\n\nAlert Dialog\n\nAttachment\n\nAvatar\n\nBadge\n\nBreadcrumb\n\nBubble\n\nButton\n\nButton Group\n\nCard\n\nChart\n\nChat message\n\nChat Panel\n\nChat status\n\nCheckbox\n\nCollapsible\n\nCombobox\n\nCommand\n\nDialog\n\nDropdown Menu\n\nEmpty\n\nField\n\nForm (TanStack)\n\nInput\n\nInput Group\n\nKbd\n\nLabel\n\nMarkdown\n\nMarker\n\nMessage\n\nMessage actions\n\nMessage scroller\n\nMeter\n\nPopover\n\nProgress\n\nPrompt input\n\nQuestionnaire\n\nRadio Group\n\nResizable\n\nResponse feedback\n\nScroll Area\n\nSelect\n\nSeparator\n\nSheet\n\nSkeleton\n\nSlider\n\nSpinner\n\nSwitch\n\nTable\n\nTabs\n\nTextarea\n\nTheme Switch\n\nTimestamp\n\nToast\n\nToggle\n\nToggle Group\n\nTooltip"
     }
    ]
   },

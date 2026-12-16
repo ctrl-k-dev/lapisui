@@ -38,6 +38,7 @@ export * from "./components/textarea";
 export * from "./components/theme-provider";
 export * from "./components/theme-script";
 export * from "./components/theme-switch";
+export * from "./components/timestamp";
 export * from "./components/toast";
 export * from "./components/toggle-group";
 export * from "./components/toggle";

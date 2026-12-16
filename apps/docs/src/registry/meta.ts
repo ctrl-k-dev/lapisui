@@ -837,6 +837,22 @@ export const registryMeta: ComponentMeta[] = [
     ]
   },
   {
+    "slug": "timestamp",
+    "name": "Timestamp",
+    "description": "A date and time in the reader's locale, absolute (\"Dec 15, 2026, 9:41 AM\"), relative (\"5 hours ago\") or as an age (\"5h\").",
+    "category": "Data display",
+    "tags": [
+      "time",
+      "date",
+      "relative time",
+      "time ago",
+      "age",
+      "datetime",
+      "locale",
+      "intl"
+    ]
+  },
+  {
     "slug": "toast",
     "name": "Toast",
     "description": "A brief, non-blocking notification that appears in a corner and dismisses itself.",

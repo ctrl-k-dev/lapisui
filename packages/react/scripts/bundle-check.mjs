@@ -51,6 +51,8 @@ const THEME_BUDGET = 1_950;
 const THEME_SWITCH_BUDGET = 31_300;
 // Measured ~16.3 kB (Base UI meter and its shared render internals), + 20%.
 const METER_BUDGET = 19_600;
+// Measured ~1.65 kB (clock, formatting, provider), + 20%.
+const TIMESTAMP_BUDGET = 2_000;
 
 // Markdown has its own budget: measured ~80 kB, of which ~52 kB is
 // react-markdown + remark-gfm, + 20%. The `forbidden` check also guards that
@@ -94,6 +96,16 @@ cases.push({
   spec: "@ctrl-k/lapis-react",
   code: `export { Meter, MeterLabel, MeterValue } from "@ctrl-k/lapis-react"`,
   budget: METER_BUDGET,
+  skipRender: true,
+});
+
+// Timestamp: no Base UI at all, just React and Intl. Budget: measured + 20%.
+cases.push({
+  name: `timestamp: import { Timestamp } from "@ctrl-k/lapis-react"`,
+  spec: "@ctrl-k/lapis-react",
+  code: `export { Timestamp, TimestampProvider } from "@ctrl-k/lapis-react"`,
+  budget: TIMESTAMP_BUDGET,
+  forbid: ["button"],
   skipRender: true,
 });
 

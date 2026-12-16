@@ -848,6 +848,18 @@
     "scenarioId": "default"
   },
   {
+    "slug": "timestamp",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "timestamp",
+    "scenarioId": "absolute-options"
+  },
+  {
+    "slug": "timestamp",
+    "scenarioId": "table"
+  },
+  {
     "slug": "toast",
     "scenarioId": "default"
   },
