@@ -260,7 +260,7 @@ export const RULES = [
     id: "styling/no-raw-colors",
     title: "Use semantic color tokens",
     summary:
-      "Use semantic tokens (`bg-primary`, `text-muted-foreground`, `border-border`, `text-destructive`, `text-success`) or Badge variants, never the raw palette (`bg-blue-500`, `text-gray-600`) or literal colors (`text-[#333]`). Tokens switch in dark mode and keep their contrast pairs.",
+      "Use semantic tokens (`bg-primary`, `text-muted-foreground`, `border-border`, `text-destructive`, `text-success`) or Badge variants, never the raw palette (`bg-blue-500`, `text-gray-600`) or literal colors (`text-[#333]`). Tokens switch in dark mode and keep their contrast pairs. To tell categories apart (releases, teams), use a categorical tone: `data-tone=\"1\"`…`\"5\"` on any element or the `tone` prop on Toggle, ToggleGroupItem, Badge, Meter and Card, then `bg-tone`, `border-tone`, `text-tone`, `text-tone-foreground` inside it.",
     severity: "error",
     category: "styling",
     checks: ["oxlint", "review"],
@@ -287,7 +287,7 @@ export const RULES = [
     id: "styling/no-restyle",
     title: "className is for layout",
     summary:
-      "Components own their color, typography, spacing and shape. Use `variant`/`size`; pass only layout classes (margin, width, flex, grid) through `className`, plus the per-component contracts in the lint preset.",
+      "Components own their color, typography, spacing and shape. Use `variant`/`size` (and `tone` for a categorical color); pass only layout classes (margin, width, flex, grid) through `className`, plus the per-component contracts in the lint preset.",
     severity: "error",
     category: "styling",
     checks: ["oxlint"],

@@ -124,6 +124,44 @@ describe("@ctrl-k/lapis-oxlint-config", () => {
       }
     })
 
+    it("accepts categorical tones: the tone prop, data-tone and the tone utilities on plain elements", async () => {
+      const toned = `import { Badge, Meter, ToggleGroup, ToggleGroupItem } from "@ctrl-k/lapis"
+
+export function Releases({ picked, setPicked }) {
+  return (
+    <div>
+      <ToggleGroup aria-label="Releases" value={picked} onValueChange={setPicked}>
+        <ToggleGroupItem value="r42" tone={4} variant="outline">R42</ToggleGroupItem>
+      </ToggleGroup>
+      <td data-tone="1" className="rounded-md border-2 border-tone bg-tone/5">
+        <Badge tone={1}>R41</Badge>
+        <span className="bg-tone text-tone-foreground ring-3 ring-tone/50">R41</span>
+        <span className="block h-1 bg-stripes text-tone" />
+        <Meter max={20} segments={[{ value: 12 }, { value: 3, pattern: "striped" }]} aria-valuetext="15 of 20, 3 deploying" />
+      </td>
+    </div>
+  )
+}
+`
+      const app = await createThemeApp({ "src/toned.tsx": toned })
+      try {
+        expect(await lint(["src/toned.tsx"], preset, app.dir)).toEqual([])
+      } finally {
+        await app.cleanup()
+      }
+    })
+
+    it("still reports a tone color passed through className on a Lapis component", async () => {
+      const app = await createThemeApp({
+        "src/restyled.tsx": `import { ToggleGroupItem } from "@ctrl-k/lapis"\nexport const R = () => <ToggleGroupItem value="r42" className="border-tone">R42</ToggleGroupItem>\n`,
+      })
+      try {
+        expect(codes(await lint(["src/restyled.tsx"], preset, app.dir))).toContain("shadcn(no-restyle)")
+      } finally {
+        await app.cleanup()
+      }
+    })
+
     it("matches only the Lapis stylesheet packages", () => {
       const { settings } = JSON.parse(readFileSync(preset, "utf8")) as { settings: { shadcn: { themeImports: string[] } } }
       const matches = (spec: string) => settings.shadcn.themeImports.some((pattern) => new RegExp(pattern).test(spec))

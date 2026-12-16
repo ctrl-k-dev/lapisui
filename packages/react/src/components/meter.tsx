@@ -4,6 +4,8 @@ import * as React from "react"
 import { Meter as MeterPrimitive } from "@base-ui/react/meter"
 import { cn } from "cn"
 
+import type { Tone } from "@ctrl-k/lapis-react/lib/tone"
+
 // Bundlers replace this; Lapis does not depend on Node types.
 declare const process: { env: { NODE_ENV?: string } }
 
@@ -17,7 +19,13 @@ interface MeterSegment {
   pattern?: MeterPattern
 }
 
-type MeterRootProps = Omit<MeterPrimitive.Root.Props, "value" | "aria-valuetext">
+type MeterRootProps = Omit<MeterPrimitive.Root.Props, "value" | "aria-valuetext"> & {
+  /**
+   * Categorical tone for the fill. Without it the fill uses the nearest
+   * ancestor's tone (`data-tone`), else `primary`.
+   */
+  tone?: Tone
+}
 
 /**
  * One value, one segment, or several segments. With several segments
@@ -55,6 +63,7 @@ function Meter({
   segments,
   min = 0,
   max = 100,
+  tone,
   ...props
 }: MeterProps) {
   const total = segments ? segments.reduce((sum, s) => sum + Math.max(0, s.value), 0) : (value ?? 0)
@@ -76,6 +85,7 @@ function Meter({
       min={min}
       max={max}
       data-slot="meter"
+      data-tone={tone}
       className={cn("flex flex-wrap gap-3", className)}
       {...props}
     >
@@ -109,7 +119,7 @@ function MeterTrack({ className, ...props }: MeterPrimitive.Track.Props) {
     <MeterPrimitive.Track
       data-slot="meter-track"
       className={cn(
-        "relative flex h-1.5 w-full items-center overflow-hidden rounded-full bg-muted text-[color:var(--tone,var(--primary))] forced-colors:outline forced-colors:outline-1",
+        "relative flex h-1.5 w-full items-center overflow-hidden rounded-full bg-muted text-tone forced-colors:outline forced-colors:outline-1",
         className
       )}
       {...props}

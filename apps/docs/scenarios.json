@@ -137,6 +137,10 @@
   },
   {
     "slug": "badge",
+    "scenarioId": "tones"
+  },
+  {
+    "slug": "badge",
     "scenarioId": "count"
   },
   {
@@ -902,6 +906,10 @@
   {
     "slug": "toggle-group",
     "scenarioId": "vertical"
+  },
+  {
+    "slug": "toggle-group",
+    "scenarioId": "tones"
   },
   {
     "slug": "toggle-group",

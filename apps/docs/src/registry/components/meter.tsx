@@ -25,11 +25,11 @@ export const meterDoc = defineComponent({
     "`aria-valuenow` is the sum of the segments. With more than one segment, `aria-valuetext` is required (TypeScript enforces it, and development builds warn) and must name each part, such as \"15 of 20, 3 deploying\".",
     "Always give the meter a name: a `MeterLabel` child, or `aria-label` when the label is elsewhere (a table header).",
     "Show the numbers as text too, with `MeterValue` or next to the meter. The bar repeats them for the eye.",
-    "The fill uses the `--tone` CSS variable when an ancestor sets it, and `primary` otherwise. Never color it through `className`.",
+    "Color it with a categorical `tone` (1–5), or let it pick up `data-tone` from an ancestor (a table row, a card), so the bar matches the rest of the item. Without a tone the fill is `primary`. Never color it through `className`.",
     "Set `locale` when the formatted value must not depend on the browser, such as in tests, screenshots or server rendering.",
   ],
   anatomy: [
-    { name: "Meter", description: "Root (`role=\"meter\"`). Takes `value` or `segments`, `min`, `max`, `format` and `locale`, and renders the track." },
+    { name: "Meter", description: "Root (`role=\"meter\"`). Takes `value` or `segments`, `min`, `max`, `tone`, `format` and `locale`, and renders the track." },
     { name: "MeterLabel", description: "Visible label, linked with `aria-labelledby`." },
     { name: "MeterValue", description: "Formatted value, right-aligned. Accepts a `(formattedValue, value) => ReactNode` child for custom text." },
     { name: "MeterTrack / MeterIndicator", description: "Bar parts for a single value. Exported for custom layouts, rendered by `Meter`." },
@@ -96,6 +96,10 @@ export const meterDoc = defineComponent({
           description: "Not a prop: `value` of the striped segment.",
           propType: "—",
         }),
+        control.select("tone", "Tone", ["none", "1", "2", "3", "4", "5"] as const, "4", {
+          description: "Categorical tone of the fill. Without one, an ancestor's `data-tone`, else `primary`.",
+          propType: "1 | 2 | 3 | 4 | 5",
+        }),
       ],
       render: (p) => {
         const on = Math.min(p.on, 20)
@@ -105,6 +109,7 @@ export const meterDoc = defineComponent({
             max={20}
             segments={[{ value: on }, { value: deploying, pattern: "striped" }]}
             aria-valuetext={deployText(on, deploying, 20)}
+            tone={p.tone === "none" ? undefined : (Number(p.tone) as 1 | 2 | 3 | 4 | 5)}
             className="w-44"
           >
             <MeterLabel>Staging</MeterLabel>
@@ -121,6 +126,7 @@ export const meterDoc = defineComponent({
             max: 20,
             segments: expr(`[{ value: ${on} }, { value: ${deploying}, pattern: "striped" }]`),
             "aria-valuetext": deployText(on, deploying, 20),
+            tone: p.tone === "none" ? undefined : expr(p.tone),
             className: "w-44",
           },
           [jsx("MeterLabel", {}, "Staging"), jsx("MeterValue", {}, `{() => "${on + deploying} of 20"}`)]
@@ -130,7 +136,7 @@ export const meterDoc = defineComponent({
     defineScenario({
       id: "in-table",
       name: "In a table",
-      description: "A count over the bar, the striped share as text under it, and the stage name from the column header.",
+      description: "A count over the bar, the striped share as text under it, the stage name from the column header, and the tone from the row's `data-tone`.",
       controls: [
         control.boolean("deploying", "Deploying", true, {
           description: "Not a prop: adds a striped segment and its line of text.",
@@ -152,7 +158,7 @@ export const meterDoc = defineComponent({
               </tr>
             </thead>
             <tbody>
-              <tr>
+              <tr data-tone="1">
                 <td className="w-36 px-2 py-1 align-top">
                   <span aria-hidden="true" className="mb-1 block font-semibold tabular-nums">
                     {12 + deploying} <span className="font-normal text-muted-foreground">of 20</span>
@@ -182,7 +188,7 @@ export const meterDoc = defineComponent({
       },
       code: (p) => {
         const deploying = p.deploying ? 3 : 0
-        return jsx("td", {}, [
+        return jsx("td", { "data-tone": "1" }, [
           jsx("span", { "aria-hidden": "true", className: "mb-1 block font-semibold tabular-nums" }, [
             `${12 + deploying} <span className="font-normal text-muted-foreground">of 20</span>`,
           ]),
@@ -210,7 +216,7 @@ export const meterDoc = defineComponent({
     notes: [
       "WCAG 1.1.1 / 4.1.2 Name, Role, Value: label every meter. A meter is a measurement, not task progress; use Progress (`role=\"progressbar\"`) for an upload or a job.",
       "WCAG 1.4.1 Use of Color: solid and striped segments differ by pattern, not only by color, and the numbers are also shown as text.",
-      "WCAG 1.4.11 Non-text Contrast: the fill and the stripes reach 3:1 against the `muted` track and the page in both themes (`primary`, or a categorical tone). The docs contrast audit measures every segment.",
+      "WCAG 1.4.11 Non-text Contrast: the fill and the stripes reach 3:1 against the `muted` track and the page in both themes, for `primary` and all five tones (lowest: tone 1 on the dark track, 3.39:1). The docs contrast audit measures every segment.",
       "WCAG 2.3.3 Animation from Interactions: the stripes never move. A width change transitions, and not at all with reduced motion.",
       "Forced colors (Windows High Contrast): the track gets an outline, solid segments are drawn in `CanvasText` and stripes in `CanvasText` on `Canvas`, so both stay visible and distinct.",
     ],

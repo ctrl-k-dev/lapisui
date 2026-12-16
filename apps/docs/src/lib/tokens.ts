@@ -72,6 +72,15 @@ export const SEMANTIC_PAIRS: SemanticPair[] = [
   { background: "background", foreground: "border", kind: "ui" },
 ]
 
+/**
+ * Categorical tones: a solid fill behind `tone-foreground` text (4.5:1), and the
+ * tone as a graphic on the `muted` track of a Meter (3:1, WCAG 1.4.11).
+ */
+export const TONE_PAIRS: SemanticPair[] = [
+  ...[1, 2, 3, 4, 5].map((n) => ({ background: `tone-${n}`, foreground: "tone-foreground", kind: "text" as const })),
+  ...[1, 2, 3, 4, 5].map((n) => ({ background: "muted", foreground: `tone-${n}`, kind: "ui" as const })),
+]
+
 /** Categorical chart colors, in assignment order. Each needs 3:1 against the background (WCAG 1.4.11). */
 export const CHART_PAIRS: SemanticPair[] = [1, 2, 3, 4, 5].map((n) => ({
   background: "background",

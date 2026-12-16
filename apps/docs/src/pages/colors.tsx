@@ -26,6 +26,7 @@ import {
   CVD_THRESHOLDS,
   PRIMITIVE_SCALES,
   SEMANTIC_PAIRS,
+  TONE_PAIRS,
   contrast,
   scaleSteps,
   chartVisionRows,
@@ -112,6 +113,48 @@ export function ColorsPage() {
             <VisionStrip key={theme} theme={theme} />
           ))}
         </div>
+      </section>
+
+      <section aria-labelledby="tone-heading" className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 id="tone-heading" className="font-heading text-xl font-semibold tracking-tight">
+            Categorical tones
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Five accent colors for items that must be told apart, such as releases, teams or
+            projects. Not for status: <code className="font-mono">destructive</code> and{" "}
+            <code className="font-mono">success</code> mean something, a tone only says which one.
+            Tone N has the hue of chart-N, at a lightness that reaches 4.5:1 as text on the page and
+            behind <code className="font-mono">tone-foreground</code>, and 3:1 as a graphic on{" "}
+            <code className="font-mono">muted</code>, in both themes. Set{" "}
+            <code className="font-mono">data-tone=&quot;1&quot;</code> to{" "}
+            <code className="font-mono">&quot;5&quot;</code> on any element, or the{" "}
+            <code className="font-mono">tone</code> prop on{" "}
+            <Link to="/components/toggle-group" className="font-medium text-foreground underline underline-offset-4">
+              Toggle Group
+            </Link>
+            ,{" "}
+            <Link to="/components/badge" className="font-medium text-foreground underline underline-offset-4">
+              Badge
+            </Link>
+            ,{" "}
+            <Link to="/components/meter" className="font-medium text-foreground underline underline-offset-4">
+              Meter
+            </Link>{" "}
+            and Card: everything inside reads <code className="font-mono">--tone</code> (
+            <code className="font-mono">bg-tone</code>, <code className="font-mono">border-tone</code>,{" "}
+            <code className="font-mono">text-tone</code>). Tone 2 is orange, which can read as a
+            warning next to status colors; skip it there. Never rely on the tone alone: keep a name
+            or a number next to it.
+          </p>
+        </div>
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5" data-testid="tone-pairs">
+          {TONE_PAIRS.map((pair) => (
+            <li key={`${pair.background}/${pair.foreground}`} className="flex">
+              <SemanticSwatch pair={pair} theme={resolvedTheme} />
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section aria-labelledby="primitive-heading" className="flex flex-col gap-4">

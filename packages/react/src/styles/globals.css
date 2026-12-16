@@ -5,6 +5,9 @@
 @import "@ctrl-k/lapis-tokens/css";
 
 @custom-variant dark (&:is(.dark *));
+/* An element with data-tone, or inside one. :is (not :where) so a toned
+   rule outranks the untoned one it replaces (hover:bg-muted, ...). */
+@custom-variant toned (&:is([data-tone], [data-tone] *));
 @source "../../../apps/**/*.{ts,tsx}";
 @source "../**/*.{ts,tsx}";
 @source "../../dist/**/*.js";
@@ -27,6 +30,9 @@
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
+  /* Categorical tone: the nearest data-tone (or an app's own --tone), else primary. */
+  --color-tone: var(--tone, var(--primary));
+  --color-tone-foreground: var(--tone-foreground);
   --color-ai: var(--ai);
   --color-ai-foreground: var(--ai-foreground);
   --color-ai-muted: var(--ai-muted);
@@ -89,6 +95,25 @@
   }
   .dark {
     color-scheme: dark;
+  }
+
+  /* Categorical tones. Set on any element; everything inside reads --tone.
+     Any other data-tone value (data-tone="") marks an element as toned and
+     keeps the --tone the app sets itself. */
+  [data-tone="1"] {
+    --tone: var(--tone-1);
+  }
+  [data-tone="2"] {
+    --tone: var(--tone-2);
+  }
+  [data-tone="3"] {
+    --tone: var(--tone-3);
+  }
+  [data-tone="4"] {
+    --tone: var(--tone-4);
+  }
+  [data-tone="5"] {
+    --tone: var(--tone-5);
   }
 
   /* Touch targets: on coarse pointers (phones, tablets) icon-only buttons and

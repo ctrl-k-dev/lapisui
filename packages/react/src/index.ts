@@ -1,4 +1,5 @@
 export { cn } from "./lib/utils";
+export type { Tone } from "./lib/tone";
 export * from "./components/accordion";
 export * from "./components/alert-dialog";
 export * from "./components/alert";

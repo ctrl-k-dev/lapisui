@@ -742,6 +742,10 @@ const TOKEN_HINTS: [RegExp, string][] = [
   [/^(text|bg|border)-(green|emerald|lime|teal)-/, 'text-success / bg-success/8, or <Badge variant="success">'],
   [/^(text|bg|border|ring)-(blue|indigo|sky)-/, "text-primary / bg-primary / ring-ring"],
   [/^(text|bg)-(violet|purple)-/, "text-ai / bg-ai-muted (for AI content)"],
+  [
+    /^(text|bg|border|ring)-(pink|fuchsia|cyan|orange|amber|yellow)-/,
+    'a categorical tone for categories (data-tone="1".."5" or the tone prop, then bg-tone / border-tone / text-tone)',
+  ],
 ]
 
 function suggestToken(utility: string): string {

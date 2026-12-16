@@ -1,4 +1,4 @@
-import { useId } from "react"
+import { useId, useState } from "react"
 import {
   BoldIcon,
   ItalicIcon,
@@ -87,6 +87,27 @@ function DaysDemo(p: { spacing: string; disabled: boolean }) {
   )
 }
 
+const RELEASES = [
+  { id: "r42", number: 42, tone: 4, age: "5h" },
+  { id: "r41", number: 41, tone: 1, age: "1d" },
+  { id: "r40", number: 40, tone: 3, age: "3d" },
+  { id: "r39", number: 39, tone: 5, age: "6d" },
+] as const
+
+function TonesDemo(p: { picked: string }) {
+  const [picked, setPicked] = useState<string[]>(p.picked === "none" ? [] : [p.picked])
+  return (
+    <ToggleGroup variant="outline" aria-label="Releases in the pipeline" value={picked} onValueChange={setPicked}>
+      {RELEASES.map((r) => (
+        <ToggleGroupItem key={r.id} value={r.id} tone={r.tone}>
+          R{r.number}
+          <span className="font-normal">{r.age}</span>
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
+  )
+}
+
 export const toggleGroupDoc = defineComponent({
   slug: "toggle-group",
   name: "Toggle Group",
@@ -105,6 +126,7 @@ export const toggleGroupDoc = defineComponent({
     "With a visible caption, render it as `FieldTitle` with an `id` and point the group's `aria-labelledby` at it (ToggleGroup isn't labelable, so FieldLabel's `htmlFor` won't work).",
     "Set `orientation=\"vertical\"` to stack items; arrow-key navigation switches to Up/Down. Combine with `spacing={0}` for a vertical segmented control.",
     "In single mode, clicking the pressed item un-presses it, leaving no value. Guard against an empty array in `onValueChange` if a value is required.",
+    "Items that stand for categories (releases, teams) can take a categorical `tone` (1–5): with `variant=\"outline\"` the border takes the tone and a pressed item fills with it. A `data-tone` on a wrapper tones every item inside. Don't color items through `className`.",
   ],
   anatomy: [
     { name: "ToggleGroup", description: "Root. Manages pressed values, roving focus, variant, size and spacing." },
@@ -264,6 +286,38 @@ export const toggleGroupDoc = defineComponent({
         ),
     }),
     defineScenario({
+      id: "tones",
+      name: "Categorical tones",
+      description: "One pill per release, each in its own tone: single, clearable, one Tab stop. The pressed pill fills with its tone.",
+      controls: [
+        control.select("picked", "Pressed", ["none", "r42", "r41", "r40", "r39"] as const, "r41", {
+          description: "Not a prop: the initial `value` (single selection; press it again to clear).",
+          propType: "—",
+        }),
+      ],
+      render: (p) => <TonesDemo key={p.picked} {...p} />,
+      code: (p) =>
+        [
+          `const [picked, setPicked] = useState<string[]>(${p.picked === "none" ? "[]" : `["${p.picked}"]`})`,
+          "",
+          jsx(
+            "ToggleGroup",
+            {
+              variant: "outline",
+              "aria-label": "Releases in the pipeline",
+              value: expr("picked"),
+              onValueChange: expr("setPicked"),
+            },
+            RELEASES.map((r) =>
+              jsx("ToggleGroupItem", { value: r.id, tone: r.tone }, [
+                `R${r.number}`,
+                `<span className="font-normal">${r.age}</span>`,
+              ])
+            )
+          ),
+        ].join("\n"),
+    }),
+    defineScenario({
       id: "multiple",
       name: "Multiple selection",
       description: "Pick several weekdays. Single-letter items each carry a full-name `aria-label`.",
@@ -313,6 +367,7 @@ export const toggleGroupDoc = defineComponent({
       "WCAG 4.1.2 Name, Role, Value: icon-only items need an `aria-label` each; the icon itself is decorative.",
       "WCAG 2.5.3 Label in Name: abbreviated items (\"M\" for Monday) get the full name as `aria-label`. Speech-input users may say the visible letter, so keep abbreviations predictable.",
       "WCAG 1.4.11 Non-text Contrast: pressed items use a `bg-muted` fill. Use the `outline` variant (or check 3:1) so pressed and unpressed items are distinguishable.",
+      "WCAG 1.4.1 Use of Color: a tone tells items apart but never alone: keep the name (\"R42\") in the item. Pressed toned items fill with the tone and switch to `tone-foreground` text (4.5:1 in both themes); the tone border reaches 3:1 against the page.",
       "WCAG 2.1.1 Keyboard: arrow keys move focus but don't change the pressed state; users press Space or Enter. Explain this pattern if the group behaves like a radio set.",
       "WCAG 2.5.8 Target Size: with `size=\"sm\"` and `spacing={0}` items are at least 32px wide and touch each other. Keep the default size on touch layouts.",
     ],

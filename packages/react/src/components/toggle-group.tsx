@@ -5,6 +5,7 @@ import { type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 import { toggleVariants } from "@ctrl-k/lapis-react/components/toggle"
+import type { Tone } from "@ctrl-k/lapis-react/lib/tone"
 
 const ToggleGroupContext = React.createContext<
   VariantProps<typeof toggleVariants> & {
@@ -60,13 +61,19 @@ function ToggleGroupItem({
   children,
   variant = "default",
   size = "default",
+  tone,
   ...props
-}: TogglePrimitive.Props & VariantProps<typeof toggleVariants>) {
+}: TogglePrimitive.Props &
+  VariantProps<typeof toggleVariants> & {
+    /** Categorical tone: outline border and pressed fill. Also inherited from an ancestor's `data-tone`. */
+    tone?: Tone
+  }) {
   const context = React.useContext(ToggleGroupContext)
 
   return (
     <TogglePrimitive
       data-slot="toggle-group-item"
+      data-tone={tone}
       data-variant={context.variant || variant}
       data-size={context.size || size}
       data-spacing={context.spacing}

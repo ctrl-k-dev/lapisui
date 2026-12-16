@@ -72,6 +72,7 @@ export const cardDoc = defineComponent({
   usage: [
     "Use the full composition: `CardHeader` with `CardTitle` and `CardDescription`, the body in `CardContent`, actions in `CardFooter`. Don't put everything in `CardContent`.",
     "One card should cover one subject. Use several cards in a grid for a dashboard, not one card with sections.",
+    "A card about one item of a category (a release, a team) can take a categorical `tone` (1–5): the frame takes the tone, and toned parts inside (Badge, Meter, Toggle) follow it.",
     "Put a single secondary action (a menu, a link, a badge) in `CardAction`; it sits top-right of the header.",
     "Use `size=\"sm\"` for dense layouts such as sidebars or grids of stats.",
     "`CardTitle` is a `<div>`. If the card title should be a heading in the page outline, render a heading inside it (`<CardTitle><h2>…</h2></CardTitle>`).",

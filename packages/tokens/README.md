@@ -27,6 +27,8 @@ Components should use semantic tokens. Primitives are there for building new rol
 4. If components draw the role as a translucent tint (`bg-x/8 text-x`, like `destructive` and `success`), add the tint and its hover alpha over `background`, `card` and `muted` to `test/tint-contrast.test.ts`, plus any focus ring it uses.
 5. Expose the role to Tailwind in `packages/react/src/styles/globals.css` (`--color-x: var(--x)` in `@theme inline`) and list it in the docs (`apps/docs/src/lib/tokens.ts`).
 
+Categorical tones: `tone-1` … `tone-5` and `tone-foreground`. One accent color per item that must be told apart (a release, a team), not status. Tone N has the hue of `chart-N` (blue, orange, violet, teal, pink) at a lightness that `test/tone-contrast.test.ts` holds to 3:1 as a graphic on `background`, `card` and `muted`, 4.5:1 as text on `background` and `card`, 4.5:1 behind `tone-foreground`, and the chart palette's distinctness floors. The values are precomputed steps of the primitive ramps rather than a relative-color clamp, so they work in every browser and the tests check the exact colors. `@ctrl-k/lapis-react/globals.css` maps `data-tone="N"` to `--tone`.
+
 Status roles: `destructive` (errors, failures) and `success` (healthy, deployed, completed). Both are text colors used on a tint of themselves (Badge `destructive` and `success`), so neither has a `-foreground` pair.
 
 ## Outputs (`pnpm build` → `dist/`)

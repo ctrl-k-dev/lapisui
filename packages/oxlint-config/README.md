@@ -92,7 +92,7 @@ To count another design-system package too, append its pattern: `"themeImports":
 | `Collapsible`, `CollapsibleTrigger`, `CollapsibleContent` | everything | Unstyled primitives |
 | everything | `tabular-nums` | Numeral alignment only |
 
-Colors are never opened up: use a variant or a semantic token on a plain wrapper element.
+Colors are never opened up: use a variant, a categorical `tone` (the `tone` prop on Toggle, ToggleGroupItem, Badge, Meter and Card, or `data-tone="1"`…`"5"` on a wrapper), or a semantic token on a plain wrapper element. The tone utilities (`bg-tone`, `border-tone`, `text-tone`, `text-tone-foreground`, `ring-tone`) are Lapis theme colors, so `no-raw-colors` accepts them.
 
 ## Adjusting the preset
 
