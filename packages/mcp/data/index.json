@@ -1,9 +1,9 @@
 {
  "version": 1,
- "generatedAt": "2026-12-16T01:39:31.572Z",
+ "generatedAt": "2026-12-16T03:51:11.913Z",
  "library": {
   "name": "@ctrl-k/lapis",
-  "version": "0.3.0"
+  "version": "0.4.0"
  },
  "conventions": {
   "package": "@ctrl-k/lapis",
