@@ -375,6 +375,40 @@ export function measureContrast(opts: MeasureOptions): Finding[] {
     });
   }
 
+  // ---------- data graphics (1.4.11): meter and progress fills ----------
+  // A fill, or the stripes of a striped segment (drawn in `color`, over the
+  // track), must reach 3:1 against the track and against the surface around it.
+  // An indeterminate progress bar pulses, so it has no single color to measure.
+  const FILL =
+    "[data-slot=meter-indicator], [data-slot=meter-segment], [data-slot=progress-indicator]:not([data-indeterminate])";
+  for (const el of Array.from(root.querySelectorAll(FILL))) {
+    if (isHidden(el)) continue;
+    const track = el.parentElement;
+    if (!track) continue;
+    const cs = getComputedStyle(el);
+    const striped = cs.backgroundImage !== "none";
+    const mark = parse(striped ? cs.color : cs.backgroundColor);
+    const onTrack = pixel(track, [mark]);
+    const trackBg = pixel(track).bg;
+    const surface = track.parentElement ? pixel(track.parentElement).bg : canvasColor;
+    const vsTrack = ratio(onTrack.fg, trackBg);
+    const vsSurface = ratio(onTrack.fg, surface);
+    const worst = vsTrack <= vsSurface ? { c: vsTrack, bg: trackBg, what: "track" } : { c: vsSurface, bg: surface, what: "surface" };
+    push({
+      kind: "ui",
+      selector: describe(el),
+      slot: slotOf(el),
+      text: (el.closest("[role=meter], [role=progressbar]")?.getAttribute("aria-valuetext") ?? "").slice(0, 40),
+      fg: hex(onTrack.fg),
+      bg: hex(worst.bg),
+      ratio: worst.c,
+      required: 3,
+      disabled: isDisabled(el),
+      uncertain: onTrack.uncertain,
+      note: `${striped ? "stripes" : "fill"} vs ${worst.what} (track ${vsTrack.toFixed(2)}, surface ${vsSurface.toFixed(2)})`,
+    });
+  }
+
   // ---------- focus indicator ----------
   // Indicators are searched on the focused element and up to 3 ancestors (InputGroup,
   // slider thumb, ...). Only properties that differ from the unfocused snapshot taken by

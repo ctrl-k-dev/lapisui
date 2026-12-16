@@ -49,6 +49,7 @@ export const toggleDoc = defineComponent({
     "Use for an on/off state that applies immediately, such as bold in an editor toolbar or a \"favourite\" button.",
     "For settings in a form, use Switch or Checkbox. For a set of related options, use ToggleGroup.",
     "Icon-only toggles need an `aria-label`. Keep the label constant; the pressed state is announced separately.",
+    "A toggle that stands for a category can take a categorical `tone` (1–5) or inherit one from an ancestor's `data-tone`: the `outline` border takes the tone and the pressed state fills with it. Not for status, and not through `className`.",
     "Control it with `pressed` / `onPressedChange`, or set `defaultPressed` for uncontrolled use.",
     "Icons inside a Toggle are sized by the component; with text, add `data-icon=\"inline-start\"`.",
     "Several independent toggles side by side (Bold, Italic, Underline) are better as a `ToggleGroup multiple`, which adds a group label and arrow-key navigation.",

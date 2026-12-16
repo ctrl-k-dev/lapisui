@@ -47,6 +47,7 @@ export const badgeDoc = defineComponent({
     "Badges are not buttons. If the badge links somewhere, render it as an anchor with `render={<a href=\"…\" />}`. Use a Button or Toggle for actions and filters.",
     "Icons take `data-icon=\"inline-start\"` or `\"inline-end\"`; the badge sizes them to 12px, so don't add size classes.",
     "Don't build custom status pills from styled spans; use Badge so colours and focus styles stay consistent.",
+    "For categories that must be told apart (a release, a team), pass a categorical `tone` (1–5): a `default` badge fills with the tone, an `outline` badge takes it as its border. Status variants ignore it. A `data-tone` on any ancestor tones the badges inside too.",
   ],
   anatomy: [
     { name: "Badge", description: "Root element. Renders a `<span>` by default, or any element passed to `render`." },
@@ -124,6 +125,39 @@ export const badgeDoc = defineComponent({
         ),
     }),
     defineScenario({
+      id: "tones",
+      name: "Categorical tones",
+      description: "Release links told apart by tone, filled or outlined. The tone comes from the `tone` prop or a wrapper's `data-tone`. A filled link stays opaque on hover and underlines.",
+      controls: [
+        control.select("variant", "Variant", ["default", "outline"] as const, "default", {
+          description: "`default` fills with the tone; `outline` takes it as the border.",
+        }),
+      ],
+      render: (p) => (
+        <div className="flex flex-wrap items-center gap-2">
+          {([1, 2, 3, 4, 5] as const).map((tone) => (
+            <Badge key={tone} tone={tone} variant={p.variant} render={<a href={`#r${40 + tone}`} />}>
+              R{40 + tone}
+            </Badge>
+          ))}
+        </div>
+      ),
+      code: (p) =>
+        jsx(
+          "div",
+          { className: "flex flex-wrap items-center gap-2" },
+          [1, 2, 3, 4, 5].map((tone) => jsx(
+              "Badge",
+              {
+                tone: expr(String(tone)),
+                variant: nd(p.variant, "default"),
+                render: expr(`<a href="#r${40 + tone}" />`),
+              },
+              `R${40 + tone}`
+            ))
+        ),
+    }),
+    defineScenario({
       id: "count",
       name: "Count",
       description: "A numeric badge next to a label, e.g. unread items.",
@@ -175,6 +209,7 @@ export const badgeDoc = defineComponent({
       "WCAG 1.3.1 Info and Relationships: a badge is visual decoration of nearby content. If it states something important (e.g. \"Required\"), that information must also exist in the markup the control references.",
       "WCAG 2.5.8 Target Size (Minimum): badges are 20px tall. Link badges fall below the 24×24 target, so give them enough spacing or use a Button for primary navigation.",
       "WCAG 2.4.4 Link Purpose: link badges need text that makes sense out of context (\"Changelog\", not \"New\").",
+      "Categorical tones: a toned `default` badge draws `tone-foreground` text on the tone (4.5:1 for all five tones in both themes, checked by the token tests). The tone only tells badges apart; the label still names the item.",
     ],
   },
 })

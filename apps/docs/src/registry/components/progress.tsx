@@ -29,7 +29,7 @@ export const progressDoc = defineComponent({
     "Always include a `ProgressLabel` so the bar has an accessible name.",
     "Add `ProgressValue` to show the formatted percentage. Pass `format` (Intl.NumberFormat options) for other units.",
     "Track and indicator are rendered for you. Children (label and value) are laid out above the bar.",
-    "To show a measurement that isn't task progress (disk usage, a score), use Meter semantics instead.",
+    "To show a measurement that isn't task progress (disk usage, seats taken, targets on a release), use Meter (`role=\"meter\"`). Meter also draws several segments, such as solid and striped shares.",
     "For counts or sizes, set `max` to the total and render `ProgressValue` with a function child `(formattedValue, value) => …` that returns text such as \"3 of 10\". Pass a matching `getAriaValueText` so screen readers hear the same thing.",
     "Set `locale` when you need formatting that doesn't depend on the user's browser (e.g. in tests or screenshots).",
     "When stacking several bars, give each its own `ProgressLabel` naming the item (file name, step).",

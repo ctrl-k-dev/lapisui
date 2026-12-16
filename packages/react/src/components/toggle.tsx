@@ -4,13 +4,15 @@ import { Toggle as TogglePrimitive } from "@base-ui/react/toggle"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
+import type { Tone } from "@ctrl-k/lapis-react/lib/tone"
+
 const toggleVariants = cva(
-  "group/toggle inline-flex items-center justify-center gap-1 rounded-lg text-sm font-medium whitespace-nowrap transition-all outline-none hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/75 disabled:pointer-events-none disabled:opacity-60 aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-pressed:bg-muted data-[state=on]:bg-muted dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/toggle inline-flex items-center justify-center gap-1 rounded-lg text-sm font-medium whitespace-nowrap transition-all outline-none hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/75 disabled:pointer-events-none disabled:opacity-60 aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-pressed:bg-muted data-[state=on]:bg-muted dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 toned:hover:bg-tone/10 toned:aria-pressed:bg-tone toned:aria-pressed:text-tone-foreground toned:aria-pressed:hover:bg-tone toned:aria-pressed:hover:text-tone-foreground",
   {
     variants: {
       variant: {
         default: "bg-transparent",
-        outline: "border border-input bg-transparent hover:bg-muted",
+        outline: "border border-input bg-transparent hover:bg-muted toned:border-tone",
       },
       size: {
         default:
@@ -30,12 +32,18 @@ function Toggle({
   className,
   variant = "default",
   size = "default",
+  tone,
   ...props
-}: TogglePrimitive.Props & VariantProps<typeof toggleVariants>) {
+}: TogglePrimitive.Props &
+  VariantProps<typeof toggleVariants> & {
+    /** Categorical tone: outline border and pressed fill. Also inherited from an ancestor's `data-tone`. */
+    tone?: Tone
+  }) {
   return (
     <TogglePrimitive
       data-slot="toggle"
       data-size={size}
+      data-tone={tone}
       className={cn(toggleVariants({ variant, size, className }))}
       {...props}
     />

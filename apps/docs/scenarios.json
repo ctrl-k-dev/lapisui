@@ -137,6 +137,10 @@
   },
   {
     "slug": "badge",
+    "scenarioId": "tones"
+  },
+  {
+    "slug": "badge",
     "scenarioId": "count"
   },
   {
@@ -568,6 +572,18 @@
     "scenarioId": "jump"
   },
   {
+    "slug": "meter",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "meter",
+    "scenarioId": "segments"
+  },
+  {
+    "slug": "meter",
+    "scenarioId": "in-table"
+  },
+  {
     "slug": "popover",
     "scenarioId": "default"
   },
@@ -836,6 +852,18 @@
     "scenarioId": "default"
   },
   {
+    "slug": "timestamp",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "timestamp",
+    "scenarioId": "absolute-options"
+  },
+  {
+    "slug": "timestamp",
+    "scenarioId": "table"
+  },
+  {
     "slug": "toast",
     "scenarioId": "default"
   },
@@ -878,6 +906,10 @@
   {
     "slug": "toggle-group",
     "scenarioId": "vertical"
+  },
+  {
+    "slug": "toggle-group",
+    "scenarioId": "tones"
   },
   {
     "slug": "toggle-group",

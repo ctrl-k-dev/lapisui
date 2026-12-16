@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-15T12:04:35.266Z",
+ "generatedAt": "2026-12-16T01:39:31.572Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.3.0"
@@ -98,6 +98,7 @@
    "CheckboxField",
    "Collapsible",
    "CollapsibleContent",
+   "CollapsibleIndicator",
    "CollapsibleTrigger",
    "Combobox",
    "ComboboxChip",
@@ -200,6 +201,11 @@
    "MessageScrollerItem",
    "MessageScrollerProvider",
    "MessageScrollerViewport",
+   "Meter",
+   "MeterIndicator",
+   "MeterLabel",
+   "MeterTrack",
+   "MeterValue",
    "Popover",
    "PopoverContent",
    "PopoverDescription",
@@ -294,6 +300,8 @@
    "ThemeProvider",
    "ThemeScript",
    "ThemeSwitch",
+   "Timestamp",
+   "TimestampProvider",
    "Toast",
    "ToastAction",
    "ToastClose",
@@ -381,6 +389,9 @@
    "MessageActionsProps",
    "MessageCopyActionProps",
    "MessageRegenerateActionProps",
+   "MeterPattern",
+   "MeterProps",
+   "MeterSegment",
    "PromptInputAttachButtonProps",
    "PromptInputProps",
    "PromptInputStatus",
@@ -408,7 +419,11 @@
    "ThemeHtmlProps",
    "ThemeOptions",
    "ThemeProviderProps",
-   "ThemeSwitchProps"
+   "ThemeSwitchProps",
+   "TimestampFormat",
+   "TimestampProps",
+   "TimestampProviderProps",
+   "Tone"
   ]
  },
  "components": [
@@ -2383,7 +2398,8 @@
     "`success` and `destructive` differ mainly in hue, which many colour-blind users can't tell apart. Always pair them with a label that states the status, and add an icon where the status matters.",
     "Badges are not buttons. If the badge links somewhere, render it as an anchor with `render={<a href=\"…\" />}`. Use a Button or Toggle for actions and filters.",
     "Icons take `data-icon=\"inline-start\"` or `\"inline-end\"`; the badge sizes them to 12px, so don't add size classes.",
-    "Don't build custom status pills from styled spans; use Badge so colours and focus styles stay consistent."
+    "Don't build custom status pills from styled spans; use Badge so colours and focus styles stay consistent.",
+    "For categories that must be told apart (a release, a team), pass a categorical `tone` (1–5): a `default` badge fills with the tone, an `outline` badge takes it as its border. Status variants ignore it. A `data-tone` on any ancestor tones the badges inside too."
    ],
    "anatomy": [
     {
@@ -2418,7 +2434,8 @@
      "WCAG 1.4.3 Contrast: `default`, `secondary` and `outline` text meet 4.5:1. `destructive` and `success` use tinted text on an 8% (light) or 10% (dark) tint of the same colour, tested at 4.5:1 over `--background`, `--card` and `--muted`, including the link hover tint; check them on custom surfaces.",
      "WCAG 1.3.1 Info and Relationships: a badge is visual decoration of nearby content. If it states something important (e.g. \"Required\"), that information must also exist in the markup the control references.",
      "WCAG 2.5.8 Target Size (Minimum): badges are 20px tall. Link badges fall below the 24×24 target, so give them enough spacing or use a Button for primary navigation.",
-     "WCAG 2.4.4 Link Purpose: link badges need text that makes sense out of context (\"Changelog\", not \"New\")."
+     "WCAG 2.4.4 Link Purpose: link badges need text that makes sense out of context (\"Changelog\", not \"New\").",
+     "Categorical tones: a toned `default` badge draws `tone-foreground` text on the tone (4.5:1 for all five tones in both themes, checked by the token tests). The tone only tells badges apart; the label still names the item."
     ]
    },
    "props": [
@@ -2552,6 +2569,25 @@
       }
      ],
      "code": "import { ArrowUpRightIcon } from \"lucide-react\"\nimport { Badge } from \"@ctrl-k/lapis\"\n\n<Badge variant=\"outline\" render={<a href=\"#\" />}>\n  Changelog\n  <ArrowUpRightIcon data-icon=\"inline-end\" />\n</Badge>"
+    },
+    {
+     "id": "tones",
+     "name": "Categorical tones",
+     "description": "Release links told apart by tone, filled or outlined. The tone comes from the `tone` prop or a wrapper's `data-tone`. A filled link stays opaque on hover and underlines.",
+     "controls": [
+      {
+       "name": "variant",
+       "label": "Variant",
+       "type": "select",
+       "default": "default",
+       "options": [
+        "default",
+        "outline"
+       ],
+       "description": "`default` fills with the tone; `outline` takes it as the border."
+      }
+     ],
+     "code": "import { Badge } from \"@ctrl-k/lapis\"\n\n<div className=\"flex flex-wrap items-center gap-2\">\n  <Badge tone={1} render={<a href=\"#r41\" />}>R41</Badge>\n  <Badge tone={2} render={<a href=\"#r42\" />}>R42</Badge>\n  <Badge tone={3} render={<a href=\"#r43\" />}>R43</Badge>\n  <Badge tone={4} render={<a href=\"#r44\" />}>R44</Badge>\n  <Badge tone={5} render={<a href=\"#r45\" />}>R45</Badge>\n</div>"
     },
     {
      "id": "count",
@@ -3738,6 +3774,7 @@
    "usage": [
     "Use the full composition: `CardHeader` with `CardTitle` and `CardDescription`, the body in `CardContent`, actions in `CardFooter`. Don't put everything in `CardContent`.",
     "One card should cover one subject. Use several cards in a grid for a dashboard, not one card with sections.",
+    "A card about one item of a category (a release, a team) can take a categorical `tone` (1–5): the frame takes the tone, and toned parts inside (Badge, Meter, Toggle) follow it.",
     "Put a single secondary action (a menu, a link, a badge) in `CardAction`; it sits top-right of the header.",
     "Use `size=\"sm\"` for dense layouts such as sidebars or grids of stats.",
     "`CardTitle` is a `<div>`. If the card title should be a heading in the page outline, render a heading inside it (`<CardTitle><h2>…</h2></CardTitle>`).",
@@ -5218,16 +5255,17 @@
    "imports": [
     "Collapsible",
     "CollapsibleTrigger",
-    "CollapsibleContent"
+    "CollapsibleContent",
+    "CollapsibleIndicator"
    ],
-   "importLine": "import { Collapsible, CollapsibleTrigger, CollapsibleContent } from \"@ctrl-k/lapis\"",
+   "importLine": "import { Collapsible, CollapsibleTrigger, CollapsibleContent, CollapsibleIndicator } from \"@ctrl-k/lapis\"",
    "path": "/components/collapsible",
    "usage": [
     "Use to hide secondary details, such as advanced options or the rest of a list, behind a toggle.",
     "Collapsible is unstyled: render the trigger as a Button with `render={<Button />}` and lay out the content yourself.",
     "Use `defaultOpen` for uncontrolled state, or `open` with `onOpenChange` to control it.",
     "Keep content that is visible either way outside `CollapsibleContent`.",
-    "A trigger with a text label (\"Advanced settings\") needs no `aria-label`. Rotate a chevron with the trigger's `data-panel-open` attribute instead of swapping icons.",
+    "A trigger with a text label (\"Advanced settings\") needs no `aria-label`. Put a `CollapsibleIndicator` after the label: a chevron that turns up while the panel is open, also when the trigger renders a Button.",
     "Closed panels unmount by default, so form fields inside lose their state. Set `keepMounted` on CollapsibleContent if values must survive closing or be submitted with the form.",
     "For several related sections, use Accordion."
    ],
@@ -5243,6 +5281,10 @@
     {
      "name": "CollapsibleContent",
      "description": "The panel that is shown or hidden. Takes `keepMounted` and `hiddenUntilFound`."
+    },
+    {
+     "name": "CollapsibleIndicator",
+     "description": "Chevron inside the trigger (`aria-hidden`, `data-icon=\"inline-end\"`). Rotates while the trigger has `data-panel-open`; no animation with reduced motion."
     }
    ],
    "a11y": {
@@ -5259,11 +5301,13 @@
     "aria": [
      "The trigger has `aria-expanded` and, while open, `aria-controls` pointing to the panel.",
      "The closed panel is removed from the DOM (or hidden), so assistive tech skips it.",
-     "Icon-only triggers need an `aria-label`, as in this example."
+     "Icon-only triggers need an `aria-label`, as in this example.",
+     "`CollapsibleIndicator` is `aria-hidden`: the trigger's `aria-expanded` already says whether the panel is open."
     ],
     "notes": [
      "WCAG 4.1.2 Name, Role, Value: the expanded state is exposed via `aria-expanded`. Don't swap the trigger's label to show state.",
      "WCAG 2.4.7 Focus Visible: when the trigger is a Button, it gets the standard focus ring.",
+     "WCAG 2.3.3 Animation from Interactions: the indicator's turn is a 200ms transform and is skipped with `prefers-reduced-motion`.",
      "WCAG 1.3.2 Meaningful Sequence: put CollapsibleContent right after its trigger in the DOM so reading order matches the visual order.",
      "Use `hiddenUntilFound` on CollapsibleContent if the hidden text should be findable with the browser's find-in-page."
     ]
@@ -5328,7 +5372,7 @@
     {
      "id": "in-card",
      "name": "Advanced settings",
-     "description": "Optional form fields tucked into a card behind a text trigger with a rotating chevron.",
+     "description": "Optional form fields tucked into a card behind a text trigger with a `CollapsibleIndicator`.",
      "controls": [
       {
        "name": "defaultOpen",
@@ -5345,7 +5389,7 @@
        "description": "Set on `CollapsibleContent`. Keeps the closed panel in the DOM (hidden), so field values and state survive closing."
       }
      ],
-     "code": "import { ChevronDownIcon } from \"lucide-react\"\nimport { Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Collapsible, CollapsibleContent, CollapsibleTrigger, Field, FieldDescription, FieldGroup, FieldLabel, Input, Switch } from \"@ctrl-k/lapis\"\n\n<Card className=\"w-80\">\n  <CardHeader>\n    <CardTitle>Create webhook</CardTitle>\n    <CardDescription>We send a POST request to this URL for every event.</CardDescription>\n  </CardHeader>\n  <CardContent className=\"flex flex-col gap-4\">\n    <Field>\n      <FieldLabel htmlFor=\"url\">Payload URL</FieldLabel>\n      <Input id=\"url\" type=\"url\" placeholder=\"https://example.com/hooks\" />\n    </Field>\n    <Collapsible defaultOpen className=\"flex flex-col gap-4\">\n      <CollapsibleTrigger\n        render={<Button variant=\"ghost\" size=\"sm\" className=\"group/trigger -mx-2 self-start\" />}\n      >\n        Advanced settings\n        <ChevronDownIcon\n          data-icon=\"inline-end\"\n          className=\"transition-transform group-data-panel-open/trigger:rotate-180\"\n        />\n      </CollapsibleTrigger>\n      <CollapsibleContent>\n        <FieldGroup>\n          <Field>\n            <FieldLabel htmlFor=\"secret\">Secret</FieldLabel>\n            <Input id=\"secret\" type=\"password\" autoComplete=\"off\" />\n            <FieldDescription>Used to sign each payload.</FieldDescription>\n          </Field>\n          <Field orientation=\"horizontal\">\n            <Switch id=\"ssl\" defaultChecked />\n            <FieldLabel htmlFor=\"ssl\">Verify SSL certificates</FieldLabel>\n          </Field>\n        </FieldGroup>\n      </CollapsibleContent>\n    </Collapsible>\n  </CardContent>\n  <CardFooter><Button className=\"w-full\">Add webhook</Button></CardFooter>\n</Card>"
+     "code": "import { Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Collapsible, CollapsibleContent, CollapsibleIndicator, CollapsibleTrigger, Field, FieldDescription, FieldGroup, FieldLabel, Input, Switch } from \"@ctrl-k/lapis\"\n\n<Card className=\"w-80\">\n  <CardHeader>\n    <CardTitle>Create webhook</CardTitle>\n    <CardDescription>We send a POST request to this URL for every event.</CardDescription>\n  </CardHeader>\n  <CardContent className=\"flex flex-col gap-4\">\n    <Field>\n      <FieldLabel htmlFor=\"url\">Payload URL</FieldLabel>\n      <Input id=\"url\" type=\"url\" placeholder=\"https://example.com/hooks\" />\n    </Field>\n    <Collapsible defaultOpen className=\"flex flex-col gap-4\">\n      <CollapsibleTrigger\n        render={<Button variant=\"ghost\" size=\"sm\" className=\"-mx-2 self-start\" />}\n      >\n        Advanced settings\n        <CollapsibleIndicator />\n      </CollapsibleTrigger>\n      <CollapsibleContent>\n        <FieldGroup>\n          <Field>\n            <FieldLabel htmlFor=\"secret\">Secret</FieldLabel>\n            <Input id=\"secret\" type=\"password\" autoComplete=\"off\" />\n            <FieldDescription>Used to sign each payload.</FieldDescription>\n          </Field>\n          <Field orientation=\"horizontal\">\n            <Switch id=\"ssl\" defaultChecked />\n            <FieldLabel htmlFor=\"ssl\">Verify SSL certificates</FieldLabel>\n          </Field>\n        </FieldGroup>\n      </CollapsibleContent>\n    </Collapsible>\n  </CardContent>\n  <CardFooter><Button className=\"w-full\">Add webhook</Button></CardFooter>\n</Card>"
     },
     {
      "id": "controlled",
@@ -8400,7 +8444,7 @@
     "Set `align=\"end\"` for the current user and `align=\"start\"` for everyone else, and pass the same `align` to the `Bubble` inside.",
     "Make the speaker available as text: a visible `MessageHeader` with the name, or a visually hidden prefix (`<span className=\"sr-only\">You said: </span>`) when the header is hidden.",
     "Group consecutive rows from one sender with `MessageGroup`. Show the name once on the first row and the avatar once on the last.",
-    "Put a `<time dateTime=\"…\">` in `MessageFooter` for timestamps, and message actions (copy, retry) for assistant answers. Keep actions visible, not hover-only.",
+    "Put a `Timestamp` in `MessageFooter` for the time (it renders a localised `<time dateTime>`; use `format=\"relative\"` for \"5 minutes ago\"), and message actions (copy, retry) for assistant answers. Keep actions visible, not hover-only.",
     "For AI answers put an `AiLabel` in the header, use a neutral mark in the avatar (not a human face) and a `ghost` Bubble for long answers. `ChatMessage` does all of this for you.",
     "Inside a `MessageScroller`, wrap each Message (or MessageGroup) in a `MessageScrollerItem`."
    ],
@@ -8518,7 +8562,7 @@
        "propType": "—"
       }
      ],
-     "code": "import { Avatar, AvatarFallback, Bubble, BubbleContent, Message, MessageAvatar, MessageContent, MessageFooter, MessageHeader } from \"@ctrl-k/lapis\"\n\n<Message>\n  <MessageAvatar aria-hidden=\"true\">\n    <Avatar><AvatarFallback>PS</AvatarFallback></Avatar>\n  </MessageAvatar>\n  <MessageContent>\n    <MessageHeader>Priya Shah</MessageHeader>\n    <Bubble variant=\"muted\">\n      <BubbleContent>Can we move the review to Thursday?</BubbleContent>\n    </Bubble>\n    <MessageFooter><time dateTime=\"2026-10-13T09:41\">9:41 AM</time></MessageFooter>\n  </MessageContent>\n</Message>"
+     "code": "import { Avatar, AvatarFallback, Bubble, BubbleContent, Message, MessageAvatar, MessageContent, MessageFooter, MessageHeader, Timestamp } from \"@ctrl-k/lapis\"\n\n<Message>\n  <MessageAvatar aria-hidden=\"true\">\n    <Avatar><AvatarFallback>PS</AvatarFallback></Avatar>\n  </MessageAvatar>\n  <MessageContent>\n    <MessageHeader>Priya Shah</MessageHeader>\n    <Bubble variant=\"muted\">\n      <BubbleContent>Can we move the review to Thursday?</BubbleContent>\n    </Bubble>\n    <MessageFooter>\n      <Timestamp date=\"2026-10-13T09:41\" options={{ timeStyle: \"short\" }} />\n    </MessageFooter>\n  </MessageContent>\n</Message>"
     },
     {
      "id": "group",
@@ -8969,6 +9013,176 @@
    ]
   },
   {
+   "slug": "meter",
+   "name": "Meter",
+   "description": "Shows a measurement against a known maximum, such as storage used or targets on a release, in one or more segments.",
+   "category": "Data display",
+   "tags": [
+    "meter",
+    "gauge",
+    "quota",
+    "usage",
+    "capacity",
+    "segmented bar",
+    "stacked bar",
+    "measurement"
+   ],
+   "importPath": "@ctrl-k/lapis",
+   "subpath": "meter",
+   "imports": [
+    "Meter",
+    "MeterLabel",
+    "MeterValue"
+   ],
+   "importLine": "import { Meter, MeterLabel, MeterValue } from \"@ctrl-k/lapis\"",
+   "path": "/components/meter",
+   "usage": [
+    "Use Meter for a value that sits somewhere in a known range and can go up or down: storage used, seats taken, targets on a release. Use Progress for a task that runs to completion.",
+    "Pass `value` for one bar, or `segments` for several parts drawn left to right. Each segment has a `value` and a `pattern`: `solid` (done, in place) or `striped` (on its way).",
+    "Segment values are amounts stacked on `min`, so `aria-valuenow` is `min` plus their sum and matches the filled length. With more than one segment, `aria-valuetext` is required (TypeScript enforces it, and development builds warn) and must name each part, such as \"15 of 20, 3 deploying\".",
+    "Always give the meter a name: a `MeterLabel` child, or `aria-label` when the label is elsewhere (a table header).",
+    "Show the numbers as text too, with `MeterValue` or next to the meter. The bar repeats them for the eye.",
+    "Color it with a categorical `tone` (1–5), or let it pick up `data-tone` from an ancestor (a table row, a card), so the bar matches the rest of the item. Without a tone the fill is `primary`. Never color it through `className`.",
+    "Set `locale` when the formatted value must not depend on the browser, such as in tests, screenshots or server rendering."
+   ],
+   "anatomy": [
+    {
+     "name": "Meter",
+     "description": "Root (`role=\"meter\"`). Takes `value` or `segments`, `min`, `max`, `tone`, `format` and `locale`, and renders the track."
+    },
+    {
+     "name": "MeterLabel",
+     "description": "Visible label, linked with `aria-labelledby`."
+    },
+    {
+     "name": "MeterValue",
+     "description": "Formatted value, right-aligned. Accepts a `(formattedValue, value) => ReactNode` child for custom text."
+    },
+    {
+     "name": "MeterTrack / MeterIndicator",
+     "description": "Bar parts for a single value. Exported for custom layouts, rendered by `Meter`."
+    }
+   ],
+   "a11y": {
+    "keyboard": [],
+    "aria": [
+     "The root renders `role=\"meter\"` with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and `aria-valuetext`.",
+     "With `segments`, `aria-valuenow` is `min` plus the sum of the segment values, clamped to `max`. The parts are only in `aria-valuetext`, which is required when there is more than one segment.",
+     "`MeterLabel` is wired to the root with `aria-labelledby`. In a table, `aria-label` can repeat the column header.",
+     "Visible numbers that only repeat `aria-valuetext` can be `aria-hidden`, so a screen reader hears them once."
+    ],
+    "notes": [
+     "WCAG 1.1.1 / 4.1.2 Name, Role, Value: label every meter. A meter is a measurement, not task progress; use Progress (`role=\"progressbar\"`) for an upload or a job.",
+     "WCAG 1.4.1 Use of Color: solid and striped segments differ by pattern, not only by color, and the numbers are also shown as text.",
+     "WCAG 1.4.11 Non-text Contrast: the fill and the stripes reach 3:1 against the `muted` track and the page in both themes, for `primary` and all five tones (lowest: tone 1 on the dark track, 3.39:1). The docs contrast audit measures every segment.",
+     "WCAG 2.3.3 Animation from Interactions: the stripes never move. A width change transitions, and not at all with reduced motion.",
+     "Forced colors (Windows High Contrast): the track gets an outline, solid segments are drawn in `CanvasText` and stripes in `CanvasText` on `Canvas`, so both stay visible and distinct."
+    ]
+   },
+   "props": [
+    {
+     "name": "value",
+     "type": "number",
+     "default": "6.4",
+     "description": "Current value between `min` and `max`."
+    },
+    {
+     "name": "label",
+     "type": "ReactNode",
+     "default": "\"Storage\"",
+     "description": "Content of `MeterLabel`."
+    },
+    {
+     "name": "tone",
+     "type": "1 | 2 | 3 | 4 | 5",
+     "default": "\"4\"",
+     "description": "Categorical tone of the fill. Without one, an ancestor's `data-tone`, else `primary`."
+    }
+   ],
+   "scenarios": [
+    {
+     "id": "default",
+     "name": "Meter",
+     "description": "Storage used against a quota, with a unit format.",
+     "controls": [
+      {
+       "name": "value",
+       "label": "Used (GB)",
+       "type": "range",
+       "default": 6.4,
+       "description": "Current value between `min` and `max`.",
+       "propType": "number"
+      },
+      {
+       "name": "label",
+       "label": "Label",
+       "type": "text",
+       "default": "Storage",
+       "description": "Content of `MeterLabel`.",
+       "propType": "ReactNode"
+      }
+     ],
+     "code": "import { Meter, MeterLabel, MeterValue } from \"@ctrl-k/lapis\"\n\n<Meter\n  value={6.4}\n  max={10}\n  locale=\"en-US\"\n  format={{ style: \"unit\", unit: \"gigabyte\", maximumFractionDigits: 1 }}\n  getAriaValueText={(formatted) => `${formatted} of 10 GB`}\n  className=\"w-60\"\n>\n  <MeterLabel>Storage</MeterLabel>\n  <MeterValue>{(formatted) => `${formatted} of 10 GB`}</MeterValue>\n</Meter>"
+    },
+    {
+     "id": "segments",
+     "name": "Segments",
+     "description": "Targets in a stage that run a release: solid for those it is on, striped for those it is being deployed to.",
+     "controls": [
+      {
+       "name": "on",
+       "label": "On the release",
+       "type": "range",
+       "default": 12,
+       "description": "Not a prop: `value` of the solid segment.",
+       "propType": "—"
+      },
+      {
+       "name": "deploying",
+       "label": "Deploying",
+       "type": "range",
+       "default": 3,
+       "description": "Not a prop: `value` of the striped segment.",
+       "propType": "—"
+      },
+      {
+       "name": "tone",
+       "label": "Tone",
+       "type": "select",
+       "default": "4",
+       "options": [
+        "none",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+       ],
+       "description": "Categorical tone of the fill. Without one, an ancestor's `data-tone`, else `primary`.",
+       "propType": "1 | 2 | 3 | 4 | 5"
+      }
+     ],
+     "code": "import { Meter, MeterLabel, MeterValue } from \"@ctrl-k/lapis\"\n\n<Meter\n  max={20}\n  segments={[{ value: 12 }, { value: 3, pattern: \"striped\" }]}\n  aria-valuetext=\"15 of 20, 3 deploying\"\n  tone={4}\n  className=\"w-44\"\n>\n  <MeterLabel>Staging</MeterLabel>\n  <MeterValue>{() => \"15 of 20\"}</MeterValue>\n</Meter>"
+    },
+    {
+     "id": "in-table",
+     "name": "In a table",
+     "description": "A count over the bar, the striped share as text under it, the stage name from the column header, and the tone from the row's `data-tone`.",
+     "controls": [
+      {
+       "name": "deploying",
+       "label": "Deploying",
+       "type": "boolean",
+       "default": true,
+       "description": "Not a prop: adds a striped segment and its line of text.",
+       "propType": "—"
+      }
+     ],
+     "code": "import { Meter } from \"@ctrl-k/lapis\"\n\n<td data-tone=\"1\">\n  <span\n    aria-hidden=\"true\"\n    className=\"mb-1 block font-semibold tabular-nums\"\n  >\n    15 <span className=\"font-normal text-muted-foreground\">of 20</span>\n  </span>\n  <Meter\n    max={20}\n    segments={[{ value: 12 }, { value: 3, pattern: \"striped\" }]}\n    aria-label=\"Staging\"\n    aria-valuetext=\"15 of 20, 3 deploying\"\n  />\n  <span\n    aria-hidden=\"true\"\n    className=\"mt-0.5 block text-xs text-muted-foreground\"\n  >\n    3 deploying\n  </span>\n</td>"
+    }
+   ]
+  },
+  {
    "slug": "popover",
    "name": "Popover",
    "description": "Shows rich, non-modal content in a floating panel anchored to a trigger.",
@@ -9254,7 +9468,7 @@
     "Always include a `ProgressLabel` so the bar has an accessible name.",
     "Add `ProgressValue` to show the formatted percentage. Pass `format` (Intl.NumberFormat options) for other units.",
     "Track and indicator are rendered for you. Children (label and value) are laid out above the bar.",
-    "To show a measurement that isn't task progress (disk usage, a score), use Meter semantics instead.",
+    "To show a measurement that isn't task progress (disk usage, seats taken, targets on a release), use Meter (`role=\"meter\"`). Meter also draws several segments, such as solid and striped shares.",
     "For counts or sizes, set `max` to the total and render `ProgressValue` with a function child `(formattedValue, value) => …` that returns text such as \"3 of 10\". Pass a matching `getAriaValueText` so screen readers hear the same thing.",
     "Set `locale` when you need formatting that doesn't depend on the user's browser (e.g. in tests or screenshots).",
     "When stacking several bars, give each its own `ProgressLabel` naming the item (file name, step)."
@@ -13040,6 +13254,207 @@
    ]
   },
   {
+   "slug": "timestamp",
+   "name": "Timestamp",
+   "description": "A date and time in the reader's locale, absolute (\"Dec 15, 2026, 9:41 AM\"), relative (\"5 hours ago\") or as an age (\"5h\").",
+   "category": "Data display",
+   "tags": [
+    "time",
+    "date",
+    "relative time",
+    "time ago",
+    "age",
+    "datetime",
+    "locale",
+    "intl"
+   ],
+   "importPath": "@ctrl-k/lapis",
+   "subpath": "timestamp",
+   "imports": [
+    "Timestamp",
+    "TimestampProvider"
+   ],
+   "importLine": "import { Timestamp, TimestampProvider } from \"@ctrl-k/lapis\"",
+   "path": "/components/timestamp",
+   "usage": [
+    "Use Timestamp instead of a hand-written `<time>`: it renders `<time dateTime>` with an ISO 8601 value and localised text.",
+    "`format=\"absolute\"` (default) takes `Intl.DateTimeFormat` options in `options`; the default is `{ dateStyle: \"medium\", timeStyle: \"short\" }`.",
+    "`format=\"relative\"` says \"5 hours ago\" or \"in 2 days\" with `Intl.RelativeTimeFormat`. `numeric=\"always\"` says \"1 day ago\" instead of \"yesterday\".",
+    "`format=\"age\"` says how old something is in the largest of days, hours and minutes: \"3d\", \"5h\", \"12m\", and \"0m\" under a minute. Use it in dense tables under a header such as \"Age\".",
+    "Relative times and ages re-render when their text changes, not on an interval: one timer per `TimestampProvider` wakes at the next change of any timestamp inside. Absolute times never tick.",
+    "Pass `now` (on the Timestamp or the provider) to freeze the time in tests, screenshots and stories. Nothing ticks then.",
+    "Server rendering: wrap the app in `TimestampProvider initialNow={requestTime}` with the server's time, and send the same value to the client. Timestamps render with it on the server and while hydrating, so the HTML matches, then follow the clock. Set `locale` too, since the server's default locale is not the reader's. Absolute timestamps also need `options.timeZone` set to the same zone on both sides: a server in UTC and a browser in Toronto print different times from the same instant, even with the same `initialNow` and `locale`.",
+    "For the exact date of a relative time, compose a Tooltip whose trigger renders the Timestamp, and give screen readers the absolute date as text too."
+   ],
+   "anatomy": [
+    {
+     "name": "Timestamp",
+     "description": "A `<time>` element. Takes `date` (Date, ISO string or epoch ms), `format`, `now`, `locale`, `options`, `numeric` and `unitDisplay`, plus any `<time>` attribute."
+    },
+    {
+     "name": "TimestampProvider",
+     "description": "Shares one clock with the Timestamps inside, and optionally a fixed `now`, an `initialNow` for hydration and a `locale`."
+    }
+   ],
+   "a11y": {
+    "keyboard": [],
+    "aria": [
+     "Renders a `<time>` element with `dateTime` set to the ISO 8601 instant, so the value is machine readable whatever the text says.",
+     "Relative and age text updates in place without a live region: screen readers read the current text when they reach it, and are not interrupted every minute.",
+     "`age` text is short (\"5h\"). Screen readers read it as written, so keep it under a column header or a label (\"Age\") that says what it measures, or use `unitDisplay=\"long\"`."
+    ],
+    "notes": [
+     "WCAG 1.3.1 Info and Relationships: `dateTime` carries the exact instant. If the exact date matters to the reader, show it too (a tooltip on focus and hover, plus text for screen readers).",
+     "WCAG 3.1.2 Language of Parts: set `lang` on the Timestamp when its `locale` differs from the page's language.",
+     "WCAG 2.2.2 Pause, Stop, Hide: text changes at most once per unit (once a second only in the first minute of a relative time) and does not move or blink."
+    ]
+   },
+   "props": [
+    {
+     "name": "format",
+     "type": "\"absolute\" | \"relative\" | \"age\"",
+     "default": "\"relative\"",
+     "description": "`absolute` never updates; `relative` and `age` update when their text changes."
+    },
+    {
+     "name": "locale",
+     "type": "Intl.LocalesArgument",
+     "default": "\"en-US\"",
+     "description": "Any BCP 47 tag. Defaults to the provider's, then the runtime's."
+    },
+    {
+     "name": "style",
+     "type": "Intl.DateTimeFormatOptions",
+     "default": "\"long\"",
+     "description": "`options.dateStyle`."
+    },
+    {
+     "name": "timeZone",
+     "type": "string",
+     "default": "\"UTC\"",
+     "description": "`options.timeZone`. Without it the reader's zone is used."
+    }
+   ],
+   "scenarios": [
+    {
+     "id": "default",
+     "name": "Timestamp",
+     "description": "One time in each format. The demo fixes `now` so it never drifts.",
+     "controls": [
+      {
+       "name": "format",
+       "label": "Format",
+       "type": "select",
+       "default": "relative",
+       "options": [
+        "absolute",
+        "relative",
+        "age"
+       ],
+       "description": "`absolute` never updates; `relative` and `age` update when their text changes.",
+       "propType": "\"absolute\" | \"relative\" | \"age\""
+      },
+      {
+       "name": "ago",
+       "label": "Time",
+       "type": "select",
+       "default": "5 hours",
+       "options": [
+        "30 seconds",
+        "5 minutes",
+        "5 hours",
+        "1 day",
+        "3 days",
+        "in 2 hours"
+       ],
+       "description": "Not a prop: how long before `now` the `date` is.",
+       "propType": "—"
+      },
+      {
+       "name": "locale",
+       "label": "Locale",
+       "type": "select",
+       "default": "en-US",
+       "options": [
+        "en-US",
+        "en-GB",
+        "de-DE",
+        "fr-FR",
+        "ja-JP"
+       ],
+       "description": "Any BCP 47 tag. Defaults to the provider's, then the runtime's.",
+       "propType": "Intl.LocalesArgument"
+      }
+     ],
+     "code": "import { Timestamp } from \"@ctrl-k/lapis\"\n\n<p className=\"text-sm\">\n  Deployed\n  <Timestamp\n    date=\"2026-12-15T10:00:00.000Z\"\n    format=\"relative\"\n    now=\"2026-12-15T15:00:00Z\"\n    locale=\"en-US\"\n  />\n</p>"
+    },
+    {
+     "id": "absolute-options",
+     "name": "Absolute options",
+     "description": "`options` takes any `Intl.DateTimeFormat` options, such as a long date or a time zone.",
+     "controls": [
+      {
+       "name": "style",
+       "label": "Date style",
+       "type": "select",
+       "default": "long",
+       "options": [
+        "full",
+        "long",
+        "medium",
+        "short"
+       ],
+       "description": "`options.dateStyle`.",
+       "propType": "Intl.DateTimeFormatOptions"
+      },
+      {
+       "name": "time",
+       "label": "With time",
+       "type": "boolean",
+       "default": true,
+       "description": "Adds `timeStyle: \"short\"`.",
+       "propType": "—"
+      },
+      {
+       "name": "timeZone",
+       "label": "Time zone",
+       "type": "select",
+       "default": "UTC",
+       "options": [
+        "UTC",
+        "America/New_York",
+        "Europe/Berlin",
+        "Asia/Tokyo"
+       ],
+       "description": "`options.timeZone`. Without it the reader's zone is used.",
+       "propType": "string"
+      }
+     ],
+     "code": "import { Timestamp } from \"@ctrl-k/lapis\"\n\n<p className=\"text-sm\">\n  <Timestamp\n    date=\"2026-12-15T09:41:00Z\"\n    locale=\"en-US\"\n    options={{ dateStyle: \"long\", timeStyle: \"short\", timeZone: \"UTC\" }}\n  />\n</p>"
+    },
+    {
+     "id": "table",
+     "name": "Ages in a table",
+     "description": "A short age per row under an \"Age\" header, with one provider for the page. Here the provider fixes `now`.",
+     "controls": [
+      {
+       "name": "format",
+       "label": "Format",
+       "type": "select",
+       "default": "age",
+       "options": [
+        "age",
+        "relative"
+       ],
+       "description": "Format of the Age column.",
+       "propType": "\"relative\" | \"age\""
+      }
+     ],
+     "code": "import { Timestamp, TimestampProvider } from \"@ctrl-k/lapis\"\n\n<TimestampProvider now=\"2026-12-15T15:00:00Z\" locale=\"en-US\">\n  <table className=\"w-72 text-sm\">\n    <thead>…</thead>\n    <tbody>\n      {releases.map((release) => (\n        <tr key={release.name} className=\"border-t\">\n          <td className=\"py-1.5\">{release.name}</td>\n          <td className=\"py-1.5 text-right tabular-nums\">\n            <Timestamp date={release.createdAt} format=\"age\" />\n          </td>\n        </tr>\n      ))}\n    </tbody>\n  </table>\n</TimestampProvider>"
+    }
+   ]
+  },
+  {
    "slug": "toast",
    "name": "Toast",
    "description": "A brief, non-blocking notification that appears in a corner and dismisses itself.",
@@ -13294,6 +13709,7 @@
     "Use for an on/off state that applies immediately, such as bold in an editor toolbar or a \"favourite\" button.",
     "For settings in a form, use Switch or Checkbox. For a set of related options, use ToggleGroup.",
     "Icon-only toggles need an `aria-label`. Keep the label constant; the pressed state is announced separately.",
+    "A toggle that stands for a category can take a categorical `tone` (1–5) or inherit one from an ancestor's `data-tone`: the `outline` border takes the tone and the pressed state fills with it. Not for status, and not through `className`.",
     "Control it with `pressed` / `onPressedChange`, or set `defaultPressed` for uncontrolled use.",
     "Icons inside a Toggle are sized by the component; with text, add `data-icon=\"inline-start\"`.",
     "Several independent toggles side by side (Bold, Italic, Underline) are better as a `ToggleGroup multiple`, which adds a group label and arrow-key navigation."
@@ -13543,7 +13959,8 @@
     "Give icon-only items an `aria-label`, and the group an `aria-label` describing the set.",
     "With a visible caption, render it as `FieldTitle` with an `id` and point the group's `aria-labelledby` at it (ToggleGroup isn't labelable, so FieldLabel's `htmlFor` won't work).",
     "Set `orientation=\"vertical\"` to stack items; arrow-key navigation switches to Up/Down. Combine with `spacing={0}` for a vertical segmented control.",
-    "In single mode, clicking the pressed item un-presses it, leaving no value. Guard against an empty array in `onValueChange` if a value is required."
+    "In single mode, clicking the pressed item un-presses it, leaving no value. Guard against an empty array in `onValueChange` if a value is required.",
+    "Items that stand for categories (releases, teams) can take a categorical `tone` (1–5): with `variant=\"outline\"` the border takes the tone and a pressed item fills with it. A `data-tone` on a wrapper tones every item inside. Don't color items through `className`."
    ],
    "anatomy": [
     {
@@ -13588,6 +14005,7 @@
      "WCAG 4.1.2 Name, Role, Value: icon-only items need an `aria-label` each; the icon itself is decorative.",
      "WCAG 2.5.3 Label in Name: abbreviated items (\"M\" for Monday) get the full name as `aria-label`. Speech-input users may say the visible letter, so keep abbreviations predictable.",
      "WCAG 1.4.11 Non-text Contrast: pressed items use a `bg-muted` fill. Use the `outline` variant (or check 3:1) so pressed and unpressed items are distinguishable.",
+     "WCAG 1.4.1 Use of Color: a tone tells items apart but never alone: keep the name (\"R42\") in the item. Pressed toned items fill with the tone and switch to `tone-foreground` text (4.5:1 in both themes); the tone border reaches 3:1 against the page.",
      "WCAG 2.1.1 Keyboard: arrow keys move focus but don't change the pressed state; users press Space or Enter. Explain this pattern if the group behaves like a radio set.",
      "WCAG 2.5.8 Target Size: with `size=\"sm\"` and `spacing={0}` items are at least 32px wide and touch each other. Keep the default size on touch layouts."
     ]
@@ -13784,6 +14202,29 @@
       }
      ],
      "code": "import { TextAlignCenterIcon, TextAlignEndIcon, TextAlignJustifyIcon, TextAlignStartIcon } from \"lucide-react\"\nimport { ToggleGroup, ToggleGroupItem } from \"@ctrl-k/lapis\"\n\n<ToggleGroup\n  variant=\"outline\"\n  spacing={0}\n  orientation=\"vertical\"\n  defaultValue={[\"start\"]}\n  aria-label=\"Text alignment\"\n>\n  <ToggleGroupItem value=\"start\" aria-label=\"Align start\"><TextAlignStartIcon /></ToggleGroupItem>\n  <ToggleGroupItem value=\"center\" aria-label=\"Align center\"><TextAlignCenterIcon /></ToggleGroupItem>\n  <ToggleGroupItem value=\"end\" aria-label=\"Align end\"><TextAlignEndIcon /></ToggleGroupItem>\n  <ToggleGroupItem value=\"justify\" aria-label=\"Justify\"><TextAlignJustifyIcon /></ToggleGroupItem>\n</ToggleGroup>"
+    },
+    {
+     "id": "tones",
+     "name": "Categorical tones",
+     "description": "One pill per release, each in its own tone: single, clearable, one Tab stop. The pressed pill fills with its tone.",
+     "controls": [
+      {
+       "name": "picked",
+       "label": "Pressed",
+       "type": "select",
+       "default": "r41",
+       "options": [
+        "none",
+        "r42",
+        "r41",
+        "r40",
+        "r39"
+       ],
+       "description": "Not a prop: the initial `value` (single selection; press it again to clear).",
+       "propType": "—"
+      }
+     ],
+     "code": "import { useState } from \"react\"\nimport { ToggleGroup, ToggleGroupItem } from \"@ctrl-k/lapis\"\n\nconst [picked, setPicked] = useState<string[]>([\"r41\"])\n\n<ToggleGroup\n  variant=\"outline\"\n  aria-label=\"Releases in the pipeline\"\n  value={picked}\n  onValueChange={setPicked}\n>\n  <ToggleGroupItem value=\"r42\" tone={4}>\n    R42\n    <span className=\"font-normal\">5h</span>\n  </ToggleGroupItem>\n  <ToggleGroupItem value=\"r41\" tone={1}>\n    R41\n    <span className=\"font-normal\">1d</span>\n  </ToggleGroupItem>\n  <ToggleGroupItem value=\"r40\" tone={3}>\n    R40\n    <span className=\"font-normal\">3d</span>\n  </ToggleGroupItem>\n  <ToggleGroupItem value=\"r39\" tone={5}>\n    R39\n    <span className=\"font-normal\">6d</span>\n  </ToggleGroupItem>\n</ToggleGroup>"
     },
     {
      "id": "multiple",
@@ -14258,6 +14699,11 @@
      "text": "Wrapped in .dark."
     },
     {
+     "id": "categorical-tone",
+     "heading": "Categorical tone",
+     "text": "Five accent colors for items that must be told apart: releases, teams, projects. Not for status.\n\ndata-tone=\"1\" to \"5\" on any element sets --tone from the --tone-1 … --tone-5 tokens, for that element and everything inside it. Tone N has the hue of --chart-N, at a lightness the token tests hold to 4.5:1 as text on the background and card, 4.5:1 behind --tone-foreground text, and 3:1 as a graphic on muted, in both themes. The utilities bg-tone, text-tone, border-tone, ring-tone and text-tone-foreground read it (and fall back to primary outside a tone).\n\nToggle, ToggleGroupItem, Badge, Meter and Card take a tone prop and also pick up a tone from an ancestor: an outline Toggle gets a tone border and fills with the tone while pressed, a default or outline Badge fills or borders with it, a Meter fills with it and Card frames with it. Status variants (destructive, success) ignore it. Since the tone is not in className, the lint preset's \"className is layout\" rule has nothing to flag. An app color can join in: set --tone yourself next to any other data-tone value, such as data-tone=\"\", and check its contrast.\n\nMigrating hand-made category colors, such as a pipelines UI that derives --release from chart tokens with a lightness clamp: replace the variable with data-tone and let the parts read it.\n\n```\n/* Before: the app derives its own colors from chart tokens */\n[data-release-hue='0'] { --release: oklch(from var(--chart-4) min(l, 0.52) c h); }\n[data-release-hue='1'] { --release: oklch(from var(--chart-1) min(l, 0.52) c h); }\n[data-release-hue='2'] { --release: oklch(from var(--chart-3) min(l, 0.52) c h); }\n[data-release-hue='3'] { --release: oklch(from var(--chart-5) min(l, 0.52) c h); }\n.release-tile  { background-color: var(--release, …); color: var(--lapis-white); }\n.release-frame { border-color: var(--release, var(--border));\n                 background-color: color-mix(in oklch, var(--release, transparent) 6%, transparent); }\n.release-bar   { width: var(--share); background-color: var(--release, …); }\n.release-bar-moving { background-image: repeating-linear-gradient(45deg, var(--release) 0 2px, transparent 2px 4px); }\n\n/* After: no app CSS for color. data-release-hue=\"0..3\" becomes data-tone=\"4 1 3 5\"\n   (teal, blue, violet, pink; tone 2 is orange, which the app keeps for its emergency stop). */\n// ReleaseTile:   <Badge tone={tone}>R{number}</Badge>\n//                or a span with className=\"bg-tone text-tone-foreground\" inside data-tone\n// release-frame: className=\"border-2 border-tone bg-tone/5\" on an element with data-tone\n// release-bar:   <Meter max={total} segments={[{ value: on }, { value: deploying, pattern: \"striped\" }]} … />\n// moving stripe: className=\"bg-stripes text-tone\" (static; Lapis does not animate it)\n// highlight ring: className=\"ring-3 ring-tone/50\" inside data-tone\n```"
+    },
+    {
      "id": "dark-mode",
      "heading": "Dark mode",
      "text": "Dark mode is class-based: .dark on <html> (or any ancestor) applies the .dark variable block, and the dark: variant matches the same class.\n\nDon't write dark: color overrides in components; semantic utilities such as bg-background already switch. Lapis ships the pieces that manage the class:\n\nThemeProvider stores the choice (light, dark or system) in localStorage under \"lapis-theme\", sets light or dark on <html>, follows the system setting live while the choice is system, and syncs across tabs. If storage is blocked (Safari private mode, Firefox with cookies blocked), the choice still works for the page.\n\nThe pre-paint script (<ThemeScript />, or the themeScript string) sets the class before the first paint, so a dark page never flashes light. It follows the same steps as the provider.\n\nThemeHtml renders <html> for apps that render the whole document with React, so hydration doesn't warn. See below.\n\nglobals.css sets color-scheme on :root and .dark, so scrollbars and native form controls follow the theme."
@@ -14467,7 +14913,7 @@
     {
      "id": "per-component",
      "heading": "Per-component notes",
-     "text": "Each component page has an Accessibility tab with its keyboard map, ARIA wiring and WCAG notes.\n\nJump straight to a component's Accessibility tab:\n\nAccordion\n\nAI label\n\nAI notice\n\nAI prefill field\n\nAlert\n\nAlert Dialog\n\nAttachment\n\nAvatar\n\nBadge\n\nBreadcrumb\n\nBubble\n\nButton\n\nButton Group\n\nCard\n\nChart\n\nChat message\n\nChat Panel\n\nChat status\n\nCheckbox\n\nCollapsible\n\nCombobox\n\nCommand\n\nDialog\n\nDropdown Menu\n\nEmpty\n\nField\n\nForm (TanStack)\n\nInput\n\nInput Group\n\nKbd\n\nLabel\n\nMarkdown\n\nMarker\n\nMessage\n\nMessage actions\n\nMessage scroller\n\nPopover\n\nProgress\n\nPrompt input\n\nQuestionnaire\n\nRadio Group\n\nResizable\n\nResponse feedback\n\nScroll Area\n\nSelect\n\nSeparator\n\nSheet\n\nSkeleton\n\nSlider\n\nSpinner\n\nSwitch\n\nTable\n\nTabs\n\nTextarea\n\nTheme Switch\n\nToast\n\nToggle\n\nToggle Group\n\nTooltip"
+     "text": "Each component page has an Accessibility tab with its keyboard map, ARIA wiring and WCAG notes.\n\nJump straight to a component's Accessibility tab:\n\nAccordion\n\nAI label\n\nAI notice\n\nAI prefill field\n\nAlert\n\nAlert Dialog\n\nAttachment\n\nAvatar\n\nBadge\n\nBreadcrumb\n\nBubble\n\nButton\n\nButton Group\n\nCard\n\nChart\n\nChat message\n\nChat Panel\n\nChat status\n\nCheckbox\n\nCollapsible\n\nCombobox\n\nCommand\n\nDialog\n\nDropdown Menu\n\nEmpty\n\nField\n\nForm (TanStack)\n\nInput\n\nInput Group\n\nKbd\n\nLabel\n\nMarkdown\n\nMarker\n\nMessage\n\nMessage actions\n\nMessage scroller\n\nMeter\n\nPopover\n\nProgress\n\nPrompt input\n\nQuestionnaire\n\nRadio Group\n\nResizable\n\nResponse feedback\n\nScroll Area\n\nSelect\n\nSeparator\n\nSheet\n\nSkeleton\n\nSlider\n\nSpinner\n\nSwitch\n\nTable\n\nTabs\n\nTextarea\n\nTheme Switch\n\nTimestamp\n\nToast\n\nToggle\n\nToggle Group\n\nTooltip"
     }
    ]
   },
@@ -14585,6 +15031,11 @@
      "id": "cvd",
      "heading": "Color-vision simulation",
      "text": "The same five colors as seen with protanopia, deuteranopia and tritanopia (Machado 2009, full severity) and in grayscale, for both themes. Each row shows its closest pair. The tokens test fails the build if any simulated pair drops below CIEDE2000 12 or OKLab ΔE 8, or if any color falls below 3:1 against the background under a simulation. Grayscale is held to the same ΔE bar and fails on purpose: with every color kept at 3:1, lightness alone cannot separate five series, which is why charts add patterns, markers and labels.\n\nLight theme\n\nSwatches drawn on the light background (oklch(1 0 0)).\n\nChart colors 1 to 5 in the light theme under each vision mode, with the smallest CIEDE2000 difference between any two colors.\n\nVision | chart-1 to chart-5 | Min ΔE\n\nNormal\n\nchart-1 #417bff, chart-2 #9f2d00, chart-3 #7008e7, chart-4 #005f5a, chart-5 #f6339a\n25.8 Pass 1 vs 3 · OKLab 18.6\n\nProtanopia\n\nchart-1 #5682ff, chart-2 #483600, chart-3 #002af2, chart-4 #51535a, chart-5 #3b539f\n14.3 Pass 3 vs 5 · OKLab 11.6\n\nDeuteranopia\n\nchart-1 #4772ff, chart-2 #624b00, chart-3 #0030df, chart-4 #3b425b, chart-5 #636e95\n15.2 Pass 1 vs 5 · OKLab 13.7\n\nTritanopia\n\nchart-1 #1a94a5, chart-2 #c51d20, chart-3 #63214c, chart-4 #00665d, chart-5 #ff3253\n19.4 Pass 2 vs 5 · OKLab 16.5\n\nGrayscale\n\nchart-1 #878787, chart-2 #5b5b5b, chart-3 #616161, chart-4 #525252, chart-5 #919191\n2.1 Fail 2 vs 3 · OKLab 2.1\n\nDark theme\n\nSwatches drawn on the dark background (oklch(0.14 0.01 260)).\n\nChart colors 1 to 5 in the dark theme under each vision mode, with the smallest CIEDE2000 difference between any two colors.\n\nVision | chart-1 to chart-5 | Min ΔE\n\nNormal\n\nchart-1 #205cfc, chart-2 #ff8904, chart-3 #a684ff, chart-4 #009689, chart-5 #fda5d5\n20.0 Pass 1 vs 3 · OKLab 18.9\n\nProtanopia\n\nchart-1 #3265ff, chart-2 #b78a00, chart-3 #6f95ff, chart-4 #7c7f89, chart-5 #a8b4d8\n14.9 Pass 3 vs 5 · OKLab 13.8\n\nDeuteranopia\n\nchart-1 #2153f7, chart-2 #d4a506, chart-3 #7394ff, chart-4 #53608c, chart-5 #bac0d3\n14.8 Pass 1 vs 4 · OKLab 18.0\n\nTritanopia\n\nchart-1 #00788c, chart-2 #ff6c61, chart-3 #9894ab, chart-4 #00a391, chart-5 #ffa5b4\n17.2 Pass 2 vs 5 · OKLab 13.2\n\nGrayscale\n\nchart-1 #707070, chart-2 #aeaeae, chart-3 #9f9f9f, chart-4 #808080, chart-5 #c5c5c5\n4.4 Fail 2 vs 3 · OKLab 4.8"
+    },
+    {
+     "id": "tone",
+     "heading": "Categorical tones",
+     "text": "Five accent colors for items that must be told apart, such as releases, teams or projects. Not for status: destructive and success mean something, a tone only says which one. Tone N has the hue of chart-N, at a lightness that reaches 4.5:1 as text on the page and behind tone-foreground, and 3:1 as a graphic on muted, in both themes. Set data-tone=\"1\" to \"5\" on any element, or the tone prop on Toggle Group, Badge, Meter and Card: everything inside reads --tone (bg-tone, border-tone, text-tone). Tone 2 is orange, which can read as a warning next to status colors; skip it there. Never rely on the tone alone: keep a name or a number next to it.\n\nAa\n\ntone-foreground / tone-1\n\nfg oklch(1 0 0) bg oklch(0.546 0.245 264)\n\n5.27:1 AA Meets the 4.5:1 minimum.\n\nAa\n\ntone-foreground / tone-2\n\nfg oklch(1 0 0) bg oklch(0.553 0.195 38.402)\n\n5.25:1 AA Meets the 4.5:1 minimum.\n\nAa\n\ntone-foreground / tone-3\n\nfg oklch(1 0 0) bg oklch(0.432 0.232 292.759)\n\n9.16:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\ntone-foreground / tone-4\n\nfg oklch(1 0 0) bg oklch(0.511 0.096 186.391)\n\n5.44:1 AA Meets the 4.5:1 minimum.\n\nAa\n\ntone-foreground / tone-5\n\nfg oklch(1 0 0) bg oklch(0.592 0.249 0.584)\n\n4.67:1 AA Meets the 4.5:1 minimum.\n\ntone-1 / muted\n\nfg oklch(0.546 0.245 264) bg oklch(0.967 0.004 260)\n\n4.79:1 UI Pass Meets the 3:1 minimum.\n\ntone-2 / muted\n\nfg oklch(0.553 0.195 38.402) bg oklch(0.967 0.004 260)\n\n4.77:1 UI Pass Meets the 3:1 minimum.\n\ntone-3 / muted\n\nfg oklch(0.432 0.232 292.759) bg oklch(0.967 0.004 260)\n\n8.32:1 UI Pass Meets the 3:1 minimum.\n\ntone-4 / muted\n\nfg oklch(0.511 0.096 186.391) bg oklch(0.967 0.004 260)\n\n4.95:1 UI Pass Meets the 3:1 minimum.\n\ntone-5 / muted\n\nfg oklch(0.592 0.249 0.584) bg oklch(0.967 0.004 260)\n\n4.25:1 UI Pass Meets the 3:1 minimum."
     },
     {
      "id": "primitive",
@@ -15392,6 +15843,78 @@
      "bg-chart-5",
      "text-chart-5",
      "border-chart-5"
+    ]
+   },
+   {
+    "name": "tone-1",
+    "group": "color",
+    "light": "oklch(0.546 0.245 264)",
+    "dark": "oklch(0.623 0.214 264)",
+    "cssVar": "--tone-1",
+    "utilities": [
+     "bg-tone-1",
+     "text-tone-1",
+     "border-tone-1"
+    ]
+   },
+   {
+    "name": "tone-2",
+    "group": "color",
+    "light": "oklch(0.553 0.195 38.402)",
+    "dark": "oklch(0.75 0.183 55.934)",
+    "cssVar": "--tone-2",
+    "utilities": [
+     "bg-tone-2",
+     "text-tone-2",
+     "border-tone-2"
+    ]
+   },
+   {
+    "name": "tone-3",
+    "group": "color",
+    "light": "oklch(0.432 0.232 292.759)",
+    "dark": "oklch(0.811 0.111 293.571)",
+    "cssVar": "--tone-3",
+    "utilities": [
+     "bg-tone-3",
+     "text-tone-3",
+     "border-tone-3"
+    ]
+   },
+   {
+    "name": "tone-4",
+    "group": "color",
+    "light": "oklch(0.511 0.096 186.391)",
+    "dark": "oklch(0.704 0.14 182.503)",
+    "cssVar": "--tone-4",
+    "utilities": [
+     "bg-tone-4",
+     "text-tone-4",
+     "border-tone-4"
+    ]
+   },
+   {
+    "name": "tone-5",
+    "group": "color",
+    "light": "oklch(0.592 0.249 0.584)",
+    "dark": "oklch(0.656 0.241 354.308)",
+    "cssVar": "--tone-5",
+    "utilities": [
+     "bg-tone-5",
+     "text-tone-5",
+     "border-tone-5"
+    ]
+   },
+   {
+    "name": "tone-foreground",
+    "group": "color",
+    "light": "oklch(1 0 0)",
+    "dark": "oklch(0.14 0.01 260)",
+    "cssVar": "--tone-foreground",
+    "utilities": [
+     "bg-tone-foreground",
+     "text-tone-foreground",
+     "border-tone-foreground"
     ]
    },
    {
@@ -16679,6 +17202,20 @@
    "docsPath": "/guides/theming"
   },
   {
+   "id": "composition/collapsible-indicator",
+   "title": "Use CollapsibleIndicator for the chevron",
+   "summary": "Put `CollapsibleIndicator` inside a `CollapsibleTrigger` (also one rendered as a Button) instead of an icon rotated with `group-data-panel-open`. It turns while the panel is open, is `aria-hidden` and skips the animation with reduced motion.",
+   "severity": "info",
+   "category": "composition",
+   "checks": [
+    "review"
+   ],
+   "bad": "<CollapsibleTrigger render={<Button variant=\"ghost\" className=\"group/trigger\" />}>\n  By stage\n  <ChevronDownIcon data-icon=\"inline-end\" className=\"transition-transform group-data-panel-open/trigger:rotate-180\" />\n</CollapsibleTrigger>",
+   "good": "<CollapsibleTrigger render={<Button variant=\"ghost\" />}>\n  By stage\n  <CollapsibleIndicator />\n</CollapsibleTrigger>",
+   "source": "packages/react/src/components/collapsible.tsx",
+   "docsPath": "/components/collapsible"
+  },
+  {
    "id": "styling/no-space-utilities",
    "title": "Use gap, not space-x/space-y",
    "summary": "Use `flex flex-col gap-*` (or `grid gap-*`) instead of `space-x-*` / `space-y-*`.",
@@ -16699,7 +17236,7 @@
   {
    "id": "styling/no-raw-colors",
    "title": "Use semantic color tokens",
-   "summary": "Use semantic tokens (`bg-primary`, `text-muted-foreground`, `border-border`, `text-destructive`, `text-success`) or Badge variants, never the raw palette (`bg-blue-500`, `text-gray-600`) or literal colors (`text-[#333]`). Tokens switch in dark mode and keep their contrast pairs.",
+   "summary": "Use semantic tokens (`bg-primary`, `text-muted-foreground`, `border-border`, `text-destructive`, `text-success`) or Badge variants, never the raw palette (`bg-blue-500`, `text-gray-600`) or literal colors (`text-[#333]`). Tokens switch in dark mode and keep their contrast pairs. To tell categories apart (releases, teams), use a categorical tone: `data-tone=\"1\"`…`\"5\"` on any element or the `tone` prop on Toggle, ToggleGroupItem, Badge, Meter and Card, then `bg-tone`, `border-tone`, `text-tone`, `text-tone-foreground` inside it.",
    "severity": "error",
    "category": "styling",
    "checks": [
@@ -16735,7 +17272,7 @@
   {
    "id": "styling/no-restyle",
    "title": "className is for layout",
-   "summary": "Components own their color, typography, spacing and shape. Use `variant`/`size`; pass only layout classes (margin, width, flex, grid) through `className`, plus the per-component contracts in the lint preset.",
+   "summary": "Components own their color, typography, spacing and shape. Use `variant`/`size` (and `tone` for a categorical color); pass only layout classes (margin, width, flex, grid) through `className`, plus the per-component contracts in the lint preset.",
    "severity": "error",
    "category": "styling",
    "checks": [

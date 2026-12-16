@@ -67,6 +67,7 @@ const CONTROLS = new Set([
   "Switch",
 ])
 const LABELS = new Set(["Label", "FieldLabel", "label"])
+const COLLAPSIBLE_TRIGGERS = new Set(["CollapsibleTrigger"])
 const OVERLAY_CONTENT = new Set([
   "DialogContent",
   "SheetContent",
@@ -510,6 +511,19 @@ export function runChecks(filename: string, code: string, context: CheckContext)
       })
     }
 
+    if (
+      local &&
+      (isIconName(local) || local === "svg") &&
+      /panel-open/.test(literal(attrs.get("className")) ?? "") &&
+      nearest(ancestors, COLLAPSIBLE_TRIGGERS)
+    ) {
+      report(opening, {
+        ruleId: "composition/collapsible-indicator",
+        message: `<${local}> is turned by hand from data-panel-open inside a CollapsibleTrigger.`,
+        suggestion: "<CollapsibleIndicator /> (a chevron that turns while the panel is open, aria-hidden, honours reduced motion)",
+      })
+    }
+
     if (local && /^[A-Z]/.test(local) && !hasImports && !declared.has(local) && !exportSet.has(local) && !isIconName(local)) {
       const guess = closest(local, context.exports)
       report(opening, {
@@ -728,6 +742,10 @@ const TOKEN_HINTS: [RegExp, string][] = [
   [/^(text|bg|border)-(green|emerald|lime|teal)-/, 'text-success / bg-success/8, or <Badge variant="success">'],
   [/^(text|bg|border|ring)-(blue|indigo|sky)-/, "text-primary / bg-primary / ring-ring"],
   [/^(text|bg)-(violet|purple)-/, "text-ai / bg-ai-muted (for AI content)"],
+  [
+    /^(text|bg|border|ring)-(pink|fuchsia|cyan|orange|amber|yellow)-/,
+    'a categorical tone for categories (data-tone="1".."5" or the tone prop, then bg-tone / border-tone / text-tone)',
+  ],
 ]
 
 function suggestToken(utility: string): string {

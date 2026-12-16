@@ -51,7 +51,7 @@
             "pattern": "^Accordion$",
             "allow": ["layout", "spacing", "border", "border-t", "border-b", "rounded-md", "rounded-lg", "rounded-xl"]
           },
-          { "pattern": "^(FieldLabel|Label|ProgressLabel)$", "allow": ["layout", "font-normal", "truncate"] },
+          { "pattern": "^(FieldLabel|Label|ProgressLabel|MeterLabel)$", "allow": ["layout", "font-normal", "truncate"] },
           {
             "pattern": "^Collapsible(Trigger|Content)?$",
             "allow": ["layout", "color", "typography", "spacing", "shape", "effects", "motion"]

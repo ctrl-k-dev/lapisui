@@ -13,8 +13,11 @@ import {
   MessageGroup,
   MessageHeader,
 } from "@ctrl-k/lapis-react/components/message"
+import { Timestamp } from "@ctrl-k/lapis-react/components/timestamp"
 
 import { control, defineComponent, defineScenario, indent, jsx, nd } from "../define"
+
+const TIME_ONLY: Intl.DateTimeFormatOptions = { timeStyle: "short" }
 
 const ALIGNS = ["start", "end"] as const
 const BUBBLE_VARIANTS = ["default", "secondary", "muted", "tinted", "outline", "ghost"] as const
@@ -42,7 +45,7 @@ export const messageDoc = defineComponent({
     "Set `align=\"end\"` for the current user and `align=\"start\"` for everyone else, and pass the same `align` to the `Bubble` inside.",
     "Make the speaker available as text: a visible `MessageHeader` with the name, or a visually hidden prefix (`<span className=\"sr-only\">You said: </span>`) when the header is hidden.",
     "Group consecutive rows from one sender with `MessageGroup`. Show the name once on the first row and the avatar once on the last.",
-    "Put a `<time dateTime=\"…\">` in `MessageFooter` for timestamps, and message actions (copy, retry) for assistant answers. Keep actions visible, not hover-only.",
+    "Put a `Timestamp` in `MessageFooter` for the time (it renders a localised `<time dateTime>`; use `format=\"relative\"` for \"5 minutes ago\"), and message actions (copy, retry) for assistant answers. Keep actions visible, not hover-only.",
     "For AI answers put an `AiLabel` in the header, use a neutral mark in the avatar (not a human face) and a `ghost` Bubble for long answers. `ChatMessage` does all of this for you.",
     "Inside a `MessageScroller`, wrap each Message (or MessageGroup) in a `MessageScrollerItem`.",
   ],
@@ -94,7 +97,7 @@ export const messageDoc = defineComponent({
                 </Bubble>
                 {p.footer && (
                   <MessageFooter>
-                    <time dateTime="2026-10-13T09:41">9:41 AM</time>
+                    <Timestamp date="2026-10-13T09:41" options={TIME_ONLY} locale="en-US" />
                   </MessageFooter>
                 )}
               </MessageContent>
@@ -122,7 +125,9 @@ export const messageDoc = defineComponent({
                 "Can we move the review to Thursday?",
               ])
             ),
-            p.footer ? jsx("MessageFooter", {}, `<time dateTime="2026-10-13T09:41">9:41 AM</time>`) : null,
+            p.footer
+              ? jsx("MessageFooter", {}, `<Timestamp date="2026-10-13T09:41" options={{ timeStyle: "short" }} />`)
+              : null,
           ]),
         ])
       },

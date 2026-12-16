@@ -193,6 +193,46 @@ function AppearanceSetting() {
   )
 }`
 
+const TONE_USAGE = `import { Badge, Card, Meter, ToggleGroup, ToggleGroupItem } from "@ctrl-k/lapis"
+
+// The prop on a part
+<Badge tone={2}>R42</Badge>
+
+// Or data-tone on any wrapper: every part inside reads --tone
+<td data-tone="2" className="rounded-md border-2 border-tone bg-tone/5">
+  <Meter max={20} segments={[{ value: 12 }, { value: 3, pattern: "striped" }]}
+    aria-label="Staging" aria-valuetext="15 of 20, 3 deploying" />
+</td>
+
+// Single, clearable, roving focus: a ToggleGroup with a tone per item
+<ToggleGroup aria-label="Releases" value={picked} onValueChange={setPicked}>
+  {releases.map((r) => (
+    <ToggleGroupItem key={r.id} value={r.id} tone={toneOf(r.number)} variant="outline">
+      R{r.number}
+    </ToggleGroupItem>
+  ))}
+</ToggleGroup>`
+
+const TONE_MIGRATION = `/* Before: the app derives its own colors from chart tokens */
+[data-release-hue='0'] { --release: oklch(from var(--chart-4) min(l, 0.52) c h); }
+[data-release-hue='1'] { --release: oklch(from var(--chart-1) min(l, 0.52) c h); }
+[data-release-hue='2'] { --release: oklch(from var(--chart-3) min(l, 0.52) c h); }
+[data-release-hue='3'] { --release: oklch(from var(--chart-5) min(l, 0.52) c h); }
+.release-tile  { background-color: var(--release, …); color: var(--lapis-white); }
+.release-frame { border-color: var(--release, var(--border));
+                 background-color: color-mix(in oklch, var(--release, transparent) 6%, transparent); }
+.release-bar   { width: var(--share); background-color: var(--release, …); }
+.release-bar-moving { background-image: repeating-linear-gradient(45deg, var(--release) 0 2px, transparent 2px 4px); }
+
+/* After: no app CSS for color. data-release-hue="0..3" becomes data-tone="4 1 3 5"
+   (teal, blue, violet, pink; tone 2 is orange, which the app keeps for its emergency stop). */
+// ReleaseTile:   <Badge tone={tone}>R{number}</Badge>
+//                or a span with className="bg-tone text-tone-foreground" inside data-tone
+// release-frame: className="border-2 border-tone bg-tone/5" on an element with data-tone
+// release-bar:   <Meter max={total} segments={[{ value: on }, { value: deploying, pattern: "striped" }]} … />
+// moving stripe: className="bg-stripes text-tone" (static; Lapis does not animate it)
+// highlight ring: className="ring-3 ring-tone/50" inside data-tone`
+
 export function ThemingPage() {
   const meta = pageMeta("/guides/theming")
   useDocumentTitle("Theming", meta?.description)
@@ -321,6 +361,54 @@ export function ThemingPage() {
             </Card>
           </div>
         </div>
+      </DocSection>
+
+      <DocSection
+        id="categorical-tone"
+        title="Categorical tone"
+        description="Five accent colors for items that must be told apart: releases, teams, projects. Not for status."
+      >
+        <Prose>
+          <p>
+            <InlineCode>data-tone=&quot;1&quot;</InlineCode> to <InlineCode>&quot;5&quot;</InlineCode> on
+            any element sets <InlineCode>--tone</InlineCode> from the{" "}
+            <InlineCode>--tone-1</InlineCode> … <InlineCode>--tone-5</InlineCode> tokens, for that
+            element and everything inside it. Tone N has the hue of <InlineCode>--chart-N</InlineCode>,
+            at a lightness the token tests hold to 4.5:1 as text on the background and card, 4.5:1
+            behind <InlineCode>--tone-foreground</InlineCode> text, and 3:1 as a graphic on{" "}
+            <InlineCode>muted</InlineCode>, in both themes. The utilities <InlineCode>bg-tone</InlineCode>,{" "}
+            <InlineCode>text-tone</InlineCode>, <InlineCode>border-tone</InlineCode>,{" "}
+            <InlineCode>ring-tone</InlineCode> and <InlineCode>text-tone-foreground</InlineCode> read it
+            (and fall back to <InlineCode>primary</InlineCode> outside a tone).
+          </p>
+          <p>
+            Toggle, ToggleGroupItem, Badge, Meter and Card take a <InlineCode>tone</InlineCode> prop and
+            also pick up a tone from an ancestor: an outline Toggle gets a tone border and fills with
+            the tone while pressed, a default or outline Badge fills or borders with it, a Meter fills
+            with it and Card frames with it. Status variants (destructive, success) ignore it. Since
+            the tone is not in <InlineCode>className</InlineCode>, the lint preset&apos;s
+            &quot;className is layout&quot; rule has nothing to flag. An app color can join in:
+            set <InlineCode>--tone</InlineCode> yourself next to any other{" "}
+            <InlineCode>data-tone</InlineCode> value, such as <InlineCode>data-tone=&quot;&quot;</InlineCode>,
+            and check its contrast.
+          </p>
+        </Prose>
+        <div className="flex flex-wrap items-center gap-2">
+          {([1, 2, 3, 4, 5] as const).map((tone) => (
+            <Badge key={tone} tone={tone}>
+              Tone {tone}
+            </Badge>
+          ))}
+        </div>
+        <CodeBlock code={TONE_USAGE} label="Using tones" />
+        <Prose>
+          <p>
+            Migrating hand-made category colors, such as a pipelines UI that derives{" "}
+            <InlineCode>--release</InlineCode> from chart tokens with a lightness clamp: replace the
+            variable with <InlineCode>data-tone</InlineCode> and let the parts read it.
+          </p>
+        </Prose>
+        <CodeBlock code={TONE_MIGRATION} label="Replacing app --release rules" />
       </DocSection>
 
       <DocSection

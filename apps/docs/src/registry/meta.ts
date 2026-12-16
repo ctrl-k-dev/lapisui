@@ -547,6 +547,22 @@ export const registryMeta: ComponentMeta[] = [
     ]
   },
   {
+    "slug": "meter",
+    "name": "Meter",
+    "description": "Shows a measurement against a known maximum, such as storage used or targets on a release, in one or more segments.",
+    "category": "Data display",
+    "tags": [
+      "meter",
+      "gauge",
+      "quota",
+      "usage",
+      "capacity",
+      "segmented bar",
+      "stacked bar",
+      "measurement"
+    ]
+  },
+  {
     "slug": "popover",
     "name": "Popover",
     "description": "Shows rich, non-modal content in a floating panel anchored to a trigger.",
@@ -818,6 +834,22 @@ export const registryMeta: ComponentMeta[] = [
       "system",
       "appearance",
       "toggle"
+    ]
+  },
+  {
+    "slug": "timestamp",
+    "name": "Timestamp",
+    "description": "A date and time in the reader's locale, absolute (\"Dec 15, 2026, 9:41 AM\"), relative (\"5 hours ago\") or as an age (\"5h\").",
+    "category": "Data display",
+    "tags": [
+      "time",
+      "date",
+      "relative time",
+      "time ago",
+      "age",
+      "datetime",
+      "locale",
+      "intl"
     ]
   },
   {
