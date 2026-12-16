@@ -231,6 +231,19 @@ export const RULES = [
     docsPath: "/guides/theming",
   },
   {
+    id: "composition/collapsible-indicator",
+    title: "Use CollapsibleIndicator for the chevron",
+    summary:
+      "Put `CollapsibleIndicator` inside a `CollapsibleTrigger` (also one rendered as a Button) instead of an icon rotated with `group-data-panel-open`. It turns while the panel is open, is `aria-hidden` and skips the animation with reduced motion.",
+    severity: "info",
+    category: "composition",
+    checks: ["review"],
+    bad: `<CollapsibleTrigger render={<Button variant="ghost" className="group/trigger" />}>\n  By stage\n  <ChevronDownIcon data-icon="inline-end" className="transition-transform group-data-panel-open/trigger:rotate-180" />\n</CollapsibleTrigger>`,
+    good: `<CollapsibleTrigger render={<Button variant="ghost" />}>\n  By stage\n  <CollapsibleIndicator />\n</CollapsibleTrigger>`,
+    source: "packages/react/src/components/collapsible.tsx",
+    docsPath: "/components/collapsible",
+  },
+  {
     id: "styling/no-space-utilities",
     title: "Use gap, not space-x/space-y",
     summary: "Use `flex flex-col gap-*` (or `grid gap-*`) instead of `space-x-*` / `space-y-*`.",

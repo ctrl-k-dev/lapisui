@@ -67,6 +67,7 @@ const CONTROLS = new Set([
   "Switch",
 ])
 const LABELS = new Set(["Label", "FieldLabel", "label"])
+const COLLAPSIBLE_TRIGGERS = new Set(["CollapsibleTrigger"])
 const OVERLAY_CONTENT = new Set([
   "DialogContent",
   "SheetContent",
@@ -507,6 +508,19 @@ export function runChecks(filename: string, code: string, context: CheckContext)
         ruleId: "composition/use-separator",
         message: "Use Separator instead of <hr>.",
         suggestion: "<Separator />",
+      })
+    }
+
+    if (
+      local &&
+      (isIconName(local) || local === "svg") &&
+      /panel-open/.test(literal(attrs.get("className")) ?? "") &&
+      nearest(ancestors, COLLAPSIBLE_TRIGGERS)
+    ) {
+      report(opening, {
+        ruleId: "composition/collapsible-indicator",
+        message: `<${local}> is turned by hand from data-panel-open inside a CollapsibleTrigger.`,
+        suggestion: "<CollapsibleIndicator /> (a chevron that turns while the panel is open, aria-hidden, honours reduced motion)",
       })
     }
 

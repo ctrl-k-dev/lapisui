@@ -87,6 +87,22 @@ describe("review_code", () => {
     expect(finding!.suggestion).toContain("ThemeHtml")
   })
 
+  it("suggests CollapsibleIndicator for a hand-rotated chevron in a CollapsibleTrigger", async () => {
+    const { findings } = await review({
+      code: `import { Button, CollapsibleTrigger } from "@ctrl-k/lapis"\nimport { ChevronDownIcon } from "lucide-react"\nexport const T = () => <CollapsibleTrigger render={<Button variant="ghost" />}>By stage<ChevronDownIcon data-icon="inline-end" className="transition-transform group-data-panel-open/trigger:rotate-180" /></CollapsibleTrigger>`,
+    })
+    const finding = findings.find((f) => f.ruleId === "composition/collapsible-indicator")
+    expect(finding).toMatchObject({ severity: "info", docsUrl: `${BASE}/components/collapsible` })
+    expect(finding!.suggestion).toContain("CollapsibleIndicator")
+  })
+
+  it("accepts CollapsibleIndicator", async () => {
+    const { findings } = await review({
+      code: `import { Button, CollapsibleIndicator, CollapsibleTrigger } from "@ctrl-k/lapis"\nexport const T = () => <CollapsibleTrigger render={<Button variant="ghost" />}>By stage<CollapsibleIndicator /></CollapsibleTrigger>`,
+    })
+    expect(findings.filter((f) => f.ruleId === "composition/collapsible-indicator" || f.ruleId === "imports/unknown-export")).toEqual([])
+  })
+
   it("accepts ThemeHtml", async () => {
     const { findings } = await review({
       code: `import { ThemeHtml, ThemeProvider } from "@ctrl-k/lapis"\nexport const Root = ({ children }) => <ThemeProvider><ThemeHtml lang="en"><body>{children}</body></ThemeHtml></ThemeProvider>`,

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-16T01:13:26.056Z",
+ "generatedAt": "2026-12-16T01:15:25.747Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.3.0"
@@ -98,6 +98,7 @@
    "CheckboxField",
    "Collapsible",
    "CollapsibleContent",
+   "CollapsibleIndicator",
    "CollapsibleTrigger",
    "Combobox",
    "ComboboxChip",
@@ -5231,16 +5232,17 @@
    "imports": [
     "Collapsible",
     "CollapsibleTrigger",
-    "CollapsibleContent"
+    "CollapsibleContent",
+    "CollapsibleIndicator"
    ],
-   "importLine": "import { Collapsible, CollapsibleTrigger, CollapsibleContent } from \"@ctrl-k/lapis\"",
+   "importLine": "import { Collapsible, CollapsibleTrigger, CollapsibleContent, CollapsibleIndicator } from \"@ctrl-k/lapis\"",
    "path": "/components/collapsible",
    "usage": [
     "Use to hide secondary details, such as advanced options or the rest of a list, behind a toggle.",
     "Collapsible is unstyled: render the trigger as a Button with `render={<Button />}` and lay out the content yourself.",
     "Use `defaultOpen` for uncontrolled state, or `open` with `onOpenChange` to control it.",
     "Keep content that is visible either way outside `CollapsibleContent`.",
-    "A trigger with a text label (\"Advanced settings\") needs no `aria-label`. Rotate a chevron with the trigger's `data-panel-open` attribute instead of swapping icons.",
+    "A trigger with a text label (\"Advanced settings\") needs no `aria-label`. Put a `CollapsibleIndicator` after the label: a chevron that turns up while the panel is open, also when the trigger renders a Button.",
     "Closed panels unmount by default, so form fields inside lose their state. Set `keepMounted` on CollapsibleContent if values must survive closing or be submitted with the form.",
     "For several related sections, use Accordion."
    ],
@@ -5256,6 +5258,10 @@
     {
      "name": "CollapsibleContent",
      "description": "The panel that is shown or hidden. Takes `keepMounted` and `hiddenUntilFound`."
+    },
+    {
+     "name": "CollapsibleIndicator",
+     "description": "Chevron inside the trigger (`aria-hidden`, `data-icon=\"inline-end\"`). Rotates while the trigger has `data-panel-open`; no animation with reduced motion."
     }
    ],
    "a11y": {
@@ -5272,11 +5278,13 @@
     "aria": [
      "The trigger has `aria-expanded` and, while open, `aria-controls` pointing to the panel.",
      "The closed panel is removed from the DOM (or hidden), so assistive tech skips it.",
-     "Icon-only triggers need an `aria-label`, as in this example."
+     "Icon-only triggers need an `aria-label`, as in this example.",
+     "`CollapsibleIndicator` is `aria-hidden`: the trigger's `aria-expanded` already says whether the panel is open."
     ],
     "notes": [
      "WCAG 4.1.2 Name, Role, Value: the expanded state is exposed via `aria-expanded`. Don't swap the trigger's label to show state.",
      "WCAG 2.4.7 Focus Visible: when the trigger is a Button, it gets the standard focus ring.",
+     "WCAG 2.3.3 Animation from Interactions: the indicator's turn is a 200ms transform and is skipped with `prefers-reduced-motion`.",
      "WCAG 1.3.2 Meaningful Sequence: put CollapsibleContent right after its trigger in the DOM so reading order matches the visual order.",
      "Use `hiddenUntilFound` on CollapsibleContent if the hidden text should be findable with the browser's find-in-page."
     ]
@@ -5341,7 +5349,7 @@
     {
      "id": "in-card",
      "name": "Advanced settings",
-     "description": "Optional form fields tucked into a card behind a text trigger with a rotating chevron.",
+     "description": "Optional form fields tucked into a card behind a text trigger with a `CollapsibleIndicator`.",
      "controls": [
       {
        "name": "defaultOpen",
@@ -5358,7 +5366,7 @@
        "description": "Set on `CollapsibleContent`. Keeps the closed panel in the DOM (hidden), so field values and state survive closing."
       }
      ],
-     "code": "import { ChevronDownIcon } from \"lucide-react\"\nimport { Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Collapsible, CollapsibleContent, CollapsibleTrigger, Field, FieldDescription, FieldGroup, FieldLabel, Input, Switch } from \"@ctrl-k/lapis\"\n\n<Card className=\"w-80\">\n  <CardHeader>\n    <CardTitle>Create webhook</CardTitle>\n    <CardDescription>We send a POST request to this URL for every event.</CardDescription>\n  </CardHeader>\n  <CardContent className=\"flex flex-col gap-4\">\n    <Field>\n      <FieldLabel htmlFor=\"url\">Payload URL</FieldLabel>\n      <Input id=\"url\" type=\"url\" placeholder=\"https://example.com/hooks\" />\n    </Field>\n    <Collapsible defaultOpen className=\"flex flex-col gap-4\">\n      <CollapsibleTrigger\n        render={<Button variant=\"ghost\" size=\"sm\" className=\"group/trigger -mx-2 self-start\" />}\n      >\n        Advanced settings\n        <ChevronDownIcon\n          data-icon=\"inline-end\"\n          className=\"transition-transform group-data-panel-open/trigger:rotate-180\"\n        />\n      </CollapsibleTrigger>\n      <CollapsibleContent>\n        <FieldGroup>\n          <Field>\n            <FieldLabel htmlFor=\"secret\">Secret</FieldLabel>\n            <Input id=\"secret\" type=\"password\" autoComplete=\"off\" />\n            <FieldDescription>Used to sign each payload.</FieldDescription>\n          </Field>\n          <Field orientation=\"horizontal\">\n            <Switch id=\"ssl\" defaultChecked />\n            <FieldLabel htmlFor=\"ssl\">Verify SSL certificates</FieldLabel>\n          </Field>\n        </FieldGroup>\n      </CollapsibleContent>\n    </Collapsible>\n  </CardContent>\n  <CardFooter><Button className=\"w-full\">Add webhook</Button></CardFooter>\n</Card>"
+     "code": "import { Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Collapsible, CollapsibleContent, CollapsibleIndicator, CollapsibleTrigger, Field, FieldDescription, FieldGroup, FieldLabel, Input, Switch } from \"@ctrl-k/lapis\"\n\n<Card className=\"w-80\">\n  <CardHeader>\n    <CardTitle>Create webhook</CardTitle>\n    <CardDescription>We send a POST request to this URL for every event.</CardDescription>\n  </CardHeader>\n  <CardContent className=\"flex flex-col gap-4\">\n    <Field>\n      <FieldLabel htmlFor=\"url\">Payload URL</FieldLabel>\n      <Input id=\"url\" type=\"url\" placeholder=\"https://example.com/hooks\" />\n    </Field>\n    <Collapsible defaultOpen className=\"flex flex-col gap-4\">\n      <CollapsibleTrigger\n        render={<Button variant=\"ghost\" size=\"sm\" className=\"-mx-2 self-start\" />}\n      >\n        Advanced settings\n        <CollapsibleIndicator />\n      </CollapsibleTrigger>\n      <CollapsibleContent>\n        <FieldGroup>\n          <Field>\n            <FieldLabel htmlFor=\"secret\">Secret</FieldLabel>\n            <Input id=\"secret\" type=\"password\" autoComplete=\"off\" />\n            <FieldDescription>Used to sign each payload.</FieldDescription>\n          </Field>\n          <Field orientation=\"horizontal\">\n            <Switch id=\"ssl\" defaultChecked />\n            <FieldLabel htmlFor=\"ssl\">Verify SSL certificates</FieldLabel>\n          </Field>\n        </FieldGroup>\n      </CollapsibleContent>\n    </Collapsible>\n  </CardContent>\n  <CardFooter><Button className=\"w-full\">Add webhook</Button></CardFooter>\n</Card>"
     },
     {
      "id": "controlled",
@@ -17039,6 +17047,20 @@
    "good": "<ThemeProvider>\n  <ThemeHtml lang=\"en\">…</ThemeHtml>\n</ThemeProvider>",
    "source": "apps/docs/src/pages/guides/theming.tsx (Dark mode)",
    "docsPath": "/guides/theming"
+  },
+  {
+   "id": "composition/collapsible-indicator",
+   "title": "Use CollapsibleIndicator for the chevron",
+   "summary": "Put `CollapsibleIndicator` inside a `CollapsibleTrigger` (also one rendered as a Button) instead of an icon rotated with `group-data-panel-open`. It turns while the panel is open, is `aria-hidden` and skips the animation with reduced motion.",
+   "severity": "info",
+   "category": "composition",
+   "checks": [
+    "review"
+   ],
+   "bad": "<CollapsibleTrigger render={<Button variant=\"ghost\" className=\"group/trigger\" />}>\n  By stage\n  <ChevronDownIcon data-icon=\"inline-end\" className=\"transition-transform group-data-panel-open/trigger:rotate-180\" />\n</CollapsibleTrigger>",
+   "good": "<CollapsibleTrigger render={<Button variant=\"ghost\" />}>\n  By stage\n  <CollapsibleIndicator />\n</CollapsibleTrigger>",
+   "source": "packages/react/src/components/collapsible.tsx",
+   "docsPath": "/components/collapsible"
   },
   {
    "id": "styling/no-space-utilities",

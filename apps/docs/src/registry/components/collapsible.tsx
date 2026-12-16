@@ -1,5 +1,5 @@
 import { useId, useState } from "react"
-import { ChevronDownIcon, ChevronsUpDownIcon } from "lucide-react"
+import { ChevronsUpDownIcon } from "lucide-react"
 
 import { Button } from "@ctrl-k/lapis-react/components/button"
 import {
@@ -13,6 +13,7 @@ import {
 import {
   Collapsible,
   CollapsibleContent,
+  CollapsibleIndicator,
   CollapsibleTrigger,
 } from "@ctrl-k/lapis-react/components/collapsible"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@ctrl-k/lapis-react/components/field"
@@ -38,13 +39,10 @@ function AdvancedSettingsCard(p: { defaultOpen: boolean; keepMounted: boolean })
         </Field>
         <Collapsible defaultOpen={p.defaultOpen} className="flex flex-col gap-4">
           <CollapsibleTrigger
-            render={<Button variant="ghost" size="sm" className="group/trigger -mx-2 self-start" />}
+            render={<Button variant="ghost" size="sm" className="-mx-2 self-start" />}
           >
             Advanced settings
-            <ChevronDownIcon
-              data-icon="inline-end"
-              className="transition-transform group-data-panel-open/trigger:rotate-180"
-            />
+            <CollapsibleIndicator />
           </CollapsibleTrigger>
           <CollapsibleContent keepMounted={p.keepMounted}>
             <FieldGroup>
@@ -105,13 +103,13 @@ export const collapsibleDoc = defineComponent({
   tags: ["disclosure", "expand", "collapse", "toggle", "show more"],
   importPath: "@ctrl-k/lapis",
   subpath: "collapsible",
-  imports: ["Collapsible", "CollapsibleTrigger", "CollapsibleContent"],
+  imports: ["Collapsible", "CollapsibleTrigger", "CollapsibleContent", "CollapsibleIndicator"],
   usage: [
     "Use to hide secondary details, such as advanced options or the rest of a list, behind a toggle.",
     "Collapsible is unstyled: render the trigger as a Button with `render={<Button />}` and lay out the content yourself.",
     "Use `defaultOpen` for uncontrolled state, or `open` with `onOpenChange` to control it.",
     "Keep content that is visible either way outside `CollapsibleContent`.",
-    "A trigger with a text label (\"Advanced settings\") needs no `aria-label`. Rotate a chevron with the trigger's `data-panel-open` attribute instead of swapping icons.",
+    "A trigger with a text label (\"Advanced settings\") needs no `aria-label`. Put a `CollapsibleIndicator` after the label: a chevron that turns up while the panel is open, also when the trigger renders a Button.",
     "Closed panels unmount by default, so form fields inside lose their state. Set `keepMounted` on CollapsibleContent if values must survive closing or be submitted with the form.",
     "For several related sections, use Accordion.",
   ],
@@ -119,6 +117,7 @@ export const collapsibleDoc = defineComponent({
     { name: "Collapsible", description: "Root. Holds the open state." },
     { name: "CollapsibleTrigger", description: "Button that toggles the panel. Gets `data-panel-open` while open." },
     { name: "CollapsibleContent", description: "The panel that is shown or hidden. Takes `keepMounted` and `hiddenUntilFound`." },
+    { name: "CollapsibleIndicator", description: "Chevron inside the trigger (`aria-hidden`, `data-icon=\"inline-end\"`). Rotates while the trigger has `data-panel-open`; no animation with reduced motion." },
   ],
   scenarios: [
     defineScenario({
@@ -183,7 +182,7 @@ export const collapsibleDoc = defineComponent({
     defineScenario({
       id: "in-card",
       name: "Advanced settings",
-      description: "Optional form fields tucked into a card behind a text trigger with a rotating chevron.",
+      description: "Optional form fields tucked into a card behind a text trigger with a `CollapsibleIndicator`.",
       controls: [
         control.boolean("defaultOpen", "Open by default", true, {
           description: "Whether the panel starts open (uncontrolled). Set on `Collapsible`.",
@@ -207,14 +206,8 @@ export const collapsibleDoc = defineComponent({
             jsx("Collapsible", { defaultOpen: p.defaultOpen, className: "flex flex-col gap-4" }, [
               jsx(
                 "CollapsibleTrigger",
-                { render: expr(`<Button variant="ghost" size="sm" className="group/trigger -mx-2 self-start" />`) },
-                [
-                  "Advanced settings",
-                  jsx("ChevronDownIcon", {
-                    "data-icon": "inline-end",
-                    className: "transition-transform group-data-panel-open/trigger:rotate-180",
-                  }),
-                ]
+                { render: expr(`<Button variant="ghost" size="sm" className="-mx-2 self-start" />`) },
+                ["Advanced settings", "<CollapsibleIndicator />"]
               ),
               jsx(
                 "CollapsibleContent",
@@ -298,10 +291,12 @@ export const collapsibleDoc = defineComponent({
       "The trigger has `aria-expanded` and, while open, `aria-controls` pointing to the panel.",
       "The closed panel is removed from the DOM (or hidden), so assistive tech skips it.",
       "Icon-only triggers need an `aria-label`, as in this example.",
+      "`CollapsibleIndicator` is `aria-hidden`: the trigger's `aria-expanded` already says whether the panel is open.",
     ],
     notes: [
       "WCAG 4.1.2 Name, Role, Value: the expanded state is exposed via `aria-expanded`. Don't swap the trigger's label to show state.",
       "WCAG 2.4.7 Focus Visible: when the trigger is a Button, it gets the standard focus ring.",
+      "WCAG 2.3.3 Animation from Interactions: the indicator's turn is a 200ms transform and is skipped with `prefers-reduced-motion`.",
       "WCAG 1.3.2 Meaningful Sequence: put CollapsibleContent right after its trigger in the DOM so reading order matches the visual order.",
       "Use `hiddenUntilFound` on CollapsibleContent if the hidden text should be findable with the browser's find-in-page.",
     ],
