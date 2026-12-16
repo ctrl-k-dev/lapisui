@@ -127,7 +127,7 @@ export const badgeDoc = defineComponent({
     defineScenario({
       id: "tones",
       name: "Categorical tones",
-      description: "Releases told apart by tone, filled or outlined. The tone comes from the `tone` prop or a wrapper's `data-tone`.",
+      description: "Release links told apart by tone, filled or outlined. The tone comes from the `tone` prop or a wrapper's `data-tone`. A filled link stays opaque on hover and underlines.",
       controls: [
         control.select("variant", "Variant", ["default", "outline"] as const, "default", {
           description: "`default` fills with the tone; `outline` takes it as the border.",
@@ -136,7 +136,7 @@ export const badgeDoc = defineComponent({
       render: (p) => (
         <div className="flex flex-wrap items-center gap-2">
           {([1, 2, 3, 4, 5] as const).map((tone) => (
-            <Badge key={tone} tone={tone} variant={p.variant}>
+            <Badge key={tone} tone={tone} variant={p.variant} render={<a href={`#r${40 + tone}`} />}>
               R{40 + tone}
             </Badge>
           ))}
@@ -146,7 +146,15 @@ export const badgeDoc = defineComponent({
         jsx(
           "div",
           { className: "flex flex-wrap items-center gap-2" },
-          [1, 2, 3, 4, 5].map((tone) => jsx("Badge", { tone: expr(String(tone)), variant: nd(p.variant, "default") }, `R${40 + tone}`))
+          [1, 2, 3, 4, 5].map((tone) => jsx(
+              "Badge",
+              {
+                tone: expr(String(tone)),
+                variant: nd(p.variant, "default"),
+                render: expr(`<a href="#r${40 + tone}" />`),
+              },
+              `R${40 + tone}`
+            ))
         ),
     }),
     defineScenario({

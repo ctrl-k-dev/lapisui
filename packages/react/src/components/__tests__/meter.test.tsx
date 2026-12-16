@@ -66,6 +66,18 @@ describe("Meter", () => {
     expect(widths).toEqual(["80%", "20%"]);
   });
 
+  it("stacks segments on min, so the announced value matches the fill", () => {
+    const { container } = render(
+      <Meter min={20} max={100} segments={[{ value: 60 }]} locale="en-US" aria-label="Quota" />
+    );
+    const meter = screen.getByRole("meter", { name: "Quota" });
+    expect(meter).toHaveAttribute("aria-valuenow", "80");
+    expect(meter).toHaveAttribute("aria-valuemin", "20");
+    expect(meter).toHaveAttribute("aria-valuetext", "75%");
+    const segment = container.querySelector<HTMLElement>("[data-slot=meter-segment]")!;
+    expect(segment.style.getPropertyValue("--meter-segment")).toBe("75%");
+  });
+
   it("allows one segment without aria-valuetext", () => {
     render(<Meter max={4} segments={[{ value: 1, pattern: "striped" }]} aria-label="Deploying" locale="en-US" />);
     expect(screen.getByRole("meter")).toHaveAttribute("aria-valuetext", "25%");

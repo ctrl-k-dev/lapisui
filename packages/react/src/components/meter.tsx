@@ -14,6 +14,10 @@ type MeterPattern = "solid" | "striped"
 
 /** One part of a segmented meter. Segments are drawn left to right in order. */
 interface MeterSegment {
+  /**
+   * The amount this segment adds, stacked on `min` and the segments before it.
+   * With `min={20}`, segments of 30 and 10 fill the track up to 60.
+   */
   value: number
   /** @default "solid" */
   pattern?: MeterPattern
@@ -28,8 +32,9 @@ type MeterRootProps = Omit<MeterPrimitive.Root.Props, "value" | "aria-valuetext"
 }
 
 /**
- * One value, one segment, or several segments. With several segments
- * `aria-valuenow` is their sum, which says nothing about the parts, so
+ * One value, one segment, or several segments. With segments the meter's
+ * value is `min` plus their sum, clamped to `max`, so `aria-valuenow` and the
+ * filled length agree. With several segments `aria-valuenow` is that total, which says nothing about the parts, so
  * `aria-valuetext` is required ("15 of 20, 3 deploying").
  */
 type MeterValueProps =
@@ -44,7 +49,7 @@ const segmentPattern: Record<MeterPattern, string> = {
   striped: "bg-stripes",
 }
 
-/** Share of the track (0–100) each segment covers, clipped so the total never passes the end. */
+/** Share of the track (0–100) each segment covers from `min`, clipped so the total never passes `max`. */
 function segmentWidths(segments: readonly MeterSegment[], min: number, max: number) {
   const range = max - min
   let start = 0
@@ -66,7 +71,10 @@ function Meter({
   tone,
   ...props
 }: MeterProps) {
-  const total = segments ? segments.reduce((sum, s) => sum + Math.max(0, s.value), 0) : (value ?? 0)
+  // Segments stack on min, so the announced value matches the drawn length.
+  const total = segments
+    ? Math.min(max, min + segments.reduce((sum, s) => sum + Math.max(0, s.value), 0))
+    : (value ?? 0)
 
   // Types require aria-valuetext with several segments; this catches casts and plain JS.
   const missingText =

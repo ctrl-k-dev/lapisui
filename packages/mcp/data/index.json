@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-16T01:22:22.529Z",
+ "generatedAt": "2026-12-16T01:39:31.572Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.3.0"
@@ -2573,7 +2573,7 @@
     {
      "id": "tones",
      "name": "Categorical tones",
-     "description": "Releases told apart by tone, filled or outlined. The tone comes from the `tone` prop or a wrapper's `data-tone`.",
+     "description": "Release links told apart by tone, filled or outlined. The tone comes from the `tone` prop or a wrapper's `data-tone`. A filled link stays opaque on hover and underlines.",
      "controls": [
       {
        "name": "variant",
@@ -2587,7 +2587,7 @@
        "description": "`default` fills with the tone; `outline` takes it as the border."
       }
      ],
-     "code": "import { Badge } from \"@ctrl-k/lapis\"\n\n<div className=\"flex flex-wrap items-center gap-2\">\n  <Badge tone={1}>R41</Badge>\n  <Badge tone={2}>R42</Badge>\n  <Badge tone={3}>R43</Badge>\n  <Badge tone={4}>R44</Badge>\n  <Badge tone={5}>R45</Badge>\n</div>"
+     "code": "import { Badge } from \"@ctrl-k/lapis\"\n\n<div className=\"flex flex-wrap items-center gap-2\">\n  <Badge tone={1} render={<a href=\"#r41\" />}>R41</Badge>\n  <Badge tone={2} render={<a href=\"#r42\" />}>R42</Badge>\n  <Badge tone={3} render={<a href=\"#r43\" />}>R43</Badge>\n  <Badge tone={4} render={<a href=\"#r44\" />}>R44</Badge>\n  <Badge tone={5} render={<a href=\"#r45\" />}>R45</Badge>\n</div>"
     },
     {
      "id": "count",
@@ -9039,7 +9039,7 @@
    "usage": [
     "Use Meter for a value that sits somewhere in a known range and can go up or down: storage used, seats taken, targets on a release. Use Progress for a task that runs to completion.",
     "Pass `value` for one bar, or `segments` for several parts drawn left to right. Each segment has a `value` and a `pattern`: `solid` (done, in place) or `striped` (on its way).",
-    "`aria-valuenow` is the sum of the segments. With more than one segment, `aria-valuetext` is required (TypeScript enforces it, and development builds warn) and must name each part, such as \"15 of 20, 3 deploying\".",
+    "Segment values are amounts stacked on `min`, so `aria-valuenow` is `min` plus their sum and matches the filled length. With more than one segment, `aria-valuetext` is required (TypeScript enforces it, and development builds warn) and must name each part, such as \"15 of 20, 3 deploying\".",
     "Always give the meter a name: a `MeterLabel` child, or `aria-label` when the label is elsewhere (a table header).",
     "Show the numbers as text too, with `MeterValue` or next to the meter. The bar repeats them for the eye.",
     "Color it with a categorical `tone` (1–5), or let it pick up `data-tone` from an ancestor (a table row, a card), so the bar matches the rest of the item. Without a tone the fill is `primary`. Never color it through `className`.",
@@ -9067,7 +9067,7 @@
     "keyboard": [],
     "aria": [
      "The root renders `role=\"meter\"` with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and `aria-valuetext`.",
-     "With `segments`, `aria-valuenow` is the sum of the segment values (clamped to `max`). The parts are only in `aria-valuetext`, which is required when there is more than one segment.",
+     "With `segments`, `aria-valuenow` is `min` plus the sum of the segment values, clamped to `max`. The parts are only in `aria-valuetext`, which is required when there is more than one segment.",
      "`MeterLabel` is wired to the root with `aria-labelledby`. In a table, `aria-label` can repeat the column header.",
      "Visible numbers that only repeat `aria-valuetext` can be `aria-hidden`, so a screen reader hears them once."
     ],
@@ -13283,7 +13283,7 @@
     "`format=\"age\"` says how old something is in the largest of days, hours and minutes: \"3d\", \"5h\", \"12m\", and \"0m\" under a minute. Use it in dense tables under a header such as \"Age\".",
     "Relative times and ages re-render when their text changes, not on an interval: one timer per `TimestampProvider` wakes at the next change of any timestamp inside. Absolute times never tick.",
     "Pass `now` (on the Timestamp or the provider) to freeze the time in tests, screenshots and stories. Nothing ticks then.",
-    "Server rendering: wrap the app in `TimestampProvider initialNow={requestTime}` with the server's time, and send the same value to the client. Timestamps render with it on the server and while hydrating, so the HTML matches, then follow the clock. Set `locale` too, since the server's default locale is not the reader's.",
+    "Server rendering: wrap the app in `TimestampProvider initialNow={requestTime}` with the server's time, and send the same value to the client. Timestamps render with it on the server and while hydrating, so the HTML matches, then follow the clock. Set `locale` too, since the server's default locale is not the reader's. Absolute timestamps also need `options.timeZone` set to the same zone on both sides: a server in UTC and a browser in Toronto print different times from the same instant, even with the same `initialNow` and `locale`.",
     "For the exact date of a relative time, compose a Tooltip whose trigger renders the Timestamp, and give screen readers the absolute date as text too."
    ],
    "anatomy": [

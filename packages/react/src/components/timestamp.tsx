@@ -80,6 +80,8 @@ interface TimestampProviderProps {
   /**
    * The time the server rendered with. Timestamps render with it on the
    * server and while hydrating, so the HTML matches, then follow the live clock.
+   * Absolute timestamps also need the same `options.timeZone` on server and
+   * client, or a UTC server and a browser elsewhere print different times.
    */
   initialNow?: DateInput
   /** Locale for every Timestamp inside, unless one sets its own. */
@@ -208,16 +210,23 @@ function nextChange(time: number, now: number, format: TimestampFormat): number 
     return time + (Math.floor(elapsed / size) + 1) * size
   }
   const { size } = relativeParts(time, now)
-  // Position in units since `time`; the rounded value changes at each n + 0.5.
-  const x = (now - time) / size
-  let due = time + (Math.floor(x - 0.5) + 1.5) * size
   const index = RELATIVE_UNITS.findIndex(([, ms]) => ms === size)
-  if (now >= time && index > 0) {
-    // Past: grows into the next larger unit.
-    due = Math.min(due, time + RELATIVE_UNITS[index - 1]![1] - SECOND / 2)
-  } else if (now < time) {
-    // Future: shrinks into the next smaller unit.
-    due = Math.min(due, time - size + SECOND / 2)
+  // Position in units since `time`. The rounded value changes at each n + 0.5.
+  const x = (now - time) / size
+  let due: number
+  if (now >= time) {
+    // Past: half rounds away from zero, so the larger value starts on the boundary.
+    due = time + (Math.floor(x - 0.5) + 1.5) * size
+    // Grows into the next larger unit.
+    if (index > 0) due = Math.min(due, time + RELATIVE_UNITS[index - 1]![1] - SECOND / 2)
+  } else {
+    // Future: the larger value holds through the boundary, so the text changes
+    // 1 ms after it. A boundary at or after now is still to come.
+    const boundary = Math.ceil(x - 0.5) + 0.5
+    due = time + boundary * size + (boundary < 0 ? 1 : 0)
+    // Shrinks into the next smaller unit, 1 ms after the remaining time
+    // rounds to under one of this unit. Seconds have no smaller unit.
+    if (index < RELATIVE_UNITS.length - 1) due = Math.min(due, time - size + SECOND / 2 + 1)
   }
   return Math.max(due, now + 1)
 }
@@ -238,7 +247,12 @@ interface TimestampProps extends Omit<React.ComponentProps<"time">, "dateTime" |
   now?: DateInput
   /** Defaults to the provider's locale, then the runtime's. */
   locale?: Intl.LocalesArgument
-  /** Intl.DateTimeFormat options for `absolute`. @default { dateStyle: "medium", timeStyle: "short" } */
+  /**
+   * Intl.DateTimeFormat options for `absolute`. Without `timeZone` the
+   * runtime's zone is used; set it when server rendering, so the server and
+   * the browser print the same time.
+   * @default { dateStyle: "medium", timeStyle: "short" }
+   */
   options?: Intl.DateTimeFormatOptions
   /** For `relative`: "auto" says "yesterday", "always" says "1 day ago". @default "auto" */
   numeric?: "auto" | "always"

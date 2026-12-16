@@ -139,6 +139,30 @@ describe("Timestamp", () => {
     expect(vi.getTimerCount()).toBe(1);
   });
 
+  it("counts down to a future time without skipping a value", () => {
+    // Exactly on a rounding boundary: 1.5 minutes rounds away to "in 2 minutes".
+    vi.useFakeTimers({ now: at - 90 * S });
+    render(<Timestamp date={AT} format="relative" locale="en-US" data-testid="future" />);
+    const future = () => text(screen.getByTestId("future"));
+    expect(future()).toBe("in 2 minutes");
+
+    act(() => vi.advanceTimersByTime(1));
+    expect(future()).toBe("in 1 minute");
+    // Seconds take over once the rest rounds to under a minute, at 59.499s.
+    act(() => vi.advanceTimersByTime(30 * S + 499));
+    expect(future()).toBe("in 1 minute");
+    act(() => vi.advanceTimersByTime(1));
+    expect(future()).toBe("in 59 seconds");
+
+    // The last half second reads "now" and does not wake every millisecond.
+    act(() => vi.advanceTimersByTime(59 * S));
+    expect(future()).toBe("now");
+    // The next wake is the past side's first change, not every millisecond.
+    act(() => vi.advanceTimersToNextTimer());
+    expect(Date.now()).toBe(at + 500);
+    expect(future()).toBe("1 second ago");
+  });
+
   it("renders the server's initialNow while hydrating, then follows the clock", async () => {
     const ui = (
       <TimestampProvider initialNow={at + 5 * M} locale="en-US">

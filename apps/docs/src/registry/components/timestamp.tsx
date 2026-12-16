@@ -45,7 +45,7 @@ export const timestampDoc = defineComponent({
     "`format=\"age\"` says how old something is in the largest of days, hours and minutes: \"3d\", \"5h\", \"12m\", and \"0m\" under a minute. Use it in dense tables under a header such as \"Age\".",
     "Relative times and ages re-render when their text changes, not on an interval: one timer per `TimestampProvider` wakes at the next change of any timestamp inside. Absolute times never tick.",
     "Pass `now` (on the Timestamp or the provider) to freeze the time in tests, screenshots and stories. Nothing ticks then.",
-    "Server rendering: wrap the app in `TimestampProvider initialNow={requestTime}` with the server's time, and send the same value to the client. Timestamps render with it on the server and while hydrating, so the HTML matches, then follow the clock. Set `locale` too, since the server's default locale is not the reader's.",
+    "Server rendering: wrap the app in `TimestampProvider initialNow={requestTime}` with the server's time, and send the same value to the client. Timestamps render with it on the server and while hydrating, so the HTML matches, then follow the clock. Set `locale` too, since the server's default locale is not the reader's. Absolute timestamps also need `options.timeZone` set to the same zone on both sides: a server in UTC and a browser in Toronto print different times from the same instant, even with the same `initialNow` and `locale`.",
     "For the exact date of a relative time, compose a Tooltip whose trigger renders the Timestamp, and give screen readers the absolute date as text too.",
   ],
   anatomy: [

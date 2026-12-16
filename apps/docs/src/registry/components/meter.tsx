@@ -22,7 +22,7 @@ export const meterDoc = defineComponent({
   usage: [
     "Use Meter for a value that sits somewhere in a known range and can go up or down: storage used, seats taken, targets on a release. Use Progress for a task that runs to completion.",
     "Pass `value` for one bar, or `segments` for several parts drawn left to right. Each segment has a `value` and a `pattern`: `solid` (done, in place) or `striped` (on its way).",
-    "`aria-valuenow` is the sum of the segments. With more than one segment, `aria-valuetext` is required (TypeScript enforces it, and development builds warn) and must name each part, such as \"15 of 20, 3 deploying\".",
+    "Segment values are amounts stacked on `min`, so `aria-valuenow` is `min` plus their sum and matches the filled length. With more than one segment, `aria-valuetext` is required (TypeScript enforces it, and development builds warn) and must name each part, such as \"15 of 20, 3 deploying\".",
     "Always give the meter a name: a `MeterLabel` child, or `aria-label` when the label is elsewhere (a table header).",
     "Show the numbers as text too, with `MeterValue` or next to the meter. The bar repeats them for the eye.",
     "Color it with a categorical `tone` (1–5), or let it pick up `data-tone` from an ancestor (a table row, a card), so the bar matches the rest of the item. Without a tone the fill is `primary`. Never color it through `className`.",
@@ -209,7 +209,7 @@ export const meterDoc = defineComponent({
     keyboard: [],
     aria: [
       "The root renders `role=\"meter\"` with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and `aria-valuetext`.",
-      "With `segments`, `aria-valuenow` is the sum of the segment values (clamped to `max`). The parts are only in `aria-valuetext`, which is required when there is more than one segment.",
+      "With `segments`, `aria-valuenow` is `min` plus the sum of the segment values, clamped to `max`. The parts are only in `aria-valuetext`, which is required when there is more than one segment.",
       "`MeterLabel` is wired to the root with `aria-labelledby`. In a table, `aria-label` can repeat the column header.",
       "Visible numbers that only repeat `aria-valuetext` can be `aria-hidden`, so a screen reader hears them once.",
     ],
