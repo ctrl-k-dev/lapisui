@@ -1,6 +1,6 @@
 {
   "name": "@ctrl-k/lapis-oxlint-config",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Shareable Oxlint config for apps built with Lapis: @shadcn/lint design-system rules plus Lapis conventions.",
   "license": "UNLICENSED",
   "repository": {
