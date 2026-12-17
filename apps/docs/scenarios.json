@@ -508,6 +508,38 @@
     "scenarioId": "wrapping"
   },
   {
+    "slug": "log-viewer",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "log-viewer",
+    "scenarioId": "search"
+  },
+  {
+    "slug": "log-viewer",
+    "scenarioId": "problems"
+  },
+  {
+    "slug": "log-viewer",
+    "scenarioId": "wrap"
+  },
+  {
+    "slug": "log-viewer",
+    "scenarioId": "json-grid"
+  },
+  {
+    "slug": "log-viewer",
+    "scenarioId": "syntax"
+  },
+  {
+    "slug": "log-viewer",
+    "scenarioId": "embedded"
+  },
+  {
+    "slug": "log-viewer",
+    "scenarioId": "streaming"
+  },
+  {
     "slug": "markdown",
     "scenarioId": "default"
   },

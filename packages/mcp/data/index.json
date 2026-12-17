@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-16T03:51:11.913Z",
+ "generatedAt": "2026-12-17T09:53:28.695Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.4.0"
@@ -180,6 +180,15 @@
    "Kbd",
    "KbdGroup",
    "Label",
+   "LogViewer",
+   "LogViewerContent",
+   "LogViewerLevelFilter",
+   "LogViewerOverview",
+   "LogViewerProblems",
+   "LogViewerSearch",
+   "LogViewerShortcuts",
+   "LogViewerStatus",
+   "LogViewerToolbar",
    "Markdown",
    "MarkdownCodeBlock",
    "Marker",
@@ -327,6 +336,7 @@
    "chartPattern",
    "cn",
    "completePartialMarkdown",
+   "createLogStore",
    "createToastManager",
    "fieldContext",
    "focusFirstInvalid",
@@ -347,6 +357,7 @@
    "useForm",
    "useFormContext",
    "useHydrated",
+   "useLogStore",
    "useMessageScroller",
    "useMessageScrollerScrollable",
    "useMessageScrollerVisibility",
@@ -366,7 +377,10 @@
    "AiPrefillFieldProps",
    "AiPrefillProps",
    "AiPrefillState",
+   "AnsiMode",
+   "AnsiRun",
    "BoundFieldProps",
+   "CellFormat",
    "ChartConfig",
    "ChatMessageContentState",
    "ChatMessageProps",
@@ -376,12 +390,61 @@
    "ChatStatusProps",
    "ChatStatusValue",
    "CheckboxFieldProps",
+   "ChunkDelta",
+   "ColumnInfo",
+   "CompiledQuery",
+   "ContentApi",
+   "CreateLogEngineOptions",
+   "CurrentMatch",
    "FeedbackReason",
    "FeedbackValue",
    "FieldOption",
    "FormErrorMessage",
    "FormErrorsProps",
    "FormProps",
+   "HeightSource",
+   "HighlightRule",
+   "KeyLike",
+   "KeyMatch",
+   "LevelGroup",
+   "LogCaptureFind",
+   "LogColumn",
+   "LogCommand",
+   "LogEngine",
+   "LogEngineHost",
+   "LogEngineHostOptions",
+   "LogEngineOptions",
+   "LogEngineScope",
+   "LogFields",
+   "LogFilter",
+   "LogFormat",
+   "LogHostMessage",
+   "LogIngestState",
+   "LogLayout",
+   "LogLevel",
+   "LogLevelFilter",
+   "LogLineParts",
+   "LogMarker",
+   "LogMarkerKind",
+   "LogMarkerRule",
+   "LogRecordParts",
+   "LogSearchOptions",
+   "LogSearchState",
+   "LogSource",
+   "LogStore",
+   "LogStoreOptions",
+   "LogUpdate",
+   "LogViewerAction",
+   "LogViewerContextValue",
+   "LogViewerHandle",
+   "LogViewerKeymap",
+   "LogViewerKeymapOverrides",
+   "LogViewerOptions",
+   "LogViewerProblemsPopoverProps",
+   "LogViewerProps",
+   "LogViewerShortcut",
+   "LogViewerSource",
+   "LogWrap",
    "MarkdownCodeProps",
    "MarkdownComponents",
    "MarkdownProps",
@@ -392,6 +455,7 @@
    "MeterPattern",
    "MeterProps",
    "MeterSegment",
+   "PretextModule",
    "PromptInputAttachButtonProps",
    "PromptInputProps",
    "PromptInputStatus",
@@ -404,14 +468,23 @@
    "QuestionnaireReviewItem",
    "QuestionnaireStep",
    "RadioGroupFieldProps",
+   "RenderRun",
    "ResizablePanelHandle",
    "ResizablePanelSize",
    "ResolvedTheme",
    "ResponseFeedbackProps",
+   "ScaledScroller",
+   "ScaledScrollerOptions",
+   "ScrollObservation",
+   "ScrollScale",
+   "SearchDelta",
+   "SearchTarget",
    "SelectFieldProps",
    "SliderFieldProps",
    "SubmitButtonProps",
    "SwitchFieldProps",
+   "SyntaxKind",
+   "SyntaxSpan",
    "TextFieldProps",
    "TextareaFieldProps",
    "Theme",
@@ -423,7 +496,12 @@
    "TimestampFormat",
    "TimestampProps",
    "TimestampProviderProps",
-   "Tone"
+   "TokenizeOptions",
+   "Tone",
+   "UseLogStoreOptions",
+   "ViewDelta",
+   "WordWrapper",
+   "WordWrapperOptions"
   ]
  },
  "components": [
@@ -8030,6 +8108,374 @@
    ]
   },
   {
+   "slug": "log-viewer",
+   "name": "Log Viewer",
+   "description": "Reads build output, server logs and agent traces of any size: virtualized, searchable, with problems flagged and colours kept.",
+   "category": "Data display",
+   "tags": [
+    "log",
+    "logs",
+    "build output",
+    "terminal",
+    "console",
+    "ansi",
+    "tail",
+    "stream",
+    "search",
+    "virtual",
+    "jsonl",
+    "ci"
+   ],
+   "importPath": "@ctrl-k/lapis",
+   "subpath": "log-viewer",
+   "imports": [
+    "LogViewer",
+    "LogViewerContent",
+    "LogViewerToolbar",
+    "LogViewerSearch",
+    "useLogStore"
+   ],
+   "importLine": "import { LogViewer, LogViewerContent, LogViewerToolbar, LogViewerSearch, useLogStore } from \"@ctrl-k/lapis\"",
+   "path": "/components/log-viewer",
+   "usage": [
+    "Use LogViewer to read text that a program wrote: a CI step, a deploy, a server, an agent run. It renders only the rows on screen, so a log of a million lines costs about the same as one of a hundred. Use Table for rows with columns you sort and edit, and Markdown for prose.",
+    "One line is enough: `<LogViewer text={output} />` renders the toolbar, the log, an overview ruler, search and a status bar. Pass `text` or `lines` for data you already have in memory. Compose the parts yourself (`LogViewerToolbar`, `LogViewerContent`, `LogViewerSearch`, …) to leave some out or to add your own controls.",
+    "For streams, files and live tails create a store with `useLogStore` and pass it as `store`. Give it `source` (a `fetch` Response, a `ReadableStream`, a `File` or an async iterable) or call `store.append(chunk)` yourself from a WebSocket or SSE handler. Indexing, search and filters run in a worker, so the page stays responsive on huge logs. With a store, `follow` is on by default: scrolling up pauses it, and a pill counts the new lines.",
+    "Problems are lines worth jumping to. Built-in detectors flag failed builds, failed tests, exceptions, errors and warnings, and `markers` adds rules of your own. The toolbar shows the count, a popover lists them by kind, and the keys `]` and `[` move between them.",
+    "Search finds every match in the log, not only the rows on screen. Press `/` or ⌘F / Ctrl+F while the log has focus. Literal, case, whole-word and regex modes are in the search bar, and it can show only the matching lines.",
+    "`wrap` is `off` (one row per line, scroll sideways), `char` (break anywhere, exact and fastest) or `word` (break at spaces and hyphens, a little slower). Row heights are computed before rows render, so scrolling stays smooth with wrapped lines. Under 480 px the viewer starts in `char`.",
+    "`format=\"jsonl\"` or `\"logfmt\"` reads structured logs. Add `columns` with dotted `path`s (`req.method`, `user.id`) to show them as a grid with a sticky header; widths are fixed (`ch` or `px`) and the last column takes the rest.",
+    "`syntax` colours level words, times, URLs, numbers with units and ids in logs that have no ANSI colour of their own. Leave it off for logs that already carry ANSI colour. ANSI colour maps to theme tokens (`ansi=\"theme\"`, `\"raw\"` or `\"strip\"`).",
+    "Colour comes from tokens only. `highlights` takes rules with a level or a categorical `tone` (1–5), never a colour value, so both themes keep their contrast.",
+    "Give the viewer a height. By default it fills its parent, so the parent needs one (`className=\"h-96\"`). In flowing content use `height=\"content\"` with `maxHeight`: the viewer grows with the log up to that limit.",
+    "Set `label` to name the log for screen readers and `locale` when numbers and times must not depend on the browser."
+   ],
+   "anatomy": [
+    {
+     "name": "LogViewer",
+     "description": "Root. Takes exactly one of `text`, `lines` or `store`, plus `layout`, `wrap`, `height`, `format`, `columns`, `highlights`, `markers`, `syntax`, `follow`, `keymap` and more. Without children it renders the default composition. A `ref` gives the imperative handle: `scrollToLine`, `search`, `nextProblem`, `getSelection` and `copySelection`."
+    },
+    {
+     "name": "LogViewerToolbar",
+     "description": "Toolbar with the problems button and counts, the level filter, and the layout, wrap, follow, copy and shortcuts controls. Each control is optional when you compose your own."
+    },
+    {
+     "name": "LogViewerLevelFilter",
+     "description": "Toggle group that filters lines by level, with live counts."
+    },
+    {
+     "name": "LogViewerProblems",
+     "description": "The \"N problems\" button with its popover list, grouped by kind, and previous and next problem buttons."
+    },
+    {
+     "name": "LogViewerContent",
+     "description": "The virtualized log: a `role=\"grid\"` scroll container with one tab stop, the gutter, line numbers, rows and the \"new lines\" pill."
+    },
+    {
+     "name": "LogViewerOverview",
+     "description": "A strip beside the scrollbar that marks problems and search matches and shows the viewport. Click or drag to jump. Hidden from assistive technology; the same jumps are on the keyboard."
+    },
+    {
+     "name": "LogViewerSearch",
+     "description": "Floating find bar: query, match count, previous and next, and toggles for match case, whole word, regex and filter."
+    },
+    {
+     "name": "LogViewerStatus",
+     "description": "Status bar with line counts, loading progress and errors."
+    },
+    {
+     "name": "LogViewerShortcuts",
+     "description": "Dialog that lists the active keymap, opened with `?`."
+    },
+    {
+     "name": "useLogStore",
+     "description": "Hook that creates a store for the lifetime of the component. Options: `source`, `text`, `maxLines`, `maxBytes`, `markers`, `detectors`. The store has `append`, `end`, `load`, `clear`, `search` and `whenIdle`."
+    }
+   ],
+   "a11y": {
+    "keyboard": [
+     {
+      "key": "ArrowDown or j",
+      "action": "Next line"
+     },
+     {
+      "key": "ArrowUp or k",
+      "action": "Previous line"
+     },
+     {
+      "key": "PageDown or Space",
+      "action": "Page down"
+     },
+     {
+      "key": "PageUp or Shift+Space",
+      "action": "Page up"
+     },
+     {
+      "key": "Home or g, then g",
+      "action": "First line"
+     },
+     {
+      "key": "End or G",
+      "action": "Last line"
+     },
+     {
+      "key": "ArrowRight",
+      "action": "Next cell (columns)"
+     },
+     {
+      "key": "ArrowLeft",
+      "action": "Previous cell (columns)"
+     },
+     {
+      "key": "⌘F / Ctrl+F or /",
+      "action": "Search"
+     },
+     {
+      "key": "n",
+      "action": "Next match"
+     },
+     {
+      "key": "N",
+      "action": "Previous match"
+     },
+     {
+      "key": "Escape",
+      "action": "Close search or clear selection"
+     },
+     {
+      "key": "]",
+      "action": "Next problem"
+     },
+     {
+      "key": "[",
+      "action": "Previous problem"
+     },
+     {
+      "key": "w",
+      "action": "Next warning"
+     },
+     {
+      "key": "W",
+      "action": "Previous warning"
+     },
+     {
+      "key": "f",
+      "action": "Follow new lines"
+     },
+     {
+      "key": "c",
+      "action": "Compact or inline layout"
+     },
+     {
+      "key": "z",
+      "action": "Wrap: off, character, word"
+     },
+     {
+      "key": "Enter",
+      "action": "Expand a truncated line"
+     },
+     {
+      "key": "?",
+      "action": "Keyboard shortcuts"
+     },
+     {
+      "key": "Shift+ArrowDown",
+      "action": "Extend selection down"
+     },
+     {
+      "key": "Shift+ArrowUp",
+      "action": "Extend selection up"
+     },
+     {
+      "key": "⌘A / Ctrl+A",
+      "action": "Select all lines"
+     },
+     {
+      "key": "⌘C / Ctrl+C",
+      "action": "Copy selected lines"
+     }
+    ],
+    "aria": [
+     "The log is one `role=\"grid\"` with an accessible name (`label`), `aria-rowcount` set to the number of lines in the view, and one tab stop. Each rendered row is `role=\"row\"` with `aria-rowindex` and a `gridcell`, so a screen reader says \"line 48,213 of 5,000,000\" although only about a hundred rows are in the DOM.",
+     "The active line is tracked with `aria-activedescendant` on the grid, so focus never sits on a row that gets virtualized away. A row reads as its line number, level, time and message.",
+     "One polite `role=\"status\"` region announces search results (\"4,381 matches\", \"No matches\"), jumps between problems (\"Error 3 of 12, line 48,213\") and loading progress. Streamed lines are not announced one by one; while follow is paused it says \"1,204 new lines\" at most every five seconds.",
+     "The search input is named \"Search log\" and linked to its count with `aria-describedby`. An invalid regex sets `aria-invalid` and links the error text. Match case, whole word, regex and filter are buttons with `aria-pressed`. The current match has `aria-current=\"true\"`.",
+     "With `columns`, the grid keeps `role=\"grid\"`: the header row has `columnheader` cells and each row has one `gridcell` per column.",
+     "The overview ruler is `aria-hidden`. The problems list is a real `listbox`, and every pointer action has a key."
+    ],
+    "notes": [
+     "WCAG 2.1.1 Keyboard and 2.1.4 Character Key Shortcuts: single-letter keys (`j`, `k`, `n`, `]`, `f`, `z`, …) only work while the log itself has focus, never in an input or with a modifier held. `keyboardShortcuts={false}` turns them off and `keymap` remaps them. The arrows, Page Up/Down, Home and End always work.",
+     "Tab leaves the log: there is no focus trap. Escape in search closes it and returns focus to the log on the same line.",
+     "WCAG 1.4.1 Use of Color: levels are words in the text, the current search match has an outline as well as a fill, and each problem kind has its own icon shape. ANSI colours map to tokens that reach 4.5:1 on the log background in both themes.",
+     "WCAG 1.4.4 Resize Text and 1.4.10 Reflow: row heights are in `rem` and recomputed when the font size changes. Under 480 px the viewer wraps by character and hides the time column, so nothing scrolls in two directions at 320 px. Users can still turn wrap off.",
+     "WCAG 2.5.8 Target Size: toolbar and search controls are at least 24 by 24 px.",
+     "WCAG 2.3.3 Animation from Interactions: with reduced motion all programmatic scrolling is instant.",
+     "Forced colors (Windows High Contrast): matches use `Mark`, the active row and focus use `Highlight` or `CanvasText`, and ANSI colours give way to system colours.",
+     "Copy (⌘C) puts plain text on the clipboard with ANSI codes removed. Line selection works across rows that are not rendered."
+    ]
+   },
+   "props": [
+    {
+     "name": "layout",
+     "type": "\"compact\" | \"inline\"",
+     "default": "\"inline\"",
+     "description": "Row density: `compact` for tight rows, `inline` for roomier rows."
+    },
+    {
+     "name": "wrap",
+     "type": "\"off\" | \"char\" | \"word\"",
+     "default": "\"off\"",
+     "description": "How long lines wrap: not at all, at any character, or at word breaks."
+    },
+    {
+     "name": "syntax",
+     "type": "boolean",
+     "default": "false",
+     "description": "Colour times, URLs, numbers and ids that ANSI does not cover."
+    },
+    {
+     "name": "showTimestamps",
+     "type": "boolean",
+     "default": "false",
+     "description": "Show times in their own column. The demo reads them with `parseLine`."
+    }
+   ],
+   "scenarios": [
+    {
+     "id": "default",
+     "name": "CI build log",
+     "description": "A 2,000-line build log with ANSI colours, warnings, a failed test, an exception with a stack trace and a failed build.",
+     "controls": [
+      {
+       "name": "layout",
+       "label": "Layout",
+       "type": "select",
+       "default": "inline",
+       "options": [
+        "compact",
+        "inline"
+       ],
+       "description": "Row density: `compact` for tight rows, `inline` for roomier rows.",
+       "propType": "\"compact\" | \"inline\""
+      },
+      {
+       "name": "wrap",
+       "label": "Wrap",
+       "type": "select",
+       "default": "off",
+       "options": [
+        "off",
+        "char",
+        "word"
+       ],
+       "description": "How long lines wrap: not at all, at any character, or at word breaks.",
+       "propType": "\"off\" | \"char\" | \"word\""
+      },
+      {
+       "name": "syntax",
+       "label": "Syntax",
+       "type": "boolean",
+       "default": false,
+       "description": "Colour times, URLs, numbers and ids that ANSI does not cover.",
+       "propType": "boolean"
+      },
+      {
+       "name": "showTimestamps",
+       "label": "Timestamps",
+       "type": "boolean",
+       "default": false,
+       "description": "Show times in their own column. The demo reads them with `parseLine`.",
+       "propType": "boolean"
+      }
+     ],
+     "code": "import { LogViewer } from \"@ctrl-k/lapis\"\n\n<LogViewer text={buildOutput} label=\"Build log\" className=\"h-96\" />"
+    },
+    {
+     "id": "search",
+     "name": "Search",
+     "description": "Search is open on \"slow test\". The current match is outlined and scrolled into view, and the count covers the whole log.",
+     "controls": [],
+     "code": "import { useRef } from \"react\"\nimport { LogViewer } from \"@ctrl-k/lapis\"\n\nconst ref = useRef<LogViewerHandle>(null)\n\n// Opens the find bar and runs the query at once.\nref.current?.search(\"slow test\")\n\n<LogViewer ref={ref} text={buildOutput} className=\"h-96\" />"
+    },
+    {
+     "id": "problems",
+     "name": "Problems",
+     "description": "Failed build, failed test, exception, errors and warnings found by the built-in detectors, plus an app rule for slow tests. The toolbar counts them by kind. Press `]` or `[` in the log to move between them.",
+     "controls": [],
+     "code": "import { LogViewer, useLogStore } from \"@ctrl-k/lapis\"\n\nconst store = useLogStore({\n  text: buildOutput,\n  markers: [{ match: /slow test/, kind: \"custom\", label: \"Slow test\" }],\n})\n\n<LogViewer store={store} className=\"h-96\" />"
+    },
+    {
+     "id": "wrap",
+     "name": "Wrapping",
+     "description": "Long URLs, JSON, and Chinese, Japanese and Korean text wrapped by character or at word breaks. Heights are computed before rows render.",
+     "controls": [
+      {
+       "name": "wrap",
+       "label": "Wrap",
+       "type": "select",
+       "default": "char",
+       "options": [
+        "char",
+        "word"
+       ],
+       "description": "`char` breaks anywhere. `word` breaks at spaces and hyphens, and falls back to characters inside a long word.",
+       "propType": "\"off\" | \"char\" | \"word\""
+      },
+      {
+       "name": "layout",
+       "label": "Layout",
+       "type": "select",
+       "default": "compact",
+       "options": [
+        "compact",
+        "inline"
+       ],
+       "description": "Row density.",
+       "propType": "\"compact\" | \"inline\""
+      }
+     ],
+     "code": "import { LogViewer } from \"@ctrl-k/lapis\"\n\n<LogViewer\n  text={output}\n  defaultWrap=\"char\"\n  defaultLayout=\"compact\"\n  className=\"h-96 max-w-xl\"\n/>"
+    },
+    {
+     "id": "json-grid",
+     "name": "JSON lines grid",
+     "description": "A request log in JSON lines. `columns` pulls nested paths into cells under a sticky header; search still reads the raw line.",
+     "controls": [],
+     "code": "import { LogViewer, Message } from \"@ctrl-k/lapis\"\n\nconst columns: LogColumn[] = [\n  { path: \"ts\", header: \"Time\", width: \"26ch\" },\n  { path: \"level\", header: \"Level\", width: \"7ch\" },\n  { path: \"req.method\", header: \"Method\", width: \"7ch\" },\n  { path: \"req.path\", header: \"Path\", width: \"28ch\" },\n  { path: \"status\", header: \"Status\", width: \"8ch\" },\n  { path: \"user.id\", header: \"User\", width: \"10ch\" },\n  { path: \"msg\", header: \"Message\" },\n]\n\n<LogViewer\n  text={jsonl}\n  format=\"jsonl\"\n  columns={columns}\n  className=\"h-96\"\n/>"
+    },
+    {
+     "id": "syntax",
+     "name": "Syntax colouring",
+     "description": "A plain server log with no ANSI colour. `syntax` colours level words, times, URLs, numbers with units and ids.",
+     "controls": [
+      {
+       "name": "syntax",
+       "label": "Syntax",
+       "type": "boolean",
+       "default": true,
+       "description": "Opt-in pattern colouring for plain logs.",
+       "propType": "boolean"
+      }
+     ],
+     "code": "import { LogViewer } from \"@ctrl-k/lapis\"\n\n<LogViewer text={serverLog} syntax className=\"h-96\" />"
+    },
+    {
+     "id": "embedded",
+     "name": "Embedded in a step card",
+     "description": "`height=\"content\"` with `maxHeight`, no toolbar: a CI step that grows with its output up to a limit.",
+     "controls": [],
+     "code": "import { LogViewer, LogViewerContent } from \"@ctrl-k/lapis\"\n\n<LogViewer\n  text={stepOutput}\n  label=\"Run pnpm test\"\n  height=\"content\"\n  maxHeight=\"14rem\"\n>\n  <LogViewerContent />\n</LogViewer>"
+    },
+    {
+     "id": "streaming",
+     "name": "Streaming",
+     "description": "Pushes lines into a store. Nothing runs until you press Start stream. Scroll up to pause follow, press `f` to resume.",
+     "controls": [],
+     "code": "import { LogViewer, useLogStore } from \"@ctrl-k/lapis\"\n\nconst store = useLogStore()\n\n// From a WebSocket, SSE handler or timer:\nstore.append(chunk)\n\n<LogViewer store={store} className=\"h-80\" />"
+    }
+   ]
+  },
+  {
    "slug": "markdown",
    "name": "Markdown",
    "description": "Renders Markdown, including model output, with Lapis typography, tables and code blocks. Raw HTML and unsafe URLs are dropped.",
@@ -14913,7 +15359,7 @@
     {
      "id": "per-component",
      "heading": "Per-component notes",
-     "text": "Each component page has an Accessibility tab with its keyboard map, ARIA wiring and WCAG notes.\n\nJump straight to a component's Accessibility tab:\n\nAccordion\n\nAI label\n\nAI notice\n\nAI prefill field\n\nAlert\n\nAlert Dialog\n\nAttachment\n\nAvatar\n\nBadge\n\nBreadcrumb\n\nBubble\n\nButton\n\nButton Group\n\nCard\n\nChart\n\nChat message\n\nChat Panel\n\nChat status\n\nCheckbox\n\nCollapsible\n\nCombobox\n\nCommand\n\nDialog\n\nDropdown Menu\n\nEmpty\n\nField\n\nForm (TanStack)\n\nInput\n\nInput Group\n\nKbd\n\nLabel\n\nMarkdown\n\nMarker\n\nMessage\n\nMessage actions\n\nMessage scroller\n\nMeter\n\nPopover\n\nProgress\n\nPrompt input\n\nQuestionnaire\n\nRadio Group\n\nResizable\n\nResponse feedback\n\nScroll Area\n\nSelect\n\nSeparator\n\nSheet\n\nSkeleton\n\nSlider\n\nSpinner\n\nSwitch\n\nTable\n\nTabs\n\nTextarea\n\nTheme Switch\n\nTimestamp\n\nToast\n\nToggle\n\nToggle Group\n\nTooltip"
+     "text": "Each component page has an Accessibility tab with its keyboard map, ARIA wiring and WCAG notes.\n\nJump straight to a component's Accessibility tab:\n\nAccordion\n\nAI label\n\nAI notice\n\nAI prefill field\n\nAlert\n\nAlert Dialog\n\nAttachment\n\nAvatar\n\nBadge\n\nBreadcrumb\n\nBubble\n\nButton\n\nButton Group\n\nCard\n\nChart\n\nChat message\n\nChat Panel\n\nChat status\n\nCheckbox\n\nCollapsible\n\nCombobox\n\nCommand\n\nDialog\n\nDropdown Menu\n\nEmpty\n\nField\n\nForm (TanStack)\n\nInput\n\nInput Group\n\nKbd\n\nLabel\n\nLog Viewer\n\nMarkdown\n\nMarker\n\nMessage\n\nMessage actions\n\nMessage scroller\n\nMeter\n\nPopover\n\nProgress\n\nPrompt input\n\nQuestionnaire\n\nRadio Group\n\nResizable\n\nResponse feedback\n\nScroll Area\n\nSelect\n\nSeparator\n\nSheet\n\nSkeleton\n\nSlider\n\nSpinner\n\nSwitch\n\nTable\n\nTabs\n\nTextarea\n\nTheme Switch\n\nTimestamp\n\nToast\n\nToggle\n\nToggle Group\n\nTooltip"
     }
    ]
   },
@@ -15915,6 +16361,306 @@
      "bg-tone-foreground",
      "text-tone-foreground",
      "border-tone-foreground"
+    ]
+   },
+   {
+    "name": "log-background",
+    "group": "color",
+    "light": "oklch(0.985 0.002 260)",
+    "dark": "oklch(0.14 0.01 260)",
+    "cssVar": "--log-background",
+    "utilities": [
+     "bg-log-background",
+     "text-log-background",
+     "border-log-background"
+    ]
+   },
+   {
+    "name": "log-foreground",
+    "group": "color",
+    "light": "oklch(0.14 0.01 260)",
+    "dark": "oklch(0.925 0.006 260)",
+    "cssVar": "--log-foreground",
+    "utilities": [
+     "bg-log-foreground",
+     "text-log-foreground",
+     "border-log-foreground"
+    ]
+   },
+   {
+    "name": "log-muted",
+    "group": "color",
+    "light": "oklch(0.52 0.018 260)",
+    "dark": "oklch(0.72 0.016 260)",
+    "cssVar": "--log-muted",
+    "utilities": [
+     "bg-log-muted",
+     "text-log-muted",
+     "border-log-muted"
+    ]
+   },
+   {
+    "name": "log-gutter",
+    "group": "color",
+    "light": "oklch(0.52 0.018 260)",
+    "dark": "oklch(0.64 0.016 260)",
+    "cssVar": "--log-gutter",
+    "utilities": [
+     "bg-log-gutter",
+     "text-log-gutter",
+     "border-log-gutter"
+    ]
+   },
+   {
+    "name": "log-highlight",
+    "group": "color",
+    "light": "oklch(0.901 0.076 70.697)",
+    "dark": "oklch(0.408 0.123 38.172)",
+    "cssVar": "--log-highlight",
+    "utilities": [
+     "bg-log-highlight",
+     "text-log-highlight",
+     "border-log-highlight"
+    ]
+   },
+   {
+    "name": "log-highlight-foreground",
+    "group": "color",
+    "light": "oklch(0.14 0.01 260)",
+    "dark": "oklch(0.985 0.002 260)",
+    "cssVar": "--log-highlight-foreground",
+    "utilities": [
+     "bg-log-highlight-foreground",
+     "text-log-highlight-foreground",
+     "border-log-highlight-foreground"
+    ]
+   },
+   {
+    "name": "log-highlight-current",
+    "group": "color",
+    "light": "oklch(0.75 0.183 55.934)",
+    "dark": "oklch(0.553 0.195 38.402)",
+    "cssVar": "--log-highlight-current",
+    "utilities": [
+     "bg-log-highlight-current",
+     "text-log-highlight-current",
+     "border-log-highlight-current"
+    ]
+   },
+   {
+    "name": "log-highlight-current-outline",
+    "group": "color",
+    "light": "oklch(0.488 0.243 264)",
+    "dark": "oklch(0.707 0.165 264)",
+    "cssVar": "--log-highlight-current-outline",
+    "utilities": [
+     "bg-log-highlight-current-outline",
+     "text-log-highlight-current-outline",
+     "border-log-highlight-current-outline"
+    ]
+   },
+   {
+    "name": "log-warning",
+    "group": "color",
+    "light": "oklch(0.553 0.195 38.402)",
+    "dark": "oklch(0.75 0.183 55.934)",
+    "cssVar": "--log-warning",
+    "utilities": [
+     "bg-log-warning",
+     "text-log-warning",
+     "border-log-warning"
+    ]
+   },
+   {
+    "name": "log-ansi-black",
+    "group": "color",
+    "light": "oklch(0.14 0.01 260)",
+    "dark": "oklch(0.64 0.016 260)",
+    "cssVar": "--log-ansi-black",
+    "utilities": [
+     "bg-log-ansi-black",
+     "text-log-ansi-black",
+     "border-log-ansi-black"
+    ]
+   },
+   {
+    "name": "log-ansi-red",
+    "group": "color",
+    "light": "oklch(0.505 0.213 27.518)",
+    "dark": "oklch(0.704 0.191 22.216)",
+    "cssVar": "--log-ansi-red",
+    "utilities": [
+     "bg-log-ansi-red",
+     "text-log-ansi-red",
+     "border-log-ansi-red"
+    ]
+   },
+   {
+    "name": "log-ansi-green",
+    "group": "color",
+    "light": "oklch(0.448 0.119 151.328)",
+    "dark": "oklch(0.723 0.219 149.579)",
+    "cssVar": "--log-ansi-green",
+    "utilities": [
+     "bg-log-ansi-green",
+     "text-log-ansi-green",
+     "border-log-ansi-green"
+    ]
+   },
+   {
+    "name": "log-ansi-yellow",
+    "group": "color",
+    "light": "oklch(0.47 0.157 37.304)",
+    "dark": "oklch(0.837 0.128 66.29)",
+    "cssVar": "--log-ansi-yellow",
+    "utilities": [
+     "bg-log-ansi-yellow",
+     "text-log-ansi-yellow",
+     "border-log-ansi-yellow"
+    ]
+   },
+   {
+    "name": "log-ansi-blue",
+    "group": "color",
+    "light": "oklch(0.488 0.243 264)",
+    "dark": "oklch(0.707 0.165 264)",
+    "cssVar": "--log-ansi-blue",
+    "utilities": [
+     "bg-log-ansi-blue",
+     "text-log-ansi-blue",
+     "border-log-ansi-blue"
+    ]
+   },
+   {
+    "name": "log-ansi-magenta",
+    "group": "color",
+    "light": "oklch(0.459 0.187 3.815)",
+    "dark": "oklch(0.718 0.202 349.761)",
+    "cssVar": "--log-ansi-magenta",
+    "utilities": [
+     "bg-log-ansi-magenta",
+     "text-log-ansi-magenta",
+     "border-log-ansi-magenta"
+    ]
+   },
+   {
+    "name": "log-ansi-cyan",
+    "group": "color",
+    "light": "oklch(0.437 0.078 188.216)",
+    "dark": "oklch(0.777 0.152 181.912)",
+    "cssVar": "--log-ansi-cyan",
+    "utilities": [
+     "bg-log-ansi-cyan",
+     "text-log-ansi-cyan",
+     "border-log-ansi-cyan"
+    ]
+   },
+   {
+    "name": "log-ansi-white",
+    "group": "color",
+    "light": "oklch(0.52 0.018 260)",
+    "dark": "oklch(0.925 0.006 260)",
+    "cssVar": "--log-ansi-white",
+    "utilities": [
+     "bg-log-ansi-white",
+     "text-log-ansi-white",
+     "border-log-ansi-white"
+    ]
+   },
+   {
+    "name": "log-ansi-bright-black",
+    "group": "color",
+    "light": "oklch(0.44 0.018 260)",
+    "dark": "oklch(0.72 0.016 260)",
+    "cssVar": "--log-ansi-bright-black",
+    "utilities": [
+     "bg-log-ansi-bright-black",
+     "text-log-ansi-bright-black",
+     "border-log-ansi-bright-black"
+    ]
+   },
+   {
+    "name": "log-ansi-bright-red",
+    "group": "color",
+    "light": "oklch(0.577 0.245 27.325)",
+    "dark": "oklch(0.808 0.114 19.571)",
+    "cssVar": "--log-ansi-bright-red",
+    "utilities": [
+     "bg-log-ansi-bright-red",
+     "text-log-ansi-bright-red",
+     "border-log-ansi-bright-red"
+    ]
+   },
+   {
+    "name": "log-ansi-bright-green",
+    "group": "color",
+    "light": "oklch(0.527 0.154 150.069)",
+    "dark": "oklch(0.792 0.209 151.711)",
+    "cssVar": "--log-ansi-bright-green",
+    "utilities": [
+     "bg-log-ansi-bright-green",
+     "text-log-ansi-bright-green",
+     "border-log-ansi-bright-green"
+    ]
+   },
+   {
+    "name": "log-ansi-bright-yellow",
+    "group": "color",
+    "light": "oklch(0.553 0.195 38.402)",
+    "dark": "oklch(0.901 0.076 70.697)",
+    "cssVar": "--log-ansi-bright-yellow",
+    "utilities": [
+     "bg-log-ansi-bright-yellow",
+     "text-log-ansi-bright-yellow",
+     "border-log-ansi-bright-yellow"
+    ]
+   },
+   {
+    "name": "log-ansi-bright-blue",
+    "group": "color",
+    "light": "oklch(0.546 0.245 264)",
+    "dark": "oklch(0.809 0.105 264)",
+    "cssVar": "--log-ansi-bright-blue",
+    "utilities": [
+     "bg-log-ansi-bright-blue",
+     "text-log-ansi-bright-blue",
+     "border-log-ansi-bright-blue"
+    ]
+   },
+   {
+    "name": "log-ansi-bright-magenta",
+    "group": "color",
+    "light": "oklch(0.525 0.223 3.958)",
+    "dark": "oklch(0.823 0.12 346.018)",
+    "cssVar": "--log-ansi-bright-magenta",
+    "utilities": [
+     "bg-log-ansi-bright-magenta",
+     "text-log-ansi-bright-magenta",
+     "border-log-ansi-bright-magenta"
+    ]
+   },
+   {
+    "name": "log-ansi-bright-cyan",
+    "group": "color",
+    "light": "oklch(0.511 0.096 186.391)",
+    "dark": "oklch(0.855 0.138 181.071)",
+    "cssVar": "--log-ansi-bright-cyan",
+    "utilities": [
+     "bg-log-ansi-bright-cyan",
+     "text-log-ansi-bright-cyan",
+     "border-log-ansi-bright-cyan"
+    ]
+   },
+   {
+    "name": "log-ansi-bright-white",
+    "group": "color",
+    "light": "oklch(0.32 0.016 260)",
+    "dark": "oklch(0.985 0.002 260)",
+    "cssVar": "--log-ansi-bright-white",
+    "utilities": [
+     "bg-log-ansi-bright-white",
+     "text-log-ansi-bright-white",
+     "border-log-ansi-bright-white"
     ]
    },
    {

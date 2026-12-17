@@ -465,6 +465,26 @@ export const registryMeta: ComponentMeta[] = [
     ]
   },
   {
+    "slug": "log-viewer",
+    "name": "Log Viewer",
+    "description": "Reads build output, server logs and agent traces of any size: virtualized, searchable, with problems flagged and colours kept.",
+    "category": "Data display",
+    "tags": [
+      "log",
+      "logs",
+      "build output",
+      "terminal",
+      "console",
+      "ansi",
+      "tail",
+      "stream",
+      "search",
+      "virtual",
+      "jsonl",
+      "ci"
+    ]
+  },
+  {
     "slug": "markdown",
     "name": "Markdown",
     "description": "Renders Markdown, including model output, with Lapis typography, tables and code blocks. Raw HTML and unsafe URLs are dropped.",
