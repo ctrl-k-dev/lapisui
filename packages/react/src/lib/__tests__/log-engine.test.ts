@@ -463,6 +463,24 @@ describe("filters", () => {
     expect(v[v.length - 1]).toBe(1990);
     expect(v.every((l) => mirror.getLine(l).startsWith("ERROR"))).toBe(true);
   });
+
+  it("drops view entries evicted before they were flushed", () => {
+    // The view indexes lines, then more input evicts them, all between two
+    // flushes. Slice timing decides this in a busy stream; force it here.
+    for (const memory of ["copy", "shared"] as const) {
+      const { engine, mirror, view } = setup({ chunkBytes: 128, maxLines: 64, memory });
+      engine.setFilter({ levels: ["error"] });
+      for (let i = 0; i < 500; i++) engine.append(i % 10 === 0 ? `ERROR ${i}\n` : `INFO ${i}\n`);
+      while (engine.step(50));
+      for (let i = 500; i < 2000; i++) engine.append(i % 10 === 0 ? `ERROR ${i}\n` : `INFO ${i}\n`);
+      while (engine.step(50));
+      mirror.apply(engine.flush());
+      const v = view();
+      expect(v[0]).toBeGreaterThanOrEqual(mirror.firstLine);
+      expect(v[v.length - 1]).toBe(1990);
+      expect(v.every((l) => mirror.getLine(l).startsWith("ERROR"))).toBe(true);
+    }
+  });
 });
 
 describe("search", () => {

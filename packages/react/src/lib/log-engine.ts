@@ -414,6 +414,8 @@ export function createLogEngine(options: CreateLogEngineOptions = {}): LogEngine
     if (sCursor < firstLine) sCursor = firstLine;
     if (vCursor < firstLine) vCursor = firstLine;
     if (headerLine < firstLine) headerLine = -1;
+    // View entries found since the last flush may already be gone.
+    vPending.head = lowerBound(vPending.a, vPending.head, vPending.n, firstLine);
   }
 
   function ingest(deadline: number): void {

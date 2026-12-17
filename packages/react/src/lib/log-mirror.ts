@@ -317,6 +317,9 @@ export class LogMirror {
       this.viewGen = v.gen;
       this.viewIdentity = v.identity;
       this.viewLines.pushAll(v.lines);
+      // Never keep entries for evicted lines, whatever order they arrive in.
+      const vl = this.viewLines;
+      vl.head = lowerBound(vl.a, vl.head, vl.n, this.firstLine);
       this.viewDoneFlag = v.done;
     } else if (u.idle) {
       this.viewDoneFlag = true;
@@ -334,6 +337,8 @@ export class LogMirror {
   private applySearch(s: NonNullable<LogUpdate["search"]>): void {
     if (s.reset || s.gen !== this.search.gen) this.runs.clear();
     this.runs.pushAll(s.runs);
+    const r = this.runs;
+    r.head = lowerBound(r.a, r.head, r.n, this.firstLine, 3);
     this.search = {
       gen: s.gen,
       count: s.count,
