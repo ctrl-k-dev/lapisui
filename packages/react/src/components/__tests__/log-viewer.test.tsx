@@ -566,6 +566,13 @@ describe("LogViewer: JSON grid", () => {
     expect(invalid[0]).toHaveTextContent("not json at all")
     // Fixed widths: 7ch at 10px.
     expect(cells[1]!.style.getPropertyValue("--log-col-w")).toBe("70px")
+    // A 2ch gap after every column but the last, taken out of the fill width.
+    expect(grid().style.getPropertyValue("--log-col-gap")).toBe("20px")
+    expect(cells[1]!.className).toContain("mr-(--log-col-gap)")
+    expect(cells[cells.length - 1]!.className).not.toContain("mr-(--log-col-gap)")
+    const widths = cells.slice(1).map((c) => parseFloat(c.style.getPropertyValue("--log-col-w")))
+    const gutter = parseFloat(grid().style.getPropertyValue("--log-gutter-w"))
+    expect(widths.reduce((a, b) => a + b, 0) + 20 * (widths.length - 1)).toBe(GRID_WIDTH - gutter - 8)
   })
 
   it("moves between cells with ←/→ only in grid mode", async () => {
@@ -743,4 +750,29 @@ describe("LogViewer: scaled scrolling", () => {
     expect(top).toBeGreaterThanOrEqual(real - 1)
     expect(top).toBeLessThanOrEqual(real + 440)
   }, 30_000)
+
+  it("scrolls from ref calls made right after whenIdle()", async () => {
+    const store = createLogStore()
+    stores.push(store)
+    const ref = React.createRef<LogViewerHandle>()
+    render(<LogViewer ref={ref} store={store} defaultFollow={false} />)
+    const g = await screen.findByRole("grid")
+    const lines = Array.from({ length: 800 }, (_, i) => (i === 506 ? "error: build failed here" : `ok ${i}`))
+    store.append(lines.join("\n"))
+    store.end()
+    await store.whenIdle()
+    // Before React has rendered the new count.
+    expect(ref.current!.nextProblem()).toBe(507)
+    await waitFor(() => expect(row(507)).toHaveAttribute("data-active", "true"))
+    await waitFor(() => expect(g.scrollTop).toBeGreaterThan(0))
+    const top = parseFloat(row(507)!.style.getPropertyValue("--log-top"))
+    expect(top).toBeGreaterThanOrEqual(g.scrollTop)
+    expect(top).toBeLessThanOrEqual(g.scrollTop + 440)
+
+    // A later scrollToLine moves too.
+    act(() => ref.current!.scrollToLine(100, "start"))
+    await waitFor(() => expect(row(100)).not.toBeNull())
+    const top100 = parseFloat(row(100)!.style.getPropertyValue("--log-top"))
+    await waitFor(() => expect(Math.abs(g.scrollTop - top100)).toBeLessThan(60))
+  })
 })

@@ -1237,7 +1237,7 @@ const LogRow = React.memo(function LogRow(p: LogRowProps) {
         data-active={(p.active && p.activeCol === c + 1) || undefined}
         className={cn(
           "w-(--log-col-w) shrink-0 overflow-hidden",
-          c === p.grid!.length - 1 ? textWrapClass[wrapMode] : "whitespace-pre",
+          c === p.grid!.length - 1 ? textWrapClass[wrapMode] : "mr-(--log-col-gap) whitespace-pre",
           col.align === "end" && "text-right",
           "data-active:outline data-active:outline-1 data-active:-outline-offset-1 data-active:outline-ring",
         )}
@@ -1440,6 +1440,7 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
   const timeWidth = showTime ? Math.ceil(12 * advance + 8) : 0
   const textWidth = Math.max(advance * 8, width - gutterPx - extraWidth - timeWidth - 8)
   const gridMode = !!ctx.columns?.length && ctx.format !== "text"
+  const colGap = advance * 2
   const grid = React.useMemo<GridColumnSpec[] | null>(() => {
     if (!gridMode || !ctx.columns) return null
     const cols = ctx.columns
@@ -1449,9 +1450,11 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
       if (px !== null) fixed += px
       return px
     })
-    const fill = Math.max(advance * 8, width - gutterPx - fixed - 8)
+    // Columns are separated by a 2ch gap (a right margin on every column but
+    // the last), taken from the fill so the last column's wrap width is exact.
+    const fill = Math.max(advance * 8, width - gutterPx - fixed - colGap * (cols.length - 1) - 8)
     return cols.map((c, i) => ({ header: c.header, width: widths[i] ?? fill, align: c.align ?? "start" }))
-  }, [gridMode, ctx.columns, advance, width, gutterPx])
+  }, [gridMode, ctx.columns, advance, width, gutterPx, colGap])
   const wrapWidth = grid ? grid[grid.length - 1].width : textWidth
   const cpr = columnsPerRow(wrapWidth, advance)
 
@@ -1809,9 +1812,18 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
   })
 
   // --- api for other parts ---
+  // A scroll asked for before the virtualizer counts the line (the count
+  // trails the mirror by a frame, e.g. a ref call right after `whenIdle()`).
+  const pendingScroll = React.useRef<{ line: number; align: Parameters<ContentApi["scrollToLine"]>[1]; onlyIfHidden?: boolean } | null>(null)
   const api: ContentApi = {
     scrollToLine(line, align, onlyIfHidden) {
       let pos = mirror.viewPosition(line)
+      if (pos < 0) return
+      if (pos >= virtualizer.options.count && pos < mirror.viewSize) {
+        pendingScroll.current = { line, align, onlyIfHidden }
+        return
+      }
+      pendingScroll.current = null
       if (pos >= virtualizer.options.count) pos = virtualizer.options.count - 1
       if (pos < 0) return
       if (onlyIfHidden && api.isLineVisible(line)) return
@@ -1851,6 +1863,10 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
     },
   }
   ctx.apiRef.current = api
+  useIsoLayoutEffect(() => {
+    const p = pendingScroll.current
+    if (p && mirror.viewPosition(p.line) < virtualizer.options.count) api.scrollToLine(p.line, p.align, p.onlyIfHidden)
+  })
   React.useEffect(() => {
     for (const cb of ctx.scrollListeners) cb()
   })
@@ -1892,24 +1908,36 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
   })
   React.useEffect(() => () => setMatchRanges(id, []), [id])
 
-  // Dev: predicted and rendered heights must agree (design doc 3.3).
+  // Dev: predicted and rendered heights must agree (design doc 3.3). Checked
+  // once rendering has settled (half a second without a render), so the lazy
+  // word wrapper, fonts and the scrollbar have all landed first.
   const warnedHeight = React.useRef(false)
+  const heightCheck = React.useRef({ rowHeight, wrapper: false })
   React.useEffect(() => {
+    heightCheck.current = { rowHeight, wrapper: !!wrapperRef.current }
     const el = scrollRef.current
-    if (!DEV || !el || warnedHeight.current) return
-    for (const r of rows) {
-      const row = el.querySelector<HTMLElement>(`[id="${id}-row-${r.line}"] [data-slot="log-viewer-text"]`)
-      if (!row || row.offsetHeight === 0 || wrap === "off") continue
-      const predicted = heights.rows(r.line) * rowHeight
-      if (Math.abs(row.offsetHeight - predicted) > 1) {
-        warnedHeight.current = true
-        console.warn(
-          `LogViewer: line ${r.line + 1} rendered ${row.offsetHeight}px tall but its height was computed as ${predicted}px. ` +
-            "Something inside the line changes text width: padding, margin, border, font size or letter spacing on spans or highlight classes (design doc 3.3).",
-        )
-        break
+    if (!DEV || !el || warnedHeight.current || heights.wrap === "off") return
+    const t = setTimeout(() => {
+      const { rowHeight: rh, wrapper } = heightCheck.current
+      if (heights.wrap === "off" || (heights.wrap === "word" && !wrapper)) return
+      for (const rowEl of el.querySelectorAll<HTMLElement>("[data-slot=log-viewer-row][data-line]")) {
+        const line = Number(rowEl.dataset.line) - 1
+        const text = rowEl.querySelector<HTMLElement>('[data-slot="log-viewer-text"]')
+        if (!text || text.offsetHeight === 0) continue
+        // Word rows are estimates until the word wrapper has measured the line.
+        if (heights.wrap === "word" && !heights.wordRows.has(line)) continue
+        const predicted = heights.rows(line) * rh
+        if (Math.abs(text.offsetHeight - predicted) > 1) {
+          warnedHeight.current = true
+          console.warn(
+            `LogViewer: line ${line + 1} rendered ${text.offsetHeight}px tall but its height was computed as ${predicted}px. ` +
+              "Something inside the line changes text width: padding, margin, border, font size or letter spacing on spans or highlight classes (design doc 3.3).",
+          )
+          break
+        }
       }
-    }
+    }, 500)
+    return () => clearTimeout(t)
   })
 
   // --- keyboard ---
@@ -2172,6 +2200,7 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
         style={
           {
             "--log-row-h": px(rowHeight),
+            "--log-col-gap": grid ? px(colGap) : undefined,
             "--log-content-h": contentHeight !== undefined ? px(contentHeight) : undefined,
             "--log-max-h": typeof ctx.maxHeight === "number" ? px(ctx.maxHeight) : ctx.maxHeight,
             "--log-gutter-w": px(gutterPx),
@@ -2198,7 +2227,11 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
                   key={c}
                   role="columnheader"
                   aria-colindex={c + 2}
-                  className={cn("w-(--log-col-w) shrink-0 truncate", col.align === "end" && "text-right")}
+                  className={cn(
+                    "w-(--log-col-w) shrink-0 truncate",
+                    c < grid.length - 1 && "mr-(--log-col-gap)",
+                    col.align === "end" && "text-right",
+                  )}
                   style={{ "--log-col-w": px(col.width) } as React.CSSProperties}
                 >
                   {col.header}
@@ -2484,7 +2517,7 @@ function LogViewerLevelFilter({ className, ...props }: React.ComponentProps<"div
       role="group"
       aria-label="Show levels"
       data-slot="log-viewer-level-filter"
-      className={cn("flex w-fit items-center gap-0.5", className)}
+      className={cn("flex w-fit max-w-full flex-wrap items-center gap-0.5", className)}
       {...props}
     >
       {LEVEL_GROUPS.map((g) => (
@@ -2635,15 +2668,16 @@ function LogViewerSearch({ className, ...props }: React.ComponentProps<"div">) {
       )}
       {...props}
     >
-      <div className="flex items-center gap-1">
+      {/* Wraps when narrow: the input keeps ~8rem and the buttons move to a second row. */}
+      <div className="flex flex-wrap items-center justify-end gap-1">
         <div
           data-slot="input-group"
-          className="flex h-8 min-w-0 flex-1 items-center rounded-lg border border-input transition-colors has-[input:focus-visible]:border-ring has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring/75 has-[[aria-invalid=true]]:border-destructive has-[[aria-invalid=true]]:ring-3 has-[[aria-invalid=true]]:ring-destructive/20 dark:bg-input/30"
+          className="flex h-8 min-w-0 flex-[1_1_13rem] items-center rounded-lg border border-input transition-colors has-[input:focus-visible]:border-ring has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring/75 has-[[aria-invalid=true]]:border-destructive has-[[aria-invalid=true]]:ring-3 has-[[aria-invalid=true]]:ring-destructive/20 dark:bg-input/30"
         >
           <SearchIcon aria-hidden="true" className="ml-2.5 size-4 shrink-0 text-muted-foreground" />
           <input
             ref={inputRef}
-            className="h-full min-w-0 flex-1 bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground"
+            className="h-full min-w-16 flex-1 bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground"
             aria-label={searchLabel}
             aria-describedby={invalid ? `${countId} ${errorId}` : countId}
             aria-invalid={invalid}

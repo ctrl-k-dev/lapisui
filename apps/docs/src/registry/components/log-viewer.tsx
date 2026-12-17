@@ -74,7 +74,7 @@ function SearchDemo() {
     let cancelled = false
     void store.whenIdle().then(() => {
       requestAnimationFrame(() => {
-        if (!cancelled) ref.current?.search("slow test")
+        if (!cancelled) ref.current?.search("warning")
       })
     })
     return () => {
@@ -90,13 +90,24 @@ function SearchDemo() {
 
 /** The toolbar counts problems by kind; `markers` adds an app rule next to the built-in detectors. */
 function ProblemsDemo() {
+  const ref = useRef<LogViewerHandle>(null)
   const store = useLogStore({
     text: PROBLEMS_LOG,
     markers: [{ match: /slow test/, kind: "custom", label: "Slow test" }],
   })
+  useEffect(() => {
+    let cancelled = false
+    // Jumps to the first problem once the log is indexed.
+    void store.whenIdle().then(() => {
+      if (!cancelled) ref.current?.nextProblem()
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [store])
   return (
     <div className="h-[28rem] w-full max-w-4xl">
-      <LogViewer store={store} label="Build log" locale="en-US" defaultLayout="compact" defaultFollow={false} />
+      <LogViewer ref={ref} store={store} label="Build log" locale="en-US" defaultLayout="compact" defaultFollow={false} />
     </div>
   )
 }
@@ -231,7 +242,7 @@ export const logViewerDoc = defineComponent({
     defineScenario({
       id: "search",
       name: "Search",
-      description: "Search is open on \"slow test\". The current match is outlined and scrolled into view, and the count covers the whole log.",
+      description: "Search is open on \"warning\". The current match is outlined and scrolled into view, and the count covers the whole log.",
       controls: [],
       render: () => <SearchDemo />,
       code: () =>
@@ -239,7 +250,7 @@ export const logViewerDoc = defineComponent({
           `const ref = useRef<LogViewerHandle>(null)`,
           ``,
           `// Opens the find bar and runs the query at once.`,
-          `ref.current?.search("slow test")`,
+          `ref.current?.search("warning")`,
           ``,
           jsx("LogViewer", { ref: expr("ref"), text: expr("buildOutput"), className: "h-96" }),
         ].join("\n"),
@@ -248,17 +259,23 @@ export const logViewerDoc = defineComponent({
       id: "problems",
       name: "Problems",
       description:
-        "Failed build, failed test, exception, errors and warnings found by the built-in detectors, plus an app rule for slow tests. The toolbar counts them by kind. Press `]` or `[` in the log to move between them.",
+        "Failed build, failed test, exception, errors and warnings found by the built-in detectors, plus an app rule for slow tests. The toolbar counts them by kind. The demo jumps to the first one through the ref handle; press `]` or `[` in the log to move between them.",
       controls: [],
       render: () => <ProblemsDemo />,
       code: () =>
         [
+          `const ref = useRef<LogViewerHandle>(null)`,
           `const store = useLogStore({`,
           `  text: buildOutput,`,
           `  markers: [{ match: /slow test/, kind: "custom", label: "Slow test" }],`,
           `})`,
           ``,
-          jsx("LogViewer", { store: expr("store"), className: "h-96" }),
+          `// Jump to the first problem once the log is indexed.`,
+          `useEffect(() => {`,
+          `  void store.whenIdle().then(() => ref.current?.nextProblem())`,
+          `}, [store])`,
+          ``,
+          jsx("LogViewer", { ref: expr("ref"), store: expr("store"), className: "h-96" }),
         ].join("\n"),
     }),
     defineScenario({

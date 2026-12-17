@@ -41,7 +41,7 @@ function LogViewerProblemsPopover({ open, onOpenChange, anchor, kinds }: LogView
       }}
     >
       <PopoverPrimitive.Portal>
-        <PopoverPrimitive.Positioner anchor={anchor} side="bottom" align="start" sideOffset={4} className="isolate z-popover">
+        <PopoverPrimitive.Positioner anchor={anchor} side="bottom" align="start" sideOffset={4} collisionPadding={16} className="isolate z-popover">
           <PopoverPrimitive.Popup
             id={`${id}-problems`}
             data-slot="popover-content"
@@ -49,7 +49,7 @@ function LogViewerProblemsPopover({ open, onOpenChange, anchor, kinds }: LogView
             initialFocus={false}
             finalFocus={anchor}
             className={cn(
-              "z-popover flex max-h-(--available-height) w-96 origin-(--transform-origin) flex-col overflow-y-auto rounded-lg bg-popover p-0 text-sm text-popover-foreground shadow-(--shadow-floating) ring-1 ring-foreground/10 outline-hidden duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+              "z-popover flex max-h-(--available-height) w-[min(24rem,calc(100vw-2rem))] origin-(--transform-origin) flex-col overflow-y-auto rounded-lg bg-popover p-0 text-sm text-popover-foreground shadow-(--shadow-floating) ring-1 ring-foreground/10 outline-hidden duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
             )}
           >
             {open && <ProblemsList kinds={kinds} onPick={() => onOpenChange(false)} />}

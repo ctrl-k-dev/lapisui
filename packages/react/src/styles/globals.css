@@ -217,13 +217,22 @@
 
 /* LogViewer search matches, painted with the CSS Custom Highlight API over
    visible rows (no re-render). Colour and background only, so text width
-   never changes. The current match is a real <mark> styled by the component. */
-::highlight(log-match) {
+   never changes. The current match is a real <mark> styled by the component.
+   The rule matches every element (`*::highlight`), so ANSI- and
+   tone-coloured spans inside a match take the match colour too: their own
+   colours would fail contrast on the match fill. */
+*::highlight(log-match) {
   background-color: var(--log-highlight);
   color: var(--log-highlight-foreground);
 }
+/* The same inside the current match's <mark>: descendants drop their own
+   colour and background so the mark's foreground and fill show. */
+[data-slot="log-viewer-text"] mark * {
+  color: inherit !important;
+  background-color: transparent !important;
+}
 @media (forced-colors: active) {
-  ::highlight(log-match) {
+  *::highlight(log-match) {
     background-color: Mark;
     color: MarkText;
   }

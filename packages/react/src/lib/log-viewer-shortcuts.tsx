@@ -32,7 +32,7 @@ function LogViewerShortcutsDialog() {
   }
   return (
     <Dialog open={ctx.shortcutsOpen} onOpenChange={ctx.setShortcutsOpen}>
-      <DialogContent className="sm:max-w-lg" data-slot="log-viewer-shortcuts">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Keyboard shortcuts</DialogTitle>
           <DialogDescription>Single keys work while the log has focus.</DialogDescription>
