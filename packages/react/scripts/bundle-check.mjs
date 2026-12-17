@@ -109,6 +109,40 @@ cases.push({
   skipRender: true,
 });
 
+// LogViewer: the viewer, TanStack Virtual, the store client and mirror,
+// and Button. Everything else loads on demand, and the module check keeps it
+// out of the entry chunk and its static imports (lazy chunks are listed):
+// the engine core (log-engine, detectors, search) loads in the worker or by
+// import(); Pretext and the word-wrap glue on first word wrap; the JSON and
+// logfmt parsers for structured logs; the problems popover and shortcuts
+// dialog (with Base UI popover/dialog and floating-ui) on first open, preloaded
+// on pointerenter/focus of their buttons. Toggles are plain aria-pressed
+// buttons, so no Base UI toggle or toggle group either.
+// Measured ~67.8 kB: the viewer ~23 kB, TanStack virtual-core ~13 kB, cn
+// ~10 kB, store/mirror/tokenizer ~8 kB, Button ~4 kB. + 20%.
+const LOG_VIEWER_BUDGET = 83_300;
+cases.push({
+  name: `log viewer: import { LogViewer, useLogStore } from "@ctrl-k/lapis-react"`,
+  spec: "@ctrl-k/lapis-react",
+  code: `export { LogViewer, useLogStore } from "@ctrl-k/lapis-react"`,
+  budget: LOG_VIEWER_BUDGET,
+  entryOnly: true,
+  forbidModules: [
+    [/@chenglou[\\/]pretext/, "@chenglou/pretext"],
+    [/lib[\\/]log-engine\.js$/, "log-engine.js core"],
+    [/lib[\\/]log-detect\.js$/, "log-detect.js"],
+    [/lib[\\/]log-search\.js$/, "log-search.js"],
+    [/lib[\\/]log-json\.js$/, "log-json.js (structured parsers)"],
+    [/lib[\\/]log-wrap-word\.js$/, "log-wrap-word.js (word wrap)"],
+    [/lib[\\/]log-viewer-problems\.js$/, "log-viewer-problems.js"],
+    [/lib[\\/]log-viewer-shortcuts\.js$/, "log-viewer-shortcuts.js"],
+    [/lib[\\/]log-shortcuts\.js$/, "log-shortcuts.js (shortcuts table)"],
+    [/@base-ui[\\/]react[\\/](dialog|popover|toggle|toggle-group|input)[\\/]/, "Base UI dialog/popover/toggle/input"],
+    [/@base-ui[\\/]react[\\/]floating-ui-react[\\/]|@floating-ui[\\/](dom|core|react)[\\/]/, "floating-ui"],
+  ],
+  skipRender: true,
+});
+
 // Specifier -> file it must resolve to (relative to the repo's packages/ dir).
 const resolutions = [
   ["@ctrl-k/lapis-react", "react/dist/index.js"],
@@ -225,12 +259,39 @@ try {
       },
     });
     const outputs = (Array.isArray(result) ? result : [result]).flatMap((r) => r.output);
-    const code = outputs.filter((o) => o.type === "chunk").map((o) => o.code).join("\n");
+    const chunks = outputs.filter((o) => o.type === "chunk");
+    // Entry chunks plus everything they import statically.
+    const byName = new Map(chunks.map((o) => [o.fileName, o]));
+    const counted = c.entryOnly ? [] : chunks;
+    if (c.entryOnly) {
+      const queue = chunks.filter((o) => o.isEntry);
+      while (queue.length) {
+        const o = queue.pop();
+        if (counted.includes(o)) continue;
+        counted.push(o);
+        for (const f of o.imports ?? []) if (byName.has(f)) queue.push(byName.get(f));
+      }
+    }
+    if (process.env.BUNDLE_DEBUG && c.entryOnly) {
+      const sizes = counted.flatMap((o) => Object.entries(o.modules ?? {}).map(([id, m]) => [m.renderedLength, id]));
+      sizes.sort((a, b) => b[0] - a[0]);
+      for (const [n, id] of sizes.slice(0, 40)) console.log(String(n).padStart(8), id.replace(/.*node_modules\//, ""));
+    }
+    const code = counted.map((o) => o.code).join("\n");
+    const moduleHits = (c.forbidModules ?? [])
+      .filter(([re]) => counted.some((o) => (o.moduleIds ?? Object.keys(o.modules ?? {})).some((id) => re.test(id))))
+      .map(([, label]) => label);
+    const lazy = c.entryOnly
+      ? chunks
+          .filter((o) => !counted.includes(o))
+          .map((o) => `${o.fileName} ${(gzipSync(o.code, { level: 9 }).length / 1024).toFixed(2)} kB min+gz`)
+      : [];
     const min = Buffer.byteLength(code);
     const gz = gzipSync(code, { level: 9 }).length;
     const hits = [...forbidden, ...optIn.filter(([, label]) => c.forbid?.includes(label))]
       .filter(([re, label]) => !c.allow?.includes(label) && re.test(code))
-      .map(([, label]) => label);
+      .map(([, label]) => label)
+      .concat(moduleHits);
     let scriptProblem = "";
     if (c.script) {
       // Import the minified consumer bundle and compare its script with the
@@ -250,6 +311,7 @@ try {
       `${ok ? "ok  " : "FAIL"}  ${c.name}\n      ${(min / 1024).toFixed(2)} kB min, ${(gz / 1024).toFixed(2)} kB min+gz` +
         (c.budget ? ` (budget ${(c.budget / 1024).toFixed(2)} kB)` : "") +
         (hits.length ? `\n      pulled in: ${hits.join(", ")}` : "") +
+        (lazy.length ? `\n      lazy chunks: ${lazy.join("; ")}` : "") +
         (overBudget ? "\n      over budget" : "") +
         (scriptProblem ? `\n      ${scriptProblem}` : c.script ? "\n      themeScript survives minification, hash matches the docs" : ""),
     );

@@ -29,6 +29,8 @@ Components should use semantic tokens. Primitives are there for building new rol
 
 Categorical tones: `tone-1` … `tone-5` and `tone-foreground`. One accent color per item that must be told apart (a release, a team), not status. Tone N has the hue of `chart-N` (blue, orange, violet, teal, pink) at a lightness that `test/tone-contrast.test.ts` holds to 3:1 as a graphic on `background`, `card` and `muted`, 4.5:1 as text on `background` and `card`, 4.5:1 behind `tone-foreground`, and the chart palette's distinctness floors. The values are precomputed steps of the primitive ramps rather than a relative-color clamp, so they work in every browser and the tests check the exact colors. `@ctrl-k/lapis-react/globals.css` maps `data-tone="N"` to `--tone`.
 
+Log tokens: `log-background`, `log-foreground`, `log-muted`, `log-gutter`, `log-warning`, `log-highlight(-foreground|-current|-current-outline)` and the 16 ANSI colours `log-ansi-{black…white}` / `log-ansi-bright-*`, for the LogViewer. `test/log-contrast.test.ts` holds every text colour to 4.5:1 on `log-background` and the current-match outline to 3:1. ANSI "black" and "white" are theme-relative (black is the darkest neutral in light and a mid neutral in dark; white is a mid grey in light and near-white in dark) so they stay readable.
+
 Status roles: `destructive` (errors, failures) and `success` (healthy, deployed, completed). Both are text colors used on a tint of themselves (Badge `destructive` and `success`), so neither has a `-foreground` pair.
 
 ## Outputs (`pnpm build` → `dist/`)

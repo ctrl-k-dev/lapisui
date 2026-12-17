@@ -17,6 +17,13 @@ export const router = createBrowserRouter([
     lazy: () => import("@/pages/preview").then((m) => ({ Component: m.PreviewPage })),
   },
   {
+    // Test-only page for the LogViewer performance suite. Not in the manifest, so the
+    // screenshot, axe and contrast suites skip it. Not linked from the docs.
+    path: "/perf/log-viewer",
+    HydrateFallback,
+    lazy: () => import("@/pages/perf-log-viewer").then((m) => ({ Component: m.PerfLogViewerPage })),
+  },
+  {
     // Full-screen example apps: their own minimal frame, no docs chrome.
     path: "/examples/:slug",
     HydrateFallback,

@@ -63,3 +63,30 @@ export * from "./components/prompt-input";
 export * from "./components/questionnaire-form";
 export * from "./components/response-feedback";
 export * from "./components/markdown";
+export * from "./components/log-viewer";
+export { useLogStore, type UseLogStoreOptions } from "./hooks/use-log-store";
+export {
+  createLogStore,
+  type LogStore,
+  type LogStoreOptions,
+  type LogSource,
+} from "./lib/log-store";
+export type {
+  LogLevel,
+  LogLevelFilter,
+  LogMarker,
+  LogMarkerKind,
+  LogMarkerRule,
+  LogSearchOptions,
+  LogFilter,
+} from "./lib/log-chunk";
+export type { LogMirror, LogSearchState, LogIngestState } from "./lib/log-mirror";
+export type { HighlightRule } from "./lib/log-tokenize";
+export type { AnsiMode } from "./lib/log-ansi";
+export type { LogWrap } from "./lib/log-heights";
+export type { CellFormat, LogFields } from "./lib/log-json";
+export type {
+  LogViewerAction,
+  LogViewerKeymap,
+  LogViewerKeymapOverrides,
+} from "./lib/log-keymap";

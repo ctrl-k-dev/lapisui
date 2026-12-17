@@ -61,6 +61,18 @@ function measureClip(page: Page, pad: number) {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    // What a scroll container or `overflow: hidden` box hides does not show in the
+    // screenshot, so it must not stretch the crop either (a virtualized list's
+    // spacer is 100,000+ px tall, and its first-paint rows overflow the viewer).
+    const clips = new Map<Element, DOMRect | null>();
+    const clipOf = (el: Element): DOMRect | null => {
+      if (clips.has(el)) return clips.get(el) ?? null;
+      const style = getComputedStyle(el);
+      const clipped = style.overflowX !== "visible" || style.overflowY !== "visible";
+      const own = clipped && el !== document.body && el !== document.documentElement ? el.getBoundingClientRect() : null;
+      clips.set(el, own);
+      return own;
+    };
     for (const el of document.body.querySelectorAll("*")) {
       if (el === stage || el === root || el.contains(stage)) continue;
       if (!stage?.contains(el) && root?.contains(el)) continue;
@@ -71,10 +83,20 @@ function measureClip(page: Page, pad: number) {
       // Empty boxes, and 1px sr-only text / focus guards that can sit at 0,0.
       if (r.width < 1 || r.height < 1 || (r.width <= 2 && r.height <= 2)) continue;
       if (r.width >= vw && r.height >= vh) continue;
-      x0 = Math.min(x0, r.left);
-      y0 = Math.min(y0, r.top);
-      x1 = Math.max(x1, r.right);
-      y1 = Math.max(y1, r.bottom);
+      let left = r.left, top = r.top, right = r.right, bottom = r.bottom;
+      for (let a = el.parentElement; a && a !== stage && a !== root; a = a.parentElement) {
+        const c = clipOf(a);
+        if (!c) continue;
+        left = Math.max(left, c.left);
+        top = Math.max(top, c.top);
+        right = Math.min(right, c.right);
+        bottom = Math.min(bottom, c.bottom);
+      }
+      if (right <= left || bottom <= top) continue;
+      x0 = Math.min(x0, left);
+      y0 = Math.min(y0, top);
+      x1 = Math.max(x1, right);
+      y1 = Math.max(y1, bottom);
     }
     const docW = document.documentElement.scrollWidth;
     const docH = document.documentElement.scrollHeight;
