@@ -33,6 +33,32 @@
   /* Categorical tone: the nearest data-tone (or an app's own --tone), else primary. */
   --color-tone: var(--tone, var(--primary));
   --color-tone-foreground: var(--tone-foreground);
+  /* LogViewer: surface, text, highlight and the 16 ANSI colours. */
+  --color-log-background: var(--log-background);
+  --color-log-foreground: var(--log-foreground);
+  --color-log-muted: var(--log-muted);
+  --color-log-gutter: var(--log-gutter);
+  --color-log-highlight: var(--log-highlight);
+  --color-log-highlight-foreground: var(--log-highlight-foreground);
+  --color-log-highlight-current: var(--log-highlight-current);
+  --color-log-highlight-current-outline: var(--log-highlight-current-outline);
+  --color-log-warning: var(--log-warning);
+  --color-log-ansi-black: var(--log-ansi-black);
+  --color-log-ansi-red: var(--log-ansi-red);
+  --color-log-ansi-green: var(--log-ansi-green);
+  --color-log-ansi-yellow: var(--log-ansi-yellow);
+  --color-log-ansi-blue: var(--log-ansi-blue);
+  --color-log-ansi-magenta: var(--log-ansi-magenta);
+  --color-log-ansi-cyan: var(--log-ansi-cyan);
+  --color-log-ansi-white: var(--log-ansi-white);
+  --color-log-ansi-bright-black: var(--log-ansi-bright-black);
+  --color-log-ansi-bright-red: var(--log-ansi-bright-red);
+  --color-log-ansi-bright-green: var(--log-ansi-bright-green);
+  --color-log-ansi-bright-yellow: var(--log-ansi-bright-yellow);
+  --color-log-ansi-bright-blue: var(--log-ansi-bright-blue);
+  --color-log-ansi-bright-magenta: var(--log-ansi-bright-magenta);
+  --color-log-ansi-bright-cyan: var(--log-ansi-bright-cyan);
+  --color-log-ansi-bright-white: var(--log-ansi-bright-white);
   --color-ai: var(--ai);
   --color-ai-foreground: var(--ai-foreground);
   --color-ai-muted: var(--ai-muted);
