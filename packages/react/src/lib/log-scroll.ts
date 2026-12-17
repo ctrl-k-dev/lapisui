@@ -113,6 +113,13 @@ export interface ScaledScroller {
   readonly observed: Readonly<ScrollObservation>;
   /** Re-reads the element and reports it to the virtualizer (after a scale change). */
   sync(): void;
+  /**
+   * Keeps the virtual offset after the scale changed (heights refined, rows
+   * added) without a scroll event. At the real bottom it stays at the
+   * virtual bottom; elsewhere the real offset moves so the same content
+   * stays in view. Returns true when it wrote `scrollTop`.
+   */
+  reconcile(): boolean;
 }
 
 /** Options for {@link createScaledScroller}. */
@@ -146,12 +153,56 @@ export function createScaledScroller(options: ScaledScrollerOptions): ScaledScro
     observed.virtual = toVirtual(real, scale());
     return observed.virtual;
   };
+  // The scale the last observation was made against.
+  let last: ScrollScale | null = null;
+  const remember = () => {
+    last = scale();
+  };
+  // A write that does not move the element fires no scroll event, but the
+  // virtual target can differ from the last observation (the total grew at
+  // the bottom, or the ratio changed). Report it directly.
+  const settle = (virtual: number) => {
+    if (!element) return;
+    const s = scale();
+    observed.real = element.scrollTop;
+    observed.virtual = Math.min(Math.max(0, virtual), maxVirtual(s));
+    last = s;
+    notify?.(observed.virtual, false);
+  };
 
   return {
     observed,
     scale,
     sync() {
       if (element && notify) notify(read(), false);
+      remember();
+    },
+    reconcile() {
+      if (!element || !notify) return false;
+      const s = scale();
+      const prev = last;
+      if (prev && prev.total === s.total && prev.viewport === s.viewport && prev.spacer === s.spacer) return false;
+      if (!prev || (prev.ratio === 1 && s.ratio === 1)) {
+        last = s;
+        return false;
+      }
+      const real = element.scrollTop;
+      // The element moved since the last observation: its scroll event maps it.
+      if (Math.abs(real - observed.real) >= 1) return false;
+      const realMax = Math.max(0, s.spacer - s.viewport);
+      // At the bottom before the change (the viewport can have changed too),
+      // or at the real bottom now: stay at the bottom.
+      const atEnd = s.ratio !== 1 && (real >= realMax - 1 || observed.virtual >= maxVirtual(prev) - 1);
+      const target = atEnd ? maxVirtual(s) : Math.min(observed.virtual, maxVirtual(s));
+      const want = toReal(target, s);
+      let wrote = false;
+      if (Math.abs(want - real) >= 1) {
+        element.scrollTop = want;
+        wrote = true;
+      }
+      if (wrote || Math.abs(target - observed.virtual) >= 0.5) settle(target);
+      else last = s;
+      return wrote;
     },
     observeElementOffset(inst, cb) {
       const el = inst.scrollElement;
@@ -162,6 +213,7 @@ export function createScaledScroller(options: ScaledScrollerOptions): ScaledScro
       let timer: ReturnType<typeof setTimeout> | undefined;
       const handler = () => {
         const v = read();
+        remember();
         onScroll?.(observed.real, v);
         cb(v, true);
         clearTimeout(timer);
@@ -169,6 +221,7 @@ export function createScaledScroller(options: ScaledScrollerOptions): ScaledScro
       };
       el.addEventListener("scroll", handler, { passive: true });
       cb(read(), false);
+      remember();
       return () => {
         clearTimeout(timer);
         el.removeEventListener("scroll", handler);
@@ -179,10 +232,22 @@ export function createScaledScroller(options: ScaledScrollerOptions): ScaledScro
       const el = inst.scrollElement;
       if (!el || !("scrollTop" in el)) return;
       instance = inst;
-      const top = toReal(offset + adjustments, scale());
+      const s = scale();
+      let target = offset + adjustments;
+      // An anchor correction (rows above grew or shrank) made at the bottom
+      // keeps the bottom: the correction is computed from an offset that
+      // can trail the new total, and would leave the last rows below view.
+      if (adjustments !== 0 && s.ratio !== 1 && last && observed.virtual >= maxVirtual(last) - 1) {
+        target = maxVirtual(s);
+      }
+      const top = toReal(target, s);
       const smooth = behavior === "smooth" && !reducedMotion();
+      // At a clamped edge (the real bottom under a ratio) the write cannot
+      // move the element, so no scroll event reports the new virtual offset.
+      const still = element === el && s.ratio !== 1 && Math.abs(top - el.scrollTop) < 1;
       if (typeof el.scrollTo === "function") el.scrollTo({ top, behavior: smooth ? "smooth" : "auto" });
       else el.scrollTop = top;
+      if (still && Math.abs(el.scrollTop - observed.real) < 1) settle(target);
     },
     patch(inst) {
       instance = inst;
@@ -192,7 +257,13 @@ export function createScaledScroller(options: ScaledScrollerOptions): ScaledScro
       // overscroll checks. Under a ratio those must be virtual too.
       const v = inst as unknown as Record<string, unknown>;
       v._elementMaxScrollOffset = () => (element ? maxVirtual(scale()) : null);
-      v._readElementOffset = () => (element ? toVirtual(element.scrollTop, scale()) : null);
+      // An element that has not moved since the last observation is where
+      // that observation put it, even if the ratio changed since.
+      v._readElementOffset = () => {
+        if (!element) return null;
+        const real = element.scrollTop;
+        return Math.abs(real - observed.real) < 0.5 ? observed.virtual : toVirtual(real, scale());
+      };
     },
   };
 }

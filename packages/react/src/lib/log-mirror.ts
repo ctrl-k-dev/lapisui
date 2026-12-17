@@ -57,6 +57,8 @@ export interface LogIngestState {
   bytesQueued: number;
   /** No engine work pending. */
   idle: boolean;
+  /** Input has ended and nothing was appended since: a static log. */
+  ended: boolean;
 }
 
 const CACHE = 512;
@@ -71,7 +73,7 @@ export class LogMirror {
   /** Marker counts and sorted lines per kind. */
   readonly markers = new MarkerIndex();
   search: LogSearchState = { gen: 0, count: 0, done: true, capped: false, searched: 0, error: null };
-  ingest: LogIngestState = { bytesIngested: 0, bytesQueued: 0, idle: true };
+  ingest: LogIngestState = { bytesIngested: 0, bytesQueued: 0, idle: true, ended: false };
   /** Labels for app marker rules, by rule index. */
   ruleLabels: readonly string[] = [];
 
@@ -324,7 +326,7 @@ export class LogMirror {
     } else if (u.idle) {
       this.viewDoneFlag = true;
     }
-    this.ingest = { bytesIngested: u.bytesIngested, bytesQueued: u.bytesQueued, idle: u.idle };
+    this.ingest = { bytesIngested: u.bytesIngested, bytesQueued: u.bytesQueued, idle: u.idle, ended: u.ended };
     this.notify();
   }
 

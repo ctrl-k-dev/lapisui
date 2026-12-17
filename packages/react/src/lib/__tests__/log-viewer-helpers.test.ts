@@ -104,6 +104,105 @@ describe("log-scroll", () => {
   });
 });
 
+describe("log-scroll: height changes under a ratio", () => {
+  // A browser-like element: scrollTop is clamped to the spacer and a scroll
+  // event fires only when it really moves.
+  function setup(initialTotal: number) {
+    const viewport = 600;
+    const el = document.createElement("div");
+    let top = 0;
+    const write = (v: number) => {
+      const next = Math.min(Math.max(0, v), SCROLL_CAP - viewport);
+      if (next === top) return;
+      top = next;
+      el.dispatchEvent(new Event("scroll"));
+    };
+    Object.defineProperty(el, "scrollTop", { get: () => top, set: write });
+    el.scrollTo = ((o: ScrollToOptions) => write(o.top ?? top)) as typeof el.scrollTo;
+    const state = { total: initialTotal };
+    const instance = { scrollElement: el as Element, getTotalSize: () => state.total, options: { scrollMargin: 0 } };
+    const seen: number[] = [];
+    const scroller = createScaledScroller({ viewport: () => viewport });
+    scroller.patch(instance);
+    scroller.observeElementOffset(instance, (v) => seen.push(v));
+    return { el, state, instance, seen, scroller, viewport, top: () => top };
+  }
+
+  it("reports the new bottom when a scroll to the end cannot move the element", () => {
+    const t = setup(30_000_000);
+    t.scroller.scrollToFn(t.state.total - t.viewport, {}, t.instance);
+    expect(t.top()).toBe(SCROLL_CAP - t.viewport);
+    // Word rows near the end got taller: the bottom moved, the element cannot.
+    t.state.total += 3_000;
+    t.scroller.scrollToFn(t.state.total - t.viewport, {}, t.instance);
+    expect(t.seen.at(-1)).toBe(t.state.total - t.viewport);
+    expect(t.scroller.observed.virtual).toBe(t.state.total - t.viewport);
+    // TanStack's read of the element agrees, so its reconcile loop settles.
+    const patched = t.instance as unknown as { _readElementOffset(): number };
+    expect(patched._readElementOffset()).toBe(t.state.total - t.viewport);
+  });
+
+  it("keeps the bottom at the bottom when heights refine without a scroll", () => {
+    const t = setup(30_000_000);
+    t.scroller.scrollToFn(t.state.total - t.viewport, {}, t.instance);
+    t.state.total += 2_500;
+    expect(t.scroller.reconcile()).toBe(false);
+    expect(t.seen.at(-1)).toBe(t.state.total - t.viewport);
+    t.state.total -= 4_000;
+    t.scroller.reconcile();
+    expect(t.seen.at(-1)).toBe(t.state.total - t.viewport);
+  });
+
+  it("keeps the bottom when the viewport shrinks there", () => {
+    let viewport = 611;
+    const el = document.createElement("div");
+    let top = 0;
+    const write = (v: number) => {
+      const next = Math.min(Math.max(0, v), SCROLL_CAP - viewport);
+      if (next === top) return;
+      top = next;
+      el.dispatchEvent(new Event("scroll"));
+    };
+    Object.defineProperty(el, "scrollTop", { get: () => top, set: write });
+    const instance = { scrollElement: el as Element, getTotalSize: () => 30_000_000, options: { scrollMargin: 0 } };
+    const seen: number[] = [];
+    const scroller = createScaledScroller({ viewport: () => viewport });
+    scroller.patch(instance);
+    scroller.observeElementOffset(instance, (v) => seen.push(v));
+    scroller.scrollToFn(30_000_000 - viewport, {}, instance);
+    // A status bar line went away: the viewport is 5px shorter.
+    viewport = 606;
+    scroller.reconcile();
+    expect(seen.at(-1)).toBe(30_000_000 - 606);
+    expect(top).toBe(SCROLL_CAP - 606);
+  });
+
+  it("keeps the bottom through anchor corrections made there", () => {
+    const t = setup(30_000_000);
+    t.scroller.scrollToFn(t.state.total - t.viewport, {}, t.instance);
+    // Rows above the viewport grew by 20px; TanStack corrects from its last offset,
+    // which trails the new total.
+    t.state.total += 20;
+    t.scroller.scrollToFn(t.state.total - t.viewport - 120, { adjustments: 20 }, t.instance);
+    expect(t.scroller.observed.virtual).toBeCloseTo(t.state.total - t.viewport, 0);
+    expect(t.top()).toBeCloseTo(SCROLL_CAP - t.viewport, 3);
+  });
+
+  it("keeps the virtual offset in the middle when the ratio changes", () => {
+    const t = setup(30_000_000);
+    t.scroller.scrollToFn(12_000_000, {}, t.instance);
+    const before = t.scroller.observed.virtual;
+    expect(before).toBeCloseTo(12_000_000, -1);
+    // Rows below the viewport got taller: same content, new real offset.
+    t.state.total += 50_000;
+    expect(t.scroller.reconcile()).toBe(true);
+    expect(t.scroller.observed.virtual).toBeCloseTo(before, 0);
+    expect(t.seen.at(-1)).toBeCloseTo(before, -1);
+    // Nothing changed: nothing to do.
+    expect(t.scroller.reconcile()).toBe(false);
+  });
+});
+
 describe("log-keymap", () => {
   const ev = (key: string, mods: Partial<{ shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; altKey: boolean }> = {}) => ({
     key,

@@ -408,7 +408,7 @@ export const logViewerDoc = defineComponent({
     keyboard: KEYBOARD,
     aria: [
       "The log is one `role=\"grid\"` with an accessible name (`label`), `aria-rowcount` set to the number of lines in the view, and one tab stop. Each rendered row is `role=\"row\"` with `aria-rowindex` and a `gridcell`, so a screen reader says \"line 48,213 of 5,000,000\" although only about a hundred rows are in the DOM.",
-      "The active line is tracked with `aria-activedescendant` on the grid, so focus never sits on a row that gets virtualized away. A row reads as its line number, level, time and message.",
+      "The active line is tracked with `aria-activedescendant` on the grid, so focus never sits on a row that gets virtualized away. A row reads as \"Line 1919, error, build failed\", then its time and message: the line number, the level, and the problem kind when it says more than the level. Problems list options read \"Build failed, line 1,919: <text>\".",
       "One polite `role=\"status\"` region announces search results (\"4,381 matches\", \"No matches\"), jumps between problems (\"Error 3 of 12, line 48,213\") and loading progress. Streamed lines are not announced one by one; while follow is paused it says \"1,204 new lines\" at most every five seconds.",
       "The search input is named \"Search log\" and linked to its count with `aria-describedby`. An invalid regex sets `aria-invalid` and links the error text. Match case, whole word, regex and filter are buttons with `aria-pressed`. The current match has `aria-current=\"true\"`.",
       "With `columns`, the grid keeps `role=\"grid\"`: the header row has `columnheader` cells and each row has one `gridcell` per column.",

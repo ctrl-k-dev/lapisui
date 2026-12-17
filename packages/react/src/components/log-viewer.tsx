@@ -924,6 +924,7 @@ function LogViewer(props: LogViewerProps) {
   const value: LogViewerContextValue = {
     id,
     store,
+    live: !!storeProp && !mirror.ingest.ended,
     mirror,
     version,
     label,
@@ -1174,6 +1175,29 @@ const levelBarClass: Partial<Record<LogLevel, string>> = {
   trace: "bg-log-muted/40",
 }
 
+/**
+ * The screen reader name of a row's gutter: the line number, the level and
+ * the problem kind (when it says more than the level), then the time.
+ * Empty parts are left out. `trailing` adds a separator before the text.
+ */
+function rowName(parts: {
+  line: number | null
+  level: string | null
+  kind: string | null
+  time: string | null
+  trailing?: boolean
+}): string {
+  const out: string[] = []
+  if (parts.line !== null) out.push(`Line ${parts.line}`)
+  const level = parts.level?.toLowerCase() ?? ""
+  if (level) out.push(level)
+  const kind = parts.kind?.toLowerCase() ?? ""
+  if (kind && kind !== level) out.push(kind)
+  if (parts.time) out.push(parts.time)
+  if (out.length === 0) return ""
+  return parts.trailing ? `${out.join(", ")}: ` : out.join(", ")
+}
+
 const LogRow = React.memo(function LogRow(p: LogRowProps) {
   const { display, line } = p
   const kind = markerKind(p.markerCode)
@@ -1183,6 +1207,15 @@ const LogRow = React.memo(function LogRow(p: LogRowProps) {
   const truncated = p.wrap === "off" && !p.expanded && display.text.length > p.truncateAt
   const hidden = truncated ? display.text.length - p.truncateAt : 0
 
+  // One name for the gutter: "Line 1919, error, build failed, 12:00:01".
+  // In the one-cell layout the line text follows in the same cell.
+  const srName = rowName({
+    line: p.showNumbers ? line + 1 : null,
+    level: p.level ? LEVEL_NAME[p.level] : null,
+    kind: label,
+    time: display.time || null,
+    trailing: !(p.grid && display.kind === "grid"),
+  })
   const gutter = (
     <span
       data-slot="log-viewer-gutter"
@@ -1200,6 +1233,7 @@ const LogRow = React.memo(function LogRow(p: LogRowProps) {
       </span>
       {p.showNumbers && (
         <span
+          aria-hidden="true"
           className={cn(
             "ml-1 flex-1 pr-2 text-right tabular-nums",
             p.continuation ? "text-log-muted" : undefined,
@@ -1209,11 +1243,7 @@ const LogRow = React.memo(function LogRow(p: LogRowProps) {
           {line + 1}
         </span>
       )}
-      <span className="sr-only">
-        {p.level ? `, ${LEVEL_NAME[p.level]}` : ""}
-        {label ? `, ${label}` : ""}
-        {display.time ? `, ${display.time}` : ""},{" "}
-      </span>
+      {srName && <span className="sr-only">{srName}</span>}
     </span>
   )
 
@@ -1301,6 +1331,7 @@ const LogRow = React.memo(function LogRow(p: LogRowProps) {
   const time =
     p.timeWidth > 0 ? (
       <span
+        aria-hidden="true"
         className="w-(--log-time-w) shrink-0 overflow-hidden whitespace-pre text-log-muted"
         style={{ "--log-time-w": px(p.timeWidth) } as React.CSSProperties}
       >
@@ -1480,20 +1511,46 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
   const viewSize = mirror.viewSize
   const [count, setCount] = React.useState(viewSize)
   const effectiveCount = Math.min(count, viewSize)
+  // A throttle, not a debounce: a pending update is kept while lines keep
+  // arriving, so the count catches up at least every interval.
+  const countTimer = React.useRef<(() => void) | null>(null)
+  const mirrorRef = React.useRef(mirror)
+  mirrorRef.current = mirror
+  /** Brings the count up to the view now (a jump to the last line). */
+  const flushCount = () => {
+    countTimer.current?.()
+    countTimer.current = null
+    setCount(mirrorRef.current.viewSize)
+  }
   React.useEffect(() => {
     if (viewSize === count) return
     if (viewSize < count) {
+      countTimer.current?.()
+      countTimer.current = null
       setCount(viewSize)
       return
     }
+    if (countTimer.current) return
+    const update = () => {
+      countTimer.current = null
+      setCount(mirrorRef.current.viewSize)
+    }
     const ms = countThrottleMs(viewSize)
     if (ms === 0) {
-      const raf = requestAnimationFrame(() => setCount(mirror.viewSize))
-      return () => cancelAnimationFrame(raf)
+      const raf = requestAnimationFrame(update)
+      countTimer.current = () => cancelAnimationFrame(raf)
+    } else {
+      const t = setTimeout(update, ms)
+      countTimer.current = () => clearTimeout(t)
     }
-    const t = setTimeout(() => setCount(mirror.viewSize), ms)
-    return () => clearTimeout(t)
   }, [viewSize, count, mirror])
+  React.useEffect(
+    () => () => {
+      countTimer.current?.()
+      countTimer.current = null
+    },
+    [],
+  )
 
   // --- scaled scrolling (design doc 3.5) ---
   const followRef = React.useRef(ctx.follow)
@@ -1618,6 +1675,13 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
     if (!ctx.follow || effectiveCount === 0) return
     virtualizer.scrollToIndex(effectiveCount - 1, { align: "end" })
   }, [ctx.follow, effectiveCount, virtualizer])
+
+  // Under a ratio, a height change moves the real/virtual mapping without a
+  // scroll event (most often at the bottom, where the element is clamped).
+  // Keep the virtual offset, and the bottom at the bottom.
+  useIsoLayoutEffect(() => {
+    if (scaled.reconcile()) programmaticAt.current = Date.now()
+  })
 
   // --- rows ---
   const items = virtualizer.getVirtualItems()
@@ -1855,8 +1919,15 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
       virtualizer.scrollToOffset(Math.max(0, f * total - viewportRef.current / 2))
     },
     scrollToEnd() {
-      const n = virtualizer.options.count
-      if (n > 0) virtualizer.scrollToIndex(n - 1, { align: "end" })
+      const total = mirror.viewSize
+      if (total === 0) return
+      if (total > virtualizer.options.count) {
+        // The throttled count trails the view: catch it up, then scroll.
+        flushCount()
+        api.scrollToLine(mirror.viewLine(total - 1), "end")
+        return
+      }
+      virtualizer.scrollToIndex(total - 1, { align: "end" })
     },
     focus() {
       scrollRef.current?.focus({ preventScroll: true })
@@ -1988,13 +2059,17 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
         ctx.setActiveLine(mirror.viewLine(0))
         virtualizer.scrollToIndex(0, { align: "start" })
         return true
-      case "last":
-        if (n === 0) return true
+      case "last": {
+        // The current view, not the throttled count: right after a load the
+        // count can trail by a whole chunk.
+        const total = mirror.viewSize
+        if (total === 0) return true
         ctx.setSelection(null)
-        ctx.setActiveLine(mirror.viewLine(n - 1))
-        virtualizer.scrollToIndex(n - 1, { align: "end" })
+        ctx.setActiveLine(mirror.viewLine(total - 1))
+        api.scrollToEnd()
         if (!ctx.follow) ctx.setFollow(true)
         return true
+      }
       case "cellLeft":
       case "cellRight": {
         if (!grid) return false
@@ -2879,7 +2954,7 @@ function LogViewerOverview({ className, ...props }: React.ComponentProps<"div">)
 /* Status bar                                                          */
 /* ------------------------------------------------------------------ */
 
-/** Status bar: lines, size, follow state and the active line. Not a live region. */
+/** Status bar: lines, size, follow state (live logs only) and the active line. Not a live region. */
 function LogViewerStatus({ className, ...props }: React.ComponentProps<"div">) {
   const ctx = useLogViewer("LogViewerStatus")
   const { mirror, locale, store } = ctx
@@ -2912,9 +2987,10 @@ function LogViewerStatus({ className, ...props }: React.ComponentProps<"div">) {
           {store.error.message}
         </span>
       )}
-      <span className="ml-auto">{ctx.follow ? "Following" : "Paused"}</span>
+      {/* Follow only applies while lines can still arrive. */}
+      {ctx.live && <span className="ml-auto">{ctx.follow ? "Following" : "Paused"}</span>}
       {ctx.activeLine >= 0 && (
-        <span>
+        <span className={ctx.live ? undefined : "ml-auto"}>
           Ln {formatNumber(ctx.activeLine + 1, locale)}, Col {formatNumber(col, locale)}
         </span>
       )}

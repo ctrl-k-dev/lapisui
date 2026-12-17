@@ -367,4 +367,6 @@ export interface LogUpdate {
   /** Bytes ingested in total, and bytes waiting to be ingested. */
   bytesIngested: number;
   bytesQueued: number;
+  /** Input has ended (`end()`, or a loaded source ran out) and nothing was appended since. */
+  ended: boolean;
 }

@@ -103,8 +103,14 @@ describe("LogViewer: rendering", () => {
     expect(r6).toHaveAttribute("data-marker", "error")
     expect(within(r6).getAllByRole("gridcell")).toHaveLength(1)
     expect(row(4)).toHaveAttribute("data-marker", "test-failed")
-    // The level is spoken as a word.
-    expect(r6).toHaveTextContent("Error")
+    // The level is spoken as a word, once, with no empty parts.
+    const name = (n: number) => row(n)!.querySelector('[data-slot="log-viewer-gutter"] .sr-only')?.textContent
+    expect(name(6)).toBe("Line 6, error: ")
+    expect(name(3)).toBe("Line 3, warning: ")
+    expect(name(1)).toBe("Line 1, info: ")
+    expect(name(4)).toMatch(/^Line 4(, [a-z]+)?, test failed: $/)
+    // The visible number is not read twice.
+    expect(within(r6).getByRole("gridcell")).toHaveAccessibleName(/^Line 6, error: ?ERROR something broke$/)
   })
 
   it("renders ANSI colour and tone runs, without escapes", async () => {
@@ -391,7 +397,8 @@ describe("LogViewer: level filter and problems", () => {
     const list = await screen.findByRole("listbox", { name: "Problems" })
     const options = within(list).getAllByRole("option")
     expect(options.map((o) => o.getAttribute("data-line"))).toEqual(["4", "7", "6", "3"])
-    expect(options[0]).toHaveTextContent("Test failed")
+    expect(options[0]).toHaveAccessibleName("Test failed, line 4: FAIL src/a.test.ts")
+    expect(options[3]).toHaveAccessibleName("Warning, line 3: WARN deprecated api")
     fireEvent.click(options[1])
     await waitFor(() => expect(row(7)).toHaveAttribute("data-active", "true"))
     await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull())
@@ -447,6 +454,32 @@ describe("LogViewer: follow", () => {
     fireEvent.click(pill)
     expect(onFollow).toHaveBeenLastCalledWith(true)
     await waitFor(() => expect(screen.queryByRole("button", { name: /^\d+ new lines?$/ })).toBeNull())
+  })
+
+  it("shows the follow state only while lines can still arrive", async () => {
+    const footer = () => document.querySelector('[data-slot="log-viewer-status"]')!
+    const { unmount } = render(<LogViewer text={"a\nb"} />)
+    await waitFor(() => expect(rows()).toHaveLength(2))
+    await waitFor(() => expect(footer()).toHaveTextContent("2 lines"))
+    expect(footer()).not.toHaveTextContent(/Paused|Following/)
+    unmount()
+
+    const store = createLogStore()
+    stores.push(store)
+    store.append("a\nb\n")
+    await logViewerIdle(store)
+    render(<LogViewer store={store} />)
+    await waitFor(() => expect(rows()).toHaveLength(2))
+    expect(footer()).toHaveTextContent("Following")
+    fireEvent.wheel(grid(), { deltaY: -100 })
+    await waitFor(() => expect(footer()).toHaveTextContent("Paused"))
+    act(() => store.end())
+    await logViewerIdle(store)
+    await waitFor(() => expect(footer()).not.toHaveTextContent(/Paused|Following/))
+    // Appending again makes it live.
+    act(() => store.append("c\n"))
+    await logViewerIdle(store)
+    await waitFor(() => expect(footer()).toHaveTextContent("Paused"))
   })
 
   it("is controlled with follow", async () => {
@@ -720,8 +753,14 @@ describe("LogViewer: scaled scrolling", () => {
         return tops.get(this as Element) ?? 0
       },
       set(v: number) {
-        tops.set(this as Element, v)
-        queueMicrotask(() => (this as Element).dispatchEvent(new Event("scroll")))
+        // Like a browser: clamped to the spacer, and no event without a move.
+        const el = this as Element
+        const spacer = el.querySelector<HTMLElement>('[data-slot="log-viewer-rows"]')
+        const h = spacer ? parseFloat(spacer.style.getPropertyValue("--log-spacer-h")) : NaN
+        const next = Number.isFinite(h) ? Math.min(Math.max(0, v), Math.max(0, h - 440)) : v
+        if (next === (tops.get(el) ?? 0)) return
+        tops.set(el, next)
+        queueMicrotask(() => el.dispatchEvent(new Event("scroll")))
       },
     })
   })
@@ -775,4 +814,62 @@ describe("LogViewer: scaled scrolling", () => {
     const top100 = parseFloat(row(100)!.style.getPropertyValue("--log-top"))
     await waitFor(() => expect(Math.abs(g.scrollTop - top100)).toBeLessThan(60))
   })
+
+  it("End goes to the last line of the view even before the count catches up", async () => {
+    const store = createLogStore()
+    stores.push(store)
+    store.append("a\nb\nc\n")
+    await logViewerIdle(store)
+    render(<LogViewer store={store} defaultFollow={false} />)
+    await waitFor(() => expect(rows()).toHaveLength(3))
+    store.append(Array.from({ length: 500 }, (_, i) => `line ${i + 4}`).join("\n"))
+    store.end()
+    await store.whenIdle()
+    // The throttled count still trails the view here.
+    fireEvent.keyDown(grid(), { key: "End" })
+    await waitFor(() => expect(row(503)).toHaveAttribute("data-active", "true"))
+    expect(grid().getAttribute("aria-activedescendant")).toMatch(/-row-502$/)
+  })
+
+  it("lands on the last line under word wrap while heights refine", async () => {
+    // Long words near the end: estimated at 3 rows by character, 4 by word,
+    // so the total grows after the jump while the element sits at its bottom.
+    const words = ["a", "b", "c", "d"].map((c) => c.repeat(50)).join(" ")
+    const n = 1_000_000
+    const store = await storeWith("x\n".repeat(n - 40) + `${words}\n`.repeat(40))
+    render(<LogViewer store={store} defaultFollow={false} defaultWrap="word" />)
+    const g = await screen.findByRole("grid")
+    await waitFor(() => expect(g).toHaveAttribute("aria-rowcount", String(n)))
+    const spacer = g.querySelector<HTMLElement>('[data-slot="log-viewer-rows"]')!
+    expect(parseInt(spacer.style.getPropertyValue("--log-spacer-h"), 10)).toBe(15_000_000)
+    fireEvent.keyDown(g, { key: "End" })
+    await waitFor(() => expect(row(n)).toHaveAttribute("data-active", "true"))
+    const base = parseFloat(row(n)!.style.getPropertyValue("--log-row-h"))
+    expect(base).toBeGreaterThan(0)
+    await waitFor(() => expect(rowHeight(n)).toBe(`${4 * base}px`))
+    // The last row ends at the bottom of the real viewport.
+    await waitFor(() => {
+      const last = row(n)!
+      const bottom = parseFloat(last.style.getPropertyValue("--log-top")) + parseFloat(last.style.getPropertyValue("--log-h"))
+      expect(Math.abs(bottom - (g.scrollTop + 440))).toBeLessThanOrEqual(2)
+    })
+  }, 30_000)
+
+  it("jumps to a far line in the middle under word wrap", async () => {
+    const words = ["a", "b", "c", "d"].map((c) => c.repeat(50)).join(" ")
+    const n = 1_000_000
+    // Word lines around the target, so estimates there change after the jump.
+    const store = await storeWith("x\n".repeat(499_800) + `${words}\n`.repeat(400) + "x\n".repeat(n - 500_200))
+    const ref = React.createRef<LogViewerHandle>()
+    render(<LogViewer ref={ref} store={store} defaultFollow={false} defaultWrap="word" />)
+    const g = await screen.findByRole("grid")
+    await waitFor(() => expect(g).toHaveAttribute("aria-rowcount", String(n)))
+    act(() => ref.current!.scrollToLine(500_000))
+    await waitFor(() => expect(row(500_000)).toHaveAttribute("data-active", "true"))
+    await waitFor(() => {
+      const top = parseFloat(row(500_000)!.style.getPropertyValue("--log-top"))
+      expect(top).toBeGreaterThanOrEqual(g.scrollTop - 1)
+      expect(top).toBeLessThanOrEqual(g.scrollTop + 440)
+    })
+  }, 30_000)
 })

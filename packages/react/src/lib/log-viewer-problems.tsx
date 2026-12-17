@@ -162,11 +162,14 @@ function ProblemsList({ kinds, onPick }: { kinds: readonly LogMarkerKind[]; onPi
             }
             const marker = mirror.getMarker(r.line)
             const text = stripAnsi(mirror.getLine(r.line)).trim().slice(0, 160)
+            const label = marker?.label ?? MARKER_LABELS[r.kind as Exclude<LogMarkerKind, "custom">] ?? "Marker"
+            const lineNo = formatNumber(r.line + 1, ctx.locale)
             return (
               <div
                 key={item.key}
                 id={optionId(item.index)}
                 role="option"
+                aria-label={text ? `${label}, line ${lineNo}: ${text}` : `${label}, line ${lineNo}`}
                 aria-selected={item.index === activeIndex}
                 data-line={r.line + 1}
                 className="absolute top-0 left-0 flex h-(--item-h) w-full translate-y-(--item-top) cursor-default items-center gap-2 px-3 text-xs aria-selected:bg-muted"
@@ -175,12 +178,8 @@ function ProblemsList({ kinds, onPick }: { kinds: readonly LogMarkerKind[]; onPi
                 onMouseMove={() => setActiveIndex(item.index)}
               >
                 <Icon aria-hidden="true" className={cn("size-3.5 shrink-0", KIND_COLOR[r.kind])} />
-                <span className="sr-only">{marker?.label ?? MARKER_LABELS[r.kind as Exclude<LogMarkerKind, "custom">] ?? "Marker"}, </span>
                 <span className="min-w-0 flex-1 truncate font-mono">{text}</span>
-                <span className="shrink-0 text-muted-foreground tabular-nums">
-                  <span className="sr-only">, line </span>
-                  {formatNumber(r.line + 1, ctx.locale)}
-                </span>
+                <span className="shrink-0 text-muted-foreground tabular-nums">{lineNo}</span>
               </div>
             )
           })}

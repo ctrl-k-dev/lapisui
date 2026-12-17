@@ -178,6 +178,8 @@ export function createLogEngine(options: CreateLogEngineOptions = {}): LogEngine
   let queuedBytes = 0;
   let pendingSurrogate = "";
   let atStart = true;
+  // The end of input was ingested and nothing was appended since.
+  let ended = false;
   let bytesIngested = 0;
 
   let chunks: Chunk[] = [];
@@ -433,6 +435,7 @@ export function createLogEngine(options: CreateLogEngineOptions = {}): LogEngine
     while (queueHead < queue.length && now() < deadline) {
       const item = queue[queueHead]!;
       if (item === null) {
+        ended = true;
         // End of input: close an open last line.
         const t = chunks[chunks.length - 1];
         if (t && t.len > t.scan) {
@@ -446,6 +449,7 @@ export function createLogEngine(options: CreateLogEngineOptions = {}): LogEngine
         queueHead++;
         continue;
       }
+      ended = false;
       const piece = item.subarray(queueOffset, queueOffset + PIECE);
       let p = 0;
       while (p < piece.length) {
@@ -654,6 +658,7 @@ export function createLogEngine(options: CreateLogEngineOptions = {}): LogEngine
       queueHead = queueOffset = queuedBytes = 0;
       pendingSurrogate = "";
       atStart = true;
+      ended = false;
       bytesIngested = 0;
       chunks = [];
       firstLine = 0;
@@ -816,6 +821,7 @@ export function createLogEngine(options: CreateLogEngineOptions = {}): LogEngine
         view,
         bytesIngested,
         bytesQueued: queuedBytes,
+        ended,
       };
       reset = false;
       patches = [];

@@ -96,6 +96,8 @@ export interface ContentApi {
 export interface LogViewerContextValue {
   id: string
   store: LogStore
+  /** Lines can still arrive: a `store` was passed and its input has not ended. */
+  live: boolean
   mirror: LogMirror
   version: number
   label: string
