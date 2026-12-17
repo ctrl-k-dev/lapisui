@@ -604,3 +604,61 @@ describe("search", () => {
     expect(mirror.search.done).toBe(true);
   });
 });
+
+describe("exceptions behind line prefixes", () => {
+  const kindsOf = (text: string) => {
+    const { engine, mirror, run } = setup();
+    engine.append(text.endsWith("\n") ? text : `${text}\n`);
+    run();
+    return mirror.listMarkers().map((m) => [m.line, m.kind]);
+  };
+
+  it.each([
+    [
+      "ISO timestamp + level",
+      "2026-12-17T14:02:34.105Z ERROR TypeError: x is not a function\n2026-12-17T14:02:34.106Z     at foo (/app/a.ts:1:2)\n2026-12-17T14:02:34.106Z     at bar (/app/b.ts:3:4)",
+    ],
+    [
+      "date and time + bracketed level",
+      "2026-12-17 14:02:34,105 [ERROR] java.lang.IllegalStateException: bad\n2026-12-17 14:02:34,106 [ERROR] \tat com.acme.Main.run(Main.java:10)",
+    ],
+    ["HH:mm:ss.SSS + tag", "14:02:34.105 [api] Error: boom\n14:02:34.106 [api]     at handler (src/api.ts:12:7)"],
+    ["epoch ms", "1765980154105 TypeError: nope\n1765980154106     at x (y.js:1:1)"],
+    ["epoch seconds with fraction", "1765980154.105 TypeError: nope\n1765980154.106     at x (y.js:1:1)"],
+    ["docker compose", "web-1  | TypeError: nope\nweb-1  |     at x (/srv/y.js:1:1)"],
+    ["k8s tag", "[pod/api-7f9c/app] RangeError: too big\n[pod/api-7f9c/app]     at /srv/z.js:4:2"],
+    ["several tags", "[2026-12-17 14:02:34] [worker-3] WARN SyntaxError: bad\n[2026-12-17 14:02:34] [worker-3] WARN     at parse (p.js:9:1)"],
+  ])("%s", (_name, text) => {
+    expect(kindsOf(text)).toEqual([[0, "exception"]]);
+  });
+
+  it.each([
+    [
+      "ISO timestamp",
+      '2026-12-17T14:02:34Z Traceback (most recent call last):\n2026-12-17T14:02:34Z   File "app.py", line 3, in <module>\n2026-12-17T14:02:34Z     main()\n2026-12-17T14:02:34Z ValueError: bad',
+    ],
+    [
+      "time + level + tag",
+      '14:02:34 ERROR [app] Traceback (most recent call last):\n14:02:34 ERROR [app]   File "app.py", line 3, in <module>\n14:02:34 ERROR [app] ValueError: bad',
+    ],
+    ["docker", 'api-1  | Traceback (most recent call last):\napi-1  |   File "a.py", line 1, in <module>\napi-1  | KeyError: \'x\''],
+  ])("python traceback: %s", (_name, text) => {
+    // The traceback header is the exception; the frames and the final error line add none.
+    expect(kindsOf(text).filter(([, k]) => k === "exception")).toEqual([[0, "exception"]]);
+  });
+
+  it.each([
+    ["header without a frame", "2026-12-17T14:02:34.105Z TypeError: x\n2026-12-17T14:02:34.106Z next thing"],
+    ["prose 'at' after a timestamp", "12:00:01 TypeError: x\n12:00:02 at noon we retry"],
+    ["one space after a prefix", "web-1  | TypeError: x\nweb-1  | at the door (really)"],
+    ["indented 'at' without a location", "TypeError: x\n    at some point later"],
+    ["'File' without a line reference", 'Error: x\n  File "notes.txt" was missing'],
+    ["prefix only, no error name", "2026-12-17T14:02:34Z [api] request done\n2026-12-17T14:02:34Z     at foo (a.js:1:1)"],
+  ])("no exception: %s", (_name, text) => {
+    expect(kindsOf(text).filter(([, k]) => k === "exception")).toEqual([]);
+  });
+
+  it("still sniffs plain Error: headers as errors", () => {
+    expect(kindsOf("2026-12-17T14:02:34Z Error: boom\n2026-12-17T14:02:34Z done")).toEqual([[0, "error"]]);
+  });
+});

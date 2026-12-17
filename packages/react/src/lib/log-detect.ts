@@ -423,7 +423,7 @@ export function detectMarker(
   hints: number,
   mask: number,
 ): number {
-  const i = contentStart(b, vs, ve);
+  const i = skipBlank(b, messageStart(b, vs, ve), ve);
   const c = b[i];
   if (mask & DETECT_BUILD_FAILED) {
     if (c === 110 && startsWith(b, i, ve, P_NPM_ERR)) return MARKER_BUILD_FAILED;
@@ -484,21 +484,113 @@ export function detectMarker(
   return 0;
 }
 
+/** Whether the last `messageStart` call skipped any prefix. */
+let prefixed = false;
+
+const isBlank = (c: number | undefined) => c === 32 || c === 9;
+
+// One line prefix token at `t`: a timestamp, an uppercase level word, a
+// `[tag]` or a `name |` container prefix. Returns its end, or -1.
+function prefixToken(b: Uint8Array, t: number, e: number): number {
+  const c = b[t];
+  if (c === undefined || t >= e) return -1;
+  let j = t;
+  if (isDigit(c)) {
+    if (t + 10 < e && b[t + 4] === 45 && b[t + 7] === 45 && isDigit(b[t + 3])) {
+      // ISO-8601 date, with `T` time or a separate `HH:mm:ss` part.
+      j = t + 10;
+      if (b[j] === 84) while (j < e && !isBlank(b[j])) j++;
+      else if (b[j] === 32 && isDigit(b[j + 1]) && b[j + 3] === 58) {
+        j++;
+        while (j < e && !isBlank(b[j])) j++;
+      }
+    } else if (isDigit(b[t + 1]) && b[t + 2] === 58 && isDigit(b[t + 3]) && b[t + 5] === 58) {
+      // HH:mm:ss(.SSS)
+      while (j < e && !isBlank(b[j])) j++;
+    } else {
+      // Epoch seconds or milliseconds, optionally with a fraction.
+      while (j < e && isDigit(b[j])) j++;
+      if (j - t < 10 || j - t > 13) return -1;
+      if (b[j] === 46) {
+        j++;
+        while (j < e && isDigit(b[j])) j++;
+      }
+    }
+    return isBlank(b[j]) ? j : -1;
+  }
+  if (c === 91) {
+    const lim = Math.min(e, t + 96);
+    while (j < lim && b[j] !== 93) j++;
+    if (j >= lim) return -1;
+    j++;
+    return isBlank(b[j]) || b[j] === 91 ? j : -1;
+  }
+  if (!isWord(c)) return -1;
+  // Container prefix: `name |` (docker compose, stern, kubectl --prefix).
+  while (j < e && (isWord(b[j]) || b[j] === 45 || b[j] === 46 || b[j] === 47)) j++;
+  let k = j;
+  while (k < e && isBlank(b[k])) k++;
+  if (b[k] === 124 && isBlank(b[k + 1])) return k + 1;
+  // An uppercase level word followed by a space (not `Error:`).
+  let q = t;
+  while (q < e && b[q]! >= 65 && b[q]! <= 90) q++;
+  if (q - t >= 3 && isBlank(b[q]) && levelWord(b, t, q)) return q;
+  return -1;
+}
+
+/**
+ * Where the message starts after common prefixes: timestamps (ISO-8601,
+ * `HH:mm:ss`, epoch), uppercase level words, `[tags]` and `name |`
+ * container prefixes. Returns the position right after the last prefix
+ * (before the blanks that follow it), or `s` when there is none, so callers
+ * can still measure indentation. Sets `prefixed`.
+ */
+export function messageStart(b: Uint8Array, s: number, e: number): number {
+  let i = s;
+  prefixed = false;
+  for (let n = 0; n < 8; n++) {
+    const q = prefixToken(b, skipBlank(b, i, e), e);
+    if (q < 0) break;
+    i = q;
+    prefixed = true;
+  }
+  return i;
+}
+
 /**
  * Whether the line is a `SomethingError: …` / `SomethingException: …`
  * header. It becomes an exception marker only if a stack frame follows.
  */
 export function isExceptionHeader(b: Uint8Array, vs: number, ve: number, hints: number): boolean {
   if (!(hints & (HINT_ERR | HINT_EXC))) return false;
-  const i = contentStart(b, vs, ve);
+  const i = skipBlank(b, messageStart(b, vs, ve), ve);
   const q = errorName(b, i, ve);
   return q >= 0 && b[q] === 58 && (q + 1 === ve || b[q + 1] === 32);
 }
 
-/** Whether the line is a stack frame: indented `at …`, or `File "…"`. */
+const P_LINE_REF = lit('", line ');
+
+/**
+ * Whether the line is a stack frame: indented `at …(…)` / `at path:line`,
+ * or Python's `File "…", line N`, after any line prefix. Behind a prefix the
+ * frame needs two spaces or a tab, so `12:00:01 at noon` is not one.
+ */
 export function isStackFrame(b: Uint8Array, vs: number, ve: number): boolean {
-  let i = vs;
-  while (i < ve && (b[i] === 32 || b[i] === 9)) i++;
-  if (startsWith(b, i, ve, P_FILE)) return true;
-  return i > vs && startsWith(b, i, ve, P_AT) && i + 3 < ve && b[i + 3] !== 32;
+  let i = messageStart(b, vs, ve);
+  const pre = prefixed;
+  let spaces = 0;
+  let tab = false;
+  while (i < ve && isBlank(b[i])) {
+    if (b[i] === 9) tab = true;
+    spaces++;
+    i++;
+  }
+  if (startsWith(b, i, ve, P_FILE)) return indexOfBytes(b, i, ve, P_LINE_REF) >= 0;
+  const indented = pre ? tab || spaces >= 2 : spaces >= 1;
+  if (!indented || !startsWith(b, i, ve, P_AT) || i + 3 >= ve || b[i + 3] === 32) return false;
+  for (let k = i + 3; k < ve; k++) {
+    if (b[k] === 40) return true;
+    if (b[k] === 58 && isDigit(b[k + 1])) return true;
+  }
+  return false;
 }

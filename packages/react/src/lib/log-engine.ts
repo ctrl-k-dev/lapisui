@@ -16,6 +16,7 @@ import {
   IntList,
   LOG_LEVELS,
   MARKER_CUSTOM,
+  MARKER_ERROR,
   MARKER_EXCEPTION,
   MarkerIndex,
   levelCode,
@@ -189,7 +190,9 @@ export function createLogEngine(options: CreateLogEngineOptions = {}): LogEngine
   let markerChunks: Set<Chunk> | null = null;
   /** Header line waiting for a stack frame to become an exception. */
   let headerLine = -1;
-  let rescan: { chunk: number; headerLine: number } | null = null;
+  /** Last line of a stack trace (exception line or frame), for continuation frames. */
+  let traceLine = -1;
+  let rescan: { chunk: number; headerLine: number; traceLine: number } | null = null;
 
   // Search.
   let sGen = 0;
@@ -284,7 +287,14 @@ export function createLogEngine(options: CreateLogEngineOptions = {}): LogEngine
     let code = mask ? detectMarker(b, vs, ve, level, hints, mask) : 0;
     const abs = c.firstLine + li;
     if (mask & DETECT_EXCEPTION) {
-      if (headerLine === abs - 1 && isStackFrame(b, vs, ve)) upgrade(headerLine);
+      if ((headerLine === abs - 1 || traceLine === abs - 1) && isStackFrame(b, vs, ve)) {
+        if (headerLine === abs - 1) upgrade(headerLine);
+        traceLine = abs;
+        // Continuation frames get no marker of their own, even with an ERROR prefix.
+        if (code <= MARKER_ERROR) code = 0;
+      } else {
+        traceLine = code === MARKER_EXCEPTION ? abs : -1;
+      }
       headerLine = code < MARKER_EXCEPTION && isExceptionHeader(b, vs, ve, hints) ? abs : -1;
     }
     for (let r = 0; r < rules.length; r++) {
@@ -414,6 +424,7 @@ export function createLogEngine(options: CreateLogEngineOptions = {}): LogEngine
     if (sCursor < firstLine) sCursor = firstLine;
     if (vCursor < firstLine) vCursor = firstLine;
     if (headerLine < firstLine) headerLine = -1;
+    if (traceLine < firstLine) traceLine = -1;
     // View entries found since the last flush may already be gone.
     vPending.head = lowerBound(vPending.a, vPending.head, vPending.n, firstLine);
   }
@@ -549,6 +560,7 @@ export function createLogEngine(options: CreateLogEngineOptions = {}): LogEngine
 
   function rescanStep(deadline: number): void {
     const ingestHeader = headerLine;
+    const ingestTrace = traceLine;
     while (rescan && now() < deadline) {
       const c = chunks[rescan.chunk];
       if (!c) {
@@ -556,6 +568,7 @@ export function createLogEngine(options: CreateLogEngineOptions = {}): LogEngine
         break;
       }
       headerLine = rescan.headerLine;
+      traceLine = rescan.traceLine;
       for (let li = 0; li < c.lines; li++) {
         const s = li === 0 ? 0 : c.ends[li - 1]! + 1;
         const nl = c.ends[li]!;
@@ -568,9 +581,11 @@ export function createLogEngine(options: CreateLogEngineOptions = {}): LogEngine
       (markerChunks ??= new Set()).add(c);
       c.dirty = true;
       rescan.headerLine = headerLine;
+      rescan.traceLine = traceLine;
       rescan.chunk++;
     }
     headerLine = ingestHeader;
+    traceLine = ingestTrace;
   }
 
   function startRescan(): void {
@@ -578,7 +593,8 @@ export function createLogEngine(options: CreateLogEngineOptions = {}): LogEngine
     patches = [];
     for (const c of chunks) c.markers.fill(0, 0, c.lines);
     headerLine = -1;
-    rescan = chunks.length ? { chunk: 0, headerLine: -1 } : null;
+    traceLine = -1;
+    rescan = chunks.length ? { chunk: 0, headerLine: -1, traceLine: -1 } : null;
   }
 
   // --- options ---
@@ -646,6 +662,7 @@ export function createLogEngine(options: CreateLogEngineOptions = {}): LogEngine
       patches = [];
       markerChunks = null;
       headerLine = -1;
+      traceLine = -1;
       rescan = null;
       reset = true;
       sRuns.clear();
