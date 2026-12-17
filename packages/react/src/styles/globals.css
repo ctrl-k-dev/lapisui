@@ -214,3 +214,17 @@
 @utility scrollbar-gutter-stable {
   scrollbar-gutter: stable;
 }
+
+/* LogViewer search matches, painted with the CSS Custom Highlight API over
+   visible rows (no re-render). Colour and background only, so text width
+   never changes. The current match is a real <mark> styled by the component. */
+::highlight(log-match) {
+  background-color: var(--log-highlight);
+  color: var(--log-highlight-foreground);
+}
+@media (forced-colors: active) {
+  ::highlight(log-match) {
+    background-color: Mark;
+    color: MarkText;
+  }
+}

@@ -2,11 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   charRows,
   columnsPerRow,
-  createWordWrapper,
   displayColumns,
   measureColumns,
-  type PretextModule,
 } from "@ctrl-k/lapis-react/lib/log-wrap";
+import { createWordWrapper, type PretextModule } from "@ctrl-k/lapis-react/lib/log-wrap-word";
 
 describe("displayColumns", () => {
   it("counts ASCII", () => {
