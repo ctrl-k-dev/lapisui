@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import pkg from "./package.json" with { type: "json" };
 
@@ -32,8 +32,32 @@ for (const dir of ["components", "lib", "hooks"]) {
   }
 }
 
+// `new Worker(new URL("./x.worker.js", import.meta.url))` must reach dist
+// verbatim, so the consumer's bundler (Vite, webpack, Rspack, Parcel) finds
+// the pattern and bundles the worker itself. Left alone, Vite would bundle the
+// worker here into an absolute `/assets/...` URL marked `@vite-ignore`, which
+// breaks in every consumer. So the URL is hidden behind a placeholder call
+// before Vite's worker plugin runs and restored after rendering. The worker
+// file is an ordinary entry (it sits flat in lib/), so it is emitted as
+// dist/lib/x.worker.js with its imports rewritten to sibling modules.
+const workerUrl = /new URL\(\s*(["'])(\.\/[\w.-]+\.worker\.js)\1\s*,\s*import\.meta\.url\s*\)/g;
+const placeholder = /__lapisWorkerUrl\("(\.\/[\w.-]+\.worker\.js)"\)/g;
+const keepWorkerUrls = (): Plugin => ({
+  name: "lapis-keep-worker-urls",
+  enforce: "pre",
+  transform(code, id) {
+    if (!id.startsWith(srcDir) || !code.includes(".worker.js")) return null;
+    const out = code.replace(workerUrl, (_m, _q, file: string) => `__lapisWorkerUrl("${file}")`);
+    return out === code ? null : { code: out, map: null };
+  },
+  renderChunk(code) {
+    if (!code.includes("__lapisWorkerUrl(")) return null;
+    return { code: code.replace(placeholder, 'new URL("$1", import.meta.url)'), map: null };
+  },
+});
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), keepWorkerUrls()],
   resolve: {
     // Internal `@ctrl-k/lapis-react/*` imports resolve to source, so the
     // build rewrites them to relative paths between output modules.
