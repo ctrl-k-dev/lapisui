@@ -58,6 +58,8 @@ import {
 import {
   countThrottleMs,
   createScaledScroller,
+  maxVirtual,
+  scrollScale,
   type ScaledScroller,
 } from "@ctrl-k/lapis-react/lib/log-scroll"
 import type { LogStore } from "@ctrl-k/lapis-react/lib/log-store"
@@ -1557,6 +1559,7 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
   followRef.current = ctx.follow
   const programmaticAt = React.useRef(0)
   const lastVirtual = React.useRef(0)
+  const centeredLine = React.useRef<number | null>(null)
   const setFollowRef = React.useRef(ctx.setFollow)
   setFollowRef.current = ctx.setFollow
   const scaled = React.useMemo<ScaledScroller>(
@@ -1568,7 +1571,10 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
         onScroll: (_real, virtual) => {
           const back = virtual < lastVirtual.current - 1
           lastVirtual.current = virtual
-          if (back && followRef.current && Date.now() - programmaticAt.current > 150) setFollowRef.current(false)
+          if (Date.now() - programmaticAt.current > 150) {
+            centeredLine.current = null
+            if (back && followRef.current) setFollowRef.current(false)
+          }
         },
       }),
     [],
@@ -1606,13 +1612,43 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
     overscan: 10,
     initialRect: { width: 1024, height: viewportHeight },
     observeElementRect,
-    observeElementOffset: scaled.observeElementOffset as unknown as VirtualizerInstance["options"]["observeElementOffset"],
-    scrollToFn: scrollToFn as unknown as VirtualizerInstance["options"]["scrollToFn"],
+    observeElementOffset: scaled.observeElementOffset,
+    scrollToFn: scrollToFn,
     scrollMargin: headerHeight,
     scrollPaddingStart: headerHeight,
     useFlushSync: false,
   })
-  scaled.patch(virtualizer as unknown as Parameters<ScaledScroller["patch"]>[0])
+  // TanStack's scroll commands clamp to the DOM's physical range. Resolve
+  // jumps in the row layout and send them directly to our scroll adapter.
+  const scrollToOffset = React.useCallback(
+    (offset: number) => {
+      centeredLine.current = null
+      scrollToFn(Math.max(0, offset), {}, virtualizer)
+    },
+    [scrollToFn, virtualizer],
+  )
+  const scrollToIndex = React.useCallback(
+    (index: number, align: "auto" | "start" | "center" | "end" = "auto") => {
+      virtualizer.getTotalSize()
+      const item = virtualizer.measurementsCache[index]
+      if (!item) return
+      const height = viewportRef.current
+      const offset = virtualizer.scrollOffset ?? 0
+      const start = item.start - headerHeight
+      const end = item.end - height
+      if (align === "auto") {
+        if (start >= offset && end <= offset) return
+        if (start < offset && end > offset) return
+        align = start < offset || item.size > height - headerHeight ? "start" : "end"
+      }
+      const target = align === "center"
+        ? (start + end) / 2
+        : align === "end" ? end : start
+      scrollToOffset(target)
+      if (align === "center") centeredLine.current = mirror.viewLine(index)
+    },
+    [virtualizer, headerHeight, scrollToOffset, mirror],
+  )
 
   // Re-measure on any height setting change, keeping the first visible line in place.
   const anchorRef = React.useRef<{ line: number; inset: number } | null>(null)
@@ -1621,19 +1657,19 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
       const v = virtualizer
       if (followRef.current) {
         const n = v.options.count
-        if (n > 0) v.scrollToIndex(n - 1, { align: "end" })
+        if (n > 0) scrollToIndex(n - 1, "end")
         return
       }
       if (!anchor) return
       const pos = mirror.viewPosition(anchor.line)
-      if (pos >= v.options.count) return
+      if (pos < 0 || pos >= v.options.count) return
       v.getVirtualItems()
       const m = v.measurementsCache[pos]
       if (!m) return
       const target = Math.max(0, m.start + anchor.inset)
-      if (Math.abs(target - (v.scrollOffset ?? 0)) >= 1) v.scrollToOffset(target)
+      if (Math.abs(target - (v.scrollOffset ?? 0)) >= 1) scrollToOffset(target)
     },
-    [virtualizer, mirror],
+    [virtualizer, mirror, scrollToIndex, scrollToOffset],
   )
   const captureAnchor = React.useCallback(() => {
     const v = virtualizer
@@ -1643,6 +1679,27 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
     const line = mirror.viewLine(item.index)
     return line < 0 ? null : { line, inset: offset - item.start }
   }, [virtualizer, mirror, headerHeight])
+
+  // Anchor a batch once, after TanStack has incorporated all the new sizes.
+  // Its built-in correction assumes the DOM and layout share a scroll range.
+  virtualizer.shouldAdjustScrollPositionOnItemSizeChange = () => false
+  const resizeRows = React.useCallback(
+    (positions: Iterable<number>) => {
+      const anchor = captureAnchor()
+      const center = centeredLine.current
+      const centerIndex = center === null ? -1 : mirror.viewPosition(center)
+      const keepCentered = centerIndex >= 0 && virtualizer.getVirtualItems().some((item) => item.index === centerIndex)
+      const scale = scrollScale(virtualizer.getTotalSize() + headerHeight, viewportRef.current)
+      const atEnd = scale.ratio !== 1 && (virtualizer.scrollOffset ?? 0) >= maxVirtual(scale) - 1
+      for (const pos of positions) {
+        if (pos >= 0 && pos < virtualizer.options.count) virtualizer.resizeItem(pos, heights.size(pos))
+      }
+      if (atEnd) scrollToIndex(virtualizer.options.count - 1, "end")
+      else if (keepCentered) scrollToIndex(centerIndex, "center")
+      else pinTo(anchor)
+    },
+    [captureAnchor, virtualizer, headerHeight, heights, mirror, scrollToIndex, pinTo],
+  )
 
   const measuredKey = React.useRef(heightsKey)
   useIsoLayoutEffect(() => {
@@ -1673,8 +1730,8 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
   // Follow: keep the last line in view as lines arrive.
   useIsoLayoutEffect(() => {
     if (!ctx.follow || effectiveCount === 0) return
-    virtualizer.scrollToIndex(effectiveCount - 1, { align: "end" })
-  }, [ctx.follow, effectiveCount, virtualizer])
+    scrollToIndex(effectiveCount - 1, "end")
+  }, [ctx.follow, effectiveCount, scrollToIndex])
 
   // Under a ratio, a height change moves the real/virtual mapping without a
   // scroll event (most often at the bottom, where the element is clamped).
@@ -1686,9 +1743,8 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
   // --- rows ---
   const items = virtualizer.getVirtualItems()
   const observed = scaled.observed
-  const ratio = scaled.scale().ratio
   const totalSize = virtualizer.getTotalSize()
-  const spacer = scaled.scale().spacer
+  const { ratio, spacer } = scrollScale(totalSize + headerHeight, viewportRef.current)
 
   // Tokenizer and per-line display cache.
   const tokenKey = configKey({ ansi: ctx.ansi, syntax: ctx.syntax, highlights: ctx.highlights })
@@ -1833,7 +1889,7 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
     if (pendingResize.current.size) {
       const set = pendingResize.current
       pendingResize.current = new Set()
-      for (const pos of set) if (pos < virtualizer.options.count) virtualizer.resizeItem(pos, heights.size(pos))
+      resizeRows(set)
     }
   })
 
@@ -1861,14 +1917,14 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
           break
         }
       }
-      for (const pos of changed) if (pos < virtualizer.options.count) virtualizer.resizeItem(pos, heights.size(pos))
+      if (changed.length) resizeRows(changed)
     }
     handle = setTimeout(slice, 0)
     return () => {
       cancelled = true
       clearTimeout(handle)
     }
-  }, [wrap, centerPos, pretextReady, wrapWidth, grid, mirror, heights, virtualizer, wordTextFor, effectiveCount])
+  }, [wrap, centerPos, pretextReady, wrapWidth, grid, mirror, heights, virtualizer, wordTextFor, effectiveCount, resizeRows])
 
   // Remember the first visible line for eviction pinning.
   React.useEffect(() => {
@@ -1891,7 +1947,7 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
       if (pos >= virtualizer.options.count) pos = virtualizer.options.count - 1
       if (pos < 0) return
       if (onlyIfHidden && api.isLineVisible(line)) return
-      virtualizer.scrollToIndex(pos, { align })
+      scrollToIndex(pos, align)
     },
     isLineVisible(line) {
       const pos = mirror.viewPosition(line)
@@ -1916,7 +1972,7 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
     scrollToFraction(f) {
       const total = virtualizer.getTotalSize()
       if (followRef.current && f < 0.99) ctx.setFollow(false)
-      virtualizer.scrollToOffset(Math.max(0, f * total - viewportRef.current / 2))
+      scrollToOffset(f * total - viewportRef.current / 2)
     },
     scrollToEnd() {
       const total = mirror.viewSize
@@ -1927,7 +1983,7 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
         api.scrollToLine(mirror.viewLine(total - 1), "end")
         return
       }
-      virtualizer.scrollToIndex(total - 1, { align: "end" })
+      scrollToIndex(total - 1, "end")
     },
     focus() {
       scrollRef.current?.focus({ preventScroll: true })
@@ -2034,7 +2090,7 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
     } else if (ctx.selection) ctx.setSelection(null)
     ctx.setActiveLine(line)
     if (deltaRows < 0 && ctx.follow) ctx.setFollow(false)
-    virtualizer.scrollToIndex(pos, { align: "auto" })
+    scrollToIndex(pos)
   }
 
   const runAction = (action: LogViewerAction, spec: string): boolean => {
@@ -2057,7 +2113,7 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
         if (ctx.follow) ctx.setFollow(false)
         ctx.setSelection(null)
         ctx.setActiveLine(mirror.viewLine(0))
-        virtualizer.scrollToIndex(0, { align: "start" })
+        scrollToIndex(0, "start")
         return true
       case "last": {
         // The current view, not the throttled count: right after a load the
@@ -2163,10 +2219,10 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
       if (heights.expanded.has(line)) heights.expanded.delete(line)
       else heights.expanded.add(line)
       const pos = mirror.viewPosition(line)
-      if (pos < virtualizer.options.count) virtualizer.resizeItem(pos, heights.size(pos))
+      resizeRows([pos])
       setExpandVersion((n) => n + 1)
     },
-    [heights, mirror, virtualizer],
+    [heights, mirror, resizeRows],
   )
   const [, setExpandVersion] = React.useState(0)
 

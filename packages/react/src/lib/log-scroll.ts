@@ -10,7 +10,7 @@
  *   virtual = real * ratio
  *
  * Rows are positioned at `item.start - virtual + real`, so they sit in the
- * real viewport. Keyboard and search jumps go through the virtualizer in
+ * real viewport. Keyboard and search jumps use the measured rows in
  * virtual units, so they stay exact at any ratio.
  */
 
@@ -89,12 +89,7 @@ export interface ScrollObservation {
   virtual: number;
 }
 
-/**
- * Scaled scroll plumbing for one virtualizer: `observeElementOffset` and
- * `scrollToFn` to pass as options, and `patch` to install on the instance
- * so its own reads of the element (max offset, overscroll checks) use
- * virtual units too.
- */
+/** Connects the physical scroll element to the virtual row coordinates. */
 export interface ScaledScroller {
   observeElementOffset: (
     instance: ScrollInstance,
@@ -105,10 +100,6 @@ export interface ScaledScroller {
     options: { adjustments?: number; behavior?: ScrollBehavior },
     instance: ScrollInstance,
   ) => void;
-  /** Replaces the instance's element reads with virtual ones. Idempotent. */
-  patch(instance: ScrollInstance): void;
-  /** The current scale, from the instance's total size and the viewport. */
-  scale(): ScrollScale;
   /** The last observation. */
   readonly observed: Readonly<ScrollObservation>;
   /** Re-reads the element and reports it to the virtualizer (after a scale change). */
@@ -133,8 +124,6 @@ export interface ScaledScrollerOptions {
   /** Called on each observed scroll with the real and virtual offsets. */
   onScroll?: (real: number, virtual: number) => void;
 }
-
-const patched = new WeakSet<object>();
 
 /** Creates scaled scroll plumbing for one virtualizer. */
 export function createScaledScroller(options: ScaledScrollerOptions): ScaledScroller {
@@ -172,7 +161,6 @@ export function createScaledScroller(options: ScaledScrollerOptions): ScaledScro
 
   return {
     observed,
-    scale,
     sync() {
       if (element && notify) notify(read(), false);
       remember();
@@ -215,7 +203,9 @@ export function createScaledScroller(options: ScaledScrollerOptions): ScaledScro
         const v = read();
         remember();
         onScroll?.(observed.real, v);
-        cb(v, true);
+        // The virtual offset can exceed the physical scroll range. Report it
+        // as settled so TanStack does not interpret it as browser overscroll.
+        cb(v, last?.ratio === 1);
         clearTimeout(timer);
         timer = setTimeout(() => cb(read(), false), 150);
       };
@@ -248,22 +238,6 @@ export function createScaledScroller(options: ScaledScrollerOptions): ScaledScro
       if (typeof el.scrollTo === "function") el.scrollTo({ top, behavior: smooth ? "smooth" : "auto" });
       else el.scrollTop = top;
       if (still && Math.abs(el.scrollTop - observed.real) < 1) settle(target);
-    },
-    patch(inst) {
-      instance = inst;
-      if (patched.has(inst)) return;
-      patched.add(inst);
-      // TanStack reads the element directly for its max offset and for
-      // overscroll checks. Under a ratio those must be virtual too.
-      const v = inst as unknown as Record<string, unknown>;
-      v._elementMaxScrollOffset = () => (element ? maxVirtual(scale()) : null);
-      // An element that has not moved since the last observation is where
-      // that observation put it, even if the ratio changed since.
-      v._readElementOffset = () => {
-        if (!element) return null;
-        const real = element.scrollTop;
-        return Math.abs(real - observed.real) < 0.5 ? observed.virtual : toVirtual(real, scale());
-      };
     },
   };
 }

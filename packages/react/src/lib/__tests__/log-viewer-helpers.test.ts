@@ -86,20 +86,16 @@ describe("log-scroll", () => {
       el.dispatchEvent(new Event("scroll"));
     }) as typeof el.scrollTo;
     const total = 100_000_000;
-    const instance = { scrollElement: el as Element, getTotalSize: () => total, options: { scrollMargin: 0 } };
-    const seen: number[] = [];
+    const instance = Object.freeze({ scrollElement: el, getTotalSize: () => total, options: { scrollMargin: 0 } });
+    const seen: { offset: number; isScrolling: boolean }[] = [];
     const scroller = createScaledScroller({ viewport: () => 600 });
-    scroller.patch(instance);
-    const off = scroller.observeElementOffset(instance, (v) => seen.push(v));
+    const off = scroller.observeElementOffset(instance, (offset, isScrolling) => seen.push({ offset, isScrolling }));
     scroller.scrollToFn(50_000_000, {}, instance);
-    const s = scroller.scale();
+    const s = scrollScale(total, 600);
     expect(top).toBeCloseTo(50_000_000 / s.ratio, 3);
-    expect(seen.at(-1)).toBeCloseTo(50_000_000, 0);
+    expect(seen.at(-1)?.offset).toBeCloseTo(50_000_000, 0);
+    expect(seen.at(-1)?.isScrolling).toBe(false);
     expect(scroller.observed.real).toBe(top);
-    // TanStack's own reads of the element are virtual too.
-    const patched = instance as unknown as { _elementMaxScrollOffset(): number; _readElementOffset(): number };
-    expect(patched._elementMaxScrollOffset()).toBe(total - 600);
-    expect(patched._readElementOffset()).toBeCloseTo(50_000_000, 0);
     off?.();
   });
 });
@@ -123,7 +119,6 @@ describe("log-scroll: height changes under a ratio", () => {
     const instance = { scrollElement: el as Element, getTotalSize: () => state.total, options: { scrollMargin: 0 } };
     const seen: number[] = [];
     const scroller = createScaledScroller({ viewport: () => viewport });
-    scroller.patch(instance);
     scroller.observeElementOffset(instance, (v) => seen.push(v));
     return { el, state, instance, seen, scroller, viewport, top: () => top };
   }
@@ -137,9 +132,6 @@ describe("log-scroll: height changes under a ratio", () => {
     t.scroller.scrollToFn(t.state.total - t.viewport, {}, t.instance);
     expect(t.seen.at(-1)).toBe(t.state.total - t.viewport);
     expect(t.scroller.observed.virtual).toBe(t.state.total - t.viewport);
-    // TanStack's read of the element agrees, so its reconcile loop settles.
-    const patched = t.instance as unknown as { _readElementOffset(): number };
-    expect(patched._readElementOffset()).toBe(t.state.total - t.viewport);
   });
 
   it("keeps the bottom at the bottom when heights refine without a scroll", () => {
@@ -167,7 +159,6 @@ describe("log-scroll: height changes under a ratio", () => {
     const instance = { scrollElement: el as Element, getTotalSize: () => 30_000_000, options: { scrollMargin: 0 } };
     const seen: number[] = [];
     const scroller = createScaledScroller({ viewport: () => viewport });
-    scroller.patch(instance);
     scroller.observeElementOffset(instance, (v) => seen.push(v));
     scroller.scrollToFn(30_000_000 - viewport, {}, instance);
     // A status bar line went away: the viewport is 5px shorter.
