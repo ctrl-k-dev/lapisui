@@ -232,6 +232,8 @@ function PlaygroundView({
   // ≥xl the controls strip is a collapsible resizable panel; below, plain flow layout.
   const resizable = useMediaQuery(BREAKPOINTS.xl)
 
+  // Preview (with its caption) shares a row with the controls; the code sits
+  // below that row at the playground's full width.
   const main = (
     <div className="flex min-w-0 flex-1 flex-col">
       {custom ? (
@@ -253,39 +255,42 @@ function PlaygroundView({
           {scenario.description}
         </p>
       )}
-      <Collapsible defaultOpen className="border-t">
-        <div className="flex items-center px-2 py-1">
-          <CollapsibleTrigger
-            render={<Button variant="ghost" size="sm" data-testid="playground-code-toggle" />}
-          >
-            <ChevronRightIcon
-              data-icon="inline-start"
-              className="transition-transform [[data-panel-open]>&]:rotate-90"
-            />
-            Code
-          </CollapsibleTrigger>
-        </div>
-        <CollapsibleContent className="px-2 pb-2">
-          <div className="flex min-w-0 flex-col overflow-hidden rounded-lg border bg-muted/50">
-            <div className="flex items-center justify-between gap-2 border-b py-1 pr-2 pl-4">
-              <span className="truncate font-mono text-xs text-muted-foreground">Example.tsx</span>
-              <CopyButton value={code} />
-            </div>
-            <LazyCodeEditor
-              value={code}
-              onChange={onCodeChange}
-              label={`${scenario.name} code`}
-              data-testid="playground-code-editor"
-            />
-          </div>
-          {!custom && (
-            <p className="px-2 pt-2 text-xs text-muted-foreground">
-              Edit the code to try your own changes. The preview then runs your code in a sandbox.
-            </p>
-          )}
-        </CollapsibleContent>
-      </Collapsible>
     </div>
+  )
+
+  const codeSection = (
+    <Collapsible defaultOpen className="border-t">
+      <div className="flex items-center px-2 py-1">
+        <CollapsibleTrigger
+          render={<Button variant="ghost" size="sm" data-testid="playground-code-toggle" />}
+        >
+          <ChevronRightIcon
+            data-icon="inline-start"
+            className="transition-transform [[data-panel-open]>&]:rotate-90"
+          />
+          Code
+        </CollapsibleTrigger>
+      </div>
+      <CollapsibleContent className="px-2 pb-2">
+        <div className="flex min-w-0 flex-col overflow-hidden rounded-lg border bg-muted/50">
+          <div className="flex items-center justify-between gap-2 border-b py-1 pr-2 pl-4">
+            <span className="truncate font-mono text-xs text-muted-foreground">Example.tsx</span>
+            <CopyButton value={code} />
+          </div>
+          <LazyCodeEditor
+            value={code}
+            onChange={onCodeChange}
+            label={`${scenario.name} code`}
+            data-testid="playground-code-editor"
+          />
+        </div>
+        {!custom && (
+          <p className="px-2 pt-2 text-xs text-muted-foreground">
+            Edit the code to try your own changes. The preview then runs your code in a sandbox.
+          </p>
+        )}
+      </CollapsibleContent>
+    </Collapsible>
   )
 
   const controls = (
@@ -476,6 +481,7 @@ function PlaygroundView({
           )}
         </div>
       )}
+      {codeSection}
     </section>
   )
 }
