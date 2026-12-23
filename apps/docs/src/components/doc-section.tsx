@@ -30,7 +30,7 @@ export function DocSection({
   const Heading = level === 2 ? "h2" : "h3"
   const headingId = `${id}-heading`
   return (
-    <section id={id} aria-labelledby={headingId} className={cn("flex scroll-mt-20 flex-col gap-4", className)}>
+    <section id={id} aria-labelledby={headingId} className={cn("flex scroll-mt-20 flex-col gap-4 lg:scroll-mt-6", className)}>
       <div className="flex flex-col gap-1">
         <Heading
           id={headingId}

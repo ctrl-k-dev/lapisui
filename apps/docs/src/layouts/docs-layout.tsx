@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react"
-import { Outlet, ScrollRestoration } from "react-router"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { Outlet, ScrollRestoration, useLocation } from "react-router"
 
 import { cn } from "@ctrl-k/lapis-react/lib/utils"
 import { ScrollArea } from "@ctrl-k/lapis-react/components/scroll-area"
@@ -24,6 +24,15 @@ function isEditable(target: EventTarget | null) {
 export function DocsLayout() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [navCollapsed, setNavCollapsed] = useLocalStorage(NAV_COLLAPSED_STORAGE_KEY, false)
+  const mainRef = useRef<HTMLElement>(null)
+  const { pathname, hash } = useLocation()
+
+  // From lg up `<main>` is the scroll container, not the window, so
+  // ScrollRestoration (window only) cannot reset it: start each page at the top.
+  // Hash links are left to the browser, which scrolls the target into view.
+  useLayoutEffect(() => {
+    if (!hash) mainRef.current?.scrollTo(0, 0)
+  }, [pathname, hash])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -53,21 +62,27 @@ export function DocsLayout() {
   }, [setNavCollapsed])
 
   return (
-    <div className="flex min-h-svh flex-col">
+    // From lg up the page is a fixed viewport frame: header on top, nav and
+    // <main> scroll on their own, so main's scrollbar starts below the header
+    // instead of running the full window height. Below lg the window scrolls
+    // (mobile browsers collapse their toolbars on window scroll). Every scroller
+    // inside is `relative` so absolutely positioned descendants (sr-only text)
+    // stay in it rather than overflowing the document.
+    <div className="flex min-h-svh flex-col lg:h-svh lg:overflow-hidden">
       <SkipLink />
       <SiteHeader
         onOpenSearch={() => setSearchOpen(true)}
         navCollapsed={navCollapsed}
         onToggleNav={() => setNavCollapsed((collapsed) => !collapsed)}
       />
-      <div className="flex flex-1">
+      <div className="flex flex-1 lg:min-h-0">
         {/* Collapsed: zero width, `inert` (out of the tab order and the
             accessibility tree) and `invisible` once the width transition ends. */}
         <aside
           data-collapsed={navCollapsed || undefined}
           inert={navCollapsed}
           className={cn(
-            "sticky top-14 hidden h-[calc(100svh-3.5rem)] w-60 shrink-0 overflow-hidden border-r lg:block",
+            "hidden w-60 shrink-0 overflow-hidden border-r lg:block",
             "motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out",
             "data-collapsed:invisible data-collapsed:w-0 data-collapsed:border-r-0"
           )}
@@ -76,7 +91,12 @@ export function DocsLayout() {
             <SiteNav id={SITE_NAV_ID} />
           </ScrollArea>
         </aside>
-        <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 outline-none">
+        <main
+          ref={mainRef}
+          id="main-content"
+          tabIndex={-1}
+          className="min-w-0 flex-1 outline-none lg:relative lg:overflow-y-auto lg:overscroll-contain"
+        >
           <Outlet />
         </main>
       </div>
