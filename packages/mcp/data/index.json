@@ -1,9 +1,9 @@
 {
  "version": 1,
- "generatedAt": "2026-12-17T09:53:28.695Z",
+ "generatedAt": "2026-12-23T18:36:34.479Z",
  "library": {
   "name": "@ctrl-k/lapis",
-  "version": "0.4.0"
+  "version": "0.6.0"
  },
  "conventions": {
   "package": "@ctrl-k/lapis",
@@ -8297,7 +8297,7 @@
     ],
     "aria": [
      "The log is one `role=\"grid\"` with an accessible name (`label`), `aria-rowcount` set to the number of lines in the view, and one tab stop. Each rendered row is `role=\"row\"` with `aria-rowindex` and a `gridcell`, so a screen reader says \"line 48,213 of 5,000,000\" although only about a hundred rows are in the DOM.",
-     "The active line is tracked with `aria-activedescendant` on the grid, so focus never sits on a row that gets virtualized away. A row reads as its line number, level, time and message.",
+     "The active line is tracked with `aria-activedescendant` on the grid, so focus never sits on a row that gets virtualized away. A row reads as \"Line 1919, error, build failed\", then its time and message: the line number, the level, and the problem kind when it says more than the level. Problems list options read \"Build failed, line 1,919: <text>\".",
      "One polite `role=\"status\"` region announces search results (\"4,381 matches\", \"No matches\"), jumps between problems (\"Error 3 of 12, line 48,213\") and loading progress. Streamed lines are not announced one by one; while follow is paused it says \"1,204 new lines\" at most every five seconds.",
      "The search input is named \"Search log\" and linked to its count with `aria-describedby`. An invalid regex sets `aria-invalid` and links the error text. Match case, whole word, regex and filter are buttons with `aria-pressed`. The current match has `aria-current=\"true\"`.",
      "With `columns`, the grid keeps `role=\"grid\"`: the header row has `columnheader` cells and each row has one `gridcell` per column.",
@@ -8393,16 +8393,16 @@
     {
      "id": "search",
      "name": "Search",
-     "description": "Search is open on \"slow test\". The current match is outlined and scrolled into view, and the count covers the whole log.",
+     "description": "Search is open on \"warning\". The current match is outlined and scrolled into view, and the count covers the whole log.",
      "controls": [],
-     "code": "import { useRef } from \"react\"\nimport { LogViewer } from \"@ctrl-k/lapis\"\n\nconst ref = useRef<LogViewerHandle>(null)\n\n// Opens the find bar and runs the query at once.\nref.current?.search(\"slow test\")\n\n<LogViewer ref={ref} text={buildOutput} className=\"h-96\" />"
+     "code": "import { useRef } from \"react\"\nimport { LogViewer } from \"@ctrl-k/lapis\"\n\nconst ref = useRef<LogViewerHandle>(null)\n\n// Opens the find bar and runs the query at once.\nref.current?.search(\"warning\")\n\n<LogViewer ref={ref} text={buildOutput} className=\"h-96\" />"
     },
     {
      "id": "problems",
      "name": "Problems",
-     "description": "Failed build, failed test, exception, errors and warnings found by the built-in detectors, plus an app rule for slow tests. The toolbar counts them by kind. Press `]` or `[` in the log to move between them.",
+     "description": "Failed build, failed test, exception, errors and warnings found by the built-in detectors, plus an app rule for slow tests. The toolbar counts them by kind. The demo jumps to the first one through the ref handle; press `]` or `[` in the log to move between them.",
      "controls": [],
-     "code": "import { LogViewer, useLogStore } from \"@ctrl-k/lapis\"\n\nconst store = useLogStore({\n  text: buildOutput,\n  markers: [{ match: /slow test/, kind: \"custom\", label: \"Slow test\" }],\n})\n\n<LogViewer store={store} className=\"h-96\" />"
+     "code": "import { useEffect, useRef } from \"react\"\nimport { LogViewer, useLogStore } from \"@ctrl-k/lapis\"\n\nconst ref = useRef<LogViewerHandle>(null)\nconst store = useLogStore({\n  text: buildOutput,\n  markers: [{ match: /slow test/, kind: \"custom\", label: \"Slow test\" }],\n})\n\n// Jump to the first problem once the log is indexed.\nuseEffect(() => {\n  void store.whenIdle().then(() => ref.current?.nextProblem())\n}, [store])\n\n<LogViewer ref={ref} store={store} className=\"h-96\" />"
     },
     {
      "id": "wrap",
@@ -15127,12 +15127,12 @@
     {
      "id": "3-tailwind-theme",
      "heading": "3. Tailwind theme",
-     "text": "@ctrl-k/lapis/globals.css\n\n@theme inline maps each variable to a utility: --color-primary: var(--primary) gives bg-primary, text-primary and so on.\n\n```\n// packages/tokens/tokens/semantic/light.json\n{ \"semantic\": { \"light\": { \"primary\": { \"$value\": \"{blue.700}\" } } } }\n```\n\n```\n/* @ctrl-k/lapis-tokens/css (generated) */\n:root {\n  --primary: oklch(0.488 0.243 264);\n  --radius: 0.5rem;\n  --lapis-duration-fast: 100ms;\n}\n.dark {\n  --primary: oklch(0.707 0.165 264);\n}\n```\n\n```\n/* @ctrl-k/lapis-react/globals.css */\n@custom-variant dark (&:is(.dark *));\n\n@theme inline {\n  --color-primary: var(--primary);\n  --color-primary-foreground: var(--primary-foreground);\n  --radius-lg: var(--radius);\n  --radius-xl: calc(var(--radius) * 1.4);\n  /* … */\n}\n```\n\nSemantic variables are unprefixed and follow the shadcn/ui contract (--background, --primary, --sidebar-ring…), so shadcn components work without remapping. The full list, with contrast ratios, is on Colors."
+     "text": "@ctrl-k/lapis/globals.css\n\n@theme inline maps each variable to a utility: --color-primary: var(--primary) gives bg-primary, text-primary and so on.\n\n```\n// packages/tokens/tokens/semantic/light.json\n{ \"semantic\": { \"light\": { \"primary\": { \"$value\": \"{blue.700}\" } } } }\n```\n\n```\n/* @ctrl-k/lapis-tokens/css (generated) */\n:root {\n  --primary: oklch(0.488 0.243 264);\n  --radius: 0.5rem;\n  --lapis-duration-fast: 100ms;\n}\n.dark {\n  --primary: oklch(0.707 0.165 264);\n}\n```\n\n```\n/* @ctrl-k/lapis-react/globals.css */\n@custom-variant dark (&:is(.dark *));\n\n@theme inline {\n  --color-primary: var(--primary);\n  --color-primary-foreground: var(--primary-foreground);\n  /* rounded-sm … rounded-4xl: steps of --radius, doubled where squircle corners are supported */\n  /* … */\n}\n```\n\nSemantic variables are unprefixed and follow the shadcn/ui contract (--background, --primary, --sidebar-ring…), so shadcn components work without remapping. The full list, with contrast ratios, is on Colors."
     },
     {
      "id": "overriding",
      "heading": "Overriding variables",
-     "text": "Redefine variables after importing globals.css. Override both :root and .dark.\n\n```\n/* src/app.css */\n@import \"@ctrl-k/lapis/globals.css\";\n\n:root {\n  --primary: oklch(0.5 0.2 150);\n  --primary-foreground: oklch(0.985 0 0);\n  --ring: oklch(0.5 0.2 150);\n  --radius: 0.375rem;\n}\n\n.dark {\n  --primary: oklch(0.75 0.17 150);\n  --primary-foreground: oklch(0.2 0 0);\n  --ring: oklch(0.75 0.17 150);\n}\n```\n\nOverride roles in pairs: --primary with --primary-foreground, and keep --ring visible. Check text pairs reach 4.5:1 and the ring 3:1 against the background.\n\nThe status roles --destructive and --success have no foreground pair: components draw them as text on an 8% (light) or 10% (dark) tint of the same color. If you override one, check that text still reaches 4.5:1 over that tint on the background, card and muted surfaces.\n\n--radius drives every corner; see Spacing and radius.\n\nShadows are variables too. Redefine --shadow-raised, --shadow-floating, --shadow-overlay and --shadow-toast in both :root and .dark (any CSS box-shadow list), and every component at that level follows. Keep each level visibly above the one below, and in dark mode keep the 1px top highlight or a border, because dark shadows barely show. See Elevation.\n\nTo change the defaults for every app, edit the token JSON and run pnpm build && pnpm test in packages/tokens. The contrast suite fails on any pair below its threshold.\n\n```\n{/* Re-theme one region: variables cascade. */}\n<section style={{ \"--primary\": \"oklch(0.55 0.22 25)\" } as React.CSSProperties}>\n  <Button>Uses the local primary</Button>\n</section>\n\n{/* Force dark mode on a band, whatever the page theme is. */}\n<section className=\"dark bg-background text-foreground\">…</section>\n```"
+     "text": "Redefine variables after importing globals.css. Override both :root and .dark.\n\n```\n/* src/app.css */\n@import \"@ctrl-k/lapis/globals.css\";\n\n:root {\n  --primary: oklch(0.5 0.2 150);\n  --primary-foreground: oklch(0.985 0 0);\n  --ring: oklch(0.5 0.2 150);\n  --radius: 0.375rem;\n}\n\n.dark {\n  --primary: oklch(0.75 0.17 150);\n  --primary-foreground: oklch(0.2 0 0);\n  --ring: oklch(0.75 0.17 150);\n}\n```\n\nOverride roles in pairs: --primary with --primary-foreground, and keep --ring visible. Check text pairs reach 4.5:1 and the ring 3:1 against the background.\n\nThe status roles --destructive and --success have no foreground pair: components draw them as text on an 8% (light) or 10% (dark) tint of the same color. If you override one, check that text still reaches 4.5:1 over that tint on the background, card and muted surfaces.\n\n--radius drives every corner. Where the browser supports corner-shape, corners are squircles at twice the radius; other browsers keep circular corners at 1x. See Spacing and radius.\n\nShadows are variables too. Redefine --shadow-raised, --shadow-floating, --shadow-overlay and --shadow-toast in both :root and .dark (any CSS box-shadow list), and every component at that level follows. Keep each level visibly above the one below, and in dark mode keep the 1px top highlight or a border, because dark shadows barely show. See Elevation.\n\nTo change the defaults for every app, edit the token JSON and run pnpm build && pnpm test in packages/tokens. The contrast suite fails on any pair below its threshold.\n\n```\n{/* Re-theme one region: variables cascade. */}\n<section style={{ \"--primary\": \"oklch(0.55 0.22 25)\" } as React.CSSProperties}>\n  <Button>Uses the local primary</Button>\n</section>\n\n{/* Force dark mode on a band, whatever the page theme is. */}\n<section className=\"dark bg-background text-foreground\">…</section>\n```"
     },
     {
      "id": "page-theme",
@@ -15578,18 +15578,23 @@
    "slug": "spacing-and-radius",
    "kind": "foundation",
    "title": "Spacing and radius",
-   "description": "The radius scale derived from --radius, the spacing steps in use and control heights.",
+   "description": "The radius scale derived from --radius, squircle corners, the spacing steps in use and control heights.",
    "path": "/foundations/spacing-and-radius",
    "sections": [
     {
      "id": "intro",
      "heading": "Spacing and radius",
-     "text": "One radius token drives every corner. Spacing uses Tailwind's 0.25rem scale, applied with gap utilities."
+     "text": "One radius token drives every corner, drawn as a squircle where the browser supports it. Spacing uses Tailwind's 0.25rem scale, applied with gap utilities."
     },
     {
      "id": "radius",
      "heading": "Radius",
-     "text": "Every step is computed from --radius (0.5rem = 8px, token radius.base). Change that one variable and all components follow.\n\nrounded-sm --radius × 0.6 · 4.8px Kbd, small badges\n\nrounded-md --radius × 0.8 · 6.4px Menu items, xs and sm buttons\n\nrounded-lg --radius · 8px Buttons, inputs, selects\n\nrounded-xl --radius × 1.4 · 11.2px Cards, popovers, dialogs\n\nrounded-2xl --radius × 1.8 · 14.4px Large surfaces\n\nrounded-3xl --radius × 2.2 · 17.6px Hero panels\n\nrounded-4xl --radius × 2.6 · 20.8px Pills on large surfaces"
+     "text": "Every step is computed from --radius (0.5rem = 8px, token radius.base). Change that one variable and all components follow. With squircle corners each step is doubled.\n\nrounded-sm --radius × 0.6 · 4.8px (9.6px squircle) Kbd, small badges\n\nrounded-md --radius × 0.8 · 6.4px (12.8px squircle) Menu items, xs and sm buttons\n\nrounded-lg --radius · 8px (16px squircle) Buttons, inputs, selects\n\nrounded-xl --radius × 1.4 · 11.2px (22.4px squircle) Cards, popovers, dialogs\n\nrounded-2xl --radius × 1.8 · 14.4px (28.8px squircle) Large surfaces\n\nrounded-3xl --radius × 2.2 · 17.6px (35.2px squircle) Hero panels\n\nrounded-4xl --radius × 2.6 · 20.8px (41.6px squircle) Pills on large surfaces"
+    },
+    {
+     "id": "squircles",
+     "heading": "Squircle corners",
+     "text": "Corners are squircles at twice the radius in browsers that support corner-shape, and circular at the radius above everywhere else.\n\nA squircle eases into its curve, so at the same radius it looks squarer than a circular corner. Doubling the radius makes it read about as round as the circular corner, with a smoother edge. In @supports (corner-shape: squircle), globals.css doubles every radius step and gives every element, pseudo-elements included, corner-shape: squircle. Browsers without corner-shape (Safari and Firefox today) skip the block and keep circular corners at 1x, so the pages look as they did before.\n\nPills and circles stay round: rounded-full, rounded-4xl and arbitrary 50% or 9999px radii set corner-shape: round. A squircle would square off the ends of avatars, switches, slider thumbs, radio dots and badges."
     },
     {
      "id": "spacing",
@@ -15599,7 +15604,7 @@
     {
      "id": "guidance",
      "heading": "Guidance",
-     "text": "Space siblings with gap-* on a flex or grid parent: flex flex-col gap-4. Don't use space-x-* or space-y-*.\n\nUse size-* when width and height match.\n\nGo up the scale as relationships loosen: 2–3 inside a control, 5 between related fields, 6–8 between groups, 8–12 between page sections.\n\nDon't override component padding or radius with className. Change --radius or pick a size variant instead."
+     "text": "Space siblings with gap-* on a flex or grid parent: flex flex-col gap-4. Don't use space-x-* or space-y-*.\n\nUse size-* when width and height match.\n\nGo up the scale as relationships loosen: 2–3 inside a control, 5 between related fields, 6–8 between groups, 8–12 between page sections.\n\nDon't override component padding or radius with className. Change --radius or pick a size variant instead.\n\nGive your own corners a rounded-* step, not a fixed rounded-[4px]: fixed values don't double with the scale and turn nearly square as squircles."
     },
     {
      "id": "control-heights",
