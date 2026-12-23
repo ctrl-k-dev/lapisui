@@ -1,5 +1,5 @@
-import { Suspense, use, type ReactNode } from "react"
-import { Link, useParams, useSearchParams } from "react-router"
+import { Suspense, use, useLayoutEffect, useRef, type ReactNode } from "react"
+import { Link, useLocation, useParams, useSearchParams } from "react-router"
 
 import { Badge } from "@ctrl-k/lapis-react/components/badge"
 import {
@@ -118,8 +118,10 @@ function DetailLayout({ meta, children, aside }: { meta: ComponentMeta; children
     )
   }
 
+  // Fills <main> (the lg+ scroll container) exactly, so <main> never scrolls
+  // here: each panel scrolls on its own instead.
   return (
-    <div className="p-8">
+    <div className="h-full">
       <ResizableDetail article={article} aside={aside} />
     </div>
   )
@@ -127,41 +129,35 @@ function DetailLayout({ meta, children, aside }: { meta: ComponentMeta; children
 
 function ResizableDetail({ article, aside }: { article: ReactNode; aside: ReactNode }) {
   const layout = useResizableLayout({ id: DETAIL_LAYOUT_ID, onlySaveAfterUserInteractions: true })
+  const docsRef = useRef<HTMLDivElement>(null)
+  const { pathname } = useLocation()
+
+  // The docs panel, not the window or <main>, scrolls on this page: start each
+  // component at the top (the layout's reset only covers <main>). `elementRef`
+  // is the panel's outer element; its inner child is the one that scrolls.
+  useLayoutEffect(() => {
+    docsRef.current?.firstElementChild?.scrollTo(0, 0)
+  }, [pathname])
+
   return (
     <ResizablePanelGroup
       id="component-detail-layout"
       orientation="horizontal"
       defaultLayout={layout.defaultLayout}
       onLayoutChanged={layout.onLayoutChanged}
-      // react-resizable-panels sets these inline; `!` beats them. Panels
-      // default to `overflow: auto`: keep the vertical axis visible so the page
-      // scrolls as one and the playground can stay `sticky`. `clip` (unlike
-      // `hidden`) does not create a scroll container, so sticky still works.
-      className="h-auto! overflow-visible!"
     >
-      <ResizablePanel
-        id="docs-panel"
-        defaultSize="55%"
-        minSize="30%"
-        className="max-h-none! overflow-x-clip! overflow-y-visible!"
-      >
-        <div className="pr-6">{article}</div>
+      {/* Each panel is its own scroll container: the docs scrollbar sits
+          against the resize handle and the playground stays put while the docs
+          scroll. The library makes the panel's inner element `overflow: auto`;
+          `relative` keeps absolutely positioned descendants (sr-only text) inside
+          that scroller instead of stretching the document. */}
+      <ResizablePanel id="docs-panel" defaultSize="55%" minSize="30%" elementRef={docsRef} className="relative overscroll-contain">
+        <div className="p-8 pr-6">{article}</div>
       </ResizablePanel>
-      {/* Double-click resets to the default 55/45 split. The grip stays in view
-          while the (tall) handle scrolls. */}
-      <ResizableHandle
-        id="detail-resize-handle"
-        withHandle
-        aria-label="Resize documentation and playground"
-        className="items-start [&>[data-slot=resizable-handle-grip]]:sticky [&>[data-slot=resizable-handle-grip]]:top-[50svh]"
-      />
-      <ResizablePanel
-        id="playground-panel"
-        defaultSize="45%"
-        minSize="30%"
-        className="max-h-none! overflow-x-clip! overflow-y-visible!"
-      >
-        <div className="sticky top-20 min-w-0 pl-6">{aside}</div>
+      {/* Double-click resets to the default 55/45 split. */}
+      <ResizableHandle id="detail-resize-handle" withHandle aria-label="Resize documentation and playground" />
+      <ResizablePanel id="playground-panel" defaultSize="45%" minSize="30%" className="relative overscroll-contain">
+        <div className="min-w-0 py-8 pr-8 pl-6">{aside}</div>
       </ResizablePanel>
     </ResizablePanelGroup>
   )
