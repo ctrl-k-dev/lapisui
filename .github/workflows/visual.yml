@@ -36,12 +36,7 @@ jobs:
       PLAYWRIGHT_IMAGE_VERSION: 1.64.0
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - name: Check the container matches @playwright/test
         run: |
           installed="$(pnpm --filter @ctrl-k/lapis-docs exec playwright --version)"

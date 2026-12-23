@@ -1,0 +1,9 @@
+# Dev tool versions for this repo. Run `mise install` once; mise then puts these
+# on PATH inside the checkout. CI installs the same versions through
+# .github/actions/setup (jdx/mise-action), which also pins mise itself. This is
+# the only place these versions are declared.
+min_version = "2026.7.5"
+
+[tools]
+node = "22.24.0"
+pnpm = "12.11.2"
