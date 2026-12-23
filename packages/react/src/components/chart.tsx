@@ -323,7 +323,39 @@ ${colorConfig
   )
 }
 
-const ChartTooltip = RechartsPrimitive.Tooltip
+// Recharts animates the tooltip box with a CSS transform whenever
+// `isAnimationActive && active`. On first activation the box is still at its
+// initial/stale translate, so it would slide in from the chart's top-left
+// corner (or from where it was last shown). Keep the transition off for the
+// first frame after the tooltip activates so it snaps to the cursor, then
+// restore Recharts' default ("auto", which respects prefers-reduced-motion) so
+// moves between data points still glide. Going inactive resets this, so the
+// next appearance snaps again. An explicit `isAnimationActive` is honored.
+function ChartTooltip({
+  isAnimationActive,
+  ...props
+}: React.ComponentProps<typeof RechartsPrimitive.Tooltip>) {
+  const active = RechartsPrimitive.useIsTooltipActive()
+  const [settled, setSettled] = React.useState(false)
+
+  React.useEffect(() => {
+    if (!active) return
+    const frame = requestAnimationFrame(() => setSettled(true))
+    return () => {
+      cancelAnimationFrame(frame)
+      setSettled(false)
+    }
+  }, [active])
+
+  const resolved =
+    isAnimationActive !== undefined
+      ? isAnimationActive
+      : active && settled
+        ? "auto"
+        : false
+
+  return <RechartsPrimitive.Tooltip {...props} isAnimationActive={resolved} />
+}
 
 function ChartTooltipContent({
   active,

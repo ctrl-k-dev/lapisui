@@ -1,7 +1,21 @@
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { Bar, BarChart, XAxis } from "recharts";
 import type { ReactElement } from "react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const tooltipMock = vi.hoisted(() => ({ active: false, props: [] as unknown[] }));
+
+vi.mock("recharts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("recharts")>();
+  return {
+    ...actual,
+    useIsTooltipActive: () => tooltipMock.active,
+    Tooltip: (props: { isAnimationActive?: unknown }) => {
+      tooltipMock.props.push(props.isAnimationActive);
+      return null;
+    },
+  };
+});
 
 import {
   ChartContainer,
@@ -55,6 +69,50 @@ describe("Chart", () => {
     // `theme` entries emit one rule per theme, the dark one under `.dark`.
     expect(css).toContain("--color-mobile: #111111;");
     expect(css).toMatch(/\.dark \[data-chart=chart-sales\] \{[^}]*--color-mobile: #eeeeee;/);
+  });
+
+  describe("ChartTooltip animation", () => {
+    beforeEach(() => {
+      tooltipMock.active = false;
+      tooltipMock.props = [];
+      vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+    });
+
+    const last = () => tooltipMock.props[tooltipMock.props.length - 1];
+
+    it("keeps the transition off on activation, then restores the Recharts default", () => {
+      const { rerender } = render(<ChartTooltip />);
+      expect(last()).toBe(false);
+
+      tooltipMock.active = true;
+      rerender(<ChartTooltip />);
+      // The render where the coordinate is first applied must not animate.
+      expect(last()).toBe(false);
+
+      act(() => {
+        vi.advanceTimersByTime(50);
+      });
+      expect(last()).toBe("auto");
+
+      // Going inactive resets, so the next appearance snaps again.
+      tooltipMock.active = false;
+      rerender(<ChartTooltip />);
+      expect(last()).toBe(false);
+      tooltipMock.active = true;
+      rerender(<ChartTooltip />);
+      expect(last()).toBe(false);
+    });
+
+    it("honors an explicit isAnimationActive", () => {
+      tooltipMock.active = true;
+      const { rerender } = render(<ChartTooltip isAnimationActive />);
+      expect(last()).toBe(true);
+      rerender(<ChartTooltip isAnimationActive={false} />);
+      act(() => {
+        vi.advanceTimersByTime(50);
+      });
+      expect(last()).toBe(false);
+    });
   });
 
   it("generates a unique id when none is given", () => {
