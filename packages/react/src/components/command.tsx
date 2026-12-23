@@ -83,7 +83,13 @@ function CommandInput({
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.Input>) {
   return (
-    <div data-slot="command-input-wrapper" className="p-1 pb-0">
+    // Full-width divider (the -m cancels the root's p-1) so list items that
+    // scroll past the top clip at a hard edge instead of looking like they
+    // slide under the input and its focus ring.
+    <div
+      data-slot="command-input-wrapper"
+      className="-mx-1 -mt-1 border-b border-border p-2"
+    >
       <InputGroup className="h-9! rounded-lg! border-input bg-muted shadow-none! *:data-[slot=input-group-addon]:pl-2.5! has-[[data-slot=command-input]:focus-visible]:border-ring has-[[data-slot=command-input]:focus-visible]:ring-3 has-[[data-slot=command-input]:focus-visible]:ring-ring/75 dark:bg-muted">
         <CommandPrimitive.Input
           data-slot="command-input"
@@ -109,7 +115,7 @@ function CommandList({
     <CommandPrimitive.List
       data-slot="command-list"
       className={cn(
-        "no-scrollbar max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto outline-none",
+        "no-scrollbar max-h-72 scroll-fade-t scroll-py-1 overflow-x-hidden overflow-y-auto outline-none",
         className
       )}
       {...props}

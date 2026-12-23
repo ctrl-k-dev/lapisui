@@ -250,6 +250,34 @@
   }
 }
 
+/* Fades the top edge of a scroll container once it is scrolled, so a row
+   cut off at the top fades out instead of leaving fragments (Command list).
+   Scroll-driven: the fade grows from 0 to 0.75rem over the first 1.5rem of
+   scroll, so an unscrolled list is untouched. Browsers without scroll
+   timelines keep the hard edge. */
+@property --lapis-fade-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes lapis-fade-top {
+  to {
+    --lapis-fade-top: 0.75rem;
+  }
+}
+@utility scroll-fade-t {
+  @supports (animation-timeline: scroll()) {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      #000 var(--lapis-fade-top)
+    );
+    animation: lapis-fade-top linear both;
+    animation-timeline: scroll(self);
+    animation-range: 0 1.5rem;
+  }
+}
+
 /* Scrollbar helpers used by the adopted shadcn chat primitives. */
 @utility scrollbar-thin {
   scrollbar-width: thin;
