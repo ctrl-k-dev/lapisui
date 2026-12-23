@@ -133,7 +133,7 @@ export const SITE_SECTIONS: SiteSection[] = [
         title: "Spacing and radius",
         to: "/foundations/spacing-and-radius",
         icon: RulerIcon,
-        description: "The radius scale derived from --radius, the spacing steps in use and control heights.",
+        description: "The radius scale derived from --radius, squircle corners, the spacing steps in use and control heights.",
       },
       {
         title: "Elevation",

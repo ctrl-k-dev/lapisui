@@ -48,8 +48,7 @@ const THEME_INLINE = `/* @ctrl-k/lapis-react/globals.css */
 @theme inline {
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
+  /* rounded-sm … rounded-4xl: steps of --radius, doubled where squircle corners are supported */
   /* … */
 }`
 
@@ -299,7 +298,9 @@ export function ThemingPage() {
             text still reaches 4.5:1 over that tint on the background, card and muted surfaces.
           </li>
           <li>
-            <InlineCode>--radius</InlineCode> drives every corner; see{" "}
+            <InlineCode>--radius</InlineCode> drives every corner. Where the browser supports{" "}
+            <InlineCode>corner-shape</InlineCode>, corners are squircles at twice the radius; other
+            browsers keep circular corners at 1x. See{" "}
             <Link
               to="/foundations/spacing-and-radius"
               className="font-medium text-primary underline underline-offset-4"

@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@ctrl-k/lapis-react/components/table"
 import { cn } from "@ctrl-k/lapis-react/lib/utils"
-import { BulletList, DocPage, DocSection, InlineCode } from "@/components/doc-section"
+import { BulletList, DocPage, DocSection, InlineCode, Prose } from "@/components/doc-section"
 import { PageHeader } from "@/components/page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { pageMeta } from "@/lib/site"
@@ -31,6 +31,9 @@ const RADII = [
   { name: "3xl", factor: 2.2, className: "rounded-3xl", use: "Hero panels" },
   { name: "4xl", factor: 2.6, className: "rounded-4xl", use: "Pills on large surfaces" },
 ] as const
+
+/** Where `corner-shape` is supported, globals.css doubles every radius step. */
+const SQUIRCLE_SCALE = 2
 
 /** Spacing steps used across the component library (Tailwind's 0.25rem base unit). */
 const SPACING = [
@@ -69,7 +72,7 @@ export function SpacingAndRadiusPage() {
       <PageHeader
         eyebrow={<Badge variant="secondary">Foundations</Badge>}
         title="Spacing and radius"
-        description="One radius token drives every corner. Spacing uses Tailwind's 0.25rem scale, applied with gap utilities."
+        description="One radius token drives every corner, drawn as a squircle where the browser supports it. Spacing uses Tailwind's 0.25rem scale, applied with gap utilities."
       />
 
       <DocSection
@@ -79,13 +82,14 @@ export function SpacingAndRadiusPage() {
           <>
             Every step is computed from <InlineCode>--radius</InlineCode> ({BASE_RADIUS} ={" "}
             {BASE_RADIUS_PX}px, token <InlineCode>radius.base</InlineCode>). Change that one variable
-            and all components follow.
+            and all components follow. With squircle corners each step is doubled.
           </>
         }
       >
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {RADII.map((radius) => {
             const px = BASE_RADIUS_PX * radius.factor
+            const formula = radius.factor === 1 ? "--radius" : `--radius × ${radius.factor}`
             return (
               <li key={radius.name} className="flex flex-col gap-2">
                 <div
@@ -95,7 +99,7 @@ export function SpacingAndRadiusPage() {
                 <div className="flex flex-col gap-0.5">
                   <span className="font-mono text-xs font-medium">rounded-{radius.name}</span>
                   <span className="font-mono text-xs text-muted-foreground">
-                    {radius.factor === 1 ? "--radius" : `--radius × ${radius.factor}`} · {trimNumber(px)}px
+                    {formula} · {trimNumber(px)}px ({trimNumber(px * SQUIRCLE_SCALE)}px squircle)
                   </span>
                   <span className="text-xs text-muted-foreground">{radius.use}</span>
                 </div>
@@ -103,6 +107,31 @@ export function SpacingAndRadiusPage() {
             )
           })}
         </ul>
+      </DocSection>
+
+      <DocSection
+        id="squircles"
+        title="Squircle corners"
+        description="Corners are squircles at twice the radius in browsers that support corner-shape, and circular at the radius above everywhere else."
+      >
+        <Prose>
+          <p>
+            A squircle eases into its curve, so at the same radius it looks squarer than a circular
+            corner. Doubling the radius makes it read about as round as the circular corner, with a
+            smoother edge. In <InlineCode>@supports (corner-shape: squircle)</InlineCode>, globals.css
+            doubles every radius step and gives every element, pseudo-elements
+            included, <InlineCode>corner-shape: squircle</InlineCode>. Browsers without{" "}
+            <InlineCode>corner-shape</InlineCode> (Safari and Firefox today) skip the block and keep
+            circular corners at 1x, so the pages look as they did before.
+          </p>
+          <p>
+            Pills and circles stay round: <InlineCode>rounded-full</InlineCode>,{" "}
+            <InlineCode>rounded-4xl</InlineCode> and arbitrary <InlineCode>50%</InlineCode> or{" "}
+            <InlineCode>9999px</InlineCode> radii set <InlineCode>corner-shape: round</InlineCode>. A
+            squircle would square off the ends of avatars, switches, slider thumbs, radio dots and
+            badges.
+          </p>
+        </Prose>
       </DocSection>
 
       <DocSection
@@ -163,6 +192,11 @@ export function SpacingAndRadiusPage() {
           <li>
             Don't override component padding or radius with <InlineCode>className</InlineCode>. Change{" "}
             <InlineCode>--radius</InlineCode> or pick a size variant instead.
+          </li>
+          <li>
+            Give your own corners a <InlineCode>rounded-*</InlineCode> step, not a fixed{" "}
+            <InlineCode>rounded-[4px]</InlineCode>: fixed values don't double with the scale and turn
+            nearly square as squircles.
           </li>
         </BulletList>
       </DocSection>
