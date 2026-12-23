@@ -24,6 +24,7 @@ import {
   InputGroupInput,
 } from "@ctrl-k/lapis-react/components/input-group"
 import { ToggleGroup, ToggleGroupItem } from "@ctrl-k/lapis-react/components/toggle-group"
+import { ComponentThumbnail } from "@/components/component-thumbnail"
 import { PageHeader } from "@/components/page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { pageMeta } from "@/lib/site"
@@ -147,12 +148,14 @@ export function ComponentsPage() {
           {results.map((doc) => (
             // The whole card is the link's hit area (`after:inset-0`). Hover and
             // focus rings sit on the list item, which matches the card's radius,
-            // so the Card itself keeps its own surface and ring.
+            // so the Card itself keeps its own surface and ring. The thumbnail is
+            // inert and ignores the pointer, so clicks on it reach the link.
             <li
               key={doc.slug}
               className="relative flex rounded-xl transition-shadow hover:ring-1 hover:ring-foreground/25 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50"
             >
               <Card data-testid="component-card" data-slug={doc.slug} className="w-full">
+                <ComponentThumbnail slug={doc.slug} />
                 <CardHeader>
                   <CardTitle>
                     <Link
