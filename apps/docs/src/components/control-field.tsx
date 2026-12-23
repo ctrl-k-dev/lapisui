@@ -13,9 +13,18 @@ import { Switch } from "@ctrl-k/lapis-react/components/switch"
 import { ToggleGroup, ToggleGroupItem } from "@ctrl-k/lapis-react/components/toggle-group"
 import type { Control, ControlValue } from "@/registry/types"
 
-/** Short option sets render as a ToggleGroup, longer ones as a Select. */
+/** Inner width of the controls sidebar (sm:w-60 less its padding), in px. */
+const TOGGLE_GROUP_BUDGET = 208
+/** Rough average glyph width of the sm toggle label (12.8px Inter, medium). */
+const CHAR_WIDTH = 6.5
+/** Per-item chrome: 24px horizontal padding, 2px border, 8px gap. */
+const ITEM_CHROME = 34
+
+/** Option sets that fit on one row render as a ToggleGroup, the rest as a Select. */
 function prefersToggleGroup(options: readonly string[]) {
-  return options.length <= 3 && options.every((option) => option.length <= 8)
+  const chars = options.reduce((sum, option) => sum + option.length, 0)
+  const estimated = chars * CHAR_WIDTH + options.length * ITEM_CHROME - 8
+  return estimated <= TOGGLE_GROUP_BUDGET
 }
 
 /** One playground control, chosen by the control's `type`. */
