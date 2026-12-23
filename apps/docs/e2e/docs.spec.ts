@@ -201,16 +201,22 @@ test.describe("resizable detail layout", () => {
     const handle = page.getByRole("separator", { name: "Resize documentation and playground" });
     await expect(handle).toBeVisible();
     await expect(handle).toHaveAttribute("aria-valuenow", /\d/);
+    // The loading skeleton renders the same split view, then the loaded page
+    // remounts it: wait for the real tabs so the panel isn't swapped mid-read.
+    await expect(page.getByRole("tablist", { name: "Button documentation" })).toBeVisible();
     const docs = page.locator("#docs-panel");
+    // evaluate() waits for an attached element; boundingBox() returns null if
+    // it catches the element mid-swap.
+    const docsWidth = () => docs.evaluate((el) => el.getBoundingClientRect().width);
     const start = Number(await handle.getAttribute("aria-valuenow"));
-    const width = (await docs.boundingBox())!.width;
+    const width = await docsWidth();
 
     // locator.press focuses the handle first, so a late re-render can't drop the keys.
     await handle.press("ArrowLeft");
     await expect(async () => {
       expect(Number(await handle.getAttribute("aria-valuenow"))).toBeLessThan(start);
     }).toPass();
-    expect((await docs.boundingBox())!.width).toBeLessThan(width);
+    await expect.poll(docsWidth).toBeLessThan(width);
 
     await handle.press("ArrowRight");
     await handle.press("ArrowRight");
