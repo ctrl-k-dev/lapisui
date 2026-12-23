@@ -52,12 +52,7 @@ jobs:
         with:
           # The PR head, not the merge commit: these baselines go onto the branch.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - name: Check the container matches @playwright/test
         run: |
           installed="$(pnpm --filter @ctrl-k/lapis-docs exec playwright --version)"

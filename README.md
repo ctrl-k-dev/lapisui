@@ -48,6 +48,7 @@ import { Button } from "@ctrl-k/lapis-react/button"
 ## Development
 
 ```sh
+mise install    # Node and pnpm at the versions pinned in mise.toml
 pnpm install
 pnpm dev        # docs site
 pnpm build      # build all packages
@@ -57,7 +58,7 @@ pnpm lint       # Oxlint with @ctrl-k/lapis-oxlint-config (also: pnpm lint:fix)
 
 `pnpm lint` runs [Oxlint](https://oxc.rs/docs/guide/usage/linter) with the shareable preset in `packages/oxlint-config` (`@shadcn/lint` design-system rules plus Lapis conventions) over the library and docs sources, configured in `.oxlintrc.json`; apps can use the same preset, see the docs Linting guide. For findings in VS Code, install the recommended Oxc extension (`oxc.oxc-vscode`).
 
-Requires Node 22+ and pnpm 12. All packages are ESM-only and built with Vite in library mode; type declarations are emitted by `tsc` (TypeScript 7).
+Tool versions (Node, pnpm) are pinned in [`mise.toml`](mise.toml); install [mise](https://mise.jdx.dev) and run `mise install`, and CI uses the same file. All packages are ESM-only and built with Vite in library mode; type declarations are emitted by `tsc` (TypeScript 7).
 
 Add a shadcn component to the library with:
 
@@ -90,7 +91,7 @@ pnpm --filter @ctrl-k/lapis-docs test:e2e:update      # same, while running the 
   - The push fails if the branch moved while the baselines were being regenerated; re-add the label.
   - PRs from forks get a read-only token, so the label does nothing there; a maintainer pushes the branch to this repository and runs `Visual update` on it.
 - **First run on Linux:** the committed baselines were generated on macOS, so the first `Visual` run fails on most screenshots. Establish the Linux set once by adding the `update-screenshots` label to the PR that introduces these workflows (or running `Visual update` on the branch).
-- With Docker you can also regenerate locally in the same image: `docker run --rm -v "$PWD":/w -w /w mcr.microsoft.com/playwright:v1.64.0-noble sh -c "corepack enable && pnpm i --frozen-lockfile && pnpm build && pnpm --filter @ctrl-k/lapis-docs test:visual:update"`.
+- With Docker you can also regenerate locally in the same image: `docker run --rm -v "$PWD":/w -w /w mcr.microsoft.com/playwright:v1.64.0-noble sh -c 'curl -fsSL https://mise.run | sh && export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH" && mise trust && mise install && pnpm i --frozen-lockfile && pnpm build && pnpm --filter @ctrl-k/lapis-docs test:visual:update'` (installs the tools from `mise.toml`, like CI).
 - Audits: `e2e/contrast.spec.ts` and `e2e/mobile.spec.ts` fail on WCAG thresholds (4.5:1 text, 3:1 large text/UI/focus indicators; no horizontal overflow; touch targets >= 24px). For the full report, including passing measurements, disabled controls and < 44px warnings, start a dev server and run the audit script, which writes a gitignored JSON report next to it:
   ```sh
   pnpm --filter @ctrl-k/lapis-docs exec vite --port 4207 --strictPort &   # 4208 for the mobile audit
