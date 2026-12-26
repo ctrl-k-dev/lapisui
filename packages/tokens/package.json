@@ -1,6 +1,6 @@
 {
   "name": "@ctrl-k/lapis-tokens",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Design tokens for Lapis: color, type, spacing, radius, motion.",
   "license": "UNLICENSED",
   "repository": {

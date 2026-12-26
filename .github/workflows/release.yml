@@ -1,0 +1,83 @@
+name: Release
+# Publishes the packages to npm and tags the commit once CI passes on main, if
+# main holds a version that is not released yet. To release, merge a version
+# bump (README "Releasing"); every other merge ends at the first step.
+#
+# There is no npm token. npm trusts this repository and this workflow's file
+# name, per package, and exchanges the job's OIDC token for a short-lived one
+# (https://docs.npmjs.com/trusted-publishers). Renaming this file breaks that.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # Only green CI runs of this repo's main, as in docs-image.yml: `branches`
+    # alone would also match a fork PR from a branch named main.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # push the tag
+      id-token: write # npm trusted publishing and provenance
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Look for an unreleased version
+        id: version
+        run: |
+          version=$(jq -r .version packages/lapis/package.json)
+          for manifest in packages/*/package.json; do
+            if [ "$(jq -r .version "$manifest")" != "$version" ]; then
+              echo "::error file=$manifest::Not at $version. All packages share one version."
+              exit 1
+            fi
+          done
+          tag=$(git ls-remote --tags origin "refs/tags/v$version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "pending=$([ -z "$tag" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - if: steps.version.outputs.pending == 'true'
+        uses: ./.github/actions/setup
+      - if: steps.version.outputs.pending == 'true'
+        run: pnpm --filter "./packages/*" build
+      # pnpm packs, because it turns `workspace:*` into the real version. npm
+      # publishes, because trusted publishing needs npm 11.5.1 or later.
+      # Dependencies go first. A rerun after a partial failure skips what is
+      # already on npm; the tag comes last, so it marks a complete release.
+      - name: Publish to npm
+        if: steps.version.outputs.pending == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          for package in tokens fonts oxlint-config react lapis mcp; do
+            name=$(jq -r .name "packages/$package/package.json")
+            if curl -fsS -o /dev/null "https://registry.npmjs.org/$name/$VERSION"; then
+              echo "$name@$VERSION is already on npm"
+              continue
+            fi
+            tarball="$RUNNER_TEMP/$package.tgz"
+            pnpm --dir "packages/$package" pack --out "$tarball"
+            npx --yes npm@11.21.3 publish "$tarball" --access public
+          done
+      - name: Tag
+        if: steps.version.outputs.pending == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "v$VERSION" -m "Lapis $VERSION"
+          git push origin "v$VERSION"
