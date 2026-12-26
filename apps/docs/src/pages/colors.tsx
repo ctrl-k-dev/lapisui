@@ -122,8 +122,9 @@ export function ColorsPage() {
           </h2>
           <p className="text-sm text-muted-foreground">
             Five accent colors for items that must be told apart, such as releases, teams or
-            projects. Not for status: <code className="font-mono">destructive</code> and{" "}
-            <code className="font-mono">success</code> mean something, a tone only says which one.
+            projects. Not for status: <code className="font-mono">destructive</code>,{" "}
+            <code className="font-mono">success</code> and{" "}
+            <code className="font-mono">warning</code> mean something, a tone only says which one.
             Tone N has the hue of chart-N, at a lightness that reaches 4.5:1 as text on the page and
             behind <code className="font-mono">tone-foreground</code>, and 3:1 as a graphic on{" "}
             <code className="font-mono">muted</code>, in both themes. Set{" "}

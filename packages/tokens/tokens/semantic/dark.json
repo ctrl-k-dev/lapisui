@@ -17,6 +17,7 @@
     "accent-foreground": { "$value": "{blue.100}" },
     "destructive": { "$value": "{red.300}" },
     "success": { "$value": "{green.400}" },
+    "warning": { "$value": "{amber.400}" },
     "border": { "$value": "{neutral.800}" },
     "input": { "$value": "{neutral.500}" },
     "ring": { "$value": "{blue.400}" },

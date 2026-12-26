@@ -1,7 +1,7 @@
 /**
  * Categorical tones (`tone-1` … `tone-5`): one accent color per item that
  * must be told apart from its neighbours, such as a release or a team. Not
- * status: `destructive` and `success` stay the status roles.
+ * status: `destructive`, `success` and `warning` stay the status roles.
  *
  * Each tone has the hue of the chart token with the same number, at a
  * lightness picked so the tone works as:

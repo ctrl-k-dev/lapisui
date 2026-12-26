@@ -740,6 +740,10 @@ const TOKEN_HINTS: [RegExp, string][] = [
   [/^border-(gray|slate|zinc|neutral|stone)/, "border-border"],
   [/^(text|bg|border)-(red|rose)-/, "text-destructive / bg-destructive/10 / border-destructive"],
   [/^(text|bg|border)-(green|emerald|lime|teal)-/, 'text-success / bg-success/8, or <Badge variant="success">'],
+  [
+    /^(text|bg|border)-(amber|yellow)-/,
+    'text-warning / bg-warning/8, or <Badge variant="warning">; for categories, a tone (data-tone="1".."5")',
+  ],
   [/^(text|bg|border|ring)-(blue|indigo|sky)-/, "text-primary / bg-primary / ring-ring"],
   [/^(text|bg)-(violet|purple)-/, "text-ai / bg-ai-muted (for AI content)"],
   [

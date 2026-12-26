@@ -18,6 +18,8 @@ const badgeVariants = cva(
           "bg-destructive/8 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/10 dark:focus-visible:ring-destructive/60 [a]:hover:bg-destructive/12 dark:[a]:hover:bg-destructive/15",
         success:
           "bg-success/8 text-success focus-visible:ring-success/20 dark:bg-success/10 dark:focus-visible:ring-success/60 [a]:hover:bg-success/12 dark:[a]:hover:bg-success/15",
+        warning:
+          "bg-warning/8 text-warning focus-visible:ring-warning/20 dark:bg-warning/10 dark:focus-visible:ring-warning/60 [a]:hover:bg-warning/12 dark:[a]:hover:bg-warning/15",
         outline:
           "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground toned:border-tone",
         ghost:

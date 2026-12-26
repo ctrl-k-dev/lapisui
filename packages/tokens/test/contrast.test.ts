@@ -31,6 +31,11 @@ const pairs: Pair[] = [
   ['success', 'card', TEXT],
   ['success', 'muted', TEXT],
   ['success', 'popover', TEXT],
+  // Warning: the same uses as success.
+  ['warning', 'background', TEXT],
+  ['warning', 'card', TEXT],
+  ['warning', 'muted', TEXT],
+  ['warning', 'popover', TEXT],
   ['sidebar-foreground', 'sidebar', TEXT],
   ['sidebar-primary-foreground', 'sidebar-primary', TEXT],
   ['sidebar-accent-foreground', 'sidebar-accent', TEXT],
