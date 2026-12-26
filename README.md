@@ -68,6 +68,16 @@ cd packages/react && pnpm dlx shadcn@latest add <component> -y
 
 then re-export it from `packages/react/src/index.ts`. Apps import `@ctrl-k/lapis/globals.css` and compile Tailwind themselves (`@tailwindcss/vite`).
 
+## Releasing
+
+All packages share one version. To release, open a PR that sets the new version in every `packages/*/package.json`, then run `pnpm --filter @ctrl-k/lapis-docs mcp-index` and commit the updated `packages/mcp/data/index.json`. When the PR is merged and CI passes on `main`, the `Release` workflow (`.github/workflows/release.yml`) publishes the packages to npm and pushes the tag `v<version>`. If it fails partway, rerun it: it skips packages that are already on npm.
+
+There is no npm token to store or rotate. Each package has a [trusted publisher](https://docs.npmjs.com/trusted-publishers) on npm that names this repository and `release.yml`. A new package needs its first version published by hand, and then its own trusted publisher:
+
+```sh
+npx npm@11 trust github <package> --file release.yml --repo ctrl-k-dev/lapisui --allow-publish
+```
+
 ## Testing
 
 ```sh
