@@ -43,6 +43,20 @@ describe("Badge", () => {
     await expectNoAxeViolations(container);
   });
 
+  it("styles the warning variant with the warning token tint", () => {
+    render(<Badge variant="warning">Partial</Badge>);
+    const badge = screen.getByText("Partial");
+    expect(badge).toHaveAttribute("data-variant", "warning");
+    expect(badge).toHaveClass("text-warning", "bg-warning/8", "dark:bg-warning/10");
+    expect(badge).not.toHaveClass("text-destructive");
+    expect(badge).not.toHaveClass("bg-primary");
+  });
+
+  it("warning badge has no axe violations", async () => {
+    const { container } = render(<Badge variant="warning">Degraded</Badge>);
+    await expectNoAxeViolations(container);
+  });
+
   it("can render as another element via render prop", () => {
     render(<Badge render={<a href="/x" />}>Link</Badge>);
     const link = screen.getByRole("link", { name: "Link" });

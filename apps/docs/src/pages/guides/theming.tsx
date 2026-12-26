@@ -292,10 +292,10 @@ export function ThemingPage() {
             visible. Check text pairs reach 4.5:1 and the ring 3:1 against the background.
           </li>
           <li>
-            The status roles <InlineCode>--destructive</InlineCode> and{" "}
-            <InlineCode>--success</InlineCode> have no foreground pair: components draw them as text
-            on an 8% (light) or 10% (dark) tint of the same color. If you override one, check that
-            text still reaches 4.5:1 over that tint on the background, card and muted surfaces.
+            The status roles <InlineCode>--destructive</InlineCode>,{" "}
+            <InlineCode>--success</InlineCode> and <InlineCode>--warning</InlineCode> have no
+            foreground pair: components draw them as text on an 8% (light) or 10% (dark) tint of the
+            same color. If you override one, check that text still reaches 4.5:1 over that tint on the background, card and muted surfaces.
           </li>
           <li>
             <InlineCode>--radius</InlineCode> drives every corner. Where the browser supports{" "}
@@ -386,8 +386,8 @@ export function ThemingPage() {
             Toggle, ToggleGroupItem, Badge, Meter and Card take a <InlineCode>tone</InlineCode> prop and
             also pick up a tone from an ancestor: an outline Toggle gets a tone border and fills with
             the tone while pressed, a default or outline Badge fills or borders with it, a Meter fills
-            with it and Card frames with it. Status variants (destructive, success) ignore it. Since
-            the tone is not in <InlineCode>className</InlineCode>, the lint preset&apos;s
+            with it and Card frames with it. Status variants (destructive, success, warning) ignore
+            it. Since the tone is not in <InlineCode>className</InlineCode>, the lint preset&apos;s
             &quot;className is layout&quot; rule has nothing to flag. An app color can join in:
             set <InlineCode>--tone</InlineCode> yourself next to any other{" "}
             <InlineCode>data-tone</InlineCode> value, such as <InlineCode>data-tone=&quot;&quot;</InlineCode>,

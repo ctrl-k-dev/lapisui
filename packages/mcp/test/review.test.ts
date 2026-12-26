@@ -54,6 +54,22 @@ describe("review_code", () => {
     expect(findings.find((f) => f.ruleId === "styling/no-raw-colors")).toBeUndefined()
   })
 
+  it("suggests the warning token for raw amber and yellow classes", async () => {
+    for (const cls of ["text-amber-600", "bg-yellow-50"]) {
+      const { findings } = await review({ code: `export const Status = () => <span className="${cls}">Degraded</span>` })
+      const finding = findings.find((f) => f.ruleId === "styling/no-raw-colors")
+      expect(finding, cls).toBeDefined()
+      expect(finding!.suggestion).toContain("text-warning")
+    }
+  })
+
+  it("accepts the warning token classes", async () => {
+    const { findings } = await review({
+      code: `export const Status = () => <span className="bg-warning/8 text-warning">Degraded</span>`,
+    })
+    expect(findings.find((f) => f.ruleId === "styling/no-raw-colors")).toBeUndefined()
+  })
+
   it("flags an icon button without aria-label", async () => {
     const { findings } = await review({ code: source("bad-icon-button.tsx") })
     expect(findings.find((f) => f.ruleId === "accessibility/icon-button-label")).toMatchObject({ severity: "error", line: 6 })

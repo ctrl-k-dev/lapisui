@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-23T18:36:34.479Z",
+ "generatedAt": "2026-12-26T15:01:46.727Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.6.0"
@@ -2473,7 +2473,8 @@
     "Use `secondary` or `outline` for neutral metadata and keep `default` for the one status that should stand out.",
     "Use `destructive` for errors, failures and overdue items. Don't use it just to draw attention.",
     "Use `success` for a positive outcome or healthy state: \"Deployed\", \"Healthy\", \"Passed\", a rising metric. Don't use it for neutral metadata or decoration.",
-    "`success` and `destructive` differ mainly in hue, which many colour-blind users can't tell apart. Always pair them with a label that states the status, and add an icon where the status matters.",
+    "Use `warning` for a state that needs attention but has not failed: \"Degraded\", \"Partial\", \"Expiring\". Use `destructive` once it has failed.",
+    "`success`, `warning` and `destructive` differ mainly in hue, which many colour-blind users can't tell apart. Always pair them with a label that states the status, and add an icon where the status matters.",
     "Badges are not buttons. If the badge links somewhere, render it as an anchor with `render={<a href=\"…\" />}`. Use a Button or Toggle for actions and filters.",
     "Icons take `data-icon=\"inline-start\"` or `\"inline-end\"`; the badge sizes them to 12px, so don't add size classes.",
     "Don't build custom status pills from styled spans; use Badge so colours and focus styles stay consistent.",
@@ -2508,8 +2509,8 @@
      "A badge that changes at runtime (e.g. a live status) is not announced. Pair it with a live region or toast if the change matters."
     ],
     "notes": [
-     "WCAG 1.4.1 Use of Color: don't rely on the variant colour alone to convey status. `success` (green) and `destructive` (red) look alike with red-green colour blindness, so the label must state the status (\"Healthy\", \"Failed\") and an icon helps.",
-     "WCAG 1.4.3 Contrast: `default`, `secondary` and `outline` text meet 4.5:1. `destructive` and `success` use tinted text on an 8% (light) or 10% (dark) tint of the same colour, tested at 4.5:1 over `--background`, `--card` and `--muted`, including the link hover tint; check them on custom surfaces.",
+     "WCAG 1.4.1 Use of Color: don't rely on the variant colour alone to convey status. `success` (green), `warning` (amber) and `destructive` (red) can look alike with red-green colour blindness, so the label must state the status (\"Healthy\", \"Degraded\", \"Failed\") and an icon helps.",
+     "WCAG 1.4.3 Contrast: `default`, `secondary` and `outline` text meet 4.5:1. `destructive`, `success` and `warning` use tinted text on an 8% (light) or 10% (dark) tint of the same colour, tested at 4.5:1 over `--background`, `--card` and `--muted`, including the link hover tint; check them on custom surfaces.",
      "WCAG 1.3.1 Info and Relationships: a badge is visual decoration of nearby content. If it states something important (e.g. \"Required\"), that information must also exist in the markup the control references.",
      "WCAG 2.5.8 Target Size (Minimum): badges are 20px tall. Link badges fall below the 24×24 target, so give them enough spacing or use a Button for primary navigation.",
      "WCAG 2.4.4 Link Purpose: link badges need text that makes sense out of context (\"Changelog\", not \"New\").",
@@ -2519,7 +2520,7 @@
    "props": [
     {
      "name": "variant",
-     "type": "\"default\" | \"secondary\" | \"outline\" | \"destructive\" | \"success\" | \"ghost\" | \"link\"",
+     "type": "\"default\" | \"secondary\" | \"outline\" | \"destructive\" | \"success\" | \"warning\" | \"ghost\" | \"link\"",
      "default": "\"default\"",
      "description": "Visual emphasis of the badge."
     },
@@ -2559,6 +2560,7 @@
         "outline",
         "destructive",
         "success",
+        "warning",
         "ghost",
         "link"
        ],
@@ -2588,6 +2590,7 @@
        "options": [
         "verified",
         "healthy",
+        "degraded",
         "failed"
        ],
        "description": "Demo only: picks the icon, label and variant together.",
@@ -2624,6 +2627,7 @@
         "outline",
         "destructive",
         "success",
+        "warning",
         "ghost",
         "link"
        ],
@@ -2691,6 +2695,7 @@
         "outline",
         "destructive",
         "success",
+        "warning",
         "ghost",
         "link"
        ],
@@ -15132,7 +15137,7 @@
     {
      "id": "overriding",
      "heading": "Overriding variables",
-     "text": "Redefine variables after importing globals.css. Override both :root and .dark.\n\n```\n/* src/app.css */\n@import \"@ctrl-k/lapis/globals.css\";\n\n:root {\n  --primary: oklch(0.5 0.2 150);\n  --primary-foreground: oklch(0.985 0 0);\n  --ring: oklch(0.5 0.2 150);\n  --radius: 0.375rem;\n}\n\n.dark {\n  --primary: oklch(0.75 0.17 150);\n  --primary-foreground: oklch(0.2 0 0);\n  --ring: oklch(0.75 0.17 150);\n}\n```\n\nOverride roles in pairs: --primary with --primary-foreground, and keep --ring visible. Check text pairs reach 4.5:1 and the ring 3:1 against the background.\n\nThe status roles --destructive and --success have no foreground pair: components draw them as text on an 8% (light) or 10% (dark) tint of the same color. If you override one, check that text still reaches 4.5:1 over that tint on the background, card and muted surfaces.\n\n--radius drives every corner. Where the browser supports corner-shape, corners are squircles at twice the radius; other browsers keep circular corners at 1x. See Spacing and radius.\n\nShadows are variables too. Redefine --shadow-raised, --shadow-floating, --shadow-overlay and --shadow-toast in both :root and .dark (any CSS box-shadow list), and every component at that level follows. Keep each level visibly above the one below, and in dark mode keep the 1px top highlight or a border, because dark shadows barely show. See Elevation.\n\nTo change the defaults for every app, edit the token JSON and run pnpm build && pnpm test in packages/tokens. The contrast suite fails on any pair below its threshold.\n\n```\n{/* Re-theme one region: variables cascade. */}\n<section style={{ \"--primary\": \"oklch(0.55 0.22 25)\" } as React.CSSProperties}>\n  <Button>Uses the local primary</Button>\n</section>\n\n{/* Force dark mode on a band, whatever the page theme is. */}\n<section className=\"dark bg-background text-foreground\">…</section>\n```"
+     "text": "Redefine variables after importing globals.css. Override both :root and .dark.\n\n```\n/* src/app.css */\n@import \"@ctrl-k/lapis/globals.css\";\n\n:root {\n  --primary: oklch(0.5 0.2 150);\n  --primary-foreground: oklch(0.985 0 0);\n  --ring: oklch(0.5 0.2 150);\n  --radius: 0.375rem;\n}\n\n.dark {\n  --primary: oklch(0.75 0.17 150);\n  --primary-foreground: oklch(0.2 0 0);\n  --ring: oklch(0.75 0.17 150);\n}\n```\n\nOverride roles in pairs: --primary with --primary-foreground, and keep --ring visible. Check text pairs reach 4.5:1 and the ring 3:1 against the background.\n\nThe status roles --destructive, --success and --warning have no foreground pair: components draw them as text on an 8% (light) or 10% (dark) tint of the same color. If you override one, check that text still reaches 4.5:1 over that tint on the background, card and muted surfaces.\n\n--radius drives every corner. Where the browser supports corner-shape, corners are squircles at twice the radius; other browsers keep circular corners at 1x. See Spacing and radius.\n\nShadows are variables too. Redefine --shadow-raised, --shadow-floating, --shadow-overlay and --shadow-toast in both :root and .dark (any CSS box-shadow list), and every component at that level follows. Keep each level visibly above the one below, and in dark mode keep the 1px top highlight or a border, because dark shadows barely show. See Elevation.\n\nTo change the defaults for every app, edit the token JSON and run pnpm build && pnpm test in packages/tokens. The contrast suite fails on any pair below its threshold.\n\n```\n{/* Re-theme one region: variables cascade. */}\n<section style={{ \"--primary\": \"oklch(0.55 0.22 25)\" } as React.CSSProperties}>\n  <Button>Uses the local primary</Button>\n</section>\n\n{/* Force dark mode on a band, whatever the page theme is. */}\n<section className=\"dark bg-background text-foreground\">…</section>\n```"
     },
     {
      "id": "page-theme",
@@ -15147,7 +15152,7 @@
     {
      "id": "categorical-tone",
      "heading": "Categorical tone",
-     "text": "Five accent colors for items that must be told apart: releases, teams, projects. Not for status.\n\ndata-tone=\"1\" to \"5\" on any element sets --tone from the --tone-1 … --tone-5 tokens, for that element and everything inside it. Tone N has the hue of --chart-N, at a lightness the token tests hold to 4.5:1 as text on the background and card, 4.5:1 behind --tone-foreground text, and 3:1 as a graphic on muted, in both themes. The utilities bg-tone, text-tone, border-tone, ring-tone and text-tone-foreground read it (and fall back to primary outside a tone).\n\nToggle, ToggleGroupItem, Badge, Meter and Card take a tone prop and also pick up a tone from an ancestor: an outline Toggle gets a tone border and fills with the tone while pressed, a default or outline Badge fills or borders with it, a Meter fills with it and Card frames with it. Status variants (destructive, success) ignore it. Since the tone is not in className, the lint preset's \"className is layout\" rule has nothing to flag. An app color can join in: set --tone yourself next to any other data-tone value, such as data-tone=\"\", and check its contrast.\n\nMigrating hand-made category colors, such as a pipelines UI that derives --release from chart tokens with a lightness clamp: replace the variable with data-tone and let the parts read it.\n\n```\n/* Before: the app derives its own colors from chart tokens */\n[data-release-hue='0'] { --release: oklch(from var(--chart-4) min(l, 0.52) c h); }\n[data-release-hue='1'] { --release: oklch(from var(--chart-1) min(l, 0.52) c h); }\n[data-release-hue='2'] { --release: oklch(from var(--chart-3) min(l, 0.52) c h); }\n[data-release-hue='3'] { --release: oklch(from var(--chart-5) min(l, 0.52) c h); }\n.release-tile  { background-color: var(--release, …); color: var(--lapis-white); }\n.release-frame { border-color: var(--release, var(--border));\n                 background-color: color-mix(in oklch, var(--release, transparent) 6%, transparent); }\n.release-bar   { width: var(--share); background-color: var(--release, …); }\n.release-bar-moving { background-image: repeating-linear-gradient(45deg, var(--release) 0 2px, transparent 2px 4px); }\n\n/* After: no app CSS for color. data-release-hue=\"0..3\" becomes data-tone=\"4 1 3 5\"\n   (teal, blue, violet, pink; tone 2 is orange, which the app keeps for its emergency stop). */\n// ReleaseTile:   <Badge tone={tone}>R{number}</Badge>\n//                or a span with className=\"bg-tone text-tone-foreground\" inside data-tone\n// release-frame: className=\"border-2 border-tone bg-tone/5\" on an element with data-tone\n// release-bar:   <Meter max={total} segments={[{ value: on }, { value: deploying, pattern: \"striped\" }]} … />\n// moving stripe: className=\"bg-stripes text-tone\" (static; Lapis does not animate it)\n// highlight ring: className=\"ring-3 ring-tone/50\" inside data-tone\n```"
+     "text": "Five accent colors for items that must be told apart: releases, teams, projects. Not for status.\n\ndata-tone=\"1\" to \"5\" on any element sets --tone from the --tone-1 … --tone-5 tokens, for that element and everything inside it. Tone N has the hue of --chart-N, at a lightness the token tests hold to 4.5:1 as text on the background and card, 4.5:1 behind --tone-foreground text, and 3:1 as a graphic on muted, in both themes. The utilities bg-tone, text-tone, border-tone, ring-tone and text-tone-foreground read it (and fall back to primary outside a tone).\n\nToggle, ToggleGroupItem, Badge, Meter and Card take a tone prop and also pick up a tone from an ancestor: an outline Toggle gets a tone border and fills with the tone while pressed, a default or outline Badge fills or borders with it, a Meter fills with it and Card frames with it. Status variants (destructive, success, warning) ignore it. Since the tone is not in className, the lint preset's \"className is layout\" rule has nothing to flag. An app color can join in: set --tone yourself next to any other data-tone value, such as data-tone=\"\", and check its contrast.\n\nMigrating hand-made category colors, such as a pipelines UI that derives --release from chart tokens with a lightness clamp: replace the variable with data-tone and let the parts read it.\n\n```\n/* Before: the app derives its own colors from chart tokens */\n[data-release-hue='0'] { --release: oklch(from var(--chart-4) min(l, 0.52) c h); }\n[data-release-hue='1'] { --release: oklch(from var(--chart-1) min(l, 0.52) c h); }\n[data-release-hue='2'] { --release: oklch(from var(--chart-3) min(l, 0.52) c h); }\n[data-release-hue='3'] { --release: oklch(from var(--chart-5) min(l, 0.52) c h); }\n.release-tile  { background-color: var(--release, …); color: var(--lapis-white); }\n.release-frame { border-color: var(--release, var(--border));\n                 background-color: color-mix(in oklch, var(--release, transparent) 6%, transparent); }\n.release-bar   { width: var(--share); background-color: var(--release, …); }\n.release-bar-moving { background-image: repeating-linear-gradient(45deg, var(--release) 0 2px, transparent 2px 4px); }\n\n/* After: no app CSS for color. data-release-hue=\"0..3\" becomes data-tone=\"4 1 3 5\"\n   (teal, blue, violet, pink; tone 2 is orange, which the app keeps for its emergency stop). */\n// ReleaseTile:   <Badge tone={tone}>R{number}</Badge>\n//                or a span with className=\"bg-tone text-tone-foreground\" inside data-tone\n// release-frame: className=\"border-2 border-tone bg-tone/5\" on an element with data-tone\n// release-bar:   <Meter max={total} segments={[{ value: on }, { value: deploying, pattern: \"striped\" }]} … />\n// moving stripe: className=\"bg-stripes text-tone\" (static; Lapis does not animate it)\n// highlight ring: className=\"ring-3 ring-tone/50\" inside data-tone\n```"
     },
     {
      "id": "dark-mode",
@@ -15466,7 +15471,7 @@
     {
      "id": "semantic",
      "heading": "Semantic pairs",
-     "text": "Showing the light theme. Toggle the theme (or press d) to check the other. Text pairs need 4.5:1 (WCAG 1.4.3); UI pairs such as borders and focus rings need 3:1 against the background (WCAG 1.4.11).\n\nAa\n\nforeground / background\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nmuted-foreground / background\n\nfg oklch(0.52 0.018 260) bg oklch(1 0 0)\n\n5.51:1 AA Meets the 4.5:1 minimum.\n\nAa\n\ncard-foreground / card\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\npopover-foreground / popover\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nprimary-foreground / primary\n\nfg oklch(1 0 0) bg oklch(0.488 0.243 264)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsecondary-foreground / secondary\n\nfg oklch(0.21 0.014 260) bg oklch(0.967 0.004 260)\n\n16.10:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nmuted-foreground / muted\n\nfg oklch(0.52 0.018 260) bg oklch(0.967 0.004 260)\n\n5.00:1 AA Meets the 4.5:1 minimum.\n\nAa\n\naccent-foreground / accent\n\nfg oklch(0.379 0.146 264) bg oklch(0.97 0.014 264)\n\n9.51:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\ndestructive / background\n\nfg oklch(0.505 0.213 27.518) bg oklch(1 0 0)\n\n6.57:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsuccess / background\n\nfg oklch(0.448 0.119 151.328) bg oklch(1 0 0)\n\n7.09:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nprimary / background\n\nfg oklch(0.488 0.243 264) bg oklch(1 0 0)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-foreground / sidebar\n\nfg oklch(0.14 0.01 260) bg oklch(0.985 0.002 260)\n\n19.07:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-primary-foreground / sidebar-primary\n\nfg oklch(1 0 0) bg oklch(0.488 0.243 264)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-accent-foreground / sidebar-accent\n\nfg oklch(0.21 0.014 260) bg oklch(0.967 0.004 260)\n\n16.10:1 AAA Meets the 4.5:1 minimum.\n\ninput / background\n\nfg oklch(0.64 0.016 260) bg oklch(1 0 0)\n\n3.36:1 UI Pass Meets the 3:1 minimum.\n\nring / background\n\nfg oklch(0.546 0.245 264) bg oklch(1 0 0)\n\n5.27:1 UI Pass Meets the 3:1 minimum.\n\nborder / background\n\nfg oklch(0.86 0.01 260) bg oklch(1 0 0)\n\n1.53:1 UI Fail Does not meet the 3:1 minimum."
+     "text": "Showing the light theme. Toggle the theme (or press d) to check the other. Text pairs need 4.5:1 (WCAG 1.4.3); UI pairs such as borders and focus rings need 3:1 against the background (WCAG 1.4.11).\n\nAa\n\nforeground / background\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nmuted-foreground / background\n\nfg oklch(0.52 0.018 260) bg oklch(1 0 0)\n\n5.51:1 AA Meets the 4.5:1 minimum.\n\nAa\n\ncard-foreground / card\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\npopover-foreground / popover\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nprimary-foreground / primary\n\nfg oklch(1 0 0) bg oklch(0.488 0.243 264)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsecondary-foreground / secondary\n\nfg oklch(0.21 0.014 260) bg oklch(0.967 0.004 260)\n\n16.10:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nmuted-foreground / muted\n\nfg oklch(0.52 0.018 260) bg oklch(0.967 0.004 260)\n\n5.00:1 AA Meets the 4.5:1 minimum.\n\nAa\n\naccent-foreground / accent\n\nfg oklch(0.379 0.146 264) bg oklch(0.97 0.014 264)\n\n9.51:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\ndestructive / background\n\nfg oklch(0.505 0.213 27.518) bg oklch(1 0 0)\n\n6.57:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsuccess / background\n\nfg oklch(0.448 0.119 151.328) bg oklch(1 0 0)\n\n7.09:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nwarning / background\n\nfg oklch(0.5 0.13 65) bg oklch(1 0 0)\n\n6.23:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nprimary / background\n\nfg oklch(0.488 0.243 264) bg oklch(1 0 0)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-foreground / sidebar\n\nfg oklch(0.14 0.01 260) bg oklch(0.985 0.002 260)\n\n19.07:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-primary-foreground / sidebar-primary\n\nfg oklch(1 0 0) bg oklch(0.488 0.243 264)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-accent-foreground / sidebar-accent\n\nfg oklch(0.21 0.014 260) bg oklch(0.967 0.004 260)\n\n16.10:1 AAA Meets the 4.5:1 minimum.\n\ninput / background\n\nfg oklch(0.64 0.016 260) bg oklch(1 0 0)\n\n3.36:1 UI Pass Meets the 3:1 minimum.\n\nring / background\n\nfg oklch(0.546 0.245 264) bg oklch(1 0 0)\n\n5.27:1 UI Pass Meets the 3:1 minimum.\n\nborder / background\n\nfg oklch(0.86 0.01 260) bg oklch(1 0 0)\n\n1.53:1 UI Fail Does not meet the 3:1 minimum."
     },
     {
      "id": "chart",
@@ -15481,7 +15486,7 @@
     {
      "id": "tone",
      "heading": "Categorical tones",
-     "text": "Five accent colors for items that must be told apart, such as releases, teams or projects. Not for status: destructive and success mean something, a tone only says which one. Tone N has the hue of chart-N, at a lightness that reaches 4.5:1 as text on the page and behind tone-foreground, and 3:1 as a graphic on muted, in both themes. Set data-tone=\"1\" to \"5\" on any element, or the tone prop on Toggle Group, Badge, Meter and Card: everything inside reads --tone (bg-tone, border-tone, text-tone). Tone 2 is orange, which can read as a warning next to status colors; skip it there. Never rely on the tone alone: keep a name or a number next to it.\n\nAa\n\ntone-foreground / tone-1\n\nfg oklch(1 0 0) bg oklch(0.546 0.245 264)\n\n5.27:1 AA Meets the 4.5:1 minimum.\n\nAa\n\ntone-foreground / tone-2\n\nfg oklch(1 0 0) bg oklch(0.553 0.195 38.402)\n\n5.25:1 AA Meets the 4.5:1 minimum.\n\nAa\n\ntone-foreground / tone-3\n\nfg oklch(1 0 0) bg oklch(0.432 0.232 292.759)\n\n9.16:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\ntone-foreground / tone-4\n\nfg oklch(1 0 0) bg oklch(0.511 0.096 186.391)\n\n5.44:1 AA Meets the 4.5:1 minimum.\n\nAa\n\ntone-foreground / tone-5\n\nfg oklch(1 0 0) bg oklch(0.592 0.249 0.584)\n\n4.67:1 AA Meets the 4.5:1 minimum.\n\ntone-1 / muted\n\nfg oklch(0.546 0.245 264) bg oklch(0.967 0.004 260)\n\n4.79:1 UI Pass Meets the 3:1 minimum.\n\ntone-2 / muted\n\nfg oklch(0.553 0.195 38.402) bg oklch(0.967 0.004 260)\n\n4.77:1 UI Pass Meets the 3:1 minimum.\n\ntone-3 / muted\n\nfg oklch(0.432 0.232 292.759) bg oklch(0.967 0.004 260)\n\n8.32:1 UI Pass Meets the 3:1 minimum.\n\ntone-4 / muted\n\nfg oklch(0.511 0.096 186.391) bg oklch(0.967 0.004 260)\n\n4.95:1 UI Pass Meets the 3:1 minimum.\n\ntone-5 / muted\n\nfg oklch(0.592 0.249 0.584) bg oklch(0.967 0.004 260)\n\n4.25:1 UI Pass Meets the 3:1 minimum."
+     "text": "Five accent colors for items that must be told apart, such as releases, teams or projects. Not for status: destructive, success and warning mean something, a tone only says which one. Tone N has the hue of chart-N, at a lightness that reaches 4.5:1 as text on the page and behind tone-foreground, and 3:1 as a graphic on muted, in both themes. Set data-tone=\"1\" to \"5\" on any element, or the tone prop on Toggle Group, Badge, Meter and Card: everything inside reads --tone (bg-tone, border-tone, text-tone). Tone 2 is orange, which can read as a warning next to status colors; skip it there. Never rely on the tone alone: keep a name or a number next to it.\n\nAa\n\ntone-foreground / tone-1\n\nfg oklch(1 0 0) bg oklch(0.546 0.245 264)\n\n5.27:1 AA Meets the 4.5:1 minimum.\n\nAa\n\ntone-foreground / tone-2\n\nfg oklch(1 0 0) bg oklch(0.553 0.195 38.402)\n\n5.25:1 AA Meets the 4.5:1 minimum.\n\nAa\n\ntone-foreground / tone-3\n\nfg oklch(1 0 0) bg oklch(0.432 0.232 292.759)\n\n9.16:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\ntone-foreground / tone-4\n\nfg oklch(1 0 0) bg oklch(0.511 0.096 186.391)\n\n5.44:1 AA Meets the 4.5:1 minimum.\n\nAa\n\ntone-foreground / tone-5\n\nfg oklch(1 0 0) bg oklch(0.592 0.249 0.584)\n\n4.67:1 AA Meets the 4.5:1 minimum.\n\ntone-1 / muted\n\nfg oklch(0.546 0.245 264) bg oklch(0.967 0.004 260)\n\n4.79:1 UI Pass Meets the 3:1 minimum.\n\ntone-2 / muted\n\nfg oklch(0.553 0.195 38.402) bg oklch(0.967 0.004 260)\n\n4.77:1 UI Pass Meets the 3:1 minimum.\n\ntone-3 / muted\n\nfg oklch(0.432 0.232 292.759) bg oklch(0.967 0.004 260)\n\n8.32:1 UI Pass Meets the 3:1 minimum.\n\ntone-4 / muted\n\nfg oklch(0.511 0.096 186.391) bg oklch(0.967 0.004 260)\n\n4.95:1 UI Pass Meets the 3:1 minimum.\n\ntone-5 / muted\n\nfg oklch(0.592 0.249 0.584) bg oklch(0.967 0.004 260)\n\n4.25:1 UI Pass Meets the 3:1 minimum."
     },
     {
      "id": "primitive",
@@ -15507,6 +15512,11 @@
      "id": "orange",
      "heading": "orange",
      "text": "--color-orange-50 to --color-orange-950\n\n50\n\norange.50 oklch(0.98 0.016 73.684) W 1.1 · B 19.8\n\n100\n\norange.100 oklch(0.954 0.038 75.164) W 1.1 · B 18.3\n\n200\n\norange.200 oklch(0.901 0.076 70.697) W 1.4 · B 15.5\n\n300\n\norange.300 oklch(0.837 0.128 66.29) W 1.7 · B 12.4\n\n400\n\norange.400 oklch(0.75 0.183 55.934) W 2.3 · B 9.0\n\n500\n\norange.500 oklch(0.705 0.213 47.604) W 2.8 · B 7.4\n\n600\n\norange.600 oklch(0.646 0.222 41.116) W 3.6 · B 5.8\n\n700\n\norange.700 oklch(0.553 0.195 38.402) W 5.2 · B 4.0\n\n800\n\norange.800 oklch(0.47 0.157 37.304) W 7.4 · B 2.9\n\n900\n\norange.900 oklch(0.408 0.123 38.172) W 9.4 · B 2.2\n\n950\n\norange.950 oklch(0.266 0.079 36.259) W 15.7 · B 1.3"
+    },
+    {
+     "id": "amber",
+     "heading": "amber",
+     "text": "--color-amber-50 to --color-amber-950\n\n50\n\namber.50 oklch(0.987 0.022 95.277) W 1.0 · B 20.3\n\n100\n\namber.100 oklch(0.962 0.059 95.617) W 1.1 · B 18.9\n\n200\n\namber.200 oklch(0.924 0.12 95.746) W 1.2 · B 16.8\n\n300\n\namber.300 oklch(0.879 0.169 91.605) W 1.4 · B 14.6\n\n400\n\namber.400 oklch(0.828 0.189 84.429) W 1.7 · B 12.2\n\n500\n\namber.500 oklch(0.769 0.188 70.08) W 2.2 · B 9.7\n\n600\n\namber.600 oklch(0.63 0.153 67) W 3.6 · B 5.8\n\n700\n\namber.700 oklch(0.5 0.13 65) W 6.2 · B 3.4\n\n800\n\namber.800 oklch(0.44 0.108 64) W 8.0 · B 2.6\n\n900\n\namber.900 oklch(0.385 0.09 63) W 10.1 · B 2.1\n\n950\n\namber.950 oklch(0.266 0.06 62) W 15.5 · B 1.4"
     },
     {
      "id": "green",
@@ -16162,6 +16172,18 @@
      "bg-success",
      "text-success",
      "border-success"
+    ]
+   },
+   {
+    "name": "warning",
+    "group": "color",
+    "light": "oklch(0.5 0.13 65)",
+    "dark": "oklch(0.828 0.189 84.429)",
+    "cssVar": "--warning",
+    "utilities": [
+     "bg-warning",
+     "text-warning",
+     "border-warning"
     ]
    },
    {
@@ -17128,6 +17150,72 @@
     "cssVar": "--lapis-orange-950"
    },
    {
+    "name": "amber.50",
+    "group": "amber",
+    "value": "oklch(0.987 0.022 95.277)",
+    "cssVar": "--lapis-amber-50"
+   },
+   {
+    "name": "amber.100",
+    "group": "amber",
+    "value": "oklch(0.962 0.059 95.617)",
+    "cssVar": "--lapis-amber-100"
+   },
+   {
+    "name": "amber.200",
+    "group": "amber",
+    "value": "oklch(0.924 0.12 95.746)",
+    "cssVar": "--lapis-amber-200"
+   },
+   {
+    "name": "amber.300",
+    "group": "amber",
+    "value": "oklch(0.879 0.169 91.605)",
+    "cssVar": "--lapis-amber-300"
+   },
+   {
+    "name": "amber.400",
+    "group": "amber",
+    "value": "oklch(0.828 0.189 84.429)",
+    "cssVar": "--lapis-amber-400"
+   },
+   {
+    "name": "amber.500",
+    "group": "amber",
+    "value": "oklch(0.769 0.188 70.08)",
+    "cssVar": "--lapis-amber-500"
+   },
+   {
+    "name": "amber.600",
+    "group": "amber",
+    "value": "oklch(0.63 0.153 67)",
+    "cssVar": "--lapis-amber-600"
+   },
+   {
+    "name": "amber.700",
+    "group": "amber",
+    "value": "oklch(0.5 0.13 65)",
+    "cssVar": "--lapis-amber-700"
+   },
+   {
+    "name": "amber.800",
+    "group": "amber",
+    "value": "oklch(0.44 0.108 64)",
+    "cssVar": "--lapis-amber-800"
+   },
+   {
+    "name": "amber.900",
+    "group": "amber",
+    "value": "oklch(0.385 0.09 63)",
+    "cssVar": "--lapis-amber-900"
+   },
+   {
+    "name": "amber.950",
+    "group": "amber",
+    "value": "oklch(0.266 0.06 62)",
+    "cssVar": "--lapis-amber-950"
+   },
+   {
     "name": "green.50",
     "group": "green",
     "value": "oklch(0.982 0.018 155.826)",
@@ -17987,7 +18075,7 @@
   {
    "id": "styling/no-raw-colors",
    "title": "Use semantic color tokens",
-   "summary": "Use semantic tokens (`bg-primary`, `text-muted-foreground`, `border-border`, `text-destructive`, `text-success`) or Badge variants, never the raw palette (`bg-blue-500`, `text-gray-600`) or literal colors (`text-[#333]`). Tokens switch in dark mode and keep their contrast pairs. To tell categories apart (releases, teams), use a categorical tone: `data-tone=\"1\"`…`\"5\"` on any element or the `tone` prop on Toggle, ToggleGroupItem, Badge, Meter and Card, then `bg-tone`, `border-tone`, `text-tone`, `text-tone-foreground` inside it.",
+   "summary": "Use semantic tokens (`bg-primary`, `text-muted-foreground`, `border-border`, `text-destructive`, `text-success`, `text-warning`) or Badge variants, never the raw palette (`bg-blue-500`, `text-gray-600`) or literal colors (`text-[#333]`). Tokens switch in dark mode and keep their contrast pairs. To tell categories apart (releases, teams), use a categorical tone: `data-tone=\"1\"`…`\"5\"` on any element or the `tone` prop on Toggle, ToggleGroupItem, Badge, Meter and Card, then `bg-tone`, `border-tone`, `text-tone`, `text-tone-foreground` inside it.",
    "severity": "error",
    "category": "styling",
    "checks": [
