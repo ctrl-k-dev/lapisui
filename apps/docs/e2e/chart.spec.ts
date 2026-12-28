@@ -1,4 +1,9 @@
-import { expect, test } from "./fixtures";
+import lz from "lz-string";
+
+import { expect, test, type Page } from "./fixtures";
+import { gotoReady } from "./helpers";
+
+type Frame = NonNullable<ReturnType<Page["frame"]>>;
 
 // Recharts sizes the value axis from its labels. The labels must still fit
 // after the web font replaces the fallback they were first measured in.
@@ -44,3 +49,178 @@ for (const scenario of ["line-chart/default", "area-chart/default", "bar-chart/h
       .toBeGreaterThanOrEqual(-0.5);
   });
 }
+
+test("axis labels stay beside the plot in a right-to-left page", async ({ page }) => {
+  await gotoReady(page, "/preview/line-chart/default?theme=light");
+  await page.evaluate(() => (document.documentElement.dir = "rtl"));
+  const { labels, plot } = await page.evaluate(() => ({
+    labels: Math.max(
+      ...[...document.querySelectorAll(".recharts-yAxis-tick-labels text")].map((label) => label.getBoundingClientRect().right),
+    ),
+    plot: document.querySelector(".recharts-cartesian-grid")!.getBoundingClientRect().left,
+  }));
+  expect(labels).toBeLessThan(plot);
+});
+
+/* ------------------------------------------------------------------ */
+/* Live updates                                                         */
+/* ------------------------------------------------------------------ */
+
+// A chart whose props the test sets, run in the playground's frame.
+const LIVE = `
+import { useLayoutEffect, useState } from "react"
+import { AreaChart, BarChart, DonutChart, LineChart } from "@ctrl-k/lapis"
+
+const charts = { AreaChart, BarChart, DonutChart, LineChart }
+
+export default function Live() {
+  const [state, setState] = useState(null)
+  useLayoutEffect(() => {
+    window.update = setState
+  }, [])
+  const { chart, value, series, ...props } = state ?? {}
+  const Chart = charts[chart]
+  const columns = chart === "DonutChart" ? { value } : { series }
+  return (
+    <div style={{ width: 460 }}>
+      <button>Outside</button>
+      {Chart && <Chart title="Live" category="t" locale="en-US" {...columns} {...props} />}
+    </div>
+  )
+}`;
+
+type LiveProps = { chart: string; data: object[]; [prop: string]: unknown };
+declare global {
+  interface Window {
+    update: (props: (Omit<LiveProps, "data"> & { data: unknown }) | null) => void;
+    announced: string[];
+  }
+}
+
+async function openLive(page: Page) {
+  const share = { v: 1, kind: "playground", code: LIVE, theme: "light" };
+  await page.goto(`/playground#s=${lz.compressToEncodedURIComponent(JSON.stringify(share))}`);
+  const iframe = await page.getByTestId("playground-iframe").elementHandle();
+  const frame = (await iframe!.contentFrame())!;
+  await frame.getByRole("button", { name: "Outside" }).waitFor({ timeout: 20_000 });
+  await frame.evaluate(() => document.fonts.ready.then(() => undefined));
+  const update = (props: LiveProps) =>
+    frame.evaluate(async (next) => {
+      window.update(next);
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    }, props);
+  return { frame, update };
+}
+
+const live = (values: number[], start = 0) => values.map((v, i) => ({ t: `t${start + i}`, v, w: v / 2 }));
+
+/** Room left of the widest value axis label, and between the labels and the plot. */
+const axisRoom = (frame: Frame) =>
+  frame.evaluate(() => {
+    const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+    const labels = [...document.querySelectorAll(".recharts-yAxis-tick-labels text")].map((label) => label.getBoundingClientRect());
+    return {
+      width: Math.max(...labels.map((label) => label.width)),
+      outside: Math.min(...labels.map((label) => label.left)) - box(".recharts-surface").left,
+      inside: box(".recharts-cartesian-grid").left - Math.max(...labels.map((label) => label.right)),
+    };
+  });
+
+test.describe("live updates", () => {
+  test("the axis grows and shrinks with its labels", async ({ page }) => {
+    const { frame, update } = await openLive(page);
+    const check = async (props: LiveProps, wide: boolean) => {
+      await update(props);
+      await expect.poll(async () => (await axisRoom(frame)).width > 40).toBe(wide);
+      const { outside, inside } = await axisRoom(frame);
+      expect(outside).toBeGreaterThanOrEqual(-1);
+      expect(outside).toBeLessThan(8);
+      expect(inside).toBeGreaterThan(0);
+    };
+    for (const chart of ["BarChart", "LineChart", "AreaChart"]) {
+      const props = { chart, series: ["v"], valueFormat: { notation: "standard" } };
+      for (const top of [9, 1_250_000, 9]) await check({ ...props, data: live([1, top, 3]) }, top > 9);
+    }
+    for (const t of ["a", "A much longer category", "b"]) {
+      const data = [{ t, v: 3 }, { t: "x", v: 5 }];
+      await check({ chart: "BarChart", orientation: "horizontal", series: ["v"], data }, t.length > 1);
+    }
+  });
+
+  test("an open tooltip shows the row that is under the pointer after a window slides", async ({ page }) => {
+    const { frame, update } = await openLive(page);
+    const tooltip = frame.locator(".recharts-tooltip-wrapper");
+    for (const chart of ["BarChart", "LineChart", "AreaChart", "DonutChart"]) {
+      const props = { chart, series: ["v"], value: "v" };
+      await update({ ...props, data: live([10, 20, 30, 40, 50]) });
+      // The third of five rows is in the middle; the third slice is at the top of the ring.
+      const box = (await frame.locator(chart === "DonutChart" ? ".recharts-pie" : ".recharts-cartesian-grid").boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height * (chart === "DonutChart" ? 0.1 : 0.5);
+      await page.mouse.move(x - 2, y);
+      await page.mouse.move(x, y);
+      await expect(tooltip).toContainText("t2");
+      await expect(tooltip).toContainText("30");
+      await update({ ...props, data: live([11, 21, 31, 41, 51], 1) });
+      await expect(tooltip).toContainText("t3");
+      await expect(tooltip).toContainText("31");
+      await expect(tooltip).toBeVisible();
+      await page.mouse.move(2, 2);
+    }
+  });
+
+  test("an update moves no focus and announces nothing", async ({ page }) => {
+    const { frame, update } = await openLive(page);
+    for (const chart of ["BarChart", "LineChart", "AreaChart", "DonutChart"]) {
+      const props = { chart, series: ["v", "w"], value: "v" };
+      await update({ ...props, data: [] });
+      const outside = frame.getByRole("button", { name: "Outside" });
+      await outside.focus();
+      await frame.evaluate(() => {
+        const live = "[aria-live], [role=status], [role=alert], [role=log]";
+        window.announced = [];
+        new MutationObserver((changes) => {
+          for (const { target, addedNodes } of changes) {
+            for (const node of [target, ...addedNodes]) {
+              const element = node instanceof Element ? node : node.parentElement;
+              if (element?.closest(live) || element?.querySelector(live)) window.announced.push(element.outerHTML);
+            }
+          }
+        }).observe(document.querySelector("figure")!, { subtree: true, childList: true, characterData: true, attributes: true });
+      });
+      // Through the empty state, one row, and both sides of the marker limit.
+      for (const count of [1, 5, 30, 31, 30, 0, 5]) {
+        await update({ ...props, data: live(Array.from({ length: count }, (_, i) => i + 1), count) });
+        if (chart === "LineChart") {
+          await expect(frame.locator(".recharts-surface [data-marker]")).toHaveCount(count > 30 ? 0 : count * 2);
+        }
+      }
+      await expect(outside).toBeFocused();
+      expect(await frame.evaluate(() => window.announced)).toEqual([]);
+    }
+  });
+
+  test("a resolved promise never paints the skeleton", async ({ page }) => {
+    const { frame } = await openLive(page);
+    const painted = await frame.evaluate(async () => {
+      const seen = { skeleton: 0, chart: 0 };
+      let watching = true;
+      const watch = () => {
+        if (document.querySelector("[data-slot=chart-loading]")) seen.skeleton++;
+        if (document.querySelector("[data-slot=chart]")) seen.chart++;
+        if (watching) requestAnimationFrame(watch);
+      };
+      requestAnimationFrame(watch);
+      for (let i = 0; i < 60; i++) {
+        window.update(null);
+        await new Promise((done) => setTimeout(done, 20 + (i % 17)));
+        window.update({ chart: "LineChart", series: ["v"], data: Promise.resolve([{ t: "a", v: i }, { t: "b", v: 2 }]) });
+        await new Promise((done) => setTimeout(done, 40));
+      }
+      watching = false;
+      return seen;
+    });
+    expect(painted.chart).toBeGreaterThan(0);
+    expect(painted.skeleton).toBe(0);
+  });
+});
