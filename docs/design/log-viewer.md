@@ -273,7 +273,7 @@ Search is kept out of the row cache on purpose: matches change on every keystrok
 
 `parseLine` (overridable) detects the level from common shapes: `ERROR`/`WARN`/`INFO`/`DEBUG`/`TRACE` tokens near the start, bracketed (`[error]`), logfmt (`level=warn`), JSON lines (`"level":"error"`), and GitHub Actions commands (`::error::`). It also pulls a leading ISO-8601 or epoch timestamp into the timestamp column.
 
-The level shows as a 3 px gutter bar and, for errors and warnings, a faint row tint. Colour is never the only signal: the level word stays in the text, and the gutter bar has an accessible name on the row.
+The level shows as a 3 px gutter bar and, for errors and warnings, a faint row tint. Colour is never the only signal: the gutter bar has an accessible name on the row, and error and warning rows carry an icon. The icon is the marker's (section 5); a row with a level but no marker (a `parseLine` level, or detectors turned off) shows the level's icon instead. Continuation lines share the bar and tint but not the icon.
 
 ### 6.2 ANSI
 
@@ -372,7 +372,7 @@ For JSON-lines logs, `columns` turns each line into a row of cells:
 - `path` is a dotted path with array indexes (`user.id`, `items[0].sku`). A missing value renders as an empty cell.
 - `format`: `"text"` (default), `"time"`, `"number"`, `"json"` (compact JSON for objects).
 - Widths are fixed (`ch` or `px`), so row heights stay computable. The last column without a width fills the rest, and only it wraps when wrapping is on.
-- The header row is sticky. The grid keeps `role="grid"`: the header row has `role="row"` with `columnheader` cells, and each row has one `gridcell` per column. Arrow keys still move by row. ←/→ move between cells only when `columns` is set.
+- The header row is sticky. The grid keeps `role="grid"`: the header row has `role="row"` with `columnheader` cells, and each row has one `gridcell` per column. Arrow keys still move by row. ←/→ move between cells only when `columns` is set, and scroll the active cell into view, clear of the sticky gutter. The offset comes from the column widths, so no cell is measured. Rows are as wide as their columns (`w-max`), so the gutter stays pinned while scrolling sideways.
 - Parsing happens on the main thread for visible rows only (`JSON.parse` of one line, cached with the row). The engine (in the worker) parses only what filtering, the level sniff and search need. Lines that aren't valid JSON render as plain text spanning all columns.
 - `columns` also works with `format="logfmt"` (paths are key names).
 - Search runs over the raw line text, so it finds values in any field, not just the visible columns.
@@ -409,7 +409,7 @@ The scroll container is one tab stop. It uses `role="grid"` with `aria-rowcount`
 
 - On by default for streamed sources. While the bottom is in view, new lines keep it in view (TanStack 3.22 has `anchorTo: "end"` and `followOnAppend`; use them if they behave with scaled scrolling, else drive `scrollToIndex(last)` per flush).
 - Scrolling up pauses follow. A "↓ 1,204 new lines" pill appears; clicking it or pressing `f`/End resumes.
-- New lines are **not** announced row by row (a `role="log"` live region on a fast stream floods screen readers). The status region announces "1,204 new lines" at most every 5 seconds while follow is paused.
+- New lines are **not** announced row by row (a `role="log"` live region on a fast stream floods screen readers). The status region announces "1,204 new lines" at most every 5 seconds while follow is paused. On a live log it also announces every follow change ("Follow paused", "Following new lines"), whatever caused it.
 
 ---
 
@@ -478,6 +478,7 @@ Key props on `LogViewer`:
 | `engine` | `() => Worker` | shipped worker |
 | `lineActions`, `renderGutter` | render props | — |
 | `onError` | `(error) => void` | — |
+| `filterStatusLabel` | `(shown, contextLines?) => string` | "1,204 lines shown" |
 
 ### 8.1 Developer experience
 
@@ -500,7 +501,7 @@ The aim: the one-liner is right for most apps, and every step beyond it is a pro
 
 **Customizing without forking.**
 - Every part has a `data-slot` and every row has `data-line`, `data-level`, `data-active`, so apps style with Tailwind and tests query with `[data-line="1204"]`.
-- `lineActions={(line) => <MessageActions … />}` renders a hover/focus toolbar for the active row only ("Copy link", "Open trace").
+- `lineActions={(line) => <MessageActions … />}` renders a hover/focus toolbar for the active row only ("Copy link", "Open trace"). The buttons sit in their own `row`/`gridcell` with the active row's index. When the row leaves the DOM while a button has focus, focus goes to the grid.
 - `renderGutter` adds a column (a status icon, a step number) with a declared fixed width, so wrap maths stays exact.
 - Theming through the `--log-*` tokens; no colours in `className` (the lint rule applies).
 
@@ -573,11 +574,14 @@ Target: WCAG 2.2 AA, checked with axe in CI and a manual screen reader pass per 
 
 ### 10.3 Announcements
 
-One polite `role="status"` region, shared and throttled, so it never floods:
+One polite `role="status"` region, shared and throttled, so it never floods, plus an empty `role="alert"` for errors:
 
 - Search: "4,381 matches" when a scan finishes, "No matches", or the regex error. While a long scan runs, at most once per second.
 - Navigation: "Error 3 of 12, line 48,213" when jumping between problems ("Test failed 1 of 2, line 9,031").
 - Streaming: no per-line announcements (no `role="log"`). With follow paused: "1,204 new lines", at most every 5 seconds. `announceNewLines={false}` silences it.
+- Filters: "1,204 lines shown" or "No lines match the filter" after the user changes a level, "show only matches" or its context ("14 lines shown, 2 context lines"). Said once, when the engine has rebuilt the view; lines that stream in later do not repeat it. `filterStatusLabel` translates it.
+- Follow: "Follow paused" and "Following new lines" on a live log.
+- Errors: a stream or worker error, in the `role="alert"` region. An invalid regex stays with search.
 - Loading: "Loading 41%" every 10%, then "Loaded 5,000,000 lines".
 
 ### 10.4 Search controls
