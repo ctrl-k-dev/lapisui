@@ -38,7 +38,7 @@ pnpm --filter @ctrl-k/lapis-docs test:e2e      # screenshots + axe + docs smoke 
 const LABELS = `// Visible label, wired with htmlFor/id
 <Field>
   <FieldLabel htmlFor="email">Email</FieldLabel>
-  <Input id="email" type="email" />
+  <Input id="email" type="email" autoComplete="email" />
 </Field>
 
 // Icon-only button: aria-label, plus a tooltip for pointer users
@@ -102,9 +102,9 @@ export function AccessibilityPage() {
         </Card>
         <BulletList>
           <li>
-            The ring is <InlineCode>focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50</InlineCode>
-            : a solid <InlineCode>--ring</InlineCode> border (3:1 against the background) plus a
-            softer 3px halo.
+            The ring is <InlineCode>focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/75</InlineCode>
+            : a solid <InlineCode>--ring</InlineCode> border plus a 3px halo, each at least 3:1
+            against the background.
           </li>
           <li>
             Don't remove outlines or rings. Custom interactive elements should reuse the same classes.
@@ -128,6 +128,13 @@ export function AccessibilityPage() {
           <li>
             Every form control needs a visible label: <InlineCode>FieldLabel</InlineCode> with{" "}
             <InlineCode>htmlFor</InlineCode>. Placeholders aren't labels.
+          </li>
+          <li>
+            Fields that ask for the user's own details name their purpose with{" "}
+            <InlineCode>autoComplete</InlineCode> (<InlineCode>name</InlineCode>,{" "}
+            <InlineCode>email</InlineCode>, <InlineCode>tel</InlineCode>,{" "}
+            <InlineCode>current-password</InlineCode>, <InlineCode>new-password</InlineCode>…) so
+            browsers can fill them (WCAG 1.3.5).
           </li>
           <li>
             Icon-only buttons and toggles need <InlineCode>aria-label</InlineCode>. Groups of toggles

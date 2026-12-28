@@ -191,3 +191,106 @@ describe("review_code", () => {
     }
   })
 })
+
+describe("review_code accessible names and links", () => {
+  const found = async (code: string, ruleId: string) =>
+    (await review({ code })).findings.filter((finding) => finding.ruleId === ruleId)
+
+  it.each([
+    `<Button nativeButton={false} render={<a href="/docs" />}>Docs</Button>`,
+    `<Button variant="outline" render={<a href="/docs" />}>Docs</Button>`,
+    `<Button nativeButton={false} render={<Link to="/docs" />}>Docs</Button>`,
+    `<InputGroupButton render={<a href="/docs" />}>Docs</InputGroupButton>`,
+  ])("flags a button rendered as a link: %s", async (code) => {
+    const [finding] = await found(code, "accessibility/link-not-button")
+    expect(finding).toMatchObject({ severity: "error" })
+    expect(finding!.suggestion).toContain("buttonVariants()")
+  })
+
+  it.each([
+    `<a href="/docs" className={buttonVariants()}>Docs</a>`,
+    `<DialogTrigger render={<Button variant="outline" />}>Open</DialogTrigger>`,
+    `<Badge render={<a href="/docs" />}>Docs</Badge>`,
+    `<BreadcrumbLink render={<Link to="/docs" />}>Docs</BreadcrumbLink>`,
+  ])("accepts %s", async (code) => {
+    expect(await found(code, "accessibility/link-not-button")).toEqual([])
+  })
+
+  it.each([
+    `<Slider defaultValue={50} />`,
+    `<Slider value={volume} />`,
+    `<><FieldLabel htmlFor="v">Volume</FieldLabel><Slider id="v" /></>`,
+    `<Slider aria-label="" />`,
+    `<RadioGroup><label><RadioGroupItem value="a" />A</label></RadioGroup>`,
+    `<Field><FieldLabel htmlFor="g">Plan</FieldLabel><RadioGroup id="g" /></Field>`,
+    `<Progress value={40} />`,
+    `<Progress value={40} aria-label={""}><ProgressValue /></Progress>`,
+    `<Meter value={3} max={5} />`,
+  ])("flags an unnamed widget: %s", async (code) => {
+    const [finding] = await found(code, "accessibility/widget-name")
+    expect(finding).toMatchObject({ severity: "error" })
+  })
+
+  it.each([
+    `<Slider aria-label="Volume" />`,
+    `<Slider aria-labelledby={labelId} />`,
+    `<Slider getAriaLabel={() => "Volume"} />`,
+    `<Slider defaultValue={[20, 80]} />`,
+    `<label>Volume<Slider /></label>`,
+    `<Slider {...props} />`,
+    `<RadioGroup aria-labelledby="plan" />`,
+    `<FieldSet><FieldLegend>Plan</FieldLegend><RadioGroup /></FieldSet>`,
+    `<fieldset><legend>Plan</legend><RadioGroup /></fieldset>`,
+    `<RadioGroup {...props} />`,
+    `<Progress value={40}><ProgressLabel>Uploading</ProgressLabel></Progress>`,
+    `<Progress value={40} aria-label="Uploading" />`,
+    `<Progress value={40}>{label}</Progress>`,
+    `<Meter value={3}><MeterLabel>Seats</MeterLabel><MeterValue /></Meter>`,
+    `<Meter {...props} />`,
+  ])("accepts a named widget: %s", async (code) => {
+    expect(await found(code, "accessibility/widget-name")).toEqual([])
+  })
+
+  it.each([
+    `<Combobox><ComboboxInput placeholder="Fruit" /></Combobox>`,
+    `<Combobox multiple><ComboboxChips><ComboboxChipsInput /></ComboboxChips></Combobox>`,
+    `<RadioGroup aria-label="Plan"><RadioGroupItem value="a" /></RadioGroup>`,
+    `<Input aria-label="" />`,
+    `<Checkbox aria-labelledby="" />`,
+  ])("flags an unlabelled control: %s", async (code) => {
+    expect(await found(code, "forms/control-label")).toHaveLength(1)
+  })
+
+  it.each([
+    `<Combobox><ComboboxInput aria-label="Fruit" /></Combobox>`,
+    `<><FieldLabel htmlFor="f">Fruit</FieldLabel><Combobox><ComboboxInput id="f" /></Combobox></>`,
+    `<><FieldLabel htmlFor="f">Fruit</FieldLabel><Combobox id="f"><ComboboxInput /></Combobox></>`,
+    `<><label htmlFor="a">A</label><RadioGroupItem id="a" value="a" /></>`,
+    `<FieldLabel><RadioGroupItem value="a" />A</FieldLabel>`,
+  ])("accepts a labelled control: %s", async (code) => {
+    expect(await found(code, "forms/control-label")).toEqual([])
+  })
+
+  it.each([
+    `<Button size="icon"><span><SearchIcon /></span></Button>`,
+    `<Button><span aria-hidden="true"><SearchIcon /></span></Button>`,
+    `<Button size="icon"><div><span>{open ? <XIcon /> : <MenuIcon />}</span></div></Button>`,
+    `<Button size="icon" aria-label=""><SearchIcon /></Button>`,
+  ])("flags an icon button with no name: %s", async (code) => {
+    expect(await found(code, "accessibility/icon-button-label")).toHaveLength(1)
+  })
+
+  it.each([
+    `<Button size="icon"><span className="sr-only">Search</span><SearchIcon /></Button>`,
+    `<Button size="icon"><span><SearchIcon /><span className="sr-only">Search</span></span></Button>`,
+    `<Button size="icon"><span role="img" aria-label="Search"><SearchIcon /></span></Button>`,
+    `<Button><span>{label}</span></Button>`,
+    `<Button size="icon" aria-label="Search"><span><SearchIcon /></span></Button>`,
+  ])("accepts a named icon button: %s", async (code) => {
+    expect(await found(code, "accessibility/icon-button-label")).toEqual([])
+  })
+
+  it("flags an overlay named by an empty string", async () => {
+    expect(await found(`<DialogContent aria-label="">Hi</DialogContent>`, "composition/overlay-title")).toHaveLength(1)
+  })
+})

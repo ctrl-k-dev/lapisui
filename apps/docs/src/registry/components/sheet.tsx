@@ -91,7 +91,7 @@ function ProfileSheet(p: { side: (typeof SIDES)[number] }) {
           <FieldGroup className="px-5">
             <Field>
               <FieldLabel htmlFor={`${id}-name`}>Name</FieldLabel>
-              <Input id={`${id}-name`} name="name" defaultValue="Ada Lovelace" />
+              <Input id={`${id}-name`} name="name" autoComplete="name" defaultValue="Ada Lovelace" />
             </Field>
             <Field>
               <FieldLabel htmlFor={`${id}-bio`}>Bio</FieldLabel>
@@ -242,7 +242,7 @@ export const sheetDoc = defineComponent({
                 jsx("FieldGroup", { className: "px-5" }, [
                   jsx("Field", {}, [
                     `<FieldLabel htmlFor="name">Name</FieldLabel>`,
-                    `<Input id="name" name="name" defaultValue="Ada Lovelace" />`,
+                    `<Input id="name" name="name" autoComplete="name" defaultValue="Ada Lovelace" />`,
                   ]),
                   jsx("Field", {}, [
                     `<FieldLabel htmlFor="bio">Bio</FieldLabel>`,

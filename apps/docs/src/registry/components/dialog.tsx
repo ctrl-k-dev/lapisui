@@ -63,11 +63,11 @@ function FormDemo(p: { title: string; description: string; showCloseButton: bool
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor={nameId}>Name</FieldLabel>
-              <Input id={nameId} name="name" defaultValue="Ada Lovelace" />
+              <Input id={nameId} name="name" autoComplete="name" defaultValue="Ada Lovelace" />
             </Field>
             <Field>
               <FieldLabel htmlFor={usernameId}>Username</FieldLabel>
-              <Input id={usernameId} name="username" defaultValue="@ada" />
+              <Input id={usernameId} name="username" autoComplete="username" defaultValue="@ada" />
             </Field>
           </FieldGroup>
           <DialogFooter>
@@ -221,11 +221,11 @@ export const dialogDoc = defineComponent({
                 jsx("FieldGroup", {}, [
                   jsx("Field", {}, [
                     `<FieldLabel htmlFor="name">Name</FieldLabel>`,
-                    `<Input id="name" name="name" defaultValue="Ada Lovelace" />`,
+                    `<Input id="name" name="name" autoComplete="name" defaultValue="Ada Lovelace" />`,
                   ]),
                   jsx("Field", {}, [
                     `<FieldLabel htmlFor="username">Username</FieldLabel>`,
-                    `<Input id="username" name="username" defaultValue="@ada" />`,
+                    `<Input id="username" name="username" autoComplete="username" defaultValue="@ada" />`,
                   ]),
                 ]),
                 jsx("DialogFooter", {}, [
