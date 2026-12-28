@@ -2485,13 +2485,9 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
                 )
               })}
           {actionsRow && (
-            <div
-              data-slot="log-viewer-line-actions"
-              className="absolute top-(--log-top) right-2 z-20 flex h-(--log-row-h) items-center font-sans"
-              style={{ "--log-top": px(actionsRow.item.start - offsetBase) } as React.CSSProperties}
-            >
+            <LineActions rowIndex={actionsRow.item.index + 1 + (grid ? 1 : 0)} top={actionsRow.item.start - offsetBase}>
               {ctx.lineActions!(actionsRow.line + 1)}
-            </div>
+            </LineActions>
           )}
         </div>
       </div>
@@ -2578,6 +2574,34 @@ function LogViewerToolbar({ className, children, ...props }: React.ComponentProp
       className={cn(
         "flex min-h-10 flex-wrap items-center gap-1 border-b bg-background px-2 py-1 text-foreground",
         className,
+/** The active row's `lineActions`. A second row element with that row's index, so the buttons sit in a cell. */
+function LineActions({ rowIndex, top, children }: { rowIndex: number; top: number; children: React.ReactNode }) {
+  const { apiRef } = useLogViewer("LogViewerContent")
+  const ref = React.useRef<HTMLDivElement>(null)
+  // The row can scroll or be filtered away while a button has focus: hand
+  // focus to the grid before the button leaves the DOM.
+  useIsoLayoutEffect(() => {
+    const el = ref.current
+    return () => {
+      if (el?.contains(document.activeElement)) apiRef.current?.focus()
+    }
+  }, [apiRef])
+  return (
+    <div
+      ref={ref}
+      role="row"
+      aria-rowindex={rowIndex}
+      data-slot="log-viewer-line-actions"
+      className="absolute top-(--log-top) right-2 z-20 flex h-(--log-row-h) items-center font-sans"
+      style={{ "--log-top": px(top) } as React.CSSProperties}
+    >
+      <div role="gridcell" className="flex items-center">
+        {children}
+      </div>
+    </div>
+  )
+}
+
       )}
       {...props}
     >
