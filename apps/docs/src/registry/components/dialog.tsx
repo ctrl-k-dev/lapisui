@@ -261,7 +261,7 @@ export const dialogDoc = defineComponent({
             <div
               tabIndex={0}
               aria-label="Terms of service"
-              className="-mx-4 flex max-h-[50vh] flex-col gap-4 overflow-y-auto px-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="-mx-4 flex max-h-[50vh] flex-col gap-4 overflow-y-auto px-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/75"
             >
               {TERMS.slice(0, p.sections).map((text, index) => (
                 <p key={index}>
@@ -296,7 +296,7 @@ export const dialogDoc = defineComponent({
                   tabIndex: 0,
                   "aria-label": "Terms of service",
                   className:
-                    "-mx-4 flex max-h-[50vh] flex-col gap-4 overflow-y-auto px-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                    "-mx-4 flex max-h-[50vh] flex-col gap-4 overflow-y-auto px-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/75",
                 },
                 TERMS.slice(0, p.sections).map(
                   (text, index) => `<p>\n${indent(`${index + 1}. ${text}`)}\n</p>`

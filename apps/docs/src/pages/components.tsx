@@ -152,7 +152,7 @@ export function ComponentsPage() {
             // inert and ignores the pointer, so clicks on it reach the link.
             <li
               key={doc.slug}
-              className="relative flex rounded-xl transition-shadow hover:ring-1 hover:ring-foreground/25 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50"
+              className="relative flex rounded-xl transition-shadow hover:ring-1 hover:ring-foreground/25 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/75"
             >
               <Card data-testid="component-card" data-slug={doc.slug} className="w-full">
                 <ComponentThumbnail slug={doc.slug} />

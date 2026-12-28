@@ -282,7 +282,7 @@ export const sheetDoc = defineComponent({
             <div
               tabIndex={0}
               aria-label="Changelog entries"
-              className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/75"
             >
               {CHANGELOG.slice(0, p.entries).map((entry) => (
                 <article key={entry.version} className="flex flex-col gap-1">
@@ -311,7 +311,7 @@ export const sheetDoc = defineComponent({
                 tabIndex: 0,
                 "aria-label": "Changelog entries",
                 className:
-                  "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/75",
               },
               CHANGELOG.slice(0, p.entries).map((entry) =>
                 jsx("article", { className: "flex flex-col gap-1" }, [

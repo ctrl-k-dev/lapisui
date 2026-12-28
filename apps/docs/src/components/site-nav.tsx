@@ -60,7 +60,7 @@ export function SiteNav({ id, onNavigate }: { id?: string; onNavigate?: () => vo
             className="flex flex-col gap-1"
           >
             <h2 id={headingId} className="flex">
-              <CollapsibleTrigger className="group/nav-trigger flex h-7 w-full items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-3.5 [&_svg]:shrink-0">
+              <CollapsibleTrigger className="group/nav-trigger flex h-7 w-full items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/75 [&_svg]:size-3.5 [&_svg]:shrink-0">
                 <ChevronRightIcon
                   className="transition-transform group-data-panel-open/nav-trigger:rotate-90 motion-reduce:transition-none"
                 />
