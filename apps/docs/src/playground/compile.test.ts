@@ -82,6 +82,32 @@ describe("toExampleModule", () => {
     expect(module).toContain("    <>\n      <Switch checked={open} />")
   })
 
+  it("imports BarChart and friends from Lapis, and a ReferenceLine from recharts, in the data-first pages", () => {
+    const lapis = toExampleModule(
+      'const latency = [{ day: "Mon", api: 182 }]\n\n<LineChart title="p95" data={latency} category="day" series={["api"]}>\n  <ReferenceLine y={250} />\n</LineChart>',
+      ["LineChart"]
+    )
+    expect(lapis).toContain('import { ReferenceLine } from "recharts"')
+    expect(lapis).toContain('import { LineChart } from "@ctrl-k/lapis"')
+
+    const bar = toExampleModule('<BarChart title="Visitors" data={[]} category="month" series={["new"]} />', ["BarChart"])
+    expect(bar).toContain('import { BarChart } from "@ctrl-k/lapis"')
+    expect(bar).not.toContain("recharts")
+    // Without the entry's imports the tag alone decides.
+    expect(toExampleModule('<AreaChart data={[]} category="q" series={["a"]} />', [])).toContain(
+      'import { AreaChart } from "@ctrl-k/lapis"'
+    )
+  })
+
+  it("keeps BarChart from recharts in snippets composed with ChartContainer", () => {
+    const module = toExampleModule(
+      '<ChartContainer config={chartConfig}>\n  <BarChart data={data}>\n    <XAxis dataKey="month" />\n    <Bar dataKey="new" />\n  </BarChart>\n</ChartContainer>',
+      ["ChartContainer"]
+    )
+    expect(module).toContain('import { Bar, BarChart, XAxis } from "recharts"')
+    expect(module).toContain('import { ChartContainer } from "@ctrl-k/lapis"')
+  })
+
   it("compiles the generated module for every registry scenario", () => {
     const failures: string[] = []
     for (const doc of registry) {

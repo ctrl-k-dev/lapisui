@@ -67,6 +67,13 @@ const RECHARTS = [
   "YAxis",
   "ZAxis",
 ]
+/**
+ * Lapis charts that share a name with a Recharts chart. Inside `ChartContainer`
+ * (or `ResponsiveContainer`) the name is Recharts'; on its own it is Lapis'.
+ */
+const LAPIS_CHARTS = ["BarChart", "LineChart", "AreaChart"]
+/** Recharts names that Lapis exports too. Next to a Lapis chart alone they are Lapis'. */
+const SHARED_NAMES = ["Label", "Tooltip"]
 const RECHARTS_TYPES = ["PieLabelRenderProps", "TooltipProps", "LegendProps"]
 
 /** Lowercase Lapis exports a snippet may use without listing them in `imports`. */
@@ -139,11 +146,19 @@ export function inferImports(code: string, entryImports: readonly string[]): Imp
   for (const name of REACT_HOOKS) if (need(name)) react.add(name)
   for (const name of RECHARTS_TYPES) if (need(name)) chartTypes.add(name)
   // `Label`, `Tooltip` and `Legend` exist in both: recharts only inside a recharts chart.
-  const usesRecharts = [...tags].some((tag) => tag.endsWith("Chart") && RECHARTS.includes(tag))
+  // `BarChart`, `LineChart` and `AreaChart` too: see LAPIS_CHARTS.
+  const composed = tags.has("ChartContainer") || tags.has("ResponsiveContainer")
+  const isLapisChart = (name: string) => !composed && LAPIS_CHARTS.includes(name)
+  const usesRecharts = [...tags].some((tag) => tag.endsWith("Chart") && RECHARTS.includes(tag) && !isLapisChart(tag))
+  // Elements passed to a Lapis chart as children (a `ReferenceLine`) come from recharts too.
+  const usesLapisChart = [...tags].some(isLapisChart)
+  const fromRecharts = (name: string) =>
+    RECHARTS.includes(name) && tags.has(name) && (usesRecharts || (usesLapisChart && !SHARED_NAMES.includes(name)))
   for (const name of used) {
     if (own.has(name) || lapis.has(name) || name === "React") continue
     if (/^[A-Z][A-Za-z0-9]*Icon$/.test(name)) icons.add(name)
-    else if (usesRecharts && RECHARTS.includes(name) && tags.has(name)) charts.add(name)
+    else if (isLapisChart(name) && tags.has(name)) lapis.add(name)
+    else if (fromRecharts(name)) charts.add(name)
     else if (/^[A-Z]/.test(name) && tags.has(name)) lapis.add(name)
   }
 

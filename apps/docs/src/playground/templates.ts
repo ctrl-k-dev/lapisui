@@ -65,9 +65,9 @@ export default function App() {
 `
 
 const dashboard = `import { TrendingUpIcon } from "lucide-react"
-import { Bar, BarChart, CartesianGrid, XAxis } from "recharts"
 import {
   Badge,
+  BarChart,
   Card,
   CardAction,
   CardContent,
@@ -75,10 +75,6 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
 } from "@ctrl-k/lapis"
 
 const data = [
@@ -89,10 +85,6 @@ const data = [
   { month: "May", revenue: 26.9 },
   { month: "Jun", revenue: 31.4 },
 ]
-
-const chartConfig = {
-  revenue: { label: "Revenue (k€)", color: "var(--chart-1)" },
-} satisfies ChartConfig
 
 export default function App() {
   return (
@@ -108,14 +100,13 @@ export default function App() {
         </CardAction>
       </CardHeader>
       <CardContent>
-        <ChartContainer config={chartConfig} className="h-56 w-full">
-          <BarChart data={data} accessibilityLayer>
-            <CartesianGrid vertical={false} />
-            <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
-            <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
-            <Bar dataKey="revenue" fill="var(--color-revenue)" radius={4} maxBarSize={32} />
-          </BarChart>
-        </ChartContainer>
+        <BarChart
+          aria-label="Revenue by month"
+          data={data}
+          category="month"
+          series={[{ key: "revenue", label: "Revenue (k€)" }]}
+          chartClassName="h-56 w-full"
+        />
       </CardContent>
       <CardFooter className="text-sm text-muted-foreground">
         Monthly revenue grew from €18.6k in January to €31.4k in June.
