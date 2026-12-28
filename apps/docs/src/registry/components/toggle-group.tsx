@@ -366,7 +366,7 @@ export const toggleGroupDoc = defineComponent({
     notes: [
       "WCAG 4.1.2 Name, Role, Value: icon-only items need an `aria-label` each; the icon itself is decorative.",
       "WCAG 2.5.3 Label in Name: abbreviated items (\"M\" for Monday) get the full name as `aria-label`. Speech-input users may say the visible letter, so keep abbreviations predictable.",
-      "WCAG 1.4.11 Non-text Contrast: pressed items use a `bg-muted` fill. Use the `outline` variant (or check 3:1) so pressed and unpressed items are distinguishable.",
+      "WCAG 1.4.11 Non-text Contrast: pressed items have a `bg-muted` fill and a 1px `foreground` outline. The fill alone is about 1.1:1; the outline reaches 3:1 in both variants, also when items are joined with `spacing={0}`.",
       "WCAG 1.4.1 Use of Color: a tone tells items apart but never alone: keep the name (\"R42\") in the item. Pressed toned items fill with the tone and switch to `tone-foreground` text (4.5:1 in both themes); the tone border reaches 3:1 against the page.",
       "WCAG 2.1.1 Keyboard: arrow keys move focus but don't change the pressed state; users press Space or Enter. Explain this pattern if the group behaves like a radio set.",
       "WCAG 2.5.8 Target Size: with `size=\"sm\"` and `spacing={0}` items are at least 32px wide and touch each other. Keep the default size on touch layouts.",
