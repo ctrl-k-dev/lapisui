@@ -263,7 +263,7 @@ export const toastDoc = defineComponent({
       { key: "Escape", action: "Dismisses the focused toast." },
     ],
     aria: [
-      "The viewport is a `role=\"region\"` landmark labelled \"Notifications\" with `aria-live=\"polite\"`, so new toasts are announced without interrupting.",
+      "The viewport is a `role=\"region\"` landmark labelled \"Notifications\" (translate it with `label` on `Toaster`, and the × buttons with `closeLabel`) with `aria-live=\"polite\"`, so new toasts are announced without interrupting.",
       "Each toast renders `role=\"dialog\"` (non-modal), labelled by its title and described by its description.",
       "`priority: \"high\"` toasts use `role=\"alertdialog\"` and are also announced assertively via a hidden `role=\"alert\"` element.",
       "The close button is labelled \"Close toast\"; type icons are `aria-hidden`.",

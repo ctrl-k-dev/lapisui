@@ -111,11 +111,11 @@ export const dialogDoc = defineComponent({
   anatomy: [
     { name: "Dialog", description: "Root. Holds the open state (`open`, `defaultOpen`, `onOpenChange`, `modal`)." },
     { name: "DialogTrigger", description: "Opens the dialog. Use `render` to show it as a Button." },
-    { name: "DialogContent", description: "The popup, portalled with a blurred backdrop. `showCloseButton` adds the × button." },
+    { name: "DialogContent", description: "The popup, portalled with a blurred backdrop. `showCloseButton` adds the × button; `closeLabel` translates its name." },
     { name: "DialogHeader", description: "Stacks the title and description." },
     { name: "DialogTitle", description: "Heading. Gives the dialog its accessible name." },
     { name: "DialogDescription", description: "Supporting text. Gives the dialog its accessible description." },
-    { name: "DialogFooter", description: "Action row on a muted band. `showCloseButton` adds a Close button." },
+    { name: "DialogFooter", description: "Action row on a muted band. `showCloseButton` adds a Close button; `closeLabel` translates its text." },
     { name: "DialogClose", description: "Closes the dialog. Use `render` to show it as a Button." },
   ],
   scenarios: [

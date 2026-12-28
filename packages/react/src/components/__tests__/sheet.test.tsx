@@ -74,4 +74,15 @@ describe("Sheet", () => {
     await user.click(screen.getByRole("button", { name: "Open" }));
     await expectNoAxeViolations(await screen.findByRole("dialog"));
   });
+
+  it("names its close button with closeLabel", async () => {
+    render(
+      <Sheet open>
+        <SheetContent closeLabel="Fermer">
+          <SheetTitle>Filters</SheetTitle>
+        </SheetContent>
+      </Sheet>
+    );
+    expect(await screen.findByRole("button", { name: "Fermer" })).toBeInTheDocument();
+  });
 });

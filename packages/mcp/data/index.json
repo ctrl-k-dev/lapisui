@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-26T17:39:16.012Z",
+ "generatedAt": "2026-12-28T01:33:23.494Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.7.0"
@@ -5778,7 +5778,7 @@
     },
     {
      "name": "CommandDialog",
-     "description": "Dialog wrapper for a palette that renders the `Command` root itself: put `CommandInput`, `CommandList`, ... directly inside. Takes `open`, `onOpenChange`, `title`, `description`, `showCloseButton`, and `commandProps` for the root (e.g. `{ shouldFilter: false }`)."
+     "description": "Dialog wrapper for a palette that renders the `Command` root itself: put `CommandInput`, `CommandList`, ... directly inside. Takes `open`, `onOpenChange`, `title`, `description`, `showCloseButton`, `closeLabel`, and `commandProps` for the root (e.g. `{ shouldFilter: false }`)."
     },
     {
      "name": "CommandInput",
@@ -6010,7 +6010,7 @@
     },
     {
      "name": "DialogContent",
-     "description": "The popup, portalled with a blurred backdrop. `showCloseButton` adds the × button."
+     "description": "The popup, portalled with a blurred backdrop. `showCloseButton` adds the × button; `closeLabel` translates its name."
     },
     {
      "name": "DialogHeader",
@@ -6026,7 +6026,7 @@
     },
     {
      "name": "DialogFooter",
-     "description": "Action row on a muted band. `showCloseButton` adds a Close button."
+     "description": "Action row on a muted band. `showCloseButton` adds a Close button; `closeLabel` translates its text."
     },
     {
      "name": "DialogClose",
@@ -11934,7 +11934,7 @@
     },
     {
      "name": "SheetContent",
-     "description": "Portalled modal panel with backdrop. Takes `side` and `showCloseButton`."
+     "description": "Portalled modal panel with backdrop. Takes `side`, `showCloseButton` and `closeLabel`, which translates the × button's name."
     },
     {
      "name": "SheetHeader",
@@ -13966,7 +13966,7 @@
      }
     ],
     "aria": [
-     "The viewport is a `role=\"region\"` landmark labelled \"Notifications\" with `aria-live=\"polite\"`, so new toasts are announced without interrupting.",
+     "The viewport is a `role=\"region\"` landmark labelled \"Notifications\" (translate it with `label` on `Toaster`, and the × buttons with `closeLabel`) with `aria-live=\"polite\"`, so new toasts are announced without interrupting.",
      "Each toast renders `role=\"dialog\"` (non-modal), labelled by its title and described by its description.",
      "`priority: \"high\"` toasts use `role=\"alertdialog\"` and are also announced assertively via a hidden `role=\"alert\"` element.",
      "The close button is labelled \"Close toast\"; type icons are `aria-hidden`.",

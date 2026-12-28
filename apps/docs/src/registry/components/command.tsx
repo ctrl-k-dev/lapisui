@@ -182,7 +182,7 @@ export const commandDoc = defineComponent({
   ],
   anatomy: [
     { name: "Command", description: "Root. Handles filtering and keyboard navigation (cmdk). Takes `loop`, `filter`, `shouldFilter`." },
-    { name: "CommandDialog", description: "Dialog wrapper for a palette that renders the `Command` root itself: put `CommandInput`, `CommandList`, ... directly inside. Takes `open`, `onOpenChange`, `title`, `description`, `showCloseButton`, and `commandProps` for the root (e.g. `{ shouldFilter: false }`)." },
+    { name: "CommandDialog", description: "Dialog wrapper for a palette that renders the `Command` root itself: put `CommandInput`, `CommandList`, ... directly inside. Takes `open`, `onOpenChange`, `title`, `description`, `showCloseButton`, `closeLabel`, and `commandProps` for the root (e.g. `{ shouldFilter: false }`)." },
     { name: "CommandInput", description: "Search field with a leading search icon." },
     { name: "CommandList", description: "Scrollable listbox that holds the groups." },
     { name: "CommandEmpty", description: "Shown when no items match. Place it next to CommandList; it reads the filter state from `Command`." },
