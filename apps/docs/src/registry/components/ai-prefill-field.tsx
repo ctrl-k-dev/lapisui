@@ -393,6 +393,7 @@ export const aiPrefillFieldDoc = defineComponent({
       "Confidence is text plus an icon (\"Low confidence\" with an alert icon); the icon is `aria-hidden`. Colour is never the only signal.",
       "With `explainer`, the AI label is a button named \"<label>, show explanation\" that opens a Popover on click or Enter, not on hover.",
       "The wrapper sets `data-ai-generated` while the value came from AI, for styling, analytics and review steps.",
+      "State changes are announced in a `role=\"status\"` region (\"Suggested by AI, checked\", \"Edited by you\"). The starting state is not.",
       "Buttons are `type=\"button\"`, so they never submit the surrounding form.",
     ],
     notes: [
@@ -400,7 +401,8 @@ export const aiPrefillFieldDoc = defineComponent({
       "WCAG 2.4.6 Headings and Labels / 4.1.2 Name, Role, Value: the field name is part of every button's accessible name.",
       "WCAG 3.3.4 Error Prevention: AI values are marked for review, and the original suggestion can always be restored.",
       "Windows High Contrast / forced colors: the 2px gradient edge falls back to `CanvasText`.",
-      "The meta row is not a live region. Changing between states moves no focus; after Revert focus stays on the button's position in the row.",
+      "WCAG 2.4.3 Focus Order: Confirm and Revert disappear when pressed, so focus moves to the meta row they were in; the next Tab continues from there. Typing in the field never moves focus.",
+      "WCAG 4.1.3 Status Messages: confirming, editing and reverting are announced.",
     ],
   },
 })
