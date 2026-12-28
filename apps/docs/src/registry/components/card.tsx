@@ -39,11 +39,11 @@ function LoginCard(p: { size: "default" | "sm"; title: string; showSignUp: boole
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor={`${id}-email`}>Email</FieldLabel>
-              <Input id={`${id}-email`} type="email" placeholder="m@example.com" required />
+              <Input id={`${id}-email`} type="email" autoComplete="email" placeholder="m@example.com" required />
             </Field>
             <Field>
               <FieldLabel htmlFor={`${id}-password`}>Password</FieldLabel>
-              <Input id={`${id}-password`} type="password" required />
+              <Input id={`${id}-password`} type="password" autoComplete="current-password" required />
             </Field>
           </FieldGroup>
         </form>
@@ -195,11 +195,11 @@ export const cardDoc = defineComponent({
               jsx("FieldGroup", {}, [
                 jsx("Field", {}, [
                   `<FieldLabel htmlFor="email">Email</FieldLabel>`,
-                  `<Input id="email" type="email" placeholder="m@example.com" required />`,
+                  `<Input id="email" type="email" autoComplete="email" placeholder="m@example.com" required />`,
                 ]),
                 jsx("Field", {}, [
                   `<FieldLabel htmlFor="password">Password</FieldLabel>`,
-                  `<Input id="password" type="password" required />`,
+                  `<Input id="password" type="password" autoComplete="current-password" required />`,
                 ]),
               ])
             )
