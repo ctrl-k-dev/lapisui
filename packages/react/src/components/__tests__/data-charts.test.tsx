@@ -1,0 +1,530 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import { Bar, BarChart as RechartsBarChart, ReferenceLine } from "recharts";
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
+
+import { AreaChart } from "@ctrl-k/lapis-react/components/area-chart";
+import { BarChart } from "@ctrl-k/lapis-react/components/bar-chart";
+import {
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@ctrl-k/lapis-react/components/chart";
+import { DonutChart } from "@ctrl-k/lapis-react/components/donut-chart";
+import { LineChart } from "@ctrl-k/lapis-react/components/line-chart";
+import type { ChartQuery } from "@ctrl-k/lapis-react/lib/chart-data";
+
+import { expectNoAxeViolations } from "./axe";
+
+type Row = { month: string; new: number; returning: number | null; note?: string };
+const rows: Row[] = [
+  { month: "Jan", new: 1240, returning: 860 },
+  { month: "Feb", new: 1380, returning: null },
+  { month: "Mar", new: 1610, returning: 1050 },
+];
+const browsers = [
+  { browser: "Chrome", visitors: 4620 },
+  { browser: "Safari", visitors: 2310 },
+  { browser: "Firefox", visitors: 1180 },
+];
+
+const css = (root: Element) => root.querySelector("style")?.innerHTML ?? "";
+const marks = (root: Element, selector: string) => [...root.querySelectorAll(selector)];
+const legend = (root: Element) => root.querySelector<HTMLElement>(".recharts-legend-wrapper");
+const ticks = (root: Element, axis: "x" | "y") =>
+  marks(root, `.recharts-${axis}Axis-tick-labels .recharts-cartesian-axis-tick-value`).map((t) => t.textContent);
+
+let warn: ReturnType<typeof vi.spyOn>;
+beforeEach(() => {
+  // jsdom has no layout. Recharts draws nothing in a box without a size, and
+  // measures its ticks and legend.
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    const [width, height] = this.closest(".recharts-legend-wrapper")
+      ? [100, 24]
+      : this instanceof SVGElement || this.id === "recharts_measurement_span"
+        ? [(this.textContent?.length ?? 0) * 7, 14]
+        : [600, 300];
+    return { width, height, top: 0, left: 0, right: width, bottom: height, x: 0, y: 0, toJSON() {} } as DOMRect;
+  });
+  warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+});
+afterEach(() => vi.restoreAllMocks());
+
+const charts: [string, string, (props: Record<string, unknown>) => ReactNode][] = [
+  ["BarChart", "bar-chart", (p) => <BarChart data={rows} category="month" series={["new", "returning"]} {...p} />],
+  ["LineChart", "line-chart", (p) => <LineChart data={rows} category="month" series={["new", "returning"]} {...p} />],
+  ["AreaChart", "area-chart", (p) => <AreaChart data={rows} category="month" series={["new", "returning"]} {...p} />],
+  ["DonutChart", "donut-chart", (p) => <DonutChart data={browsers} category="browser" value="visitors" {...p} />],
+];
+
+describe.each(charts)("%s", (name, slot, chart) => {
+  const states = (query: Partial<ChartQuery<unknown>>) =>
+    chart({ title: "Sales", data: undefined, query: { data: undefined, ...query } });
+  const data = name === "DonutChart" ? browsers : rows;
+
+  it("is a figure named by its title and described by its description", () => {
+    render(chart({ title: "Sales", description: "Up and to the right", className: "max-w-xl", id: "sales" }));
+    const figure = screen.getByRole("figure", { name: "Sales" });
+    expect(figure).toHaveAccessibleDescription("Up and to the right");
+    expect(figure).toHaveAttribute("data-slot", slot);
+    expect(figure).toHaveAttribute("id", "sales");
+    expect(figure).toHaveClass("max-w-xl");
+    // The focusable plot carries the name too.
+    expect(within(figure).getByRole("application", { name: "Sales" })).toBeInTheDocument();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("takes aria-label or aria-labelledby, and warns without a name", () => {
+    const { rerender } = render(chart({ "aria-label": "Sales" }));
+    expect(screen.getByRole("figure", { name: "Sales" })).toBeInTheDocument();
+    rerender(
+      <>
+        <h2 id="card">Card title</h2>
+        {chart({ "aria-labelledby": "card" })}
+      </>
+    );
+    expect(screen.getByRole("figure", { name: "Card title" })).toBeInTheDocument();
+    expect(warn).not.toHaveBeenCalled();
+    rerender(chart({}));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(`${name}: a chart needs a name`));
+  });
+
+  it("shows a skeleton at the plot's size while pending", () => {
+    const { container } = render(chart({ title: "Sales", data: undefined, query: { data: undefined, isPending: true }, chartClassName: "h-40" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Loading chart");
+    expect(screen.getByRole("status")).toHaveClass("h-40", "w-full");
+    expect(container.querySelector("[data-slot=skeleton]")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("shows an error with a retry that keeps focus in the chart", async () => {
+    const refetch = vi.fn();
+    render(states({ error: new Error("500"), refetch }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load the data");
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(refetch).toHaveBeenCalledExactlyOnceWith();
+    expect(screen.getByRole("figure")).toHaveFocus();
+  });
+
+  it("has no retry button without refetch", () => {
+    render(states({ error: "x" }));
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("shows the empty message for data and for a query", () => {
+    const { rerender, container } = render(chart({ title: "Sales", data: [] }));
+    expect(screen.getByText("No data")).toBeInTheDocument();
+    rerender(states({ data: [], isPending: false }));
+    expect(screen.getByText("No data")).toBeInTheDocument();
+    expect(container.querySelector("[data-slot=chart]")).toBeNull();
+  });
+
+  it("keeps the last rows after a failed refresh", async () => {
+    const refetch = vi.fn();
+    const { container } = render(states({ data, error: new Error("x"), refetch }));
+    expect(container.querySelector("[data-slot=chart]")).toBeInTheDocument();
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load the data");
+    const retry = screen.getByRole("button", { name: "Retry" });
+    await userEvent.click(retry);
+    expect(refetch).toHaveBeenCalledOnce();
+    expect(retry).toHaveFocus();
+  });
+
+  it("is busy while refetching", () => {
+    const { rerender } = render(states({ data, isFetching: true }));
+    expect(screen.getByRole("figure")).toHaveAttribute("aria-busy", "true");
+    rerender(states({ data, isFetching: false }));
+    expect(screen.getByRole("figure")).not.toHaveAttribute("aria-busy");
+  });
+
+  it("translates its texts", () => {
+    const labels = { loading: "Laden", empty: "Leer", error: "Fehler", retry: "Nochmal" };
+    const { rerender } = render(chart({ title: "T", labels, data: undefined, query: { data: undefined } }));
+    expect(screen.getByRole("status")).toHaveTextContent("Laden");
+    rerender(chart({ title: "T", labels, data: [] }));
+    expect(screen.getByText("Leer")).toBeInTheDocument();
+    rerender(chart({ title: "T", labels, data: undefined, query: { data: undefined, error: 1, refetch() {} } }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Fehler");
+    expect(screen.getByRole("button", { name: "Nochmal" })).toBeInTheDocument();
+  });
+
+  it.each(["top", "bottom", "left", "right"])("puts the legend at the %s", (position) => {
+    const { container } = render(chart({ title: "T", legend: position }));
+    const wrapper = legend(container)!;
+    const list = wrapper.firstElementChild!;
+    const side = position === "left" || position === "right";
+    expect(list.classList.contains("flex-col")).toBe(side);
+    expect(list.classList.contains("flex-wrap")).toBe(!side);
+    expect(wrapper.style[position === "left" ? "left" : position === "right" ? "right" : position === "top" ? "top" : "bottom"]).not.toBe("");
+  });
+
+  it("has a legend at the bottom by default, and none when false", () => {
+    const { container, rerender } = render(chart({ title: "T" }));
+    expect(legend(container)?.style.bottom).not.toBe("");
+    rerender(chart({ title: "T", legend: false }));
+    expect(legend(container)).toBeNull();
+  });
+
+  it("caps the table at 100 rows and says so", () => {
+    const many = Array.from({ length: 250 }, (_, i) => ({ month: `m${i}`, browser: `b${i}`, new: i, returning: 1, visitors: i }));
+    const { rerender } = render(chart({ title: "T", data: many }));
+    const table = screen.getByRole("table", { name: "T" });
+    expect(within(table).getAllByRole("row")).toHaveLength(101);
+    expect(within(table).getByText("First 100 of 250 rows")).toBeInTheDocument();
+    expect(table.parentElement).toHaveClass("sr-only");
+    rerender(chart({ title: "T", data: many, labels: { truncated: (a: number, b: number) => `${a}/${b}` } }));
+    expect(screen.getByText("100/250")).toBeInTheDocument();
+  });
+
+  it("renders on the server and hydrates cleanly", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const element = chart({ title: "Sales", patterns: name === "LineChart" ? undefined : true });
+    const html = renderToString(element);
+    expect(html).toContain("<table");
+    const host = document.body.appendChild(document.createElement("div"));
+    host.innerHTML = html;
+    const root = await act(async () => hydrateRoot(host, element));
+    expect(error).not.toHaveBeenCalled();
+    act(() => root.unmount());
+    host.remove();
+  });
+
+  it("has no axe violations, drawn or not", async () => {
+    const { container, rerender } = render(chart({ title: "Sales", description: "D" }));
+    await expectNoAxeViolations(container);
+    for (const query of [{}, { error: 1, refetch() {} }, { data: [] }, { data, error: 1, refetch() {} }]) {
+      rerender(states(query));
+      await expectNoAxeViolations(container);
+    }
+  });
+});
+
+describe("series charts", () => {
+  it("writes the table with formatted values and blank gaps", () => {
+    render(
+      <BarChart
+        title="T"
+        data={rows}
+        category="month"
+        series={["new", { key: "returning", label: "Came back" }]}
+        valueFormat={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }}
+        categoryFormat={(m) => m.toUpperCase()}
+        locale="en-US"
+      />
+    );
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Month", "New", "Came back"]);
+    expect(screen.getAllByRole("row").slice(1).map((r) => r.textContent)).toEqual(["JAN$1,240$860", "FEB$1,380", "MAR$1,610$1,050"]);
+  });
+
+  it("formats the axes: compact by default, as given by a function", () => {
+    const props = { title: "T", data: rows, category: "month", series: ["new"], locale: "en-US" } as const;
+    const { container, rerender } = render(<BarChart {...props} categoryFormat={(m) => `${m}!`} />);
+    expect(ticks(container, "x")).toEqual(["Jan!", "Feb!", "Mar!"]);
+    expect(ticks(container, "y")).toContain("1.5K");
+    rerender(<BarChart {...props} valueFormat={(n) => `${n} ms`} />);
+    expect(ticks(container, "y")).toContain("1500 ms");
+  });
+
+  it("hides the legend for one series", () => {
+    const { container } = render(<BarChart title="T" data={rows} category="month" series={["new"]} />);
+    expect(legend(container)).toBeNull();
+  });
+
+  it("keeps a pinned color when a series before it goes away", () => {
+    const series = [{ key: "new", tone: 1 }, { key: "returning", tone: 2 }] as const;
+    const { container, rerender } = render(<BarChart title="T" data={rows} category="month" series={series} />);
+    expect(css(container)).toContain("--color-s1: var(--chart-2);");
+    rerender(<BarChart title="T" data={rows} category="month" series={series.slice(1)} />);
+    expect(css(container)).toContain("--color-s0: var(--chart-2);");
+  });
+
+  it("mutes series past the fifth and warns", () => {
+    const data = [{ x: "a", a: 1, b: 2, c: 3, d: 4, e: 5, f: 6 }];
+    const { container } = render(<LineChart title="T" data={data} category="x" series={["a", "b", "c", "d", "e", "f"]} />);
+    expect(css(container)).toContain("--color-s4: var(--chart-5);");
+    expect(css(container)).toContain("--color-s5: var(--muted-foreground);");
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("6 series, but only 5"));
+  });
+
+  it("warns about a column of numeric strings", () => {
+    const data = [{ x: "a", v: "1.5" as unknown as number }];
+    render(<LineChart title="T" data={data} category="x" series={["v"]} />);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"v" has no numbers'));
+  });
+
+  it("keeps data and column names out of the style element, and out of the marks", () => {
+    const evil = "}</style><img src=x onerror=alert(1)>";
+    const data = [
+      { [evil]: evil, "p95 (ms).api": 5, fill: "red", width: 999, style: "color:red" },
+      { [evil]: "b", "p95 (ms).api": 7, fill: "red", width: 999, style: "color:red" },
+    ] as unknown as { [evil]: string; "p95 (ms).api": number }[];
+    const { container } = render(
+      <>
+        <BarChart title="T" data={data} category={evil} series={["p95 (ms).api"]} />
+        <DonutChart title="T" data={data} category={evil} value="p95 (ms).api" />
+      </>
+    );
+    const styles = marks(container, "style").map((s) => s.innerHTML);
+    expect(styles).toHaveLength(2);
+    for (const style of styles) {
+      expect(style).not.toMatch(/img|p95|<|red/);
+      for (const [, key] of style.matchAll(/--color-([^:]+):/g)) expect(key).toMatch(/^s\d$/);
+    }
+    expect(container.querySelector("img")).toBeNull();
+    const bars = marks(container, ".recharts-bar-rectangle path");
+    expect(bars).toHaveLength(2);
+    expect(bars[0]).toHaveAttribute("fill", "var(--color-s0)");
+    expect(Number(bars[0]!.getAttribute("width"))).toBeLessThanOrEqual(24);
+    expect(screen.getAllByText("P95 (ms).api").length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ["LineChart", ".recharts-line-curve", <LineChart key="l" title="T" data={rows} category="month" series={["returning"]} curve="linear" />],
+    ["AreaChart", ".recharts-area-curve", <AreaChart key="a" title="T" data={rows} category="month" series={["returning"]} curve="linear" />],
+  ])("%s leaves a gap for null", (_name, curve, element) => {
+    const { container } = render(element);
+    const d = container.querySelector(curve)!.getAttribute("d")!;
+    // Two separate points, no line through a zero.
+    expect(d.match(/M/g)).toHaveLength(2);
+  });
+
+  it("draws children in the chart, positioned by category", () => {
+    const { container } = render(
+      <BarChart title="T" data={rows} category="month" series={["new"]}>
+        <ReferenceLine y={1500} label="Goal" />
+        <ReferenceLine x="Feb" />
+      </BarChart>
+    );
+    expect(marks(container, ".recharts-reference-line-line")).toHaveLength(2);
+    expect(screen.getByText("Goal")).toBeInTheDocument();
+  });
+
+  it("shows the hovered row in the tooltip, also when categories repeat", () => {
+    const data = [
+      { year: 2024, v: 1500 },
+      { year: 2024, v: 2500 },
+    ];
+    const { container } = render(
+      <LineChart title="T" data={data} category="year" series={["v"]} valueFormat={(n) => `${n} ms`} categoryFormat={(y) => `FY${y}`} />
+    );
+    const surface = screen.getByRole("application");
+    act(() => surface.focus());
+    fireEvent.keyDown(surface, { key: "ArrowRight" });
+    const tooltip = container.querySelector(".recharts-tooltip-wrapper")!;
+    expect(tooltip).toHaveTextContent("FY2024");
+    expect(tooltip).toHaveTextContent("2500 ms");
+    expect(tooltip).toHaveTextContent("V");
+  });
+});
+
+describe("Chart parts", () => {
+  it("keeps the composed legend and tooltip as they were unless asked", () => {
+    const composed = (legendProps = {}, tooltipProps = {}) => (
+      <ChartContainer config={{ new: { label: "New", color: "var(--chart-1)" } }}>
+        <RechartsBarChart data={rows}>
+          <ChartTooltip defaultIndex={0} content={<ChartTooltipContent {...tooltipProps} />} />
+          <ChartLegend content={<ChartLegendContent {...legendProps} />} />
+          <Bar dataKey="new" isAnimationActive={false} />
+        </RechartsBarChart>
+      </ChartContainer>
+    );
+    const { container, rerender } = render(composed());
+    const list = () => legend(container)!.firstElementChild!;
+    const tooltip = () => container.querySelector(".recharts-tooltip-wrapper")!;
+    expect(list().className).toBe("flex items-center justify-center gap-4 pt-3");
+    expect(tooltip()).toHaveTextContent((1240).toLocaleString());
+    expect(tooltip().querySelector(".justify-between")!.className).toBe("flex flex-1 justify-between leading-none items-center");
+    rerender(composed({ orientation: "vertical" }, { valueFormatter: (n: number) => `${n} ms` }));
+    expect(list().className).toBe("flex flex-col items-start gap-2");
+    expect(tooltip()).toHaveTextContent("1240 ms");
+  });
+});
+
+describe("BarChart", () => {
+  it("draws only the grid lines across the values", () => {
+    const props = { title: "T", data: rows, category: "month", series: ["new"] } as const;
+    const { container, rerender } = render(<BarChart {...props} />);
+    expect(container.querySelector(".recharts-cartesian-grid-horizontal")).toBeInTheDocument();
+    expect(container.querySelector(".recharts-cartesian-grid-vertical")).toBeNull();
+    rerender(<BarChart {...props} orientation="horizontal" />);
+    expect(container.querySelector(".recharts-cartesian-grid-horizontal")).toBeNull();
+    expect(container.querySelector(".recharts-cartesian-grid-vertical")).toBeInTheDocument();
+    expect(ticks(container, "y")).toEqual(["Jan", "Feb", "Mar"]);
+  });
+
+  it("labels every bar, or the total of every stack", () => {
+    const props = { title: "T", data: rows, category: "month", series: ["new", "returning"], valueLabels: true, locale: "en-US" } as const;
+    const text = (root: Element) => marks(root, ".recharts-label-list text").map((t) => t.textContent);
+    const { container, rerender } = render(<BarChart {...props} />);
+    expect(text(container)).toEqual(["1,240", "1,380", "1,610", "860", "1,050"]);
+    rerender(<BarChart {...props} stacked />);
+    expect(text(container)).toEqual(["2,100", "1,380", "2,660"]);
+    // The bar that carries the totals is neither a series nor a tooltip row.
+    expect(legend(container)).toHaveTextContent(/^NewReturning$/);
+    rerender(<BarChart {...props} data={[{ month: "Jan", new: 0, returning: null }]} />);
+    expect(text(container)).toEqual(["0"]);
+  });
+
+  it("leaves room past horizontal bars for their labels", () => {
+    const { container } = render(
+      <BarChart title="T" data={rows} category="month" series={["new"]} orientation="horizontal" valueLabels valueFormat={(n) => `${n} milliseconds`} />
+    );
+    const plotEnd = Math.max(...marks(container, ".recharts-cartesian-grid-vertical line").map((l) => Number(l.getAttribute("x1"))));
+    expect(600 - plotEnd).toBeGreaterThan("1240 milliseconds".length * 6);
+  });
+
+  it("fills with patterns", () => {
+    const { container } = render(<BarChart title="T" data={rows} category="month" series={["new"]} patterns />);
+    expect(container.querySelector(".recharts-bar-rectangle path")).toHaveAttribute("fill", "var(--pattern-s0)");
+  });
+});
+
+describe("LineChart", () => {
+  const long = Array.from({ length: 31 }, (_, i) => ({ x: i, a: i, b: 31 - i }));
+
+  it("tells lines apart by dash and marker, and shows the marker in the legend", () => {
+    const { container } = render(<LineChart title="T" data={rows} category="month" series={["new", "returning"]} />);
+    expect(marks(container, ".recharts-line-curve").map((l) => l.getAttribute("stroke-dasharray"))).toEqual([null, "6 3"]);
+    expect(marks(container, "[data-marker=circle]")).toHaveLength(3);
+    expect(marks(container, "[data-marker=square]")).toHaveLength(2);
+    expect(legend(container)!.querySelector("circle")).toBeInTheDocument();
+  });
+
+  it("drops markers past 30 points, and shows the dash in the legend instead", () => {
+    const { container, rerender } = render(<LineChart title="T" data={long} category="x" series={["a", "b"]} />);
+    expect(marks(container, "[data-marker]")).toHaveLength(0);
+    expect(marks(legend(container)!, "line").map((l) => l.getAttribute("stroke-dasharray"))).toEqual([null, "6 3"]);
+    rerender(<LineChart title="T" data={long} category="x" series={["a", "b"]} markers />);
+    expect(marks(container, "[data-marker]")).toHaveLength(62);
+    rerender(<LineChart title="T" data={rows} category="month" series={["new"]} markers={false} />);
+    expect(marks(container, "[data-marker]")).toHaveLength(0);
+  });
+});
+
+describe("AreaChart", () => {
+  it("shows patterns in the legend, and a point for a single row", () => {
+    const { container, rerender } = render(<AreaChart title="T" data={rows} category="month" series={["new", "returning"]} patterns />);
+    expect(marks(legend(container)!, "rect").map((r) => r.getAttribute("fill"))).toEqual(["var(--pattern-s0)", "var(--pattern-s1)"]);
+    rerender(<AreaChart title="T" data={rows.slice(0, 1)} category="month" series={["new"]} />);
+    expect(marks(container, "[data-marker]")).toHaveLength(1);
+  });
+
+  it("stacks unless told not to", () => {
+    const max = (root: Element) => ticks(root, "y").at(-1);
+    const props = { title: "T", data: rows, category: "month", series: ["new", "returning"], locale: "en-US" } as const;
+    const { container, rerender } = render(<AreaChart {...props} />);
+    expect(max(container)).toBe("5K");
+    rerender(<AreaChart {...props} stacked={false} />);
+    expect(max(container)).toBe("2.5K");
+  });
+});
+
+describe("DonutChart", () => {
+  const labels = (root: Element) => marks(root, "[data-slot=chart-slice-label]").map((t) => t.textContent);
+  const total = (root: Element) => root.querySelector("[data-slot=chart-total]")?.textContent;
+
+  it("labels slices and shows the total", () => {
+    const { container, rerender } = render(<DonutChart title="T" data={browsers} category="browser" value="visitors" locale="en-US" />);
+    expect(labels(container)).toEqual(["Chrome4,620", "Safari2,310", "Firefox1,180"]);
+    expect(total(container)).toBe("8,110Visitors");
+    rerender(<DonutChart title="T" data={browsers} category="browser" value="visitors" locale="en-US" total="All" sliceLabels={false} />);
+    expect(total(container)).toBe("8,110All");
+    expect(labels(container)).toEqual([]);
+    rerender(<DonutChart title="T" data={browsers} category="browser" value="visitors" total={false} />);
+    expect(total(container)).toBeUndefined();
+    rerender(<DonutChart title="T" data={browsers} category="browser" value="visitors" variant="pie" />);
+    expect(total(container)).toBeUndefined();
+  });
+
+  it("folds the tail into a muted Other, but keeps every row in the table", () => {
+    const data = [9, 1, 8, 7, 2, 6].map((v, i) => ({ name: `n${i}`, v }));
+    const { container } = render(<DonutChart title="T" data={data} category="name" value="v" labels={{ other: "Rest" }} />);
+    expect(labels(container)).toEqual(["n09", "n28", "n37", "n56", "Rest3"]);
+    expect(css(container)).toContain("--color-s4: var(--muted-foreground);");
+    expect(screen.getAllByRole("row")).toHaveLength(7);
+  });
+
+  it("ignores null and negative values, warns about negatives, and is empty without any slice", () => {
+    const data = [{ n: "a", v: 5 }, { n: "b", v: null }, { n: "c", v: -3 }];
+    const { container, rerender } = render(<DonutChart title="T" data={data} category="n" value="v" />);
+    expect(labels(container)).toEqual(["a5"]);
+    expect(legend(container)).toBeNull();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("negative value"));
+    rerender(<DonutChart title="T" data={data.slice(1)} category="n" value="v" />);
+    expect(screen.getByText("No data")).toBeInTheDocument();
+  });
+});
+
+/* Types: checked by `tsc`, never run. */
+
+// TanStack Query v5's UseQueryResult, trimmed to the discriminating fields.
+type RefetchOptions = { throwOnError?: boolean; cancelRefetch?: boolean };
+type QueryBase<D, E> = {
+  data: D | undefined;
+  dataUpdatedAt: number;
+  error: E | null;
+  isFetching: boolean;
+  isPending: boolean;
+  isError: boolean;
+  isSuccess: boolean;
+  fetchStatus: "fetching" | "paused" | "idle";
+  status: "pending" | "error" | "success";
+  refetch: (options?: RefetchOptions) => Promise<QueryResult<D, E>>;
+  promise: Promise<D>;
+};
+type QueryResult<D, E = Error> =
+  | (QueryBase<D, E> & { data: undefined; error: null; isPending: true; isError: false; isSuccess: false; status: "pending" })
+  | (QueryBase<D, E> & { data: undefined; error: E; isPending: false; isError: true; isSuccess: false; status: "error" })
+  | (QueryBase<D, E> & { data: D; error: E; isPending: false; isError: true; isSuccess: false; status: "error" })
+  | (QueryBase<D, E> & { data: D; error: null; isPending: false; isError: false; isSuccess: true; status: "success" })
+  | (QueryBase<D, E> & { data: D; error: null; isPending: false; isError: false; isSuccess: true; status: "success"; isPlaceholderData: true });
+
+function useQuery<D>(options: { queryFn: () => Promise<D> }): QueryResult<NoInfer<D>> {
+  throw new Error(`types only ${options.queryFn}`);
+}
+
+interface Metric {
+  day: Date;
+  api: number;
+  search?: number | null;
+  region: string;
+}
+
+export function TypeTests({ metrics }: { metrics: readonly Metric[] }) {
+  const query = useQuery({ queryFn: async (): Promise<Metric[]> => [] });
+  expectTypeOf(query).toExtend<ChartQuery<Metric>>();
+  return (
+    <>
+      <LineChart title="T" query={query} category="day" series={["api", { key: "search", tone: 3 }]} categoryFormat={(day) => day.toISOString()} />
+      <LineChart title="T" query={useQuery({ queryFn: async (): Promise<Metric[]> => [] })} category="region" series={["api"]} categoryFormat={(r) => r.trim()} />
+      <BarChart<Metric> title="T" data={metrics} category="region" series={["search"]} />
+      <DonutChart title="T" query={query} category="region" value="api" />
+      <AreaChart title="T" data={[{ x: "a", y: 1 }] as const} category="x" series={["y"]} />
+      {/* @ts-expect-error unknown category */}
+      <LineChart title="T" query={query} category="nope" series={["api"]} />
+      {/* @ts-expect-error unknown series */}
+      <BarChart title="T" data={metrics} category="day" series={["nope"]} />
+      {/* @ts-expect-error not a number column */}
+      <BarChart title="T" data={metrics} category="day" series={["region"]} />
+      {/* @ts-expect-error unknown key in an object */}
+      <AreaChart title="T" data={metrics} category="day" series={[{ key: "nope" }]} />
+      {/* @ts-expect-error tones are 1 to 5 */}
+      <AreaChart title="T" data={metrics} category="day" series={[{ key: "api", tone: 6 }]} />
+      {/* @ts-expect-error not a number column */}
+      <DonutChart title="T" data={metrics} category="region" value="region" />
+      {/* @ts-expect-error data and query together */}
+      <BarChart title="T" data={metrics} query={query} category="day" series={["api"]} />
+      {/* @ts-expect-error neither data nor query */}
+      <BarChart title="T" category="day" series={["api"]} />
+      {/* @ts-expect-error lines have no patterns */}
+      <LineChart title="T" data={metrics} category="day" series={["api"]} patterns />
+    </>
+  );
+}

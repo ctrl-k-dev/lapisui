@@ -64,11 +64,11 @@ Three things follow:
 | `title` | `ReactNode` | | Shown above the chart and used as its name. In a Card with its own title, pass `aria-label` or `aria-labelledby` instead. A development warning fires when there is no name. |
 | `description` | `ReactNode` | | The takeaway, under the title. |
 | `legend` | `"top" \| "right" \| "bottom" \| "left" \| false` | `"bottom"` with two or more series, else `false` | |
-| `valueFormat` | `Intl.NumberFormatOptions \| (value: number) => string` | locale number | Tooltip, labels and table. The axis uses the same format, with compact notation when options are given or by default. |
-| `categoryFormat` | `(value) => string` | `String` | Axis, tooltip, legend (donut) and table. |
+| `valueFormat` | `Intl.NumberFormatOptions \| (value: number) => string` | locale number | Tooltip, labels and table. The axis uses the same format, with compact notation (three significant digits) when options are given or by default. |
+| `categoryFormat` | `(value: T[category]) => string` | `String` | Axis, tooltip, legend (donut) and table. |
 | `locale` | `Intl.LocalesArgument` | runtime locale | |
 | `patterns` | `boolean` | `false` | Textured fills. Not on `LineChart`, which uses dashes and markers. |
-| `labels` | `{ loading, empty, error, retry }`, each `ReactNode` | English | For translation. |
+| `labels` | `{ loading, empty, error, retry }`, each `ReactNode`, and `truncated: (shown, total) => ReactNode` | English | For translation. `truncated` is the caption of a table that was cut short. |
 | `className` | `string` | | Layout of the root. |
 | `chartClassName` | `string` | `h-64 w-full` | Size of the plot. Every state uses it, so nothing jumps. |
 
@@ -77,23 +77,23 @@ Three things follow:
 `series` is an array of column keys, or objects where a key needs more: `{ key, label?, tone? }`.
 
 - **Label:** the key in sentence case (`returningUsers` becomes "Returning users") unless given.
-- **Colour:** `tone` 1–5, else the position in the array. It maps to `--chart-N`. Pin `tone` when a filter can remove series, so the others keep their colours.
+- **Colour:** `tone` 1–5, else the position in the array. It maps to `--chart-N`. Pin `tone` when a filter can remove series, so the others keep their colours. An unpinned series whose position is already pinned by another takes the first free colour.
 - **More than five:** colours are never reused. Extra series are drawn in `--muted-foreground`, with a development warning that says to group them or split the chart.
 
 ### Per chart
 
 | Component | Props |
 |---|---|
-| `BarChart` | `orientation="vertical" \| "horizontal"`, `stacked`, `valueLabels` |
+| `BarChart` | `orientation="vertical" \| "horizontal"`, `stacked`, `valueLabels` (each bar's value, or the total of each stack) |
 | `LineChart` | `curve="smooth" \| "linear" \| "step"`, `markers` (default: on up to 30 points) |
 | `AreaChart` | `curve`, `stacked` (default `true`) |
-| `DonutChart` | `value` (instead of `series`), `variant="donut" \| "pie"`, `sliceLabels` (default `true`), `total` (`ReactNode` caption under the summed value; `false` hides it) |
+| `DonutChart` | `value` (instead of `series`), `variant="donut" \| "pie"`, `sliceLabels` (default `true`), `total` (`ReactNode` caption under the summed value, by default the `value` key in sentence case; `false` hides both) |
 
-`DonutChart` draws at most five slices. With more rows it keeps the four largest, in data order, and sums the rest into "Other" (`labels.other`).
+`DonutChart` draws at most five slices. With more rows it keeps the four largest, in data order, and sums the rest into "Other" (`labels.other`, a string), drawn in `--muted-foreground` so it never takes a real category's colour. Rows without a value above zero get no slice; if none has one, the chart is empty. Its legend defaults to `"bottom"` with two or more slices. Slices under 3% are named by the legend rather than a label, unless the legend is off, and the total turns compact when it does not fit the hole.
 
 ### Escape hatches
 
-1. `children` on the bar, line and area charts: Recharts elements drawn in the same chart, such as a `ReferenceLine`.
+1. `children` on the bar, line and area charts: Recharts elements drawn in the same chart, such as a `ReferenceLine`. They share the axes but not the rows, so position them by category and value. When category values repeat or are not strings, numbers or dates, the category axis counts rows from 0; dates are positioned by timestamp.
 2. `ChartContainer` and its parts, unchanged, for any other chart.
 
 ### `ChartQuery<T>`
@@ -122,15 +122,17 @@ If the response has another shape, use the query's own `select`.
 ## Mechanism
 
 - **Files:** `components/{bar,line,area,donut}-chart.tsx`, over `lib/chart-frame.tsx` (figure, states, legend, table) and `lib/chart-data.ts` (pure: series, formats, donut folding). They render through the existing `ChartContainer`, `ChartTooltip` and `ChartLegend`.
-- **Internal keys:** series and slices are `s0`, `s1`… in the `ChartConfig`, and marks read values through accessor functions. `ChartContainer` writes config keys into a `<style>` element and CSS variable names, so a column called `p95 (ms)` would break and a category from user data must never get there. Dots in a column name also keep working, since Recharts would otherwise read them as a path.
-- **Small additions to the parts:** `ChartTooltipContent` gets `valueFormatter`, and `ChartLegendContent` a vertical layout and wrapping. Existing output is unchanged.
-- **Axis width:** Recharts' `width="auto"`, so callers don't measure labels.
+- **Internal keys:** series and slices are `s0`, `s1`… in the `ChartConfig`, and the rows are copied into `{ category, s0, s1… }` for Recharts. `ChartContainer` writes config keys into a `<style>` element and CSS variable names, so a column called `p95 (ms)` would break and a category from user data must never get there. Copying the rows, rather than reading the caller's through accessor functions, also keeps Recharts from reading dots in a column name as a path, and from spreading a column called `fill` or `style` into the marks, which it does with every row it draws.
+- **Repeated categories:** Recharts looks up the hovered row by its category, so the tooltip would show the first "Mon" for every "Mon". The axis switches to row indexes when values repeat.
+- **Small additions to the parts:** `ChartTooltipContent` gets `valueFormatter`, and `ChartLegendContent` `orientation="vertical"` and `wrap`. Existing output is unchanged.
+- **Axis width:** Recharts' `width="auto"`, so callers don't measure labels. Horizontal bars shorten category names past 24 characters on the axis; the tooltip and table have them in full. Value ticks use round steps (`niceTicks="snap125"`).
+- **Donut size:** the radius comes from the container's width and height, not Recharts' plot area. The plot area depends on the legend's size, and the legend re-renders with the pie, so reading it there loops forever.
 
 ## Accessibility
 
 - The root is a `<figure>`, named by `title`, `aria-label` or `aria-labelledby`.
 - The same rows are rendered as a visually hidden `<table>` with formatted values. It is capped at 100 rows and its caption says when it is cut short. This replaces a job the docs could only ask for.
-- Lines always differ by dash and, up to 30 points, by marker. The legend shows the marker. Slices are labelled directly.
+- Lines always differ by dash and, up to 30 points, by marker. The legend shows the marker, or a piece of the dashed line when there are no markers. Slices are labelled directly.
 - Retry is a Lapis `Button`. Loading is announced politely; an error uses `role="alert"`.
 - No entry animation.
 
