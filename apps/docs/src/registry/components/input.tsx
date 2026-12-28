@@ -12,6 +12,13 @@ import { control, defineComponent, defineScenario, jsx, nd } from "../define"
 
 const TYPES = ["text", "email", "password", "number", "search", "tel", "url"] as const
 
+/** WCAG 1.3.5: the input purpose for the types that hold the user's own details. */
+const AUTOCOMPLETE: Partial<Record<(typeof TYPES)[number], string>> = {
+  email: "email",
+  tel: "tel",
+  password: "current-password",
+}
+
 const disabled = control.boolean("disabled", "Disabled", false, {
   description: "Prevents editing and removes the input from the tab order.",
 })
@@ -29,6 +36,7 @@ function LabelledInput(p: {
       <FieldLabel htmlFor={id}>{p.label}</FieldLabel>
       <Input
         id={id}
+        autoComplete="username"
         placeholder={p.placeholder}
         disabled={p.disabled}
         required={p.required}
@@ -48,6 +56,7 @@ function InvalidInput(p: { invalid: boolean; value: string; error: string }) {
         key={p.value}
         id={id}
         type="email"
+        autoComplete="email"
         defaultValue={p.value}
         aria-invalid={p.invalid || undefined}
         aria-describedby={p.invalid ? `${id}-error` : undefined}
@@ -112,6 +121,7 @@ export const inputDoc = defineComponent({
       render: (p) => (
         <Input
           type={p.type}
+          autoComplete={AUTOCOMPLETE[p.type]}
           placeholder={p.placeholder}
           aria-label={p.ariaLabel}
           disabled={p.disabled}
@@ -121,6 +131,7 @@ export const inputDoc = defineComponent({
       code: (p) =>
         jsx("Input", {
           type: nd(p.type, "text"),
+          autoComplete: AUTOCOMPLETE[p.type],
           placeholder: p.placeholder || undefined,
           "aria-label": p.ariaLabel || undefined,
           disabled: p.disabled,
@@ -154,6 +165,7 @@ export const inputDoc = defineComponent({
           jsx("FieldLabel", { htmlFor: "username" }, p.label),
           jsx("Input", {
             id: "username",
+            autoComplete: "username",
             placeholder: p.placeholder || undefined,
             required: p.required,
             disabled: p.disabled,
@@ -187,6 +199,7 @@ export const inputDoc = defineComponent({
           jsx("Input", {
             id: "email",
             type: "email",
+            autoComplete: "email",
             defaultValue: p.value,
             "aria-invalid": p.invalid,
             "aria-describedby": p.invalid ? "email-error" : undefined,

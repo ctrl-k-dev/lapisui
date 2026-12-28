@@ -91,6 +91,32 @@ export const RULES = [
     docsPath: "/components/button",
   },
   {
+    id: "accessibility/link-not-button",
+    title: "Links styled as buttons stay links",
+    summary:
+      "Don't render `Button` as an anchor or router `Link`: Base UI gives it `role=\"button\"`, so it leaves link lists and is announced as a button. Put `buttonVariants()` on the `<a>` or `Link`.",
+    severity: "error",
+    category: "accessibility",
+    checks: ["review"],
+    bad: `<Button nativeButton={false} render={<a href="/docs" />}>Docs</Button>`,
+    good: `<a href="/docs" className={buttonVariants()}>Docs</a>`,
+    source: "apps/docs/src/registry/components/button.tsx (a11y), WCAG 4.1.2",
+    docsPath: "/components/button",
+  },
+  {
+    id: "accessibility/widget-name",
+    title: "Sliders, radio groups, progress bars and meters need a name",
+    summary:
+      "`Progress` and `Meter` take a `ProgressLabel`/`MeterLabel` or `aria-label`. `RadioGroup` takes `aria-labelledby`, `aria-label` or a surrounding `FieldSet` with `FieldLegend`. `Slider` takes `aria-label` or `aria-labelledby`; `FieldLabel htmlFor` does not reach its thumb.",
+    severity: "error",
+    category: "accessibility",
+    checks: ["review"],
+    bad: `<Progress value={40} />`,
+    good: `<Progress value={40}>\n  <ProgressLabel>Uploading</ProgressLabel>\n</Progress>`,
+    source: "packages/react/src/components, WCAG 4.1.2",
+    docsPath: "/guides/accessibility",
+  },
+  {
     id: "icons/data-icon",
     title: "Icons next to button text use data-icon",
     summary:
@@ -125,7 +151,7 @@ export const RULES = [
     category: "forms",
     checks: ["review"],
     bad: `<Input placeholder="Email" />`,
-    good: `<Field>\n  <FieldLabel htmlFor="email">Email</FieldLabel>\n  <Input id="email" type="email" />\n</Field>`,
+    good: `<Field>\n  <FieldLabel htmlFor="email">Email</FieldLabel>\n  <Input id="email" type="email" autoComplete="email" />\n</Field>`,
     source: ".agents/skills/shadcn/rules/forms.md, WCAG 1.3.1 / 4.1.2",
     docsPath: "/components/field",
   },
@@ -158,7 +184,7 @@ export const RULES = [
     id: "composition/no-as-child",
     title: "Use render, not asChild",
     summary:
-      "Lapis is built on Base UI: replace a part's element with the `render` prop (`render={<a href=\"/\" />}`), not Radix's `asChild`. Add `nativeButton={false}` when a button renders a non-button.",
+      "Lapis is built on Base UI: replace a part's element with the `render` prop (`render={<Button />}`), not Radix's `asChild`. Don't render `Button` as a link; style the `<a>` with `buttonVariants()`.",
     severity: "error",
     category: "composition",
     checks: ["oxlint", "review"],

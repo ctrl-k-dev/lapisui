@@ -190,7 +190,7 @@ const conventions = {
     "@ctrl-k/lapis-react/components/* and @ctrl-k/lapis/components/* (shadcn CLI paths only)",
     "@/components/ui/* (vendored shadcn copies)",
   ],
-  primitives: "Base UI: compose with the `render` prop (render={<a href=\"/\" />}), never `asChild`.",
+  primitives: "Base UI: compose with the `render` prop (render={<Button />}), never `asChild`.",
   icons: "lucide-react. Inside Button, icons take data-icon=\"inline-start\" | \"inline-end\" and no size classes.",
   forms: "TanStack Form via useForm from @ctrl-k/lapis; layout with FieldGroup + Field + FieldLabel.",
   lint: "Apps lint with oxlint + @ctrl-k/lapis-oxlint-config (see /guides/linting).",
