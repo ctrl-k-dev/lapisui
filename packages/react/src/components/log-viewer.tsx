@@ -274,6 +274,8 @@ const GROUP_LEVELS: Record<LevelGroup, readonly LogLevelFilter[]> = {
   error: ["error", "fatal"],
   warn: ["warn"],
   info: ["info", "none"],
+/** The problem kind whose icon stands for a level. */
+const LEVEL_KIND: Partial<Record<LogLevel, LogMarkerKind>> = { warn: "warning", error: "error", fatal: "error" }
   debug: ["debug", "trace"],
 }
 const GROUP_LABEL: Record<LevelGroup, string> = {
@@ -1204,7 +1206,11 @@ const LogRow = React.memo(function LogRow(p: LogRowProps) {
   const { display, line } = p
   const kind = markerKind(p.markerCode)
   const label = kind ? (kind === "custom" ? "Marker" : MARKER_LABELS[kind]) : null
-  const Icon = kind ? KIND_ICON[kind] : null
+  // Without a marker (a `parseLine` level, or detectors off) the level still
+  // needs a shape, not only a colour. Continuation lines sit under their
+  // entry's icon.
+  const iconKind = kind ?? (p.continuation || !p.level ? null : (LEVEL_KIND[p.level] ?? null))
+  const Icon = iconKind ? KIND_ICON[iconKind] : null
   const wrapMode: LogWrap = p.wrap === "off" && p.expanded ? "char" : p.wrap
   const truncated = p.wrap === "off" && !p.expanded && display.text.length > p.truncateAt
   const hidden = truncated ? display.text.length - p.truncateAt : 0
@@ -1230,7 +1236,7 @@ const LogRow = React.memo(function LogRow(p: LogRowProps) {
       />
       <span className="ml-[3px] flex h-(--log-row-h) w-[14px] shrink-0 items-center">
         {Icon && (
-          <Icon aria-hidden="true" className={cn("size-3.5", kind && KIND_COLOR[kind])} />
+          <Icon aria-hidden="true" className={cn("size-3.5", iconKind && KIND_COLOR[iconKind])} />
         )}
       </span>
       {p.showNumbers && (

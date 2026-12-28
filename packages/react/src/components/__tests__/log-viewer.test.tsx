@@ -150,6 +150,34 @@ describe("LogViewer: rendering", () => {
   })
 })
 
+  it("puts the level's icon on error and warning rows without a marker", async () => {
+    const store = await storeWith("E one\nW two\nI three\nF four")
+    const levels = { E: "error", W: "warn", I: "info", F: "fatal" } as const
+    render(
+      <LogViewer
+        store={store}
+        defaultFollow={false}
+        parseLine={(text) => ({ level: levels[text[0] as keyof typeof levels], message: text.slice(2) })}
+      />,
+    )
+    await waitFor(() => expect(rows()).toHaveLength(4))
+    const icon = (n: number) => row(n)!.querySelector('[data-slot="log-viewer-gutter"] svg')?.getAttribute("class")
+    expect(row(1)).not.toHaveAttribute("data-marker")
+    expect(icon(1)).toContain("lucide-circle-x")
+    expect(icon(2)).toContain("lucide-triangle-alert")
+    expect(icon(3)).toBeUndefined()
+    expect(icon(4)).toContain("lucide-circle-x")
+  })
+
+  it("leaves continuation lines under their entry's icon", async () => {
+    const store = await storeWith("ERROR boom\n    at run (a.ts:1)\nINFO ok")
+    render(<LogViewer store={store} defaultFollow={false} />)
+    await waitFor(() => expect(rows()).toHaveLength(3))
+    expect(row(2)).toHaveAttribute("data-level", "error")
+    expect(row(1)!.querySelector("svg")).not.toBeNull()
+    expect(row(2)!.querySelector("svg")).toBeNull()
+  })
+
 describe("LogViewer: keyboard", () => {
   it("moves the active line and tracks it with aria-activedescendant", async () => {
     const store = await storeWith(BUILD)
