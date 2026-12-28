@@ -708,6 +708,9 @@ describe("LogViewer: JSON grid", () => {
     fireEvent.keyDown(g, { key: "ArrowRight" })
     await waitFor(() => expect(g.getAttribute("aria-activedescendant")).toBe(`${row(1)!.id}-c2`))
     expect(document.getElementById(g.getAttribute("aria-activedescendant")!)).toHaveTextContent("GET")
+    // The next line isn't JSON, so it has no cells: the row is active instead.
+    fireEvent.keyDown(g, { key: "ArrowDown" })
+    await waitFor(() => expect(g.getAttribute("aria-activedescendant")).toBe(row(2)!.id))
   })
 
   it("shows structured lines as message plus fields without columns", async () => {

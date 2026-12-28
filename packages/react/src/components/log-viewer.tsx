@@ -2349,9 +2349,10 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
   const selLo = ctx.selection ? Math.min(ctx.selection.anchor, ctx.selection.focus) : -1
   const selHi = ctx.selection ? Math.max(ctx.selection.anchor, ctx.selection.focus) : -1
   const rowIdFor = (line: number) => `${id}-row-${line}`
-  const activeRendered = ctx.activeLine >= 0 && rows.some((r) => r.line === ctx.activeLine)
-  const activeDescendant = activeRendered
-    ? grid && activeCol > 0
+  const activeRow = ctx.activeLine >= 0 ? rows.find((r) => r.line === ctx.activeLine) : undefined
+  const activeDescendant = activeRow
+    ? // A line that isn't valid JSON has no cells, so the row itself is active.
+      grid && activeCol > 0 && activeRow.display.kind === "grid"
       ? `${rowIdFor(ctx.activeLine)}-c${activeCol}`
       : rowIdFor(ctx.activeLine)
     : undefined
