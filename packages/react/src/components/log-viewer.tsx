@@ -1355,7 +1355,8 @@ const LogRow = React.memo(function LogRow(p: LogRowProps) {
       data-selected={p.selected || undefined}
       className={cn(
         "absolute top-0 left-0 flex h-(--log-h) translate-y-(--log-top)",
-        p.wrap === "off" && !p.expanded && !p.grid ? "w-max min-w-full" : "w-full",
+        // As wide as the content where it scrolls sideways, so the sticky gutter stays put.
+        p.grid || (p.wrap === "off" && !p.expanded) ? "w-max min-w-full" : "w-full",
         "data-[level=error]:bg-destructive/5 data-[level=fatal]:bg-destructive/5 data-[level=warn]:bg-log-warning/5",
         "data-selected:bg-primary/15 data-active:bg-foreground/5 data-active:shadow-[inset_2px_0_0_var(--color-ring)] forced-colors:data-active:outline forced-colors:data-active:outline-1 forced-colors:data-selected:outline forced-colors:data-selected:outline-1",
       )}
@@ -2129,8 +2130,9 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
       case "cellLeft":
       case "cellRight": {
         if (!grid) return false
-        const max = grid.length
-        setActiveCol((c) => Math.max(0, Math.min(max, c + (action === "cellRight" ? 1 : -1))))
+        const col = Math.max(0, Math.min(grid.length, activeCol + (action === "cellRight" ? 1 : -1)))
+        setActiveCol(col)
+        revealColumn(col)
         if (ctx.activeLine < 0) moveActive(0, false)
         return true
       }
@@ -2154,6 +2156,22 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
         ctx.goToMarker(PROBLEM_KINDS, 1)
         return true
       case "prevProblem":
+  /** Scrolls a grid column into view, clear of the sticky gutter (column 0). */
+  const revealColumn = (col: number) => {
+    const el = scrollRef.current
+    if (!el || !grid) return
+    if (col === 0) {
+      el.scrollLeft = 0
+      return
+    }
+    // Offsets past the gutter, which covers the start of the viewport.
+    let start = 0
+    for (let c = 0; c < col - 1; c++) start += grid[c].width + colGap
+    const end = start + grid[col - 1].width - (width - gutterPx)
+    if (el.scrollLeft > start || end > start) el.scrollLeft = start
+    else if (el.scrollLeft < end) el.scrollLeft = end
+  }
+
         ctx.goToMarker(PROBLEM_KINDS, -1)
         return true
       case "nextWarning":
@@ -2343,14 +2361,14 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
         onCopy={onCopy}
       >
         {grid && (
-          <div role="rowgroup" className="sticky top-0 z-20 bg-log-background">
+          <div role="rowgroup" className="sticky top-0 z-20 w-max min-w-full bg-log-background">
             <div
               role="row"
               aria-rowindex={1}
               data-slot="log-viewer-header"
               className="flex h-(--log-row-h) border-b font-sans text-xs font-medium text-log-muted"
             >
-              <div role="columnheader" aria-colindex={1} className="w-(--log-gutter-w) shrink-0">
+              <div role="columnheader" aria-colindex={1} className="sticky left-0 z-10 w-(--log-gutter-w) shrink-0 bg-log-background">
                 <span className="sr-only">Line</span>
               </div>
               {grid.map((col, c) => (
