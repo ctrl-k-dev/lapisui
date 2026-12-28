@@ -2682,7 +2682,7 @@ function LogViewerViewControls() {
     return keys.length ? keyLabel(keys[0]) : undefined
   }
   return (
-    <div className="flex items-center gap-1" data-slot="log-viewer-view-controls">
+    <div className="flex flex-wrap items-center gap-1" data-slot="log-viewer-view-controls">
       <Button
         type="button"
         variant="ghost"
