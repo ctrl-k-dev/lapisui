@@ -474,6 +474,7 @@ export const comboboxDoc = defineComponent({
       "WCAG 1.3.1 / 4.1.2: give the input an accessible name. Use a visible `FieldLabel` with `htmlFor` → `ComboboxInput` `id` and `id` → `aria-labelledby`, so the name holds while the list is open (axe `label` fails without it once the placeholder disappears, as in the chips input). Fall back to `aria-label` only where the purpose is visually obvious.",
       "WCAG 4.1.2: an icon-only button with no name fails axe `button-name` (critical). Keep the default trigger/clear labels or replace them, never set them to an empty string.",
       "WCAG 4.1.3 Status Messages: `ComboboxEmpty` is visible text. Consider also announcing the result count through a live region for long lists.",
+      "WCAG 2.4.7 Focus Visible: the highlighted option has a 1px inset ring in `ring` on top of its fill, which alone is about 1.1:1. Keep the ring if you restyle items.",
       "WCAG 2.1.1 Keyboard: every option can be reached and chosen without a pointer.",
       "Don't select a value automatically while the user types; they should confirm with Enter or a click.",
     ],

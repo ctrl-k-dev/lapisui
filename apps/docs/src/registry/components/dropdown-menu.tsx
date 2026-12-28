@@ -427,6 +427,7 @@ export const dropdownMenuDoc = defineComponent({
     ],
     notes: [
       "WCAG 2.1.1 Keyboard: every item can be reached with arrow keys and typeahead. Items use roving focus, so Tab leaves the menu.",
+      "WCAG 2.4.7 Focus Visible: the highlighted item has a 1px inset ring in `ring` on top of its fill, which alone is about 1.1:1. Keep the ring if you restyle items, destructive ones included.",
       "WCAG 2.4.3 Focus Order: closing the menu returns focus to the trigger.",
       "WCAG 1.4.1 Use of Color: destructive items are red, so make sure their label also says what they do (\"Delete\", \"Log out\").",
       "WCAG 2.5.1 Pointer Gestures / 2.1.1: submenus open on click and with ArrowRight, not only on hover, so they work on touch and keyboard.",
