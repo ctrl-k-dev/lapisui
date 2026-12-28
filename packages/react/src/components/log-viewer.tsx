@@ -1204,7 +1204,7 @@ function RunSpan({ run, text }: { run: RenderRun; text: string }) {
     <span
       data-tone={run.tone}
       className={cn(
-        run.tone && "text-tone",
+        run.tone && "text-log-tone",
         run.style?.color && "text-(--log-fg)",
         run.style?.backgroundColor && "bg-(--log-bg)",
         run.className,
@@ -1237,6 +1237,18 @@ const levelBarClass: Partial<Record<LogLevel, string>> = {
 /**
  * The screen reader name of a row's gutter: the line number, the level and
  * the problem kind (when it says more than the level), then the time.
+/**
+ * One tint per row, never stacked: every text colour is tested at 4.5:1 on
+ * each of these (packages/tokens/test/log-contrast.test.ts). They are faint,
+ * so the gutter bars are what marks the active and selected rows.
+ */
+function rowTint(p: { selected: boolean; active: boolean; level: LogLevel | null }): string | undefined {
+  if (p.selected) return "bg-primary/6 dark:bg-primary/15"
+  if (p.active) return "bg-foreground/5"
+  if (p.level === "error" || p.level === "fatal") return "bg-destructive/5"
+  if (p.level === "warn") return "bg-log-warning/5"
+}
+
  * Empty parts are left out. `trailing` adds a separator before the text.
  */
 function rowName(parts: {
@@ -1418,8 +1430,8 @@ const LogRow = React.memo(function LogRow(p: LogRowProps) {
         "absolute top-0 left-0 flex h-(--log-h) translate-y-(--log-top)",
         // As wide as the content where it scrolls sideways, so the sticky gutter stays put.
         p.grid || (p.wrap === "off" && !p.expanded) ? "w-max min-w-full" : "w-full",
-        "data-[level=error]:bg-destructive/5 data-[level=fatal]:bg-destructive/5 data-[level=warn]:bg-log-warning/5",
-        "data-selected:bg-primary/15 data-active:bg-foreground/5 data-active:shadow-[inset_2px_0_0_var(--color-ring)] forced-colors:data-active:outline forced-colors:data-active:outline-1 forced-colors:data-selected:outline forced-colors:data-selected:outline-1",
+        rowTint(p),
+        "forced-colors:data-active:outline forced-colors:data-active:outline-1 forced-colors:data-selected:outline forced-colors:data-selected:outline-1",
       )}
       style={
         { "--log-top": px(p.top), "--log-h": px(p.height), "--log-row-h": px(p.rowHeight) } as React.CSSProperties

@@ -123,7 +123,7 @@ describe("LogViewer: rendering", () => {
     expect(text.querySelector(".text-log-ansi-red")).toHaveTextContent("red")
     const tone = text.querySelector('[data-tone="2"]')
     expect(tone).toHaveTextContent("deploy-7f3a")
-    expect(tone).toHaveClass("text-tone")
+    expect(tone).toHaveClass("text-log-tone")
   })
 
   it("truncates long lines in wrap off and expands them", async () => {
