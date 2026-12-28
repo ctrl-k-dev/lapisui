@@ -19,6 +19,7 @@ import {
   type ChartConfig,
 } from "@ctrl-k/lapis-react/components/chart"
 import {
+  MAX_COLORS,
   MAX_TABLE_ROWS,
   buildSlices,
   humanizeKey,
@@ -97,7 +98,11 @@ function DonutChart<T extends object, C extends ChartCategoryKey<T> = ChartCateg
       "DonutChart: rows with a negative value are left out, since a slice can't show one. Use a BarChart for values below zero."
   )
 
+  // All five colors, drawn or not: a pattern goes by its position in the config.
   const config: ChartConfig = {}
+  for (let slot = 0; slot < MAX_COLORS; slot++) {
+    config[`s${slot}`] = { color: `var(--chart-${slot + 1})` }
+  }
   const drawn: Slice[] = slices.map((slice) => {
     const name = slice.other ? (labels?.other ?? "Other") : formatCategory(slice.raw)
     config[slice.id] = { label: name, color: slice.color }

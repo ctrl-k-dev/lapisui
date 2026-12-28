@@ -545,6 +545,18 @@ describe("DonutChart", () => {
     expect(screen.getAllByRole("row")).toHaveLength(7);
   });
 
+  it("keeps each slice's color and texture when another drops to zero", () => {
+    const { container, rerender } = render(<DonutChart title="T" data={browsers} category="browser" value="visitors" patterns />);
+    const fills = () => marks(container, ".recharts-pie-sector path").map((path) => path.getAttribute("fill"));
+    const texture = () => container.querySelector("pattern[id$=s2]")!.getAttribute("data-pattern");
+    expect(fills()).toEqual(["var(--pattern-s0)", "var(--pattern-s1)", "var(--pattern-s2)"]);
+    const before = texture();
+    rerender(<DonutChart title="T" data={browsers.map((row, i) => (i === 1 ? { ...row, visitors: 0 } : row))} category="browser" value="visitors" patterns />);
+    expect(fills()).toEqual(["var(--pattern-s0)", "var(--pattern-s2)"]);
+    expect(css(container)).toContain("--color-s2: var(--chart-3);");
+    expect(texture()).toBe(before);
+  });
+
   it("ignores null and negative values, warns about negatives, and is empty without any slice", () => {
     const data = [{ n: "a", v: 5 }, { n: "b", v: null }, { n: "c", v: -3 }];
     const { container, rerender } = render(<DonutChart title="T" data={data} category="n" value="v" />);

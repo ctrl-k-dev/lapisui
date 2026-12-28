@@ -250,12 +250,15 @@ export type ChartSlice = {
  * The slices of a donut: rows with a value above zero, at most five. Past
  * that, the four largest keep their data order and the rest are summed into
  * an "other" slice in the muted color, which no real category has.
+ *
+ * Up to five rows, a slice's id and color follow the row, so the others keep
+ * theirs when a value drops to zero.
  */
 export function buildSlices(data: readonly unknown[], category: string, value: string): ChartSlice[] {
   const items = data
-    .map((item) => {
+    .map((item, row) => {
       const source = item as Record<string, unknown>
-      return { raw: source[category], value: toValue(source[value]) ?? 0 }
+      return { row, raw: source[category], value: toValue(source[value]) ?? 0 }
     })
     .filter((item) => item.value > 0)
 
@@ -265,13 +268,16 @@ export function buildSlices(data: readonly unknown[], category: string, value: s
     : undefined
   const slices: ChartSlice[] = items
     .filter((item) => !largest || largest.has(item))
-    .map((item, index) => ({
-      id: `s${index}`,
-      raw: item.raw,
-      other: false,
-      value: item.value,
-      color: `var(--chart-${index + 1})`,
-    }))
+    .map((item, index) => {
+      const slot = data.length > MAX_COLORS ? index : item.row
+      return {
+        id: `s${slot}`,
+        raw: item.raw,
+        other: false,
+        value: item.value,
+        color: `var(--chart-${slot + 1})`,
+      }
+    })
   if (largest) {
     slices.push({
       id: `s${slices.length}`,
