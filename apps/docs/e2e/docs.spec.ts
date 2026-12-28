@@ -88,6 +88,31 @@ test("scenario select changes the preview", async ({ page }) => {
   }).toPass();
 });
 
+test("changing the scenario keeps focus on the select and resets the playground", async ({ page }) => {
+  await gotoReady(page, "/components/button");
+  const select = page.getByTestId("scenario-select");
+  const label = page.getByTestId("control-children");
+  const initial = await label.inputValue();
+  await label.fill("Changed");
+  await select.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("option").first()).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/scenario=/);
+  await expect(page.getByRole("option")).toHaveCount(0);
+  await expect(select).toBeFocused();
+
+  // Back to the first scenario: its controls start over.
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("option").first()).toBeVisible();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Enter");
+  await expect(page).not.toHaveURL(/scenario=/);
+  await expect(select).toBeFocused();
+  await expect(label).toHaveValue(initial);
+});
+
 test("sidebar toggle hides and shows controls", async ({ page }) => {
   await gotoReady(page, "/components/button");
   const toggle = page.getByTestId("playground-sidebar-toggle");
@@ -140,7 +165,7 @@ test.describe("collapsible navigation", () => {
     const toggle = page.getByTestId("nav-toggle");
     const nav = page.locator("#site-nav");
     await expect(toggle).toHaveAttribute("aria-controls", "site-nav");
-    await expect(toggle).toHaveAttribute("aria-keyshortcuts", "[");
+    await expect(toggle).toHaveAttribute("aria-keyshortcuts", "Meta+B Control+B");
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(toggle).toHaveAccessibleName("Hide navigation");
     await expect(nav).toBeVisible();
@@ -160,21 +185,50 @@ test.describe("collapsible navigation", () => {
     await expect(nav).toBeVisible();
   });
 
-  test("[ toggles the nav, but not while typing", async ({ page }) => {
+  test("Mod+B toggles the nav, but not while typing", async ({ page }) => {
     await gotoReady(page, "/components");
     const toggle = page.getByTestId("nav-toggle");
     await page.locator("body").click({ position: { x: 5, y: 300 } });
-    await page.keyboard.press("[");
+    await page.keyboard.press("ControlOrMeta+b");
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
-    await page.getByTestId("component-search").fill("[");
+    await page.getByTestId("component-search").press("ControlOrMeta+b");
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByTestId("component-search")).toHaveValue("[");
 
     await page.getByTestId("component-search").blur();
-    await page.keyboard.press("[");
+    await page.keyboard.press("ControlOrMeta+b");
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
   });
+
+  test("Mod+B does nothing in the code editor", async ({ page }) => {
+    await gotoReady(page, "/playground");
+    const content = page.getByTestId("playground-code-editor").locator(".cm-content");
+    await content.press("ControlOrMeta+b");
+    await expect(content).toBeFocused();
+    await expect(page.getByTestId("nav-toggle")).toHaveAttribute("aria-expanded", "true");
+  });
+
+  test("hiding the nav from one of its links moves focus to the toggle", async ({ page }) => {
+    await gotoReady(page, "/guides/theming");
+    await page.locator("#site-nav").getByRole("link").first().focus();
+    await page.keyboard.press("ControlOrMeta+b");
+    await expect(page.locator("#site-nav")).toBeHidden();
+    await expect(page.getByTestId("nav-toggle")).toBeFocused();
+  });
+
+  for (const path of ["/", "/examples/auth"]) {
+    test(`no single-character shortcuts: ${path}`, async ({ page }) => {
+      await gotoReady(page, path);
+      await expect(page.getByTestId("theme-toggle")).toBeVisible();
+      const state = () =>
+        page.evaluate(() => [document.documentElement.className, localStorage.getItem("lapis-theme"), localStorage.getItem("lapis-nav-collapsed")]);
+      const before = await state();
+      for (const key of ["d", "[", "b"]) {
+        await page.keyboard.press(key);
+        expect(await state(), key).toEqual(before);
+      }
+    });
+  }
 
   test("collapsed state persists across reloads", async ({ page }) => {
     await gotoReady(page, "/");
@@ -278,4 +332,28 @@ test("a toast sent from inside a dialog shows above the scrim", async ({ page })
     })
     .toBe("on top");
   await expect(dialog).toBeVisible();
+});
+
+test.describe("text spacing (WCAG 1.4.12)", () => {
+  const SPACING =
+    "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important } p { margin-bottom: 2em !important }";
+  for (const width of [768, 1024, 1280]) {
+    test(`header search and icon names fit at ${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await gotoReady(page, "/foundations/iconography");
+      await expect(page.getByTestId("icon-grid")).toBeVisible();
+      await page.addStyleTag({ content: SPACING });
+      const cut = await page
+        .getByTestId("icon-grid")
+        .locator("span")
+        .evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth && el.clientWidth > 1).map((el) => el.textContent));
+      expect(cut).toEqual([]);
+      const search = page.getByRole("button", { name: "Search documentation" });
+      const button = (await search.boundingBox())!;
+      const hint = (await search.locator("[data-slot=kbd-group]").boundingBox())!;
+      expect(hint.x + hint.width).toBeLessThanOrEqual(button.x + button.width);
+      const theme = (await page.getByTestId("theme-toggle").boundingBox())!;
+      expect(theme.x + theme.width).toBeLessThanOrEqual(width);
+    });
+  }
 });

@@ -1,4 +1,5 @@
 import { ChevronRightIcon, TerminalIcon } from "lucide-react"
+import { useRef } from "react"
 
 import { Badge } from "@ctrl-k/lapis-react/components/badge"
 import { Button } from "@ctrl-k/lapis-react/components/button"
@@ -28,11 +29,12 @@ export function ConsolePanel({
   onClear: () => void
   className?: string
 }) {
+  const toggleRef = useRef<HTMLButtonElement>(null)
   const errors = logs.filter((entry) => entry.level === "error").length
   return (
     <Collapsible open={open} onOpenChange={onOpenChange} className={cn("flex min-h-0 flex-col border-t", className)}>
       <div className="flex items-center gap-2 px-2 py-1">
-        <CollapsibleTrigger render={<Button variant="ghost" size="sm" data-testid="playground-console-toggle" />}>
+        <CollapsibleTrigger ref={toggleRef} render={<Button variant="ghost" size="sm" data-testid="playground-console-toggle" />}>
           <ChevronRightIcon
             data-icon="inline-start"
             className="transition-transform motion-reduce:transition-none [[data-panel-open]>&]:rotate-90"
@@ -46,7 +48,16 @@ export function ConsolePanel({
           )}
         </CollapsibleTrigger>
         {open && logs.length > 0 && (
-          <Button variant="ghost" size="sm" className="ml-auto" onClick={onClear}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ml-auto"
+            onClick={() => {
+              // This button goes away with the entries.
+              toggleRef.current?.focus()
+              onClear()
+            }}
+          >
             Clear
           </Button>
         )}
@@ -55,24 +66,26 @@ export function ConsolePanel({
         {logs.length === 0 ? (
           <p className="px-4 pb-3 text-sm text-muted-foreground">No output yet. console.log calls show up here.</p>
         ) : (
-          <ol
+          <div
             role="log"
             aria-label="Console output"
             data-testid="playground-console"
             tabIndex={0}
-            className="max-h-48 overflow-auto px-2 pb-2 font-mono text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="max-h-48 overflow-auto px-2 pb-2 font-mono text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/75 focus-visible:ring-inset"
           >
-            {logs.map((entry) => (
-              <li
-                key={entry.id}
-                data-level={entry.level}
-                className={cn("border-b px-2 py-1 break-words whitespace-pre-wrap last:border-b-0", LEVEL_CLASS[entry.level])}
-              >
-                {entry.level !== "log" && <span className="mr-2 font-medium uppercase">{entry.level}</span>}
-                {entry.text}
-              </li>
-            ))}
-          </ol>
+            <ol>
+              {logs.map((entry) => (
+                <li
+                  key={entry.id}
+                  data-level={entry.level}
+                  className={cn("border-b px-2 py-1 break-words whitespace-pre-wrap last:border-b-0", LEVEL_CLASS[entry.level])}
+                >
+                  {entry.level !== "log" && <span className="mr-2 font-medium uppercase">{entry.level}</span>}
+                  {entry.text}
+                </li>
+              ))}
+            </ol>
+          </div>
         )}
       </CollapsibleContent>
     </Collapsible>
