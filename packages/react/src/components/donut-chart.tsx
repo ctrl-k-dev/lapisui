@@ -35,7 +35,6 @@ import {
   type ChartBaseProps,
   type ChartLabels,
   type ChartLegendPosition,
-  type ChartSource,
 } from "@ctrl-k/lapis-react/lib/chart-frame"
 
 /** The chart's own words, for translation. */
@@ -47,30 +46,29 @@ interface DonutChartLabels extends ChartLabels {
 type DonutChartProps<T extends object, C extends ChartCategoryKey<T> = ChartCategoryKey<T>> = Omit<
   ChartBaseProps<T, C>,
   "labels"
-> &
-  ChartSource<T> & {
-    /** The column that sizes each slice. Rows without a value above zero get no slice. */
-    value: ChartValueKey<T>
-    /** `pie` fills the center, and has no total. @default "donut" */
-    variant?: "donut" | "pie"
-    /** Write each slice's name and value beside it. @default true */
-    sliceLabels?: boolean
-    /**
-     * Caption under the sum in the center of a donut; `false` hides both.
-     * Drawn as SVG text, so pass text rather than elements.
-     * @default the `value` key in sentence case
-     */
-    total?: React.ReactNode
-    /** Fill each slice with a texture as well as a color. @default false */
-    patterns?: boolean
-    /** Texts to translate. */
-    labels?: DonutChartLabels
-  }
+> & {
+  /** The column that sizes each slice. Rows without a value above zero get no slice. */
+  value: ChartValueKey<T>
+  /** `pie` fills the center, and has no total. @default "donut" */
+  variant?: "donut" | "pie"
+  /** Write each slice's name and value beside it. @default true */
+  sliceLabels?: boolean
+  /**
+   * Caption under the sum in the center of a donut; `false` hides both.
+   * Drawn as SVG text, so pass text rather than elements.
+   * @default the `value` key in sentence case
+   */
+  total?: React.ReactNode
+  /** Fill each slice with a texture as well as a color. @default false */
+  patterns?: boolean
+  /** Texts to translate. */
+  labels?: DonutChartLabels
+}
 
 type Slice = { id: string; name: string; value: number; fill: string }
 
 /**
- * Shows the parts of a whole, in at most five slices. Pass rows (or a query),
+ * Shows the parts of a whole, in at most five slices. Pass rows (or a promise),
  * the column that names each slice and the one that sizes it.
  */
 function DonutChart<T extends object, C extends ChartCategoryKey<T> = ChartCategoryKey<T>>({
@@ -182,7 +180,7 @@ function DonutPlot({
   total: React.ReactNode
   format: ChartValueFormatters
 }) {
-  const width = (useChartWidth() ?? 0) - (legend === "left" || legend === "right" ? SIDE_LEGEND : 0)
+  const width = (useChartWidth() ?? 0) - (legend === "start" || legend === "end" ? SIDE_LEGEND : 0)
   const height = useChartHeight() ?? 0
 
   // A share of the plot's shorter half, which only Recharts knows, unless the

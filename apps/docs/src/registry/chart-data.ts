@@ -3,7 +3,8 @@
  * two ways to build a chart can be compared on the same data. Static, so
  * previews are deterministic.
  */
-import type { ChartQuery } from "@ctrl-k/lapis-react/lib/chart-data"
+import type { ChartData } from "@ctrl-k/lapis-react/lib/chart-data"
+import type { ChartLegendPosition } from "@ctrl-k/lapis-react/lib/chart-frame"
 
 export const VISITORS = [
   { month: "Jan", new: 1240, returning: 860 },
@@ -68,30 +69,33 @@ export function dataCode(name: string, rows: readonly object[]) {
     .join("\n")}\n]`
 }
 
-/** A static query result for each state a chart draws. */
-export const QUERY_STATES = ["loading", "error", "empty", "stale", "ready"] as const
-export type QueryState = (typeof QUERY_STATES)[number]
+/** What a chart draws for a promise. */
+export const PROMISE_STATES = ["loading", "error", "empty", "stale", "ready"] as const
+export type PromiseState = (typeof PROMISE_STATES)[number]
 
-const failure = new Error("Network error")
-const retry = () => undefined
+type VisitorData = ChartData<(typeof VISITORS)[number]>
 
-export const QUERIES: Record<QueryState, ChartQuery<(typeof VISITORS)[number]>> = {
-  loading: { data: undefined, isPending: true },
-  error: { data: undefined, isPending: false, error: failure, refetch: retry },
-  empty: { data: [], isPending: false },
-  stale: { data: VISITORS, isPending: false, error: failure, refetch: retry },
-  ready: { data: VISITORS, isPending: false },
+const failed: VisitorData = Promise.reject(new Error("Network error"))
+failed.then(undefined, () => {}) // not every page that loads this module draws it
+
+/** A promise in each state. `stale` is the rejected one, passed after rows. */
+export const PROMISES: Record<PromiseState, VisitorData> = {
+  loading: new Promise(() => {}),
+  error: failed,
+  empty: Promise.resolve([]),
+  stale: failed,
+  ready: Promise.resolve(VISITORS),
 }
 
 /* ------------------------------------------------------------------ */
 /* Pieces the data-first chart pages share                             */
 /* ------------------------------------------------------------------ */
 
-export const LEGEND_OPTIONS = ["top", "right", "bottom", "left", "none"] as const
-export const LEGEND_TYPE = `"top" | "right" | "bottom" | "left" | false`
+export const LEGEND_OPTIONS = ["top", "bottom", "start", "end", "none"] as const
+export const LEGEND_TYPE = `"top" | "bottom" | "start" | "end" | false`
 
 /** The `legend` control value as a prop, omitted when it is the default. */
-export function legendProp(value: (typeof LEGEND_OPTIONS)[number], defaultValue: "top" | "right" | "bottom" | "left" | false = "bottom") {
+export function legendProp(value: (typeof LEGEND_OPTIONS)[number], defaultValue: ChartLegendPosition = "bottom") {
   const prop = value === "none" ? false : value
   if (prop === defaultValue) return undefined
   return prop === false ? { __expr: "false" } : prop
@@ -106,5 +110,6 @@ export function legendValue(value: (typeof LEGEND_OPTIONS)[number]) {
 export const SHARED_ARIA = [
   "The root is a `<figure>` named by `title`, or by `aria-label` or `aria-labelledby` when a Card already has a title. A development warning fires when there is no name.",
   "The same rows are rendered as a visually hidden `<table>` with formatted values, capped at 100 rows. Its caption says when it is cut short.",
-  "While loading, the chart shows a skeleton with `role=\"status\"`. A failed request uses `role=\"alert\"`, with a Retry button when the query has `refetch`. A refresh in flight sets `aria-busy` on the figure.",
+  "While loading, the chart shows a skeleton with `role=\"status\"`. A rejected promise uses `role=\"alert\"`, with a Retry button when you pass `onRetry`. While a new promise is pending, the figure has `aria-busy`.",
+  "New rows are not announced and don't move focus. The table always has the rows that are drawn.",
 ]

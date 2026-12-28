@@ -18,32 +18,30 @@ import {
   unbroken,
   useCartesianChart,
   type ChartSeriesProps,
-  type ChartSource,
 } from "@ctrl-k/lapis-react/lib/chart-frame"
 
 type BarChartProps<T extends object, C extends ChartCategoryKey<T> = ChartCategoryKey<T>> =
-  ChartSeriesProps<T, C> &
-    ChartSource<T> & {
-      /**
-       * `vertical` for columns; `horizontal` for bars that run to the right,
-       * which suits long category names and rankings.
-       * @default "vertical"
-       */
-      orientation?: "vertical" | "horizontal"
-      /** Stack the series into one bar per category. @default false */
-      stacked?: boolean
-      /** Write the value at the end of each bar, or the total at the end of each stack. @default false */
-      valueLabels?: boolean
-      /** Fill each series with a texture as well as a color. @default false */
-      patterns?: boolean
-    }
+  ChartSeriesProps<T, C> & {
+    /**
+     * `vertical` for columns; `horizontal` for bars that run to the right,
+     * which suits long category names and rankings.
+     * @default "vertical"
+     */
+    orientation?: "vertical" | "horizontal"
+    /** Stack the series into one bar per category. @default false */
+    stacked?: boolean
+    /** Write the value at the end of each bar, or the total at the end of each stack. @default false */
+    valueLabels?: boolean
+    /** Fill each series with a texture as well as a color. @default false */
+    patterns?: boolean
+  }
 
 const zero = () => 0
 const nothing = () => <g />
 // Recharts drops zero-size bars, and their labels with them, unless they have a shape.
 const rectangle = (props: RectangleProps) => <Rectangle {...props} />
 
-/** Compares amounts across categories. Pass rows (or a query) and the names of the columns. */
+/** Compares amounts across categories. Pass rows (or a promise) and the names of the columns. */
 function BarChart<T extends object, C extends ChartCategoryKey<T> = ChartCategoryKey<T>>({
   orientation = "vertical",
   stacked = false,
@@ -52,7 +50,7 @@ function BarChart<T extends object, C extends ChartCategoryKey<T> = ChartCategor
   children,
   ...props
 }: BarChartProps<T, C>) {
-  const chart = useCartesianChart<T, C>("BarChart", props as ChartSeriesProps<T, C> & ChartSource<T>)
+  const chart = useCartesianChart<T, C>("BarChart", props)
   const { series, rows, format } = chart
   const horizontal = orientation === "horizontal"
 

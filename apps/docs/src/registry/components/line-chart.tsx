@@ -25,7 +25,7 @@ export const lineChartDoc = defineComponent({
   name: "Line chart",
   description: "Shows change over time or another ordered category. Give it rows and the names of the columns.",
   category: "Data display",
-  tags: ["chart", "line", "graph", "trend", "time series", "data visualization", "dataviz", "query", "recharts"],
+  tags: ["chart", "line", "graph", "trend", "time series", "data visualization", "dataviz", "promise", "live", "recharts"],
   importPath: "@ctrl-k/lapis",
   subpath: "line-chart",
   imports: ["LineChart"],
@@ -37,7 +37,7 @@ export const lineChartDoc = defineComponent({
     "Use `valueFormat` for units. It formats the tooltip, the labels and the table, and the axis in compact notation.",
     "`category` is treated as evenly spaced labels. Dates that are far apart are drawn as evenly as dates that are close.",
     "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows, so position them by category and value.",
-    "To draw from a request, pass `query={useQuery(...)}` in place of `data`. The states are the same as on `BarChart`. For any other chart, compose `Chart` yourself.",
+    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself.",
   ],
   anatomy: [
     { name: "LineChart", description: "A `<figure>` with the title, description, legend and a hidden data table around a Recharts line chart. It is one component: there are no parts to compose." },
@@ -49,7 +49,7 @@ export const lineChartDoc = defineComponent({
       description: "Three services' daily p95 latency over a week.",
       controls: [
         control.select("legend", "Legend", LEGEND_OPTIONS, "bottom", {
-          description: "Where the legend goes, or `false` for none. By default it is at the bottom when there are two or more series.",
+          description: "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more series.",
           propType: LEGEND_TYPE,
         }),
         control.select("curve", "Curve", ["smooth", "linear", "step"] as const, "smooth", {
@@ -147,7 +147,7 @@ export const lineChartDoc = defineComponent({
     }),
   ],
   a11y: {
-    keyboard: [{ key: "Tab", action: "Moves to the Retry button when the chart shows an error with a `refetch`. The plot itself is not focusable." }],
+    keyboard: [{ key: "Tab", action: "Moves to the Retry button when the chart shows an error and you pass `onRetry`. The plot itself is not focusable." }],
     aria: [
       ...SHARED_ARIA,
       "Children such as a `ReferenceLine` are drawn in the SVG and are not in the table. State what they mean in `description`.",

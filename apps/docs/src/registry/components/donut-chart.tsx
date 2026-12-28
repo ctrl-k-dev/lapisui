@@ -17,7 +17,7 @@ export const donutChartDoc = defineComponent({
   name: "Donut chart",
   description: "Shows the parts of a whole in at most five slices. Give it rows, the column that names each slice and the one that sizes it.",
   category: "Data display",
-  tags: ["chart", "donut", "pie", "doughnut", "part to whole", "graph", "data visualization", "dataviz", "query", "recharts"],
+  tags: ["chart", "donut", "pie", "doughnut", "part to whole", "graph", "data visualization", "dataviz", "promise", "live", "recharts"],
   importPath: "@ctrl-k/lapis",
   subpath: "donut-chart",
   imports: ["DonutChart"],
@@ -30,7 +30,7 @@ export const donutChartDoc = defineComponent({
     "Slices are named and valued next to them by default. Slices under 3% are named by the legend instead, unless the legend is off.",
     "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
     "Turn on `patterns` when the chart is printed in grayscale or read by people who can't tell the colors apart.",
-    "To draw from a request, pass `query={useQuery(...)}` in place of `data`. The states are the same as on `BarChart`. For any other chart, compose `Chart` yourself.",
+    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself.",
   ],
   anatomy: [
     { name: "DonutChart", description: "A `<figure>` with the title, description, legend and a hidden data table around a Recharts pie. It is one component: there are no parts to compose." },
@@ -46,7 +46,7 @@ export const donutChartDoc = defineComponent({
           propType: `"donut" | "pie"`,
         }),
         control.select("legend", "Legend", LEGEND_OPTIONS, "bottom", {
-          description: "Where the legend goes, or `false` for none. By default it is at the bottom when there are two or more slices.",
+          description: "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more slices.",
           propType: LEGEND_TYPE,
         }),
         control.boolean("sliceLabels", "Slice labels", true, {
@@ -115,7 +115,7 @@ export const donutChartDoc = defineComponent({
     }),
   ],
   a11y: {
-    keyboard: [{ key: "Tab", action: "Moves to the Retry button when the chart shows an error with a `refetch`. The plot itself is not focusable." }],
+    keyboard: [{ key: "Tab", action: "Moves to the Retry button when the chart shows an error and you pass `onRetry`. The plot itself is not focusable." }],
     aria: [
       ...SHARED_ARIA,
       "The table lists every row, including those folded into Other, up to 100 rows.",

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-28T08:49:27.152Z",
+ "generatedAt": "2026-12-28T23:01:07.542Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.8.0"
@@ -390,15 +390,13 @@
    "ChartBaseProps",
    "ChartCategoryKey",
    "ChartConfig",
+   "ChartData",
    "ChartLabels",
    "ChartLegendPosition",
-   "ChartQuery",
    "ChartRow",
    "ChartSeries",
    "ChartSeriesProps",
    "ChartSlice",
-   "ChartSource",
-   "ChartState",
    "ChartValueFormat",
    "ChartValueFormatters",
    "ChartValueKey",
@@ -1978,7 +1976,8 @@
     "time series",
     "data visualization",
     "dataviz",
-    "query",
+    "promise",
+    "live",
     "recharts"
    ],
    "importPath": "@ctrl-k/lapis",
@@ -1995,7 +1994,7 @@
     "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
     "Turn on `patterns` when the chart is printed in grayscale or read by people who can't tell the colors apart.",
     "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows, so position them by category and value.",
-    "To draw from a request, pass `query={useQuery(...)}` in place of `data`. The states are the same as on `BarChart`. For any other chart, compose `Chart` yourself."
+    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself."
    ],
    "anatomy": [
     {
@@ -2007,13 +2006,14 @@
     "keyboard": [
      {
       "key": "Tab",
-      "action": "Moves to the Retry button when the chart shows an error with a `refetch`. The plot itself is not focusable."
+      "action": "Moves to the Retry button when the chart shows an error and you pass `onRetry`. The plot itself is not focusable."
      }
     ],
     "aria": [
      "The root is a `<figure>` named by `title`, or by `aria-label` or `aria-labelledby` when a Card already has a title. A development warning fires when there is no name.",
      "The same rows are rendered as a visually hidden `<table>` with formatted values, capped at 100 rows. Its caption says when it is cut short.",
-     "While loading, the chart shows a skeleton with `role=\"status\"`. A failed request uses `role=\"alert\"`, with a Retry button when the query has `refetch`. A refresh in flight sets `aria-busy` on the figure.",
+     "While loading, the chart shows a skeleton with `role=\"status\"`. A rejected promise uses `role=\"alert\"`, with a Retry button when you pass `onRetry`. While a new promise is pending, the figure has `aria-busy`.",
+     "New rows are not announced and don't move focus. The table always has the rows that are drawn.",
      "Children such as a `ReferenceLine` are drawn in the SVG and are not in the table. State what they mean in `description`."
     ],
     "notes": [
@@ -2026,9 +2026,9 @@
    "props": [
     {
      "name": "legend",
-     "type": "\"top\" | \"right\" | \"bottom\" | \"left\" | false",
+     "type": "\"top\" | \"bottom\" | \"start\" | \"end\" | false",
      "default": "\"bottom\"",
-     "description": "Where the legend goes, or `false` for none. By default it is at the bottom when there are two or more series."
+     "description": "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more series."
     },
     {
      "name": "stacked",
@@ -2062,13 +2062,13 @@
        "default": "bottom",
        "options": [
         "top",
-        "right",
         "bottom",
-        "left",
+        "start",
+        "end",
         "none"
        ],
-       "description": "Where the legend goes, or `false` for none. By default it is at the bottom when there are two or more series.",
-       "propType": "\"top\" | \"right\" | \"bottom\" | \"left\" | false"
+       "description": "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more series.",
+       "propType": "\"top\" | \"bottom\" | \"start\" | \"end\" | false"
       },
       {
        "name": "stacked",
@@ -2884,7 +2884,8 @@
     "dataviz",
     "stacked",
     "horizontal",
-    "query",
+    "promise",
+    "live",
     "recharts"
    ],
    "importPath": "@ctrl-k/lapis",
@@ -2902,7 +2903,10 @@
     "Use `orientation=\"horizontal\"` for long category names or a ranking. Names past 24 characters are shortened on the axis; the tooltip and the table have them in full.",
     "Use `stacked` to show a total split into parts. Use `valueLabels` to write each bar's value, or the total of each stack, and leave it off when the axis is enough.",
     "Turn on `patterns` when the chart is printed in grayscale or read by people who can't tell the colors apart.",
-    "To draw from a request, pass `query={useQuery(...)}` in place of `data`. The chart draws the loading, error and empty states at the same size, so the page doesn't jump. Lapis reads the result and does not fetch.",
+    "To draw from a request, pass a promise for the rows as `data`. The chart draws the loading, error and empty states at the same size, so the page doesn't jump. A new promise keeps the last rows on screen until it settles.",
+    "Keep the promise stable: hold it in state or `useMemo`, or get it from a loader or a Server Component. `data={fetchRows()}` would start a request on every render of the parent.",
+    "A promise can't run again, so Retry shows only when you pass `onRetry`. Answer it by passing a new promise.",
+    "For live data, keep the rows in state and pass a new array for each update. The app owns the subscription and how many rows to keep. An array changed in place is not redrawn.",
     "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows: position them by category and value. For any other chart, compose `Chart` yourself."
    ],
    "anatomy": [
@@ -2915,13 +2919,14 @@
     "keyboard": [
      {
       "key": "Tab",
-      "action": "Moves to the Retry button when the chart shows an error with a `refetch`. The plot itself is not focusable."
+      "action": "Moves to the Retry button when the chart shows an error and you pass `onRetry`. The plot itself is not focusable."
      }
     ],
     "aria": [
      "The root is a `<figure>` named by `title`, or by `aria-label` or `aria-labelledby` when a Card already has a title. A development warning fires when there is no name.",
      "The same rows are rendered as a visually hidden `<table>` with formatted values, capped at 100 rows. Its caption says when it is cut short.",
-     "While loading, the chart shows a skeleton with `role=\"status\"`. A failed request uses `role=\"alert\"`, with a Retry button when the query has `refetch`. A refresh in flight sets `aria-busy` on the figure.",
+     "While loading, the chart shows a skeleton with `role=\"status\"`. A rejected promise uses `role=\"alert\"`, with a Retry button when you pass `onRetry`. While a new promise is pending, the figure has `aria-busy`.",
+     "New rows are not announced and don't move focus. The table always has the rows that are drawn.",
      "Bars carry no entry animation, so there is nothing to disable for reduced motion."
     ],
     "notes": [
@@ -2934,9 +2939,9 @@
    "props": [
     {
      "name": "legend",
-     "type": "\"top\" | \"right\" | \"bottom\" | \"left\" | false",
+     "type": "\"top\" | \"bottom\" | \"start\" | \"end\" | false",
      "default": "\"bottom\"",
-     "description": "Where the legend goes, or `false` for none. By default it is at the bottom when there are two or more series."
+     "description": "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more series."
     },
     {
      "name": "stacked",
@@ -2957,10 +2962,16 @@
      "description": "Write each bar's value at its end, or the total at the end of each stack."
     },
     {
-     "name": "query",
-     "type": "ChartQuery<T>",
+     "name": "data",
+     "type": "readonly T[] | PromiseLike<readonly T[]>",
      "default": "\"stale\"",
-     "description": "A query result in place of `data`, such as `useQuery(...)` from TanStack Query: `{ data, isPending, error, isFetching, refetch }`. Here a fixed result for each state. With rows and an error, the chart keeps the rows and shows the message and Retry below them."
+     "description": "The rows, or a promise for them. Here a fixed promise for each state. When a new promise is rejected (stale), the chart keeps the last rows and shows the message below them."
+    },
+    {
+     "name": "onRetry",
+     "type": "() => void",
+     "default": "true",
+     "description": "Called by the Retry button, which shows only with this prop. Pass a new promise in response."
     }
    ],
    "scenarios": [
@@ -2976,13 +2987,13 @@
        "default": "bottom",
        "options": [
         "top",
-        "right",
         "bottom",
-        "left",
+        "start",
+        "end",
         "none"
        ],
-       "description": "Where the legend goes, or `false` for none. By default it is at the bottom when there are two or more series.",
-       "propType": "\"top\" | \"right\" | \"bottom\" | \"left\" | false"
+       "description": "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more series.",
+       "propType": "\"top\" | \"bottom\" | \"start\" | \"end\" | false"
       },
       {
        "name": "stacked",
@@ -3020,13 +3031,13 @@
      "code": "import { BarChart } from \"@ctrl-k/lapis\"\n\nconst languages = [\n  {language: \"TypeScript\", repos: 412},\n  {language: \"Python\", repos: 318},\n  {language: \"Go\", repos: 196},\n  {language: \"Rust\", repos: 141},\n  {language: \"Java\", repos: 87},\n  {language: \"Ruby\", repos: 42},\n]\n\n<BarChart\n  title=\"Repositories by primary language\"\n  description=\"TypeScript leads with 412 repositories, then Python with 318.\"\n  data={languages}\n  category=\"language\"\n  series={[{ key: \"repos\", label: \"Repositories\" }]}\n  orientation=\"horizontal\"\n  valueLabels\n/>"
     },
     {
-     "id": "query",
-     "name": "From a query",
-     "description": "Pass a query result in place of data. Pick a state to see what the chart draws: a skeleton, a message with Retry, an empty message, the last rows with a failed refresh, or the rows.",
+     "id": "promise",
+     "name": "From a promise",
+     "description": "Pass a promise for the rows. Pick a state to see what the chart draws: a skeleton, a message with Retry, an empty message, the last rows with a failed refresh, or the rows. Retry passes a promise that works.",
      "controls": [
       {
-       "name": "query",
-       "label": "Query state",
+       "name": "data",
+       "label": "Promise",
        "type": "select",
        "default": "stale",
        "options": [
@@ -3036,11 +3047,19 @@
         "stale",
         "ready"
        ],
-       "description": "A query result in place of `data`, such as `useQuery(...)` from TanStack Query: `{ data, isPending, error, isFetching, refetch }`. Here a fixed result for each state. With rows and an error, the chart keeps the rows and shows the message and Retry below them.",
-       "propType": "ChartQuery<T>"
+       "description": "The rows, or a promise for them. Here a fixed promise for each state. When a new promise is rejected (stale), the chart keeps the last rows and shows the message below them.",
+       "propType": "readonly T[] | PromiseLike<readonly T[]>"
+      },
+      {
+       "name": "onRetry",
+       "label": "On retry",
+       "type": "boolean",
+       "default": true,
+       "description": "Called by the Retry button, which shows only with this prop. Pass a new promise in response.",
+       "propType": "() => void"
       }
      ],
-     "code": "import { BarChart } from \"@ctrl-k/lapis\"\n\n// useQuery is your data layer's hook, such as TanStack Query's.\n<BarChart\n  title=\"Monthly visitors\"\n  description=\"New visitors rose from 1,240 in January to 2,050 in June.\"\n  query={useQuery(visitorsQuery)}\n  category=\"month\"\n  series={[\"new\", \"returning\"]}\n/>"
+     "code": "import { useState } from \"react\"\nimport { BarChart } from \"@ctrl-k/lapis\"\n\nconst rows = [\n  {month: \"Jan\", new: 1240, returning: 860},\n  {month: \"Feb\", new: 1380, returning: 920},\n  {month: \"Mar\", new: 1610, returning: 1050},\n  {month: \"Apr\", new: 1470, returning: 1180},\n  {month: \"May\", new: 1820, returning: 1290},\n  {month: \"Jun\", new: 2050, returning: 1420},\n]\n// Your request. It returns a promise for the rows.\nconst fetchVisitors = async () => rows\n// In state, so a render doesn't start another request.\nconst [visitors, setVisitors] = useState(fetchVisitors)\n\n<BarChart\n  title=\"Monthly visitors\"\n  description=\"New visitors rose from 1,240 in January to 2,050 in June.\"\n  data={visitors}\n  category=\"month\"\n  series={[\"new\", \"returning\"]}\n  onRetry={() => setVisitors(fetchVisitors())}\n/>"
     }
    ]
   },
@@ -6555,7 +6574,8 @@
     "graph",
     "data visualization",
     "dataviz",
-    "query",
+    "promise",
+    "live",
     "recharts"
    ],
    "importPath": "@ctrl-k/lapis",
@@ -6574,7 +6594,7 @@
     "Slices are named and valued next to them by default. Slices under 3% are named by the legend instead, unless the legend is off.",
     "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
     "Turn on `patterns` when the chart is printed in grayscale or read by people who can't tell the colors apart.",
-    "To draw from a request, pass `query={useQuery(...)}` in place of `data`. The states are the same as on `BarChart`. For any other chart, compose `Chart` yourself."
+    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself."
    ],
    "anatomy": [
     {
@@ -6586,13 +6606,14 @@
     "keyboard": [
      {
       "key": "Tab",
-      "action": "Moves to the Retry button when the chart shows an error with a `refetch`. The plot itself is not focusable."
+      "action": "Moves to the Retry button when the chart shows an error and you pass `onRetry`. The plot itself is not focusable."
      }
     ],
     "aria": [
      "The root is a `<figure>` named by `title`, or by `aria-label` or `aria-labelledby` when a Card already has a title. A development warning fires when there is no name.",
      "The same rows are rendered as a visually hidden `<table>` with formatted values, capped at 100 rows. Its caption says when it is cut short.",
-     "While loading, the chart shows a skeleton with `role=\"status\"`. A failed request uses `role=\"alert\"`, with a Retry button when the query has `refetch`. A refresh in flight sets `aria-busy` on the figure.",
+     "While loading, the chart shows a skeleton with `role=\"status\"`. A rejected promise uses `role=\"alert\"`, with a Retry button when you pass `onRetry`. While a new promise is pending, the figure has `aria-busy`.",
+     "New rows are not announced and don't move focus. The table always has the rows that are drawn.",
      "The table lists every row, including those folded into Other, up to 100 rows."
     ],
     "notes": [
@@ -6610,9 +6631,9 @@
     },
     {
      "name": "legend",
-     "type": "\"top\" | \"right\" | \"bottom\" | \"left\" | false",
+     "type": "\"top\" | \"bottom\" | \"start\" | \"end\" | false",
      "default": "\"bottom\"",
-     "description": "Where the legend goes, or `false` for none. By default it is at the bottom when there are two or more slices."
+     "description": "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more slices."
     },
     {
      "name": "sliceLabels",
@@ -6646,13 +6667,13 @@
        "default": "bottom",
        "options": [
         "top",
-        "right",
         "bottom",
-        "left",
+        "start",
+        "end",
         "none"
        ],
-       "description": "Where the legend goes, or `false` for none. By default it is at the bottom when there are two or more slices.",
-       "propType": "\"top\" | \"right\" | \"bottom\" | \"left\" | false"
+       "description": "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more slices.",
+       "propType": "\"top\" | \"bottom\" | \"start\" | \"end\" | false"
       },
       {
        "name": "sliceLabels",
@@ -8597,7 +8618,8 @@
     "time series",
     "data visualization",
     "dataviz",
-    "query",
+    "promise",
+    "live",
     "recharts"
    ],
    "importPath": "@ctrl-k/lapis",
@@ -8615,7 +8637,7 @@
     "Use `valueFormat` for units. It formats the tooltip, the labels and the table, and the axis in compact notation.",
     "`category` is treated as evenly spaced labels. Dates that are far apart are drawn as evenly as dates that are close.",
     "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows, so position them by category and value.",
-    "To draw from a request, pass `query={useQuery(...)}` in place of `data`. The states are the same as on `BarChart`. For any other chart, compose `Chart` yourself."
+    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself."
    ],
    "anatomy": [
     {
@@ -8627,13 +8649,14 @@
     "keyboard": [
      {
       "key": "Tab",
-      "action": "Moves to the Retry button when the chart shows an error with a `refetch`. The plot itself is not focusable."
+      "action": "Moves to the Retry button when the chart shows an error and you pass `onRetry`. The plot itself is not focusable."
      }
     ],
     "aria": [
      "The root is a `<figure>` named by `title`, or by `aria-label` or `aria-labelledby` when a Card already has a title. A development warning fires when there is no name.",
      "The same rows are rendered as a visually hidden `<table>` with formatted values, capped at 100 rows. Its caption says when it is cut short.",
-     "While loading, the chart shows a skeleton with `role=\"status\"`. A failed request uses `role=\"alert\"`, with a Retry button when the query has `refetch`. A refresh in flight sets `aria-busy` on the figure.",
+     "While loading, the chart shows a skeleton with `role=\"status\"`. A rejected promise uses `role=\"alert\"`, with a Retry button when you pass `onRetry`. While a new promise is pending, the figure has `aria-busy`.",
+     "New rows are not announced and don't move focus. The table always has the rows that are drawn.",
      "Children such as a `ReferenceLine` are drawn in the SVG and are not in the table. State what they mean in `description`."
     ],
     "notes": [
@@ -8646,9 +8669,9 @@
    "props": [
     {
      "name": "legend",
-     "type": "\"top\" | \"right\" | \"bottom\" | \"left\" | false",
+     "type": "\"top\" | \"bottom\" | \"start\" | \"end\" | false",
      "default": "\"bottom\"",
-     "description": "Where the legend goes, or `false` for none. By default it is at the bottom when there are two or more series."
+     "description": "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more series."
     },
     {
      "name": "curve",
@@ -8676,13 +8699,13 @@
        "default": "bottom",
        "options": [
         "top",
-        "right",
         "bottom",
-        "left",
+        "start",
+        "end",
         "none"
        ],
-       "description": "Where the legend goes, or `false` for none. By default it is at the bottom when there are two or more series.",
-       "propType": "\"top\" | \"right\" | \"bottom\" | \"left\" | false"
+       "description": "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more series.",
+       "propType": "\"top\" | \"bottom\" | \"start\" | \"end\" | false"
       },
       {
        "name": "curve",

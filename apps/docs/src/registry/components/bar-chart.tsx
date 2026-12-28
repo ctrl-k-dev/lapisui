@@ -1,27 +1,50 @@
+import { useEffect, useState } from "react"
+
 import { BarChart } from "@ctrl-k/lapis-react/components/bar-chart"
 
 import {
   LANGUAGES,
   LEGEND_OPTIONS,
   LEGEND_TYPE,
-  QUERIES,
-  QUERY_STATES,
+  PROMISES,
+  PROMISE_STATES,
   SHARED_ARIA,
   VISITORS,
   dataCode,
   legendProp,
   legendValue,
+  type PromiseState,
 } from "../chart-data"
 import { control, defineComponent, defineScenario, expr, jsx } from "../define"
 
-const LEGEND_DESCRIPTION = "Where the legend goes, or `false` for none. By default it is at the bottom when there are two or more series."
+const LEGEND_DESCRIPTION = "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more series."
+
+function PromiseDemo({ state, retry }: { state: PromiseState; retry: boolean }) {
+  // `stale` starts from rows, then a refresh is rejected.
+  const [data, setData] = useState(state === "stale" ? VISITORS : PROMISES[state])
+  useEffect(() => {
+    if (state === "stale") void Promise.resolve().then(() => setData(PROMISES.stale))
+  }, [state])
+  return (
+    <div className="w-full max-w-xl">
+      <BarChart
+        title="Monthly visitors"
+        description="New visitors rose from 1,240 in January to 2,050 in June."
+        data={data}
+        category="month"
+        series={["new", "returning"]}
+        onRetry={retry ? () => setData(Promise.resolve(VISITORS)) : undefined}
+      />
+    </div>
+  )
+}
 
 export const barChartDoc = defineComponent({
   slug: "bar-chart",
   name: "Bar chart",
   description: "Compares amounts across categories. Give it rows and the names of the columns.",
   category: "Data display",
-  tags: ["chart", "bar", "column", "graph", "data visualization", "dataviz", "stacked", "horizontal", "query", "recharts"],
+  tags: ["chart", "bar", "column", "graph", "data visualization", "dataviz", "stacked", "horizontal", "promise", "live", "recharts"],
   importPath: "@ctrl-k/lapis",
   subpath: "bar-chart",
   imports: ["BarChart"],
@@ -33,7 +56,10 @@ export const barChartDoc = defineComponent({
     "Use `orientation=\"horizontal\"` for long category names or a ranking. Names past 24 characters are shortened on the axis; the tooltip and the table have them in full.",
     "Use `stacked` to show a total split into parts. Use `valueLabels` to write each bar's value, or the total of each stack, and leave it off when the axis is enough.",
     "Turn on `patterns` when the chart is printed in grayscale or read by people who can't tell the colors apart.",
-    "To draw from a request, pass `query={useQuery(...)}` in place of `data`. The chart draws the loading, error and empty states at the same size, so the page doesn't jump. Lapis reads the result and does not fetch.",
+    "To draw from a request, pass a promise for the rows as `data`. The chart draws the loading, error and empty states at the same size, so the page doesn't jump. A new promise keeps the last rows on screen until it settles.",
+    "Keep the promise stable: hold it in state or `useMemo`, or get it from a loader or a Server Component. `data={fetchRows()}` would start a request on every render of the parent.",
+    "A promise can't run again, so Retry shows only when you pass `onRetry`. Answer it by passing a new promise.",
+    "For live data, keep the rows in state and pass a new array for each update. The app owns the subscription and how many rows to keep. An array changed in place is not redrawn.",
     "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows: position them by category and value. For any other chart, compose `Chart` yourself.",
   ],
   anatomy: [
@@ -127,42 +153,42 @@ export const barChartDoc = defineComponent({
         ].join("\n"),
     }),
     defineScenario({
-      id: "query",
-      name: "From a query",
-      description: "Pass a query result in place of data. Pick a state to see what the chart draws: a skeleton, a message with Retry, an empty message, the last rows with a failed refresh, or the rows.",
+      id: "promise",
+      name: "From a promise",
+      description: "Pass a promise for the rows. Pick a state to see what the chart draws: a skeleton, a message with Retry, an empty message, the last rows with a failed refresh, or the rows. Retry passes a promise that works.",
       controls: [
-        control.select("query", "Query state", QUERY_STATES, "stale", {
+        control.select("data", "Promise", PROMISE_STATES, "stale", {
           description:
-            "A query result in place of `data`, such as `useQuery(...)` from TanStack Query: `{ data, isPending, error, isFetching, refetch }`. Here a fixed result for each state. With rows and an error, the chart keeps the rows and shows the message and Retry below them.",
-          propType: "ChartQuery<T>",
+            "The rows, or a promise for them. Here a fixed promise for each state. When a new promise is rejected (stale), the chart keeps the last rows and shows the message below them.",
+          propType: "readonly T[] | PromiseLike<readonly T[]>",
+        }),
+        control.boolean("onRetry", "On retry", true, {
+          description: "Called by the Retry button, which shows only with this prop. Pass a new promise in response.",
+          propType: "() => void",
         }),
       ],
-      render: (p) => (
-        <div className="w-full max-w-xl">
-          <BarChart
-            title="Monthly visitors"
-            description="New visitors rose from 1,240 in January to 2,050 in June."
-            query={QUERIES[p.query]}
-            category="month"
-            series={["new", "returning"]}
-          />
-        </div>
-      ),
-      code: () =>
+      render: (p) => <PromiseDemo key={p.data} state={p.data} retry={p.onRetry} />,
+      code: (p) =>
         [
-          "// useQuery is your data layer's hook, such as TanStack Query's.",
+          dataCode("rows", VISITORS),
+          "// Your request. It returns a promise for the rows.",
+          "const fetchVisitors = async () => rows",
+          "// In state, so a render doesn't start another request.",
+          "const [visitors, setVisitors] = useState(fetchVisitors)",
+          "",
           jsx("BarChart", {
             title: "Monthly visitors",
             description: "New visitors rose from 1,240 in January to 2,050 in June.",
-            query: expr("useQuery(visitorsQuery)"),
+            data: expr("visitors"),
             category: "month",
             series: expr(`["new", "returning"]`),
+            onRetry: p.onRetry ? expr("() => setVisitors(fetchVisitors())") : undefined,
           }),
         ].join("\n"),
     }),
   ],
   a11y: {
-    keyboard: [{ key: "Tab", action: "Moves to the Retry button when the chart shows an error with a `refetch`. The plot itself is not focusable." }],
+    keyboard: [{ key: "Tab", action: "Moves to the Retry button when the chart shows an error and you pass `onRetry`. The plot itself is not focusable." }],
     aria: [
       ...SHARED_ARIA,
       "Bars carry no entry animation, so there is nothing to disable for reduced motion.",

@@ -108,7 +108,8 @@ export const registryMeta: ComponentMeta[] = [
       "time series",
       "data visualization",
       "dataviz",
-      "query",
+      "promise",
+      "live",
       "recharts"
     ]
   },
@@ -173,7 +174,8 @@ export const registryMeta: ComponentMeta[] = [
       "dataviz",
       "stacked",
       "horizontal",
-      "query",
+      "promise",
+      "live",
       "recharts"
     ]
   },
@@ -400,7 +402,8 @@ export const registryMeta: ComponentMeta[] = [
       "graph",
       "data visualization",
       "dataviz",
-      "query",
+      "promise",
+      "live",
       "recharts"
     ]
   },
@@ -531,7 +534,8 @@ export const registryMeta: ComponentMeta[] = [
       "time series",
       "data visualization",
       "dataviz",
-      "query",
+      "promise",
+      "live",
       "recharts"
     ]
   },

@@ -12,27 +12,25 @@ import {
   useCartesianChart,
   useChartId,
   type ChartSeriesProps,
-  type ChartSource,
 } from "@ctrl-k/lapis-react/lib/chart-frame"
 
 type AreaChartProps<T extends object, C extends ChartCategoryKey<T> = ChartCategoryKey<T>> =
-  ChartSeriesProps<T, C> &
-    ChartSource<T> & {
-      /**
-       * `smooth` or `linear` for measures that vary continuously, `step` for
-       * values that change in jumps.
-       * @default "smooth"
-       */
-      curve?: "smooth" | "linear" | "step"
-      /** Stack the areas, so the top edge is the total. Unstacked areas overlap. @default true */
-      stacked?: boolean
-      /** Fill each series with a texture as well as a color. @default false */
-      patterns?: boolean
-    }
+  ChartSeriesProps<T, C> & {
+    /**
+     * `smooth` or `linear` for measures that vary continuously, `step` for
+     * values that change in jumps.
+     * @default "smooth"
+     */
+    curve?: "smooth" | "linear" | "step"
+    /** Stack the areas, so the top edge is the total. Unstacked areas overlap. @default true */
+    stacked?: boolean
+    /** Fill each series with a texture as well as a color. @default false */
+    patterns?: boolean
+  }
 
 const CURVES = { smooth: "monotone", linear: "linear", step: "step" } as const
 
-/** Shows how a total and its parts change over time. Pass rows (or a query) and the names of the columns. */
+/** Shows how a total and its parts change over time. Pass rows (or a promise) and the names of the columns. */
 function AreaChart<T extends object, C extends ChartCategoryKey<T> = ChartCategoryKey<T>>({
   curve = "smooth",
   stacked = true,
@@ -40,7 +38,7 @@ function AreaChart<T extends object, C extends ChartCategoryKey<T> = ChartCatego
   children,
   ...props
 }: AreaChartProps<T, C>) {
-  const chart = useCartesianChart<T, C>("AreaChart", props as ChartSeriesProps<T, C> & ChartSource<T>)
+  const chart = useCartesianChart<T, C>("AreaChart", props)
   const { series, rows, format } = chart
   const gradientId = useChartId()
 

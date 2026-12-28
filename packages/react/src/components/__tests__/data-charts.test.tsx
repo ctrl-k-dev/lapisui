@@ -1,10 +1,11 @@
+import { DirectionProvider } from "@base-ui/react/direction-provider";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import { StrictMode, useState, type ReactNode } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { Bar, BarChart as RechartsBarChart, ReferenceLine } from "recharts";
-import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AreaChart } from "@ctrl-k/lapis-react/components/area-chart";
 import { BarChart } from "@ctrl-k/lapis-react/components/bar-chart";
@@ -17,7 +18,6 @@ import {
 } from "@ctrl-k/lapis-react/components/chart";
 import { DonutChart } from "@ctrl-k/lapis-react/components/donut-chart";
 import { LineChart } from "@ctrl-k/lapis-react/components/line-chart";
-import type { ChartQuery } from "@ctrl-k/lapis-react/lib/chart-data";
 
 import { expectNoAxeViolations } from "./axe";
 
@@ -32,6 +32,13 @@ const browsers = [
   { browser: "Safari", visitors: 2310 },
   { browser: "Firefox", visitors: 1180 },
 ];
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: Error) => void;
+  const promise = new Promise<T>((...settle) => ([resolve, reject] = settle));
+  return { promise, resolve, reject };
+}
 
 const css = (root: Element) => root.querySelector("style")?.innerHTML ?? "";
 const marks = (root: Element, selector: string) => [...root.querySelectorAll(selector)];
@@ -63,8 +70,6 @@ const charts: [string, string, (props: Record<string, unknown>) => ReactNode][] 
 ];
 
 describe.each(charts)("%s", (name, slot, chart) => {
-  const states = (query: Partial<ChartQuery<unknown>>) =>
-    chart({ title: "Sales", data: undefined, query: { data: undefined, ...query } });
   const data = name === "DonutChart" ? browsers : rows;
 
   it("is a figure named by its title and described by its description", () => {
@@ -94,75 +99,161 @@ describe.each(charts)("%s", (name, slot, chart) => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining(`${name}: a chart needs a name`));
   });
 
-  it("shows a skeleton at the plot's size while pending", () => {
-    const { container } = render(chart({ title: "Sales", data: undefined, query: { data: undefined, isPending: true }, chartClassName: "h-40" }));
+  it("shows a skeleton at the plot's size until the promise resolves", async () => {
+    const { promise, resolve } = deferred<unknown[]>();
+    const { container } = render(chart({ title: "Sales", data: promise, chartClassName: "h-40" }));
     expect(screen.getByRole("status")).toHaveTextContent("Loading chart");
     expect(screen.getByRole("status")).toHaveClass("h-40", "w-full");
     expect(container.querySelector("[data-slot=skeleton]")).toBeInTheDocument();
     expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.getByRole("figure")).not.toHaveAttribute("aria-busy");
+    await act(async () => resolve(data));
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("table")).toBeInTheDocument();
   });
 
-  it("shows an error with a retry that keeps focus in the chart", async () => {
-    const refetch = vi.fn();
-    render(states({ error: new Error("500"), refetch }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load the data");
-    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(refetch).toHaveBeenCalledExactlyOnceWith();
-    expect(screen.getByRole("figure")).toHaveFocus();
-  });
-
-  it("has no retry button without refetch", () => {
-    render(states({ error: "x" }));
-    expect(screen.getByRole("alert")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).toBeNull();
-  });
-
-  it("shows the empty message for data and for a query", () => {
+  it("shows the empty message for no rows, passed or resolved", async () => {
     const { rerender, container } = render(chart({ title: "Sales", data: [] }));
     expect(screen.getByText("No data")).toBeInTheDocument();
-    rerender(states({ data: [], isPending: false }));
-    expect(screen.getByText("No data")).toBeInTheDocument();
+    rerender(chart({ title: "Sales", key: "promise", data: Promise.resolve([]) }));
+    expect(await screen.findByText("No data")).toBeInTheDocument();
     expect(container.querySelector("[data-slot=chart]")).toBeNull();
   });
 
-  it("keeps the last rows after a failed refresh", async () => {
-    const refetch = vi.fn();
-    const { container } = render(states({ data, error: new Error("x"), refetch }));
-    expect(container.querySelector("[data-slot=chart]")).toBeInTheDocument();
+  it("shows an error, and a retry that keeps focus in the chart through the next promise", async () => {
+    const onRetry = vi.fn();
+    const { rerender } = render(chart({ title: "Sales", onRetry, data: Promise.reject(new Error("500")) }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load the data");
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetry).toHaveBeenCalledExactlyOnceWith();
+    const { promise, resolve } = deferred<unknown[]>();
+    rerender(chart({ title: "Sales", onRetry, data: promise }));
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    await act(async () => resolve(data));
     expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.getByRole("figure")).toHaveFocus();
+  });
+
+  it("has no retry button without onRetry", async () => {
+    render(chart({ title: "Sales", data: Promise.reject(new Error("500")) }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it.each(["array", "promise"])("keeps the last rows of the last %s while a new promise is pending or fails", async (from) => {
+    const { container, rerender } = render(chart({ title: "Sales", data: from === "array" ? data : Promise.resolve(data) }));
+    await act(async () => {});
+    const { promise, reject } = deferred<unknown[]>();
+    const onRetry = vi.fn();
+    rerender(chart({ title: "Sales", onRetry, data: promise }));
+    const figure = screen.getByRole("figure");
+    expect(figure).toHaveAttribute("aria-busy", "true");
+    expect(within(figure).getAllByRole("row")).toHaveLength(4);
+    expect(screen.queryByRole("status")).toBeNull();
+    await act(async () => reject(new Error("500")));
+    expect(figure).not.toHaveAttribute("aria-busy");
+    expect(container.querySelector("[data-slot=chart]")).toBeInTheDocument();
+    expect(within(figure).getAllByRole("row")).toHaveLength(4);
     expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load the data");
-    const retry = screen.getByRole("button", { name: "Retry" });
-    await userEvent.click(retry);
-    expect(refetch).toHaveBeenCalledOnce();
-    expect(retry).toHaveFocus();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetry).toHaveBeenCalledOnce();
+    rerender(chart({ title: "Sales", onRetry, data: Promise.resolve(data.slice(1)) }));
+    await act(async () => {});
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(within(figure).getAllByRole("row")).toHaveLength(3);
+    expect(figure).toHaveFocus();
   });
 
-  it("is busy while refetching", () => {
-    const { rerender } = render(states({ data, isFetching: true }));
-    expect(screen.getByRole("figure")).toHaveAttribute("aria-busy", "true");
-    rerender(states({ data, isFetching: false }));
-    expect(screen.getByRole("figure")).not.toHaveAttribute("aria-busy");
+  it("ignores a promise that was replaced, whichever settles first", async () => {
+    const [first, second, third] = [deferred<unknown[]>(), deferred<unknown[]>(), deferred<unknown[]>()];
+    const { rerender } = render(chart({ title: "Sales", data: first.promise }));
+    rerender(chart({ title: "Sales", data: second.promise }));
+    await act(async () => second.resolve(data.slice(1)));
+    expect(screen.getAllByRole("row")).toHaveLength(3);
+    await act(async () => first.resolve(data));
+    expect(screen.getAllByRole("row")).toHaveLength(3);
+
+    // An array replaces a promise too.
+    rerender(chart({ title: "Sales", data: third.promise }));
+    rerender(chart({ title: "Sales", data }));
+    await act(async () => third.reject(new Error("late")));
+    expect(screen.getAllByRole("row")).toHaveLength(4);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("translates its texts", () => {
+  it("subscribes once, without chaining, and does nothing after unmount", async () => {
+    // As a promise from a Server Component: `then` returns nothing.
+    const then = vi.fn();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    // oxlint-disable-next-line unicorn/no-thenable
+    const thenable = { then };
+    const { rerender, unmount } = render(chart({ title: "Sales", data: thenable }));
+    rerender(chart({ title: "Sales", data: thenable }));
+    expect(then).toHaveBeenCalledOnce();
+    act(() => then.mock.calls[0]![0](data));
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    unmount();
+    then.mock.calls[0]![1](new Error("late"));
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("takes a thenable that answers at once, as a resolved Server Component promise does", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    // oxlint-disable-next-line unicorn/no-thenable
+    const thenable = { then: (ok: (rows: unknown[]) => void) => ok(data) };
+    render(<StrictMode>{chart({ title: "Sales", data: thenable })}</StrictMode>);
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("redraws for a new array, not for one changed in place", () => {
+    const live = [...data];
+    const { rerender } = render(chart({ title: "Sales", data: live }));
+    const tableRows = () => screen.getAllByRole("row").length;
+    const marked = () => marks(document.body, ".recharts-bar-rectangle, .recharts-line-dot, .recharts-line-dots > *, .recharts-pie-sector").length;
+    const before = marked();
+    live.push(live[0]!);
+    rerender(chart({ title: "Sales", data: live }));
+    expect(marked()).toBe(before);
+    rerender(chart({ title: "Sales", data: [...live] }));
+    expect(tableRows()).toBe(5);
+    rerender(chart({ title: "Sales", data: [] }));
+    expect(screen.getByText("No data")).toBeInTheDocument();
+    rerender(chart({ title: "Sales", data }));
+    expect(tableRows()).toBe(4);
+  });
+
+  it("translates its texts", async () => {
     const labels = { loading: "Laden", empty: "Leer", error: "Fehler", retry: "Nochmal" };
-    const { rerender } = render(chart({ title: "T", labels, data: undefined, query: { data: undefined } }));
+    const { rerender } = render(chart({ title: "T", labels, data: new Promise(() => {}) }));
     expect(screen.getByRole("status")).toHaveTextContent("Laden");
+    rerender(chart({ title: "T", labels, onRetry() {}, data: Promise.reject(new Error("500")) }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Fehler");
+    expect(screen.getByRole("button", { name: "Nochmal" })).toBeInTheDocument();
     rerender(chart({ title: "T", labels, data: [] }));
     expect(screen.getByText("Leer")).toBeInTheDocument();
-    rerender(chart({ title: "T", labels, data: undefined, query: { data: undefined, error: 1, refetch() {} } }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Fehler");
-    expect(screen.getByRole("button", { name: "Nochmal" })).toBeInTheDocument();
   });
 
-  it.each(["top", "bottom", "left", "right"])("puts the legend at the %s", (position) => {
-    const { container } = render(chart({ title: "T", legend: position }));
+  it.each([
+    ["top", "ltr", "top"],
+    ["bottom", "ltr", "bottom"],
+    ["start", "ltr", "left"],
+    ["end", "ltr", "right"],
+    ["start", "rtl", "right"],
+    ["end", "rtl", "left"],
+  ] as const)("puts the %s legend in %s at the %s", (position, direction, side) => {
+    const { container } = render(
+      <DirectionProvider direction={direction}>{chart({ title: "T", legend: position })}</DirectionProvider>
+    );
     const wrapper = legend(container)!;
     const list = wrapper.firstElementChild!;
-    const side = position === "left" || position === "right";
-    expect(list.classList.contains("flex-col")).toBe(side);
-    expect(list.classList.contains("flex-wrap")).toBe(!side);
-    expect(wrapper.style[position === "left" ? "left" : position === "right" ? "right" : position === "top" ? "top" : "bottom"]).not.toBe("");
+    const beside = position === "start" || position === "end";
+    expect(list.classList.contains("flex-col")).toBe(beside);
+    expect(list.classList.contains("flex-wrap")).toBe(!beside);
+    expect(list.classList.contains(position === "start" ? "pe-4" : "ps-4")).toBe(beside);
+    expect(wrapper.style[side]).not.toBe("");
+    if (beside) expect(wrapper.style[side === "left" ? "right" : "left"]).toBe("");
   });
 
   it("has a legend at the bottom by default, and none when false", () => {
@@ -199,8 +290,11 @@ describe.each(charts)("%s", (name, slot, chart) => {
   it("has no axe violations, drawn or not", async () => {
     const { container, rerender } = render(chart({ title: "Sales", description: "D" }));
     await expectNoAxeViolations(container);
-    for (const query of [{}, { error: 1, refetch() {} }, { data: [] }, { data, error: 1, refetch() {} }]) {
-      rerender(states(query));
+    const rejected = () => Promise.reject(new Error("500"));
+    // The failed refresh first: the others get a new chart, without last rows.
+    for (const [key, next] of [[undefined, rejected], ["a", () => new Promise(() => {})], ["b", rejected], ["c", () => []]] as const) {
+      rerender(chart({ title: "Sales", description: "D", onRetry() {}, key, data: next() }));
+      await act(async () => {});
       await expectNoAxeViolations(container);
     }
   });
@@ -464,32 +558,6 @@ describe("DonutChart", () => {
 
 /* Types: checked by `tsc`, never run. */
 
-// TanStack Query v5's UseQueryResult, trimmed to the discriminating fields.
-type RefetchOptions = { throwOnError?: boolean; cancelRefetch?: boolean };
-type QueryBase<D, E> = {
-  data: D | undefined;
-  dataUpdatedAt: number;
-  error: E | null;
-  isFetching: boolean;
-  isPending: boolean;
-  isError: boolean;
-  isSuccess: boolean;
-  fetchStatus: "fetching" | "paused" | "idle";
-  status: "pending" | "error" | "success";
-  refetch: (options?: RefetchOptions) => Promise<QueryResult<D, E>>;
-  promise: Promise<D>;
-};
-type QueryResult<D, E = Error> =
-  | (QueryBase<D, E> & { data: undefined; error: null; isPending: true; isError: false; isSuccess: false; status: "pending" })
-  | (QueryBase<D, E> & { data: undefined; error: E; isPending: false; isError: true; isSuccess: false; status: "error" })
-  | (QueryBase<D, E> & { data: D; error: E; isPending: false; isError: true; isSuccess: false; status: "error" })
-  | (QueryBase<D, E> & { data: D; error: null; isPending: false; isError: false; isSuccess: true; status: "success" })
-  | (QueryBase<D, E> & { data: D; error: null; isPending: false; isError: false; isSuccess: true; status: "success"; isPlaceholderData: true });
-
-function useQuery<D>(options: { queryFn: () => Promise<D> }): QueryResult<NoInfer<D>> {
-  throw new Error(`types only ${options.queryFn}`);
-}
-
 interface Metric {
   day: Date;
   api: number;
@@ -498,17 +566,19 @@ interface Metric {
 }
 
 export function TypeTests({ metrics }: { metrics: readonly Metric[] }) {
-  const query = useQuery({ queryFn: async (): Promise<Metric[]> => [] });
-  expectTypeOf(query).toExtend<ChartQuery<Metric>>();
+  const load = async (): Promise<Metric[]> => [];
+  const [promise] = useState(load);
+  const thenable: PromiseLike<readonly Metric[]> = promise;
+  const either = metrics.length ? metrics : promise;
   return (
     <>
-      <LineChart title="T" query={query} category="day" series={["api", { key: "search", tone: 3 }]} categoryFormat={(day) => day.toISOString()} />
-      <LineChart title="T" query={useQuery({ queryFn: async (): Promise<Metric[]> => [] })} category="region" series={["api"]} categoryFormat={(r) => r.trim()} />
+      <LineChart title="T" data={promise} onRetry={() => {}} category="day" series={["api", { key: "search", tone: 3 }]} categoryFormat={(day) => day.toISOString()} />
+      <LineChart title="T" data={thenable} category="region" series={["api"]} categoryFormat={(r) => r.trim()} />
       <BarChart<Metric> title="T" data={metrics} category="region" series={["search"]} />
-      <DonutChart title="T" query={query} category="region" value="api" />
+      <DonutChart title="T" data={either} category="region" value="api" />
       <AreaChart title="T" data={[{ x: "a", y: 1 }] as const} category="x" series={["y"]} />
       {/* @ts-expect-error unknown category */}
-      <LineChart title="T" query={query} category="nope" series={["api"]} />
+      <LineChart title="T" data={promise} category="nope" series={["api"]} />
       {/* @ts-expect-error unknown series */}
       <BarChart title="T" data={metrics} category="day" series={["nope"]} />
       {/* @ts-expect-error not a number column */}
@@ -519,9 +589,13 @@ export function TypeTests({ metrics }: { metrics: readonly Metric[] }) {
       <AreaChart title="T" data={metrics} category="day" series={[{ key: "api", tone: 6 }]} />
       {/* @ts-expect-error not a number column */}
       <DonutChart title="T" data={metrics} category="region" value="region" />
-      {/* @ts-expect-error data and query together */}
-      <BarChart title="T" data={metrics} query={query} category="day" series={["api"]} />
-      {/* @ts-expect-error neither data nor query */}
+      {/* @ts-expect-error unknown series of a promise's rows */}
+      <BarChart title="T" data={promise} category="day" series={["region"]} />
+      {/* @ts-expect-error not rows */}
+      <BarChart title="T" data={undefined} category="day" series={["api"]} />
+      {/* @ts-expect-error physical sides are not positions */}
+      <BarChart title="T" data={metrics} category="day" series={["api"]} legend="left" />
+      {/* @ts-expect-error no data */}
       <BarChart title="T" category="day" series={["api"]} />
       {/* @ts-expect-error lines have no patterns */}
       <LineChart title="T" data={metrics} category="day" series={["api"]} patterns />

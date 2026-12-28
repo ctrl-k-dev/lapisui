@@ -1,11 +1,13 @@
 "use client"
 
 /**
- * What the data-first charts share: the figure with its name, query states and
+ * What the data-first charts share: the figure with its name, data states and
  * hidden data table, and the axes, tooltip and legend in their fixed style.
  */
 import * as React from "react"
+import { useDirection } from "@base-ui/react/direction-provider"
 import { cn } from "cn"
+import { flushSync } from "react-dom"
 import { CartesianGrid, XAxis, YAxis } from "recharts"
 
 import { Button } from "@ctrl-k/lapis-react/components/button"
@@ -27,13 +29,11 @@ import {
   findTextColumn,
   formatCategory,
   humanizeKey,
-  resolveChartState,
   resolveSeries,
   type ChartCategoryKey,
-  type ChartQuery,
+  type ChartData,
   type ChartRow,
   type ChartSeries,
-  type ChartState,
   type ChartValueFormat,
   type ChartValueFormatters,
 } from "@ctrl-k/lapis-react/lib/chart-data"
@@ -45,8 +45,8 @@ declare const process: { env: { NODE_ENV?: string } }
 /* Public prop types                                                   */
 /* ------------------------------------------------------------------ */
 
-/** Where the legend goes; `false` for none. */
-export type ChartLegendPosition = "top" | "right" | "bottom" | "left" | false
+/** Where the legend goes; `false` for none. `start` and `end` follow the text direction. */
+export type ChartLegendPosition = "top" | "bottom" | "start" | "end" | false
 
 /** The chart's own words, for translation. */
 export interface ChartLabels {
@@ -54,9 +54,9 @@ export interface ChartLabels {
   loading?: React.ReactNode
   /** Shown when there are no rows. @default "No data" */
   empty?: React.ReactNode
-  /** Shown when the query failed. @default "Couldn't load the data" */
+  /** Shown when the promise was rejected. @default "Couldn't load the data" */
   error?: React.ReactNode
-  /** The button that calls `query.refetch`. @default "Retry" */
+  /** The button that calls `onRetry`. @default "Retry" */
   retry?: React.ReactNode
   /**
    * Caption of the screen reader table when it is cut short.
@@ -65,22 +65,21 @@ export interface ChartLabels {
   truncated?: (shown: number, total: number) => React.ReactNode
 }
 
-/** Rows, or a query that returns them. Exactly one. */
-export type ChartSource<T> =
-  | {
-      /** The rows, one per point, bar or slice. Keep the array's identity stable between renders. */
-      data: readonly T[]
-      query?: undefined
-    }
-  | {
-      /** A query result, such as TanStack Query's `useQuery(...)`. The chart draws its loading, error and empty states. */
-      query: ChartQuery<T>
-      data?: undefined
-    }
-
-/** Props every data-first chart takes, besides `data` or `query`. */
+/** Props every data-first chart takes. */
 export interface ChartBaseProps<T, C extends ChartCategoryKey<T>>
   extends Omit<React.ComponentProps<"figure">, "title" | "children"> {
+  /**
+   * The rows, one per point, bar or slice, or a promise for them. The chart
+   * draws a promise's loading, error and empty states, and keeps the last rows
+   * while a new one is pending. Pass a new array or promise to update the
+   * chart, and otherwise keep the same one between renders.
+   */
+  data: ChartData<T>
+  /**
+   * Called by the Retry button of a rejected promise, which is shown only with
+   * this prop. Pass a new promise as `data` in response.
+   */
+  onRetry?: () => void
   /** The column that names each point, bar or slice. */
   category: C
   /**
@@ -110,7 +109,7 @@ export interface ChartBaseProps<T, C extends ChartCategoryKey<T>>
   chartClassName?: string
 }
 
-/** Props of the bar, line and area charts, besides `data` or `query`. */
+/** Props of the bar, line and area charts. */
 export interface ChartSeriesProps<T, C extends ChartCategoryKey<T>> extends ChartBaseProps<T, C> {
   /** The columns to draw, in order: keys, or `{ key, label, tone }`. More than five is a sign to group them. */
   series: readonly ChartSeries<T>[]
@@ -145,6 +144,69 @@ function useFontLoads() {
   return loads
 }
 
+type ChartState = {
+  status: "loading" | "error" | "empty" | "ready"
+  rows: readonly unknown[]
+  /** The last promise was rejected, but there are rows from before it. */
+  failedRefresh: boolean
+  /** Waiting for a promise while there are rows to show. */
+  busy: boolean
+}
+
+const NO_ROWS: readonly never[] = []
+
+/** The rows to draw for an array or a promise, and what became of the promise. */
+function useChartData(data: ChartData<unknown>): ChartState {
+  const promise = data && "then" in data ? data : undefined
+  let [current, setCurrent] = React.useState<{
+    data?: ChartData<unknown>
+    /** What is on screen. It stays while the next promise is pending or rejected. */
+    rows?: readonly unknown[]
+    promise?: "pending" | "rejected"
+  }>({})
+  if (current.data !== data) {
+    current = promise
+      ? { data, rows: current.rows, promise: "pending" }
+      : { data, rows: data as readonly unknown[] }
+    setCurrent(current)
+  }
+
+  // Rows that are already there replace the skeleton before the browser paints
+  // it: the promise answers right after this layout effect, and flushSync draws
+  // the answer at once.
+  React.useLayoutEffect(() => {
+    if (!promise) return
+    let active = true
+    let subscribed = false
+    const settle = (next: typeof current) => {
+      if (!active) return
+      const update = () => setCurrent((last) => ({ rows: last.rows, ...next, data: promise }))
+      // A resolved promise from a Server Component answers inside `then`, where
+      // React is still committing and updates before the paint anyway.
+      if (subscribed) flushSync(update)
+      else update()
+    }
+    // Not chained: `then` returns nothing on a promise from a Server Component.
+    promise.then(
+      (rows) => settle({ rows: rows ?? NO_ROWS }),
+      () => settle({ promise: "rejected" })
+    )
+    subscribed = true
+    return () => {
+      active = false
+    }
+  }, [promise])
+
+  const { rows } = current
+  const rejected = current.promise === "rejected"
+  return {
+    status: rows ? (rows.length ? "ready" : "empty") : rejected ? "error" : "loading",
+    rows: rows ?? NO_ROWS,
+    failedRefresh: rejected && rows !== undefined,
+    busy: current.promise === "pending" && rows !== undefined,
+  }
+}
+
 /** A stable, id-safe prefix for `url(#…)` references. */
 export function useChartId() {
   return `lapis-chart-${React.useId().replace(/[^\w-]/g, "")}`
@@ -153,8 +215,6 @@ export function useChartId() {
 type ChartName = { "aria-label"?: string; "aria-labelledby"?: string }
 
 type ChartOptions = Omit<ChartBaseProps<Record<string, unknown>, string>, "categoryFormat"> & {
-  data?: readonly unknown[]
-  query?: ChartQuery<unknown>
   categoryFormat?: (value: never) => string
 }
 
@@ -162,7 +222,7 @@ type ChartOptions = Omit<ChartBaseProps<Record<string, unknown>, string>, "categ
 export function useChartBase(component: string, props: ChartOptions) {
   const {
     data,
-    query,
+    onRetry,
     category,
     title,
     description,
@@ -191,7 +251,10 @@ export function useChartBase(component: string, props: ChartOptions) {
       `${component}: a chart needs a name. Pass \`title\`, or \`aria-label\` or \`aria-labelledby\` when the title is elsewhere.`
   )
 
-  const state = resolveChartState(data, query)
+  const state = useChartData(data)
+  // The plot is drawn left to right; in a right-to-left page SVG text would
+  // otherwise grow the other way from its anchor, over the plot.
+  const plotClassName = cn("aspect-auto h-64 w-full [&_.recharts-surface]:[direction:ltr]", chartClassName)
   const formatCategoryValue = categoryFormat as (value: unknown) => string
   return {
     name,
@@ -200,7 +263,7 @@ export function useChartBase(component: string, props: ChartOptions) {
     legend,
     format: createValueFormatters(valueFormat, locale),
     formatCategory: formatCategoryValue,
-    plotClassName: cn("aspect-auto h-64 w-full", chartClassName),
+    plotClassName,
     frame: {
       ...figure,
       name,
@@ -210,9 +273,9 @@ export function useChartBase(component: string, props: ChartOptions) {
       description,
       descriptionId: `${id}-description`,
       labels,
-      refetch: query?.refetch,
+      onRetry,
       className,
-      plotClassName: cn("aspect-auto h-64 w-full", chartClassName),
+      plotClassName,
     },
   }
 }
@@ -220,7 +283,7 @@ export function useChartBase(component: string, props: ChartOptions) {
 /** Series, rows and table for the charts with axes. */
 export function useCartesianChart<T, C extends ChartCategoryKey<T>>(
   component: string,
-  props: ChartSeriesProps<T, C> & ChartSource<T>
+  props: ChartSeriesProps<T, C>
 ) {
   const { series: seriesProp, children: _children, category, ...rest } = props
   const base = useChartBase(component, { ...rest, category } as unknown as ChartOptions)
@@ -297,13 +360,13 @@ type ChartTableData = {
 type ChartFrameProps = Omit<React.ComponentProps<"figure">, "title"> & {
   slot: string
   name: ChartName
-  state: ChartState<unknown>
+  state: ChartState
   title?: React.ReactNode
   titleId: string
   description?: React.ReactNode
   descriptionId: string
   labels?: ChartLabels
-  refetch?: () => unknown
+  onRetry?: () => void
   plotClassName: string
   table: ChartTableData
 }
@@ -318,7 +381,7 @@ export function ChartFrame({
   description,
   descriptionId,
   labels,
-  refetch,
+  onRetry,
   plotClassName,
   table,
   className,
@@ -329,14 +392,14 @@ export function ChartFrame({
   const hasDescription = description != null && description !== false && description !== ""
   const errorMessage = labels?.error ?? "Couldn't load the data"
 
-  const retry = refetch && (
+  const retry = onRetry && (
     <Button
       variant="outline"
       size="sm"
       onClick={(event) => {
-        // Without rows the skeleton replaces this button: keep focus in the chart.
-        if (!failedRefresh) event.currentTarget.closest("figure")?.focus()
-        refetch()
+        // The button goes away with the next promise: keep focus in the chart.
+        event.currentTarget.closest("figure")?.focus()
+        onRetry()
       }}
     >
       {labels?.retry ?? "Retry"}
@@ -480,8 +543,8 @@ export function ChartAxes({
   formatTick: (tick: string | number) => string
   formatValue: (value: number) => string
 }) {
-  // Recharts measures an "auto" width once. A web font that arrives later has
-  // wider labels, which would be cut off, so a new key measures them again.
+  // Recharts measures an "auto" width again when the ticks change, but not when
+  // a web font arrives. Its wider labels would be cut off, so a new key does it.
   const fontLoads = useFontLoads()
   const bare = { tickLine: false, axisLine: false } as const
   // Round steps (0, 500, 1,000), which stay exact in compact notation.
@@ -547,8 +610,8 @@ export function ChartRowTooltip({
 const LEGEND_LAYOUT = {
   top: { verticalAlign: "top" },
   bottom: { verticalAlign: "bottom" },
-  left: { layout: "vertical", align: "left", verticalAlign: "middle" },
-  right: { layout: "vertical", align: "right", verticalAlign: "middle" },
+  start: { layout: "vertical", verticalAlign: "middle" },
+  end: { layout: "vertical", verticalAlign: "middle" },
 } as const
 
 /** The legend at one of its four positions, in series order. */
@@ -562,11 +625,15 @@ export function ChartKey({
   patterns?: boolean
   nameKey?: string
 }) {
+  const rtl = useDirection() === "rtl"
   if (!position) return null
-  const side = position === "left" || position === "right"
+  const side = position === "start" || position === "end"
+  // Recharts only knows physical sides.
+  const align = side ? ((position === "start") === rtl ? "right" : "left") : undefined
   return (
     <ChartLegend
       {...LEGEND_LAYOUT[position]}
+      align={align}
       itemSorter={null}
       content={
         <ChartKeyContent
@@ -574,7 +641,7 @@ export function ChartKey({
           patterns={patterns}
           orientation={side ? "vertical" : "horizontal"}
           wrap
-          className={side ? cn("max-w-36", position === "left" ? "pr-4" : "pl-4") : undefined}
+          className={side ? cn("max-w-36", position === "start" ? "pe-4" : "ps-4") : undefined}
         />
       }
     />

@@ -157,7 +157,7 @@
   },
   {
     "slug": "bar-chart",
-    "scenarioId": "query"
+    "scenarioId": "promise"
   },
   {
     "slug": "breadcrumb",

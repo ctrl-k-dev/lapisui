@@ -20,7 +20,7 @@ export const areaChartDoc = defineComponent({
   name: "Area chart",
   description: "Shows how a total and its parts change over time. Give it rows and the names of the columns.",
   category: "Data display",
-  tags: ["chart", "area", "stacked", "graph", "trend", "time series", "data visualization", "dataviz", "query", "recharts"],
+  tags: ["chart", "area", "stacked", "graph", "trend", "time series", "data visualization", "dataviz", "promise", "live", "recharts"],
   importPath: "@ctrl-k/lapis",
   subpath: "area-chart",
   imports: ["AreaChart"],
@@ -31,7 +31,7 @@ export const areaChartDoc = defineComponent({
     "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
     "Turn on `patterns` when the chart is printed in grayscale or read by people who can't tell the colors apart.",
     "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows, so position them by category and value.",
-    "To draw from a request, pass `query={useQuery(...)}` in place of `data`. The states are the same as on `BarChart`. For any other chart, compose `Chart` yourself.",
+    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself.",
   ],
   anatomy: [
     { name: "AreaChart", description: "A `<figure>` with the title, description, legend and a hidden data table around a Recharts area chart. It is one component: there are no parts to compose." },
@@ -43,7 +43,7 @@ export const areaChartDoc = defineComponent({
       description: "Storage used by file type, stacked into a total.",
       controls: [
         control.select("legend", "Legend", LEGEND_OPTIONS, "bottom", {
-          description: "Where the legend goes, or `false` for none. By default it is at the bottom when there are two or more series.",
+          description: "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more series.",
           propType: LEGEND_TYPE,
         }),
         control.boolean("stacked", "Stacked", true, {
@@ -95,7 +95,7 @@ export const areaChartDoc = defineComponent({
     }),
   ],
   a11y: {
-    keyboard: [{ key: "Tab", action: "Moves to the Retry button when the chart shows an error with a `refetch`. The plot itself is not focusable." }],
+    keyboard: [{ key: "Tab", action: "Moves to the Retry button when the chart shows an error and you pass `onRetry`. The plot itself is not focusable." }],
     aria: [
       ...SHARED_ARIA,
       "Children such as a `ReferenceLine` are drawn in the SVG and are not in the table. State what they mean in `description`.",

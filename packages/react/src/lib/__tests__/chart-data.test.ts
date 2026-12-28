@@ -7,7 +7,6 @@ import {
   findTextColumn,
   formatCategory,
   humanizeKey,
-  resolveChartState,
   resolveSeries,
   toValue,
 } from "../chart-data";
@@ -55,25 +54,6 @@ describe("createValueFormatters", () => {
   it("uses a function for both", () => {
     const { value, axis } = createValueFormatters((n) => `${n} ms`, "en-US");
     expect([value(1200), axis(1200)]).toEqual(["1200 ms", "1200 ms"]);
-  });
-});
-
-describe("resolveChartState", () => {
-  const rows = [{ a: 1 }];
-  it.each([
-    ["data", rows, undefined, "ready", false, false],
-    ["no data rows", [], undefined, "empty", false, false],
-    ["pending", undefined, { data: undefined, isPending: true }, "loading", false, false],
-    ["bare undefined query", undefined, { data: undefined }, "loading", false, false],
-    ["settled without data", undefined, { data: undefined, isPending: false }, "empty", false, false],
-    ["error", undefined, { data: undefined, error: new Error("x") }, "error", false, false],
-    ["error beats pending", undefined, { data: undefined, isPending: true, error: "x" }, "error", false, false],
-    ["null error", undefined, { data: rows, error: null }, "ready", false, false],
-    ["failed refresh", undefined, { data: rows, error: "x" }, "ready", true, false],
-    ["failed refresh of no rows", undefined, { data: [], error: "x" }, "empty", true, false],
-    ["refetching", undefined, { data: rows, isFetching: true }, "ready", false, true],
-  ] as const)("%s", (_name, data, query, status, failedRefresh, busy) => {
-    expect(resolveChartState(data, query)).toMatchObject({ status, failedRefresh, busy });
   });
 });
 

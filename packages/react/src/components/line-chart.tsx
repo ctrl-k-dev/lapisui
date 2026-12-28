@@ -17,21 +17,19 @@ import {
   ChartRowTooltip,
   useCartesianChart,
   type ChartSeriesProps,
-  type ChartSource,
 } from "@ctrl-k/lapis-react/lib/chart-frame"
 
 type LineChartProps<T extends object, C extends ChartCategoryKey<T> = ChartCategoryKey<T>> =
-  ChartSeriesProps<T, C> &
-    ChartSource<T> & {
-      /**
-       * `smooth` or `linear` for measures that vary continuously, `step` for
-       * values that change in jumps.
-       * @default "smooth"
-       */
-      curve?: "smooth" | "linear" | "step"
-      /** A marker on every point, in a different shape per series. @default on up to 30 points */
-      markers?: boolean
-    }
+  ChartSeriesProps<T, C> & {
+    /**
+     * `smooth` or `linear` for measures that vary continuously, `step` for
+     * values that change in jumps.
+     * @default "smooth"
+     */
+    curve?: "smooth" | "linear" | "step"
+    /** A marker on every point, in a different shape per series. @default on up to 30 points */
+    markers?: boolean
+  }
 
 const CURVES = { smooth: "monotone", linear: "linear", step: "step" } as const
 const MARKERS: readonly ChartMarkerShape[] = ["circle", "square", "triangle", "diamond"]
@@ -50,14 +48,14 @@ const DASH_ICONS = DASHES.map((dash) => {
   return DashIcon
 })
 
-/** Shows change over time or another ordered category. Pass rows (or a query) and the names of the columns. */
+/** Shows change over time or another ordered category. Pass rows (or a promise) and the names of the columns. */
 function LineChart<T extends object, C extends ChartCategoryKey<T> = ChartCategoryKey<T>>({
   curve = "smooth",
   markers,
   children,
   ...props
 }: LineChartProps<T, C>) {
-  const chart = useCartesianChart<T, C>("LineChart", props as ChartSeriesProps<T, C> & ChartSource<T>)
+  const chart = useCartesianChart<T, C>("LineChart", props)
   const { series, rows, format } = chart
   const marked = markers ?? rows.length <= MAX_MARKED_POINTS
 

@@ -49,7 +49,7 @@ export * from "./components/bar-chart";
 export * from "./components/line-chart";
 export * from "./components/area-chart";
 export * from "./components/donut-chart";
-export type { ChartQuery, ChartSeries, ChartValueFormat } from "./lib/chart-data";
+export type { ChartData, ChartSeries, ChartValueFormat } from "./lib/chart-data";
 export type { ChartLabels, ChartLegendPosition } from "./lib/chart-frame";
 export * from "./components/form";
 export * from "./components/resizable";

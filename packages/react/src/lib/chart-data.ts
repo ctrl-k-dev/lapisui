@@ -31,21 +31,10 @@ export type ChartSeries<T> =
     }
 
 /**
- * A query result, described by shape. TanStack Query's `useQuery(...)` fits;
- * so does any object with these fields.
+ * The rows, or a promise for them. Any object with a `then` works, including a
+ * promise passed from a React Server Component.
  */
-export type ChartQuery<T> = {
-  /** The rows. Rows from an earlier request keep being drawn while a new one runs or fails. */
-  data: readonly T[] | undefined
-  /** Waiting for the first rows. With no `data` and no `error`, only `false` means there is nothing to wait for. */
-  isPending?: boolean
-  /** Why the last request failed. Any truthy value shows the error state. */
-  error?: unknown
-  /** A request is running, first or not. */
-  isFetching?: boolean
-  /** Called with no arguments by the Retry button. Without it there is no button. */
-  refetch?: () => unknown
-}
+export type ChartData<T> = readonly T[] | PromiseLike<readonly T[]>
 
 /** `Intl.NumberFormat` options, or a function that formats one value. */
 export type ChartValueFormat = Intl.NumberFormatOptions | ((value: number) => string)
@@ -56,39 +45,6 @@ export const MAX_COLORS = 5
 export const MAX_TABLE_ROWS = 100
 
 const OVERFLOW_COLOR = "var(--muted-foreground)"
-
-/* ------------------------------------------------------------------ */
-/* Query state                                                         */
-/* ------------------------------------------------------------------ */
-
-export type ChartState<T> = {
-  status: "loading" | "error" | "empty" | "ready"
-  rows: readonly T[]
-  /** The last refresh failed, but there is data from before it. */
-  failedRefresh: boolean
-  /** Fetching while there is data to show. */
-  busy: boolean
-}
-
-const NO_ROWS: readonly never[] = []
-
-export function resolveChartState<T>(
-  data: readonly T[] | undefined,
-  query: ChartQuery<T> | undefined
-): ChartState<T> {
-  const rows = (query ? query.data : data) ?? undefined
-  const failed = Boolean(query?.error)
-  if (rows) {
-    return {
-      status: rows.length ? "ready" : "empty",
-      rows,
-      failedRefresh: failed,
-      busy: Boolean(query?.isFetching),
-    }
-  }
-  const status = failed ? "error" : query && query.isPending !== false ? "loading" : "empty"
-  return { status, rows: NO_ROWS, failedRefresh: false, busy: false }
-}
 
 /* ------------------------------------------------------------------ */
 /* Labels and formats                                                  */
