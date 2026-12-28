@@ -21,7 +21,7 @@ function LabelDemo(p: { control: ControlKind; children: string; disabled: boolea
   return (
     <div className="group flex max-w-sm flex-col gap-2" data-disabled={p.disabled || undefined}>
       <Label htmlFor={id}>{p.children}</Label>
-      <Input id={id} placeholder="Ada Lovelace" disabled={p.disabled} />
+      <Input id={id} autoComplete="name" placeholder="Ada Lovelace" disabled={p.disabled} />
     </div>
   )
 }
@@ -109,7 +109,7 @@ export const labelDoc = defineComponent({
           ? jsx("div", wrapper, [jsx("Checkbox", { id: "terms", disabled: p.disabled }), label])
           : jsx("div", wrapper, [
               jsx("Label", { htmlFor: "name" }, p.children),
-              jsx("Input", { id: "name", disabled: p.disabled }),
+              jsx("Input", { id: "name", autoComplete: "name", disabled: p.disabled }),
             ])
       },
     }),

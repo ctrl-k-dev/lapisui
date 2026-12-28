@@ -50,7 +50,7 @@ const plugin = {
         docs: { description: "Compose Base UI parts with the `render` prop instead of `asChild`." },
         messages: {
           found:
-            'Lapis is built on Base UI: compose with the `render` prop (render={<a href="/" />}) instead of `asChild`.',
+            'Lapis is built on Base UI: compose with the `render` prop (render={<Button />}) instead of `asChild`.',
         },
         schema: [],
       },

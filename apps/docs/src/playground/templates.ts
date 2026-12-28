@@ -160,7 +160,7 @@ export default function App() {
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="name">Name</FieldLabel>
-                <Input id="name" name="name" defaultValue={name} required />
+                <Input id="name" name="name" autoComplete="name" defaultValue={name} required />
               </Field>
             </FieldGroup>
             <DialogFooter>
