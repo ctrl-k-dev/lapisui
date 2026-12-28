@@ -36,6 +36,7 @@ import {
 } from "@ctrl-k/lapis-react/components/select"
 import { toast } from "@ctrl-k/lapis-react/components/toast"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ctrl-k/lapis-react/components/tooltip"
+import { useOverflows } from "@ctrl-k/lapis-react/hooks/use-overflows"
 import { ButtonAnchor } from "@/components/button-link"
 import { ControlField } from "@/components/control-field"
 import { CopyButton } from "@/components/copy-button"
@@ -234,18 +235,22 @@ function PlaygroundView({
 
   // Preview (with its caption) shares a row with the controls; the code sits
   // below that row at the playground's full width.
+  const previewRef = useRef<HTMLDivElement>(null)
+  const previewOverflows = useOverflows(previewRef, custom)
   const main = (
     <div className="flex min-w-0 flex-1 flex-col">
       {custom ? (
         <CustomPreview code={customCode} scenarioId={scenario.id} title={`${doc.name}: ${scenario.name} (edited code)`} />
       ) : (
         <div
+          ref={previewRef}
           role="region"
           aria-label="Component preview"
+          tabIndex={previewOverflows ? 0 : undefined}
           data-testid="playground-preview"
           data-scenario={scenario.id}
           data-mode="controls"
-          className="flex min-h-80 flex-1 items-center justify-center overflow-auto bg-background p-8"
+          className="flex min-h-80 flex-1 items-center justify-center overflow-auto bg-background p-8 outline-none focus-visible:ring-3 focus-visible:ring-ring/75 focus-visible:ring-inset"
         >
           <PreviewErrorBoundary>{scenario.render(values)}</PreviewErrorBoundary>
         </div>
