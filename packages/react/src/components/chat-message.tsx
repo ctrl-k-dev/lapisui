@@ -155,7 +155,7 @@ function ChatMessage({
           <BubbleContent
             data-slot="chat-message-content"
             aria-busy={busy || undefined}
-            className={cn(variant === "ghost" && "max-w-prose", role === "tool" && "font-mono text-xs")}
+            className={cn(variant === "ghost" && "w-auto max-w-prose", role === "tool" && "font-mono text-xs")}
           >
             <span className="sr-only">{speaker} </span>
             {status === "pending" && React.Children.count(body) === 0 ? (
