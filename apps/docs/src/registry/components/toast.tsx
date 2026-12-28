@@ -272,6 +272,7 @@ export const toastDoc = defineComponent({
     notes: [
       "WCAG 2.2.1 Timing Adjustable: toasts auto-dismiss after 5s, but timers pause on hover, on focus (F6) and when the window loses focus. Use `timeout: 0` for anything with an action.",
       "WCAG 4.1.3 Status Messages: toasts are announced through the polite live region without moving focus. Don't put the only copy of important information in a toast.",
+      "WCAG 2.4.7 Focus Visible: after F6, every toast in the region shows the focus ring; Tab then moves the ring to one toast.",
       "WCAG 2.1.1 Keyboard: actions inside toasts are reachable with F6 then Tab. Make sure the same action is available elsewhere, since a toast may disappear before a user gets there.",
       "WCAG 2.2.1 Timing Adjustable: `toast.promise` and `type: \"loading\"` toasts don't auto-dismiss while loading; the success or error update starts the normal timer.",
       "WCAG 2.3.3 Animation from Interactions: toasts slide and scale in. Consider reducing transforms under `prefers-reduced-motion`.",
