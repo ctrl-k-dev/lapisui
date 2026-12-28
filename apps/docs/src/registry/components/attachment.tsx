@@ -72,7 +72,7 @@ export const attachmentDoc = defineComponent({
     "Wire `state` to the real upload status rather than adding your own spinner. `uploading` and `processing` shimmer the title automatically.",
     "Write the state in `AttachmentDescription` as well (\"Uploading… 60%\", \"Upload failed. File is over 20 MB.\"). The shimmer and the border colour are visual only.",
     "Name every icon action after its file: \"Remove q3-report.pdf\", \"Download q3-report.pdf\". Several \"Remove\" buttons in a row are indistinguishable to a screen reader.",
-    "Lay out several attachments with `AttachmentGroup`, a horizontally scrolling row. Give it `role=\"group\"` and an `aria-label` (default \"Attachments\" while it scrolls) when it has more than one item.",
+    "Lay out several attachments with `AttachmentGroup`, a horizontally scrolling row. Give it `role=\"group\"` and an `aria-label` when it has more than one item.",
     "Use `AttachmentTrigger` to make the whole card open a preview. It covers the card, so give it an `aria-label`; `AttachmentActions` stay clickable above it.",
     "Say before sending where a file goes (\"This file will be sent to the model\"), in an `AiNotice` or the composer hint.",
   ],
