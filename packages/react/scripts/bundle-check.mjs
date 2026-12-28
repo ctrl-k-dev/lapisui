@@ -143,6 +143,71 @@ cases.push({
   skipRender: true,
 });
 
+// Data-first charts: each brings Recharts' core (store, d3, axes), its own
+// marks and the shared frame (Button, Empty, Skeleton), and none of the other
+// charts. The first case is a bar chart composed by hand from the Chart parts,
+// for comparison, without a budget; the last shows what more charts add.
+// Measured ~148.7 kB (bar), ~147.1 kB (line), ~146.1 kB (area), ~139.1 kB
+// (donut) and ~161.4 kB (all four), + 20%. The composed bar chart is ~139.3 kB:
+// ~5.5 kB of the difference is Button, Empty and Skeleton for the states.
+const CHART_MODULES = {
+  bar: [
+    [/components[\\/]bar-chart\.js$/, "bar-chart.js"],
+    [/recharts[\\/]es6[\\/](chart[\\/]BarChart|cartesian[\\/]Bar)\.js$/, "recharts bar"],
+  ],
+  line: [
+    [/components[\\/]line-chart\.js$/, "line-chart.js"],
+    [/recharts[\\/]es6[\\/](chart[\\/]LineChart|cartesian[\\/]Line)\.js$/, "recharts line"],
+  ],
+  area: [
+    [/components[\\/]area-chart\.js$/, "area-chart.js"],
+    [/recharts[\\/]es6[\\/](chart[\\/]AreaChart|cartesian[\\/]Area)\.js$/, "recharts area"],
+  ],
+  donut: [
+    [/components[\\/]donut-chart\.js$/, "donut-chart.js"],
+    [/recharts[\\/]es6[\\/](chart[\\/]PieChart|polar[\\/]Pie)\.js$/, "recharts pie"],
+  ],
+};
+const chartCase = (name, code, budget, own) => ({
+  name,
+  spec: "@ctrl-k/lapis-react",
+  code,
+  budget,
+  allow: ["recharts"],
+  forbidModules: Object.entries(CHART_MODULES)
+    .filter(([kind]) => !own.includes(kind))
+    .flatMap(([, modules]) => modules),
+  skipRender: true,
+});
+cases.push(
+  chartCase(
+    "composed bar chart: ChartContainer and parts + recharts",
+    `export { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@ctrl-k/lapis-react"\n` +
+      `export { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"`,
+    0,
+    ["bar"],
+  ),
+  ...[
+    ["bar", "BarChart", 182_700],
+    ["line", "LineChart", 180_700],
+    ["area", "AreaChart", 179_500],
+    ["donut", "DonutChart", 170_900],
+  ].map(([kind, name, budget]) =>
+    chartCase(
+      `${kind} chart: import { ${name} } from "@ctrl-k/lapis-react"`,
+      `export { ${name} } from "@ctrl-k/lapis-react"`,
+      budget,
+      [kind],
+    ),
+  ),
+  chartCase(
+    `all four charts from "@ctrl-k/lapis-react"`,
+    `export { AreaChart, BarChart, DonutChart, LineChart } from "@ctrl-k/lapis-react"`,
+    198_300,
+    ["bar", "line", "area", "donut"],
+  ),
+);
+
 // Specifier -> file it must resolve to (relative to the repo's packages/ dir).
 const resolutions = [
   ["@ctrl-k/lapis-react", "react/dist/index.js"],
@@ -185,7 +250,8 @@ await mkdir(`${workDir}node_modules/@ctrl-k`, { recursive: true });
 await writeFile(`${workDir}package.json`, `{ "type": "module", "private": true }\n`);
 await symlink(pkgDir, `${workDir}node_modules/@ctrl-k/lapis-react`, "dir");
 if (metaBuilt) await symlink(metaDir, `${workDir}node_modules/@ctrl-k/lapis`, "dir");
-for (const dep of ["react", "react-dom"]) {
+// recharts too: composed charts import it next to the Chart parts.
+for (const dep of ["react", "react-dom", "recharts"]) {
   await symlink(`${pkgDir}node_modules/${dep}`, `${workDir}node_modules/${dep}`, "dir");
 }
 
