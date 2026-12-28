@@ -1304,6 +1304,21 @@ const LogRow = React.memo(function LogRow(p: LogRowProps) {
       <span className="ml-[3px] flex h-(--log-row-h) w-[14px] shrink-0 items-center">
         {Icon && (
           <Icon aria-hidden="true" className={cn("size-3.5", iconKind && KIND_COLOR[iconKind])} />
+      {/* Inside the opaque gutter, which would cover a bar drawn by the row. */}
+      {p.active && (
+        <span
+          aria-hidden="true"
+          data-slot="log-viewer-active-bar"
+          className="absolute inset-y-0 left-1 w-0.5 bg-ring forced-colors:bg-[Highlight]"
+        />
+      )}
+      {p.selected && (
+        <span
+          aria-hidden="true"
+          data-slot="log-viewer-selection-bar"
+          className="absolute inset-y-0 right-0.5 w-0.5 bg-primary forced-colors:bg-[Highlight]"
+        />
+      )}
         )}
       </span>
       {p.showNumbers && (

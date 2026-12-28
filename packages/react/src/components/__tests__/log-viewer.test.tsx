@@ -139,6 +139,23 @@ describe("LogViewer: rendering", () => {
     expect(text().textContent).toBe(long)
   })
 
+  it("marks active and selected rows with bars inside the gutter, together", async () => {
+    const store = await storeWith("a\nERROR b\nc")
+    render(<LogViewer store={store} defaultFollow={false} />)
+    await waitFor(() => expect(rows()).toHaveLength(3))
+    const bars = (n: number) =>
+      ["active", "selection"].filter((k) => row(n)!.querySelector(`[data-slot="log-viewer-gutter"] [data-slot="log-viewer-${k}-bar"]`))
+    fireEvent.keyDown(grid(), { key: "ArrowDown" })
+    await waitFor(() => expect(bars(1)).toEqual(["active"]))
+    fireEvent.keyDown(grid(), { key: "ArrowDown", shiftKey: true })
+    await waitFor(() => expect(bars(2)).toEqual(["active", "selection"]))
+    expect(bars(1)).toEqual(["selection"])
+    expect(bars(3)).toEqual([])
+    // The active row keeps the selection tint; tints never stack.
+    expect(row(2)!.className).toContain("bg-primary/6")
+    expect(row(2)!.className).not.toMatch(/bg-foreground|bg-destructive/)
+  })
+
   it("puts a distinct icon on each problem kind", async () => {
     const store = await storeWith(BUILD)
     render(<LogViewer store={store} defaultFollow={false} />)
