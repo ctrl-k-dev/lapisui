@@ -72,7 +72,7 @@ type QuestionnaireFormProps<TValues> = Omit<React.ComponentProps<"div">, "title"
   /** Initial step id, e.g. when resuming a saved session. */
   defaultStep?: string
   onStepChange?: (stepId: string) => void
-  /** Shown instead of the form after a successful submit. */
+  /** Shown instead of the form after a successful submit. Its container receives focus. */
   success?: React.ReactNode
 }
 
@@ -150,12 +150,30 @@ function QuestionnaireForm<TValues = Record<string, unknown>>({
     if (navigated.current) headingRef.current?.focus()
   }, [current])
 
+  // The success content replaces the focused submit button, so take focus along
+  // unless the user has already moved on to something outside the form.
+  const succeeded = isSubmitSuccessful && success != null
+  const wasSucceeded = React.useRef(succeeded)
+  React.useEffect(() => {
+    const root = rootRef.current
+    if (succeeded && !wasSucceeded.current && root) {
+      const active = root.ownerDocument.activeElement
+      if (!active || active === root.ownerDocument.body || root.contains(active)) root.focus()
+    }
+    wasSucceeded.current = succeeded
+  }, [succeeded])
+
   const pageSteps = current === ALL ? visible : visible.filter((s) => s.id === current)
 
   const validatePage = async () => {
     const names = pageSteps.flatMap((s) => s.fields ?? [])
     await Promise.all(names.map((name) => form.validateField(name, "submit")))
     return names.every((name) => !(form.getFieldMeta(name)?.errors ?? []).some(Boolean))
+  }
+
+  // Validation can be async, so check again right before submitting.
+  const submit = async () => {
+    if (!form.state.isSubmitting) await form.handleSubmit()
   }
 
   const handleContinue = async () => {
@@ -171,22 +189,30 @@ function QuestionnaireForm<TValues = Record<string, unknown>>({
     }
     const next = pages[index + 1]
     if (next) go(next)
-    else await form.handleSubmit()
+    else await submit()
   }
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     event.stopPropagation()
+    if (form.state.isSubmitting) return
     if (current !== REVIEW) {
       await handleContinue()
       return
     }
-    await form.handleSubmit()
+    await submit()
   }
 
-  if (isSubmitSuccessful && success != null) {
+  if (succeeded) {
     return (
-      <div data-slot="questionnaire-form" data-state="success" className={className} {...props}>
+      <div
+        ref={rootRef}
+        data-slot="questionnaire-form"
+        data-state="success"
+        tabIndex={-1}
+        className={cn("outline-none", className)}
+        {...props}
+      >
         {success}
       </div>
     )
@@ -287,7 +313,17 @@ function QuestionnaireForm<TValues = Record<string, unknown>>({
                 {backLabel}
               </Button>
             )}
-            <Button type="submit" className="ms-auto" disabled={isSubmitting}>
+            <span role="status" className="sr-only">
+              {isSubmitting && pendingLabel}
+            </span>
+            <Button
+              type="submit"
+              className="ms-auto aria-disabled:opacity-60"
+              aria-disabled={isSubmitting || undefined}
+              onClick={(event) => {
+                if (form.state.isSubmitting) event.preventDefault()
+              }}
+            >
               {isSubmitting && <Spinner data-icon="inline-start" aria-hidden="true" role="presentation" aria-label={undefined} />}
               {current === REVIEW || pages[index + 1] === undefined
                 ? isSubmitting
