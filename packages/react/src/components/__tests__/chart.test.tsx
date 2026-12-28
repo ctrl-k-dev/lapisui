@@ -71,6 +71,62 @@ describe("Chart", () => {
     expect(css).toMatch(/\.dark \[data-chart=chart-sales\] \{[^}]*--color-mobile: #eeeeee;/);
   });
 
+  describe("accessible name", () => {
+    // jsdom measures 0×0, and Recharts draws no surface without a size.
+    beforeEach(() => {
+      const spy = vi
+        .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+        .mockReturnValue(new DOMRect(0, 0, 320, 200));
+      return () => spy.mockRestore();
+    });
+
+    const surface = (container: HTMLElement) => container.querySelector("svg.recharts-surface[role=application]");
+    const chart = <BarChart data={data} accessibilityLayer />;
+
+    it("puts aria-label on the focusable surface, not on the role-less root", () => {
+      const { container } = render(
+        <ChartContainer config={config} aria-label="Monthly visitors">
+          {chart}
+        </ChartContainer>
+      );
+      expect(surface(container)).toHaveAttribute("tabindex", "0");
+      expect(surface(container)).toHaveAccessibleName("Monthly visitors");
+      expect(container.querySelector("[data-slot=chart]")).not.toHaveAttribute("aria-label");
+    });
+
+    it("supports aria-labelledby", () => {
+      const { container } = render(
+        <>
+          <h2 id="title">Visitors</h2>
+          <ChartContainer config={config} aria-labelledby="title">
+            {chart}
+          </ChartContainer>
+        </>
+      );
+      expect(surface(container)).toHaveAccessibleName("Visitors");
+    });
+
+    it("keeps a name set on the chart itself", () => {
+      const { container } = render(
+        <ChartContainer config={config} aria-labelledby="missing">
+          <BarChart data={data} aria-label="Own name" />
+        </ChartContainer>
+      );
+      expect(surface(container)).toHaveAccessibleName("Own name");
+      expect(surface(container)).not.toHaveAttribute("aria-labelledby");
+    });
+
+    it("also names the root when it has a role", () => {
+      const { container } = render(
+        <ChartContainer config={config} role="group" aria-label="Monthly visitors">
+          {chart}
+        </ChartContainer>
+      );
+      expect(container.querySelector("[data-slot=chart]")).toHaveAccessibleName("Monthly visitors");
+      expect(surface(container)).toHaveAccessibleName("Monthly visitors");
+    });
+  });
+
   describe("ChartTooltip animation", () => {
     beforeEach(() => {
       tooltipMock.active = false;
