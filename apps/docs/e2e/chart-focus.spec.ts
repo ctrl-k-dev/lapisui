@@ -34,3 +34,9 @@ for (const [scenario, rows, cells] of [
     for (const cell of cells) await expect(table.getByRole("cell", { name: cell, exact: true }).first()).toBeAttached();
   });
 }
+
+test("dashboard example: both charts are named", async ({ page }) => {
+  await gotoReady(page, "/examples/dashboard");
+  await expect(page.getByRole("application", { name: "Revenue by channel" })).toBeVisible();
+  await expect(page.getByRole("application", { name: "Weekly active customers" })).toBeVisible();
+});

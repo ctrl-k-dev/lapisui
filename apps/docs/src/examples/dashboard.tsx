@@ -170,7 +170,7 @@ export default function DashboardExample() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [patterns, setPatterns] = useState(false)
+  const [patterns, setPatterns] = useState(true)
   const [tab, setTab] = useState<string>("All")
   const [page, setPage] = useState(0)
   const [selected, setSelected] = useState<string[]>([])
@@ -338,7 +338,7 @@ export default function DashboardExample() {
                 </Field>
               }
             >
-              <ChartContainer config={revenueConfig} patterns={patterns} className="h-64 w-full">
+              <ChartContainer config={revenueConfig} aria-label="Revenue by channel" patterns={patterns} className="h-64 w-full">
                 <BarChart data={REVENUE} margin={{ left: 0, right: 8 }}>
                   <CartesianGrid vertical={false} />
                   <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
@@ -352,7 +352,7 @@ export default function DashboardExample() {
               </ChartContainer>
             </ChartCard>
             <ChartCard title="Weekly active customers" description="Thousands, weeks 18 to 24. Mobile rose from 3.2K to 4.9K." loading={loading}>
-              <ChartContainer config={activeConfig} className="h-64 w-full">
+              <ChartContainer config={activeConfig} aria-label="Weekly active customers" className="h-64 w-full">
                 <LineChart data={ACTIVE} margin={{ left: 0, right: 12, top: 8 }}>
                   <CartesianGrid vertical={false} />
                   <XAxis dataKey="week" tickLine={false} axisLine={false} tickMargin={8} />
