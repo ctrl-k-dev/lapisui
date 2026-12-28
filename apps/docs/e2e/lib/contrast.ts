@@ -375,6 +375,70 @@ export function measureContrast(opts: MeasureOptions): Finding[] {
     });
   }
 
+  // ---------- state cues (1.4.11, 2.4.7): pressed toggles, highlighted options ----------
+  // What sets a pressed toggle, or the option the arrow keys are on, apart from
+  // the same element without that state: its fill against the surface, or a line
+  // (outline, inset ring) that stands out from both the surface and the fill.
+  // A line drawn over a border must also stand out from the resting border.
+  const PRESSED = ["toggle", "toggle-group-item"].map((s) => `[data-slot=${s}][aria-pressed=true]`).join(", ");
+  const HIGHLIGHTED =
+    "[role=option][data-highlighted], [data-slot=command-item][data-selected=true], [role^=menuitem][data-highlighted]:focus";
+  for (const el of Array.from(root.querySelectorAll(`${PRESSED}, ${HIGHLIGHTED}`))) {
+    const parent = el.parentElement;
+    if (isHidden(el) || !parent) continue;
+    const cs = getComputedStyle(el);
+    const pressed = el.matches(PRESSED);
+    const outer = pixel(parent).bg;
+    const { bg: fill, uncertain } = pixel(el);
+    const candidates: { c: number; fg: RGBA; what: string }[] = [{ c: ratio(fill, outer), fg: fill, what: "fill" }];
+    const line = (color: string, what: string) => {
+      const lc = parse(color);
+      if (lc[3] === 0) return;
+      const { fg } = pixel(el, [lc]);
+      const against = [ratio(fg, outer), ratio(fg, fill)];
+      const bc = parse(cs.borderTopColor);
+      if (parseFloat(cs.borderTopWidth) > 0 && bc[3] > 0) against.push(ratio(fg, pixel(el, [bc]).fg));
+      candidates.push({ c: Math.min(...against), fg, what });
+    };
+    if (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0) line(cs.outlineColor, `outline ${cs.outlineWidth}`);
+    for (const m of cs.boxShadow.matchAll(/([a-z-]+\([^)]*\)) 0px 0px 0px ([\d.]+)px inset/g))
+      if (parseFloat(m[2]) > 0) line(m[1], `inset ring ${m[2]}px`);
+    const best = candidates.reduce((a, b) => (b.c > a.c ? b : a));
+    push({
+      kind: "ui",
+      selector: describe(el),
+      slot: slotOf(el),
+      text: (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40),
+      fg: hex(best.fg),
+      bg: hex(outer),
+      ratio: best.c,
+      required: 3,
+      disabled: isDisabled(el),
+      uncertain,
+      note: `${pressed ? "pressed" : "highlighted"}: ${best.what}`,
+    });
+  }
+
+  // ---------- resize handles (1.4.11): the line is all there is to see ----------
+  for (const el of Array.from(root.querySelectorAll("[data-slot=resizable-handle]"))) {
+    if (!el.parentElement) continue;
+    const { bg: fill, uncertain } = pixel(el);
+    const outer = pixel(el.parentElement).bg;
+    push({
+      kind: "ui",
+      selector: describe(el),
+      slot: slotOf(el),
+      text: el.getAttribute("aria-label") ?? "",
+      fg: hex(fill),
+      bg: hex(outer),
+      ratio: ratio(fill, outer),
+      required: 3,
+      disabled: isDisabled(el),
+      uncertain,
+      note: "line",
+    });
+  }
+
   // ---------- data graphics (1.4.11): meter and progress fills ----------
   // A fill, or the stripes of a striped segment (drawn in `color`, over the
   // track), must reach 3:1 against the track and against the surface around it.
@@ -525,7 +589,7 @@ export function snapshotFocusStyles(selector: string): void {
 export type StateFinding = Finding & { state: State; target: string | null };
 
 export const INTERACTIVE =
-  'button, a[href], [role=button], [role=tab], [role=menuitem], [role=menuitemcheckbox], [role=menuitemradio], [role=option], [role=switch], [role=checkbox], [role=radio], input:not([type=hidden]), textarea, [role=combobox], [role=slider]';
+  'button, a[href], [role=button], [role=tab], [role=menuitem], [role=menuitemcheckbox], [role=menuitemradio], [role=option], [role=switch], [role=checkbox], [role=radio], input:not([type=hidden]), textarea, [role=combobox], [role=slider], [role=tabpanel][tabindex="0"]';
 
 export const NO_MOTION_CSS =
   "*, *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; animation-duration: 0s !important; animation-delay: 0s !important; caret-color: transparent !important; }";
