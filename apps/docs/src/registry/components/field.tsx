@@ -40,6 +40,7 @@ function FieldDemo(p: {
       <Input
         id={id}
         type="email"
+        autoComplete="email"
         placeholder="you@example.com"
         aria-invalid={p.invalid || undefined}
         aria-describedby={p.invalid ? `${id}-error` : p.description ? `${id}-description` : undefined}
@@ -68,6 +69,7 @@ function ValidationDemo(p: { invalid: boolean; errorCount: "1" | "2"; descriptio
       <Input
         id={id}
         type="password"
+        autoComplete="new-password"
         defaultValue="hunter2"
         aria-invalid={p.invalid || undefined}
         aria-describedby={[`${id}-description`, p.invalid ? `${id}-error` : null].filter(Boolean).join(" ")}
@@ -252,6 +254,7 @@ export const fieldDoc = defineComponent({
             jsx("Input", {
               id: "email",
               type: "email",
+              autoComplete: "email",
               placeholder: "you@example.com",
               "aria-invalid": p.invalid,
               "aria-describedby": p.invalid ? "email-error" : p.description ? "email-description" : undefined,
@@ -293,6 +296,7 @@ export const fieldDoc = defineComponent({
           jsx("Input", {
             id: "password",
             type: "password",
+            autoComplete: "new-password",
             "aria-invalid": p.invalid,
             "aria-describedby": p.invalid ? "password-description password-error" : "password-description",
           }),
