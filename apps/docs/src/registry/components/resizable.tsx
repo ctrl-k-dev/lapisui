@@ -181,7 +181,7 @@ export const resizableDoc = defineComponent({
       "WCAG 2.5.7 Dragging Movements: provide a single-pointer alternative for important resizes, such as a button that collapses or expands a panel. Double-clicking a handle resets its panels to their default sizes.",
       "WCAG 2.4.7 Focus Visible: the handle shows a focus ring when focused from the keyboard. Keep it visible if you restyle the handle.",
       "WCAG 1.4.10 Reflow: a group fixes regions side by side. On narrow screens stack the content instead of rendering a group, so nothing scrolls horizontally at 320px.",
-      "WCAG 1.4.11 Non-text Contrast: the 1px line uses `border` and is subtle. Turn on `withHandle` when the handle must be discoverable; the grip uses `muted-foreground`.",
+      "WCAG 1.4.11 Non-text Contrast: the 1px line uses `input`, which reaches 3:1 on the page background. Turn on `withHandle` when the handle should be easier to spot; the grip uses `muted-foreground`.",
     ],
   },
 })
