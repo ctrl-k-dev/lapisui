@@ -132,6 +132,19 @@ export function useChartWarning(message: string | false) {
   }, [message])
 }
 
+/** Counts finished font loads, so text measured in a fallback font can be measured again. */
+function useFontLoads() {
+  const [loads, setLoads] = React.useState(0)
+  React.useLayoutEffect(() => {
+    const fonts = document.fonts as FontFaceSet | undefined // not in jsdom
+    if (!fonts) return
+    const onLoad = () => setLoads((count) => count + 1)
+    fonts.addEventListener("loadingdone", onLoad)
+    return () => fonts.removeEventListener("loadingdone", onLoad)
+  }, [])
+  return loads
+}
+
 /** A stable, id-safe prefix for `url(#…)` references. */
 export function useChartId() {
   return `lapis-chart-${React.useId().replace(/[^\w-]/g, "")}`
@@ -467,6 +480,9 @@ export function ChartAxes({
   formatTick: (tick: string | number) => string
   formatValue: (value: number) => string
 }) {
+  // Recharts measures an "auto" width once. A web font that arrives later has
+  // wider labels, which would be cut off, so a new key measures them again.
+  const fontLoads = useFontLoads()
   const bare = { tickLine: false, axisLine: false } as const
   // Round steps (0, 500, 1,000), which stay exact in compact notation.
   const value = { ...bare, type: "number", niceTicks: "snap125", tickCount: 6, tickFormatter: formatValue } as const
@@ -474,6 +490,7 @@ export function ChartAxes({
     <>
       <CartesianGrid horizontal={false} />
       <YAxis
+        key={fontLoads}
         {...bare}
         type="category"
         dataKey="category"
@@ -492,7 +509,7 @@ export function ChartAxes({
         tickMargin={8}
         tickFormatter={formatTick}
       />
-      <YAxis {...value} width="auto" />
+      <YAxis key={fontLoads} {...value} width="auto" />
     </>
   )
 }
