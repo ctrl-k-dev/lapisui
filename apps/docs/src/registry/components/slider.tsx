@@ -252,6 +252,7 @@ export const sliderDoc = defineComponent({
       "In a range slider, each thumb's default `aria-valuetext` reads \"25 start range\" / \"75 end range\".",
       "The root renders `role=\"group\"`. `aria-labelledby` on `Slider` labels the group and is forwarded by Base UI to every thumb input; `aria-label` is applied to the group and passed to the thumb by Lapis.",
       "Range thumbs get `aria-label` \"Minimum\" / \"Maximum\" (or \"<aria-label> minimum\" / \"... maximum\" when `aria-label` is set), so each input has a distinct name inside the labelled group. Override with `getAriaLabel(index)`; add units with `getAriaValueText`.",
+      "`aria-describedby` and `aria-invalid` on `Slider` are set on every thumb input, the element that takes focus.",
       "When `disabled`, the inputs are disabled and the root gets `data-disabled`.",
       "`format` also sets each thumb's `aria-valuetext` (e.g. \"75%\"), unless `getAriaValueText` overrides it.",
     ],
