@@ -92,6 +92,10 @@
     "scenarioId": "async-action"
   },
   {
+    "slug": "area-chart",
+    "scenarioId": "default"
+  },
+  {
     "slug": "attachment",
     "scenarioId": "default"
   },
@@ -142,6 +146,18 @@
   {
     "slug": "badge",
     "scenarioId": "count"
+  },
+  {
+    "slug": "bar-chart",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "bar-chart",
+    "scenarioId": "horizontal"
+  },
+  {
+    "slug": "bar-chart",
+    "scenarioId": "query"
   },
   {
     "slug": "breadcrumb",
@@ -372,6 +388,14 @@
     "scenarioId": "scrollable"
   },
   {
+    "slug": "donut-chart",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "donut-chart",
+    "scenarioId": "other"
+  },
+  {
     "slug": "dropdown-menu",
     "scenarioId": "default"
   },
@@ -506,6 +530,14 @@
   {
     "slug": "label",
     "scenarioId": "wrapping"
+  },
+  {
+    "slug": "line-chart",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "line-chart",
+    "scenarioId": "reference-line"
   },
   {
     "slug": "log-viewer",

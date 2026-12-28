@@ -95,6 +95,24 @@ export const registryMeta: ComponentMeta[] = [
     ]
   },
   {
+    "slug": "area-chart",
+    "name": "Area chart",
+    "description": "Shows how a total and its parts change over time. Give it rows and the names of the columns.",
+    "category": "Data display",
+    "tags": [
+      "chart",
+      "area",
+      "stacked",
+      "graph",
+      "trend",
+      "time series",
+      "data visualization",
+      "dataviz",
+      "query",
+      "recharts"
+    ]
+  },
+  {
     "slug": "attachment",
     "name": "Attachment",
     "description": "A file or image attached to a message or a prompt, with its upload state and actions.",
@@ -139,6 +157,24 @@ export const registryMeta: ComponentMeta[] = [
       "chip",
       "count",
       "indicator"
+    ]
+  },
+  {
+    "slug": "bar-chart",
+    "name": "Bar chart",
+    "description": "Compares amounts across categories. Give it rows and the names of the columns.",
+    "category": "Data display",
+    "tags": [
+      "chart",
+      "bar",
+      "column",
+      "graph",
+      "data visualization",
+      "dataviz",
+      "stacked",
+      "horizontal",
+      "query",
+      "recharts"
     ]
   },
   {
@@ -351,6 +387,24 @@ export const registryMeta: ComponentMeta[] = [
     ]
   },
   {
+    "slug": "donut-chart",
+    "name": "Donut chart",
+    "description": "Shows the parts of a whole in at most five slices. Give it rows, the column that names each slice and the one that sizes it.",
+    "category": "Data display",
+    "tags": [
+      "chart",
+      "donut",
+      "pie",
+      "doughnut",
+      "part to whole",
+      "graph",
+      "data visualization",
+      "dataviz",
+      "query",
+      "recharts"
+    ]
+  },
+  {
     "slug": "dropdown-menu",
     "name": "Dropdown Menu",
     "description": "A menu of actions or options that opens from a button.",
@@ -462,6 +516,23 @@ export const registryMeta: ComponentMeta[] = [
       "label",
       "htmlFor",
       "accessibility"
+    ]
+  },
+  {
+    "slug": "line-chart",
+    "name": "Line chart",
+    "description": "Shows change over time or another ordered category. Give it rows and the names of the columns.",
+    "category": "Data display",
+    "tags": [
+      "chart",
+      "line",
+      "graph",
+      "trend",
+      "time series",
+      "data visualization",
+      "dataviz",
+      "query",
+      "recharts"
     ]
   },
   {
