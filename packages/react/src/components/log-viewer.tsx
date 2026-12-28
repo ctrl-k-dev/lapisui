@@ -1222,7 +1222,10 @@ function RunSpan({ run, text }: { run: RenderRun; text: string }) {
 
 const textWrapClass: Record<LogWrap, string> = {
   off: "whitespace-pre",
-  char: "[white-space:break-spaces] [word-break:break-all]",
+  // `line-break: anywhere` breaks at the edge whatever the character, as the
+  // row arithmetic assumes. `word-break: break-all` still keeps closing
+  // punctuation off the start of a row, which can add a row.
+  char: "[white-space:break-spaces] [line-break:anywhere]",
   word: "whitespace-pre-wrap [overflow-wrap:break-word]",
 }
 
