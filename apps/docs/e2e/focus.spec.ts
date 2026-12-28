@@ -13,8 +13,12 @@ test("async alert dialog keeps focus on the pending action", async ({ page }) =>
   const pending = dialog.getByRole("button", { name: "Deleting…", exact: true });
   await expect(pending).toBeFocused();
   await expect(pending).toHaveAttribute("aria-disabled", "true");
-  await page.keyboard.press("Tab");
-  expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  // Tab passes through Base UI's focus guards, which hand focus back a moment
+  // later. Several presses, because the page behind took a few to reach.
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press("Tab");
+    await expect(pending).toBeFocused();
+  }
   await page.keyboard.press("Escape");
   await expect(pending).toBeVisible();
 
