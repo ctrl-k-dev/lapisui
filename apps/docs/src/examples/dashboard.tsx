@@ -146,7 +146,9 @@ function ChartCard({ title, description, action, loading, children }: { title: s
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
+        <CardTitle>
+          <h2>{title}</h2>
+        </CardTitle>
         <CardDescription>{description}</CardDescription>
         {action && <CardAction>{action}</CardAction>}
       </CardHeader>
@@ -369,14 +371,16 @@ export default function DashboardExample() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Recent orders</CardTitle>
+              <CardTitle>
+                <h2>Recent orders</h2>
+              </CardTitle>
               <CardDescription>{selected.length > 0 ? `${selected.length} selected` : "Select orders to export or refund them."}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <Tabs value={tab} onValueChange={(value) => { setTab(value as string); setPage(0) }}>
-                <TabsList aria-label="Filter orders by status">
+                <TabsList aria-label="Filter orders by status" className="max-sm:flex-wrap max-sm:group-data-horizontal/tabs:h-auto">
                   {TABS.map((t) => (
-                    <TabsTrigger key={t} value={t}>{t}</TabsTrigger>
+                    <TabsTrigger key={t} value={t} className="max-sm:h-7">{t}</TabsTrigger>
                   ))}
                 </TabsList>
               </Tabs>
@@ -432,23 +436,22 @@ export default function DashboardExample() {
                 </Table>
               )}
             </CardContent>
-            {rows.length > 0 && (
-              <CardFooter className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm text-muted-foreground" aria-live="polite">
-                  {page * PAGE_SIZE + 1}–{page * PAGE_SIZE + visible.length} of {rows.length} orders
-                </p>
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-                    <ChevronLeftIcon data-icon="inline-start" />
-                    Previous
-                  </Button>
-                  <Button variant="outline" size="sm" disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)}>
-                    Next
-                    <ChevronRightIcon data-icon="inline-end" />
-                  </Button>
-                </div>
-              </CardFooter>
-            )}
+            {/* Stays mounted with no rows, so the live region can announce the empty result. */}
+            <CardFooter className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm text-muted-foreground" aria-live="polite">
+                {rows.length > 0 ? `${page * PAGE_SIZE + 1}–${page * PAGE_SIZE + visible.length} of ${rows.length} orders` : `0 ${tab.toLowerCase()} orders`}
+              </p>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
+                  <ChevronLeftIcon data-icon="inline-start" />
+                  Previous
+                </Button>
+                <Button variant="outline" size="sm" disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)}>
+                  Next
+                  <ChevronRightIcon data-icon="inline-end" />
+                </Button>
+              </div>
+            </CardFooter>
           </Card>
         </div>
       </div>
