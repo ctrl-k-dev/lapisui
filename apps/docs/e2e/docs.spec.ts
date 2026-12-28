@@ -257,29 +257,6 @@ test.describe("resizable detail layout", () => {
   });
 });
 
-test("a toast sent from inside a dialog shows above the scrim", async ({ page }) => {
-  await page.goto("/foundations/elevation");
-  await page.getByRole("button", { name: "Open dialog" }).click();
-  const dialog = page.getByRole("dialog", { name: "Overlay" });
-  await expect(dialog).toBeVisible();
-  await dialog.getByTestId("dialog-toast").click();
-  const toast = page.locator("[data-slot=toast]").filter({ hasText: "The toast layer sits above the dialog scrim." });
-  await expect(toast).toBeVisible();
-  // Once it has slid in, the topmost element at the toast's center belongs to
-  // the toast, not the dialog backdrop.
-  await expect
-    .poll(async () => {
-      const box = await toast.boundingBox();
-      if (!box || box.y + box.height > page.viewportSize()!.height) return "entering";
-      return page.evaluate(
-        ({ x, y }) => (document.elementFromPoint(x, y)?.closest("[data-slot=toast]") ? "on top" : "covered"),
-        { x: box.x + box.width / 2, y: box.y + box.height / 2 },
-      );
-    })
-    .toBe("on top");
-  await expect(dialog).toBeVisible();
-});
-
 test("form demo: adding and removing rows keeps focus in the list", async ({ page }) => {
   await gotoReady(page, "/preview/form/dynamic-array");
   const email = (n: number) => page.getByRole("textbox", { name: `Email ${n}` });
@@ -308,4 +285,27 @@ test("prompt input demo: removing attachments keeps focus in the composer", asyn
   await expect(last).toBeFocused();
   await last.press("Enter");
   await expect(page.getByRole("textbox", { name: "Message" })).toBeFocused();
+});
+
+test("a toast sent from inside a dialog shows above the scrim", async ({ page }) => {
+  await page.goto("/foundations/elevation");
+  await page.getByRole("button", { name: "Open dialog" }).click();
+  const dialog = page.getByRole("dialog", { name: "Overlay" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByTestId("dialog-toast").click();
+  const toast = page.locator("[data-slot=toast]").filter({ hasText: "The toast layer sits above the dialog scrim." });
+  await expect(toast).toBeVisible();
+  // Once it has slid in, the topmost element at the toast's center belongs to
+  // the toast, not the dialog backdrop.
+  await expect
+    .poll(async () => {
+      const box = await toast.boundingBox();
+      if (!box || box.y + box.height > page.viewportSize()!.height) return "entering";
+      return page.evaluate(
+        ({ x, y }) => (document.elementFromPoint(x, y)?.closest("[data-slot=toast]") ? "on top" : "covered"),
+        { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+      );
+    })
+    .toBe("on top");
+  await expect(dialog).toBeVisible();
 });
