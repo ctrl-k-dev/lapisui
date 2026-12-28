@@ -57,10 +57,11 @@ describe("row maths", () => {
 });
 
 function fakePretext() {
-  const calls = { prepare: 0, layout: 0, clear: 0 };
+  const calls: { prepare: number; layout: number; clear: number; letterSpacing?: number } = { prepare: 0, layout: 0, clear: 0 };
   const mod: PretextModule = {
-    prepare(text) {
+    prepare(text, _font, options) {
       calls.prepare++;
+      calls.letterSpacing = options?.letterSpacing;
       return text;
     },
     layout(prepared, width) {
@@ -86,6 +87,11 @@ describe("createWordWrapper", () => {
     expect(w.rows(1, "short", 100)).toBe(1);
     expect(calls.prepare).toBe(2);
     expect(w.rows(2, "", 100)).toBe(1);
+  });
+  it("passes the letter spacing on", () => {
+    const { mod, calls } = fakePretext();
+    createWordWrapper({ font: "12px X", lineHeight: 18, letterSpacing: 1.44 }, mod).rows(1, "a", 100);
+    expect(calls.letterSpacing).toBe(1.44);
   });
   it("evicts the least recently used entry", () => {
     const { mod, calls } = fakePretext();
