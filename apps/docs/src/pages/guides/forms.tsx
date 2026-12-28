@@ -36,7 +36,7 @@ export function SignInForm() {
         />
         <form.AppField
           name="password"
-          children={(field) => <field.TextField label="Password" type="password" />}
+          children={(field) => <field.TextField label="Password" type="password" autoComplete="current-password" />}
         />
         <Field orientation="horizontal">
           <form.SubmitButton pendingLabel="Signing in…">Sign in</form.SubmitButton>
@@ -55,7 +55,11 @@ const FIELD_LEVEL = `<form.AppField
       (await isUsernameTaken(value)) ? "That username is taken." : undefined,
   }}
   children={(field) => (
-    <field.TextField label="Username" validatingMessage="Checking availability…" />
+    <field.TextField
+      label="Username"
+      autoComplete="username"
+      validatingMessage="Checking availability…"
+    />
   )}
 />`
 
