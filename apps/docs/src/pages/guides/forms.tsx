@@ -215,7 +215,7 @@ export function FormsPage() {
           </li>
           <li>
             After a submit attempt, the field components re-check the{" "}
-            <InlineCode>onSubmit</InlineCode> schema on change and blur. An error stays until the
+            <InlineCode>onSubmit</InlineCode> schema on change. An error stays until the
             value is valid, and comes back if it becomes invalid again. You don&apos;t need an extra{" "}
             <InlineCode>onBlur</InlineCode> schema for that.
           </li>
@@ -259,7 +259,8 @@ export function FormsPage() {
           <p>
             Return <InlineCode>{"{ form, fields }"}</InlineCode> from{" "}
             <InlineCode>onSubmitAsync</InlineCode>. Include <InlineCode>fields</InlineCode> even when
-            it's empty, or TanStack stores the whole object as the form error.
+            it's empty, or TanStack stores the whole object as the form error. These errors stay
+            when focus moves, and clear when a value changes or the form is submitted again.
           </p>
         </Prose>
       </DocSection>
@@ -270,7 +271,7 @@ export function FormsPage() {
           <p>
             A reusable control rendered inside <InlineCode>form.AppField</InlineCode> can call{" "}
             <InlineCode>useFieldHandlers()</InlineCode> for <InlineCode>handleChange</InlineCode> and{" "}
-            <InlineCode>handleBlur</InlineCode>. They keep submit errors until the value is valid, as
+            <InlineCode>handleBlur</InlineCode>. They keep submit errors in place on blur, as
             the built-in fields do.
           </p>
         </Prose>
