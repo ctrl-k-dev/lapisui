@@ -5,6 +5,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -63,5 +64,21 @@ describe("Dialog", () => {
     await user.click(screen.getByRole("button", { name: "Open" }));
     const dialog = await screen.findByRole("dialog");
     await expectNoAxeViolations(dialog);
+  });
+
+  it("names its close buttons with closeLabel, and Close by default", async () => {
+    const dialog = (closeLabel?: string) => (
+      <Dialog open>
+        <DialogContent closeLabel={closeLabel}>
+          <DialogTitle>Edit profile</DialogTitle>
+          <DialogFooter showCloseButton closeLabel={closeLabel} />
+        </DialogContent>
+      </Dialog>
+    );
+    const { rerender } = render(dialog());
+    expect(await screen.findAllByRole("button", { name: "Close" })).toHaveLength(2);
+    rerender(dialog("Fermer"));
+    expect(screen.getAllByRole("button", { name: "Fermer" })).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
   });
 });

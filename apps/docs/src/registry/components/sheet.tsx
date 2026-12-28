@@ -140,7 +140,7 @@ export const sheetDoc = defineComponent({
   anatomy: [
     { name: "Sheet", description: "Root. Holds open state (`open`, `defaultOpen`, `onOpenChange`)." },
     { name: "SheetTrigger", description: "Opens the sheet." },
-    { name: "SheetContent", description: "Portalled modal panel with backdrop. Takes `side` and `showCloseButton`." },
+    { name: "SheetContent", description: "Portalled modal panel with backdrop. Takes `side`, `showCloseButton` and `closeLabel`, which translates the × button's name." },
     { name: "SheetHeader", description: "Wraps the title and description." },
     { name: "SheetTitle", description: "Required accessible name of the sheet." },
     { name: "SheetDescription", description: "Supporting text, linked with `aria-describedby`." },

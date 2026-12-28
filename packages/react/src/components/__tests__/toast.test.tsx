@@ -59,4 +59,14 @@ describe("Toast", () => {
     const el = await screen.findByText("Axe");
     await expectNoAxeViolations(el.closest("[data-slot=toast]")!);
   });
+
+  it("names its region and close buttons with label and closeLabel", async () => {
+    render(<Toaster label="Avis" closeLabel="Fermer" />);
+    act(() => {
+      toast.add({ title: "Bonjour", timeout: 0 });
+    });
+    await screen.findByText("Bonjour");
+    expect(screen.getByRole("region", { name: "Avis" })).toBeInTheDocument();
+    expect(document.querySelector("[data-slot=toast-close]")).toHaveAttribute("aria-label", "Fermer");
+  });
 });

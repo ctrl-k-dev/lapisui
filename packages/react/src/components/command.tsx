@@ -45,6 +45,7 @@ function CommandDialog({
   children,
   className,
   showCloseButton = false,
+  closeLabel,
   commandProps,
   ...props
 }: Omit<React.ComponentProps<typeof Dialog>, "children"> & {
@@ -52,6 +53,8 @@ function CommandDialog({
   description?: string
   className?: string
   showCloseButton?: boolean
+  /** Accessible name of the × button. Defaults to "Close". */
+  closeLabel?: string
   /** Props for the `Command` root, e.g. `{ shouldFilter: false }` or `filter`. */
   commandProps?: React.ComponentProps<typeof Command>
   children: React.ReactNode
@@ -65,6 +68,7 @@ function CommandDialog({
           className
         )}
         showCloseButton={showCloseButton}
+        closeLabel={closeLabel}
       >
         {/* Inside the popup so the title only exists while the dialog is open,
             instead of leaving a stray heading in the page. */}
