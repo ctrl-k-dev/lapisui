@@ -65,6 +65,20 @@ function wrap(glyphs: readonly Glyph[], width: number): string[] {
   return lines
 }
 
+/** Letters a cut may leave of a word. Fewer say nothing. */
+const MIN_STUB = 4
+
+/** How many glyphs a cut leaves of the word next to it. `end` is where the cut is, `step` points away from it. */
+function stubLength(glyphs: readonly Glyph[], end: number, step: 1 | -1): number {
+  const isLetter = (index: number) => index >= 0 && index < glyphs.length && !/[\s\u00a0]/.test(glyphs[index]!.text)
+  // The cut is between two words, or in a script without spaces.
+  if (!isLetter(end - step) || !isLetter(end) || IS_WIDE.test(glyphs[end]!.text)) return 0
+  let length = 0
+  while (isLetter(end + length * step)) length++
+  // Of the first or last word, a stub is better than nothing.
+  return length < MIN_STUB && glyphs[end + length * step] ? length : 0
+}
+
 /**
  * A name on at most `maxLines` lines of about `width` pixels. One that doesn't
  * fit loses its middle: names in a ranking often share their start or their
@@ -80,8 +94,10 @@ export function fitName(name: string, width: number, maxLines: number): string[]
   // Only as many as could fit, so a very long name costs no more.
   let kept = Math.min(glyphs.length - 1, Math.floor((width * maxLines) / NARROW))
   for (; kept > 0; kept--) {
-    const head = glyphs.slice(0, Math.ceil(kept / 2))
-    const tail = glyphs.slice(glyphs.length - Math.floor(kept / 2))
+    const headEnd = Math.ceil(kept / 2)
+    const tailStart = glyphs.length - Math.floor(kept / 2)
+    const head = glyphs.slice(0, headEnd - stubLength(glyphs, headEnd - 1, -1))
+    const tail = glyphs.slice(tailStart + stubLength(glyphs, tailStart, 1))
     const cut = wrap(
       [...head, ELLIPSIS, ...tail].filter(
         // No space beside the ellipsis.
