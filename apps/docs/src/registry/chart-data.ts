@@ -1,7 +1,6 @@
 /**
- * Sample rows shared by the Chart page and the data-first chart pages, so the
- * two ways to build a chart can be compared on the same data. Static, so
- * previews are deterministic.
+ * Sample rows shared by the Chart page and the bar, line, area and donut chart
+ * pages. Static, so previews are deterministic.
  */
 import type { ChartData } from "@ctrl-k/lapis-react/lib/chart-data"
 import type { ChartLegendPosition } from "@ctrl-k/lapis-react/lib/chart-frame"
