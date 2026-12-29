@@ -10,13 +10,13 @@ function VolumeSlider(p: {
   orientation: "horizontal" | "vertical"
   disabled: boolean
 }) {
-  const labelId = useId()
+  const id = useId()
   const [value, setValue] = useState(p.defaultValue)
   const horizontal = p.orientation === "horizontal"
   return (
     <Field data-disabled={p.disabled || undefined} className={horizontal ? "w-full max-w-sm" : "w-fit"}>
       <div className="flex items-center justify-between gap-4">
-        <FieldLabel id={labelId}>Volume</FieldLabel>
+        <FieldLabel htmlFor={id}>Volume</FieldLabel>
         <span className="text-sm text-muted-foreground tabular-nums">{value}</span>
       </div>
       <div className={horizontal ? undefined : "h-40"}>
@@ -25,7 +25,7 @@ function VolumeSlider(p: {
           onValueChange={(v) => setValue(v as number)}
           orientation={p.orientation}
           disabled={p.disabled}
-          aria-labelledby={labelId}
+          id={id}
         />
       </div>
     </Field>
@@ -33,12 +33,12 @@ function VolumeSlider(p: {
 }
 
 function PriceRangeSlider(p: { step: number; minStepsBetweenValues: number; disabled: boolean }) {
-  const labelId = useId()
+  const id = useId()
   const [value, setValue] = useState([25, 75])
   return (
     <Field data-disabled={p.disabled || undefined} className="w-full max-w-sm">
       <div className="flex items-center justify-between gap-4">
-        <FieldLabel id={labelId}>Price range</FieldLabel>
+        <FieldLabel htmlFor={id}>Price range</FieldLabel>
         <span className="text-sm text-muted-foreground tabular-nums">
           ${value[0]} – ${value[1]}
         </span>
@@ -49,7 +49,7 @@ function PriceRangeSlider(p: { step: number; minStepsBetweenValues: number; disa
         step={p.step}
         minStepsBetweenValues={p.minStepsBetweenValues}
         disabled={p.disabled}
-        aria-labelledby={labelId}
+        id={id}
       />
     </Field>
   )
@@ -98,8 +98,8 @@ export const sliderDoc = defineComponent({
     "Use for approximate values where the relative position matters (volume, opacity, price range). For exact numbers, use an Input or NumberField.",
     "Pass a number to `defaultValue` / `value` for a single thumb, or an array of two numbers for a range. A thumb is rendered per value.",
     "Set `min`, `max` and `step` to match the domain. Defaults are 0, 100 and 1.",
-    "Every slider needs an accessible name. Prefer a visible `FieldLabel` with an `id`, referenced by `aria-labelledby` on the Slider; use `aria-label` only when the purpose is visually obvious. Show the current value next to the label.",
-    "Range thumbs are named \"Minimum\" and \"Maximum\" by default (inside the labelled group). Override with `getAriaLabel(index)`.",
+    "Every slider needs an accessible name. Prefer a visible `FieldLabel`: pair its `htmlFor` with the Slider's `id`, or give the label an `id` and reference it with `aria-labelledby`. Use `aria-label` only when the purpose is visually obvious. Show the current value next to the label.",
+    "Range thumbs are named \"Minimum\" and \"Maximum\" by default (inside the labelled group); with `htmlFor` + `id` they read \"<label> minimum\" / \"<label> maximum\". Override with `getAriaLabel(index)`.",
     "Vertical sliders need a height on their container; the control has a `min-h-40` floor.",
     "Use `format` (Intl.NumberFormat options) so screen readers hear \"75%\" rather than \"75\". Scale labels under the track are visual only; mark them `aria-hidden`.",
     "In a range, `minStepsBetweenValues` keeps the thumbs a minimum number of steps apart.",
@@ -136,7 +136,7 @@ export const sliderDoc = defineComponent({
           "",
           jsx("Field", { "data-disabled": p.disabled, className: p.orientation === "horizontal" ? "max-w-sm" : undefined }, [
             jsx("div", { className: "flex items-center justify-between gap-4" }, [
-              jsx("FieldLabel", { id: "volume-label" }, "Volume"),
+              jsx("FieldLabel", { htmlFor: "volume" }, "Volume"),
               jsx("span", { className: "text-sm text-muted-foreground tabular-nums" }, "{value}"),
             ]),
             jsx("Slider", {
@@ -144,7 +144,7 @@ export const sliderDoc = defineComponent({
               onValueChange: expr("(v) => setValue(v as number)"),
               orientation: nd(p.orientation, "horizontal"),
               disabled: p.disabled,
-              "aria-labelledby": "volume-label",
+              id: "volume",
             }),
           ]),
         ].join("\n"),
@@ -177,7 +177,7 @@ export const sliderDoc = defineComponent({
           "",
           jsx("Field", { "data-disabled": p.disabled, className: "max-w-sm" }, [
             jsx("div", { className: "flex items-center justify-between gap-4" }, [
-              jsx("FieldLabel", { id: "price-label" }, "Price range"),
+              jsx("FieldLabel", { htmlFor: "price" }, "Price range"),
               jsx("span", { className: "text-sm text-muted-foreground tabular-nums" }, "${value[0]} – ${value[1]}"),
             ]),
             jsx("Slider", {
@@ -186,7 +186,7 @@ export const sliderDoc = defineComponent({
               step: nd(p.step, 1),
               minStepsBetweenValues: nd(p.minStepsBetweenValues, 0),
               disabled: p.disabled,
-              "aria-labelledby": "price-label",
+              id: "price",
             }),
           ]),
         ].join("\n"),
@@ -251,13 +251,14 @@ export const sliderDoc = defineComponent({
       "Each thumb contains a visually hidden `<input type=\"range\">`, which exposes the `slider` role with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and `aria-orientation`.",
       "In a range slider, each thumb's default `aria-valuetext` reads \"25 start range\" / \"75 end range\".",
       "The root renders `role=\"group\"`. `aria-labelledby` on `Slider` labels the group and is forwarded by Base UI to every thumb input; `aria-label` is applied to the group and passed to the thumb by Lapis.",
+      "`id` on `Slider` is set on the first thumb's input (not the root), so `<FieldLabel htmlFor>` names it and clicking the label focuses it. In a range, Lapis also points every thumb and the group at that label with `aria-labelledby`. `aria-label`, `aria-labelledby` and `getAriaLabel` take precedence.",
       "Range thumbs get `aria-label` \"Minimum\" / \"Maximum\" (or \"<aria-label> minimum\" / \"... maximum\" when `aria-label` is set), so each input has a distinct name inside the labelled group. Override with `getAriaLabel(index)`; add units with `getAriaValueText`.",
       "`aria-describedby` and `aria-invalid` on `Slider` are set on every thumb input, the element that takes focus.",
       "When `disabled`, the inputs are disabled and the root gets `data-disabled`.",
       "`format` also sets each thumb's `aria-valuetext` (e.g. \"75%\"), unless `getAriaValueText` overrides it.",
     ],
     notes: [
-      "WCAG 4.1.2 Name, Role, Value / 1.3.1: a slider without a name fails axe `label` on the hidden range input. Always pass `aria-labelledby` (to a visible label) or `aria-label`.",
+      "WCAG 4.1.2 Name, Role, Value / 1.3.1: a slider without a name fails axe `label` on the hidden range input. Always pair a visible label (`htmlFor` + `id`, or `aria-labelledby`), or pass `aria-label`.",
       "WCAG 1.4.11 Non-text Contrast: the white thumb relies on its `border-ring` outline, and the `bg-primary` range on the `bg-muted` track. Both need 3:1 against adjacent colours, especially in dark mode.",
       "WCAG 2.5.7 Dragging Movements: clicking the track jumps the thumb there, which provides a single-pointer alternative to dragging.",
       "WCAG 2.5.8 Target Size: the thumb is 12px but has an invisible `after:-inset-2` hit area (28px). Keep at least 24px of spacing around it.",

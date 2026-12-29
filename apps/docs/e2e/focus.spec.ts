@@ -63,3 +63,17 @@ test("tooltip demos give screen readers the tooltip's information", async ({ pag
   await gotoReady(page, "/preview/tooltip/with-kbd");
   await expect(page.getByRole("button", { name: "Save" })).toHaveAttribute("aria-keyshortcuts", "Meta+S");
 });
+
+test("a slider is named and focused by its label's htmlFor", async ({ page }) => {
+  await gotoReady(page, "/preview/slider/default");
+  const thumb = page.getByRole("slider", { name: "Volume", exact: true });
+  await page.getByText("Volume", { exact: true }).click();
+  await expect(thumb).toBeFocused();
+
+  await gotoReady(page, "/preview/slider/range");
+  await expect(page.getByRole("group", { name: "Price range" }).first()).toBeVisible();
+  await page.getByText("Price range", { exact: true }).click();
+  await expect(page.getByRole("slider", { name: "Price range minimum", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("slider", { name: "Price range maximum", exact: true })).toBeFocused();
+});
