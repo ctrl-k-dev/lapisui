@@ -36,7 +36,7 @@ function ComboboxTrigger({
       // Icon-only by default, so it needs a name. Text children or an explicit
       // aria-label / aria-labelledby take over.
       aria-label={children == null ? "Open" : undefined}
-      className={cn("[&_svg:not([class*='size-'])]:size-4", className)}
+      className={cn("data-disabled:opacity-60 [&_svg:not([class*='size-'])]:size-4", className)}
       {...props}
     >
       {children}
@@ -240,7 +240,7 @@ function ComboboxChips({
     <ComboboxPrimitive.Chips
       data-slot="combobox-chips"
       className={cn(
-        "flex min-h-9 flex-wrap items-center gap-1 rounded-lg border border-input bg-transparent bg-clip-padding px-3 py-1 text-sm transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/75 has-aria-invalid:border-destructive has-aria-invalid:ring-3 has-aria-invalid:ring-destructive/20 has-aria-invalid:focus-within:ring-destructive/60 has-data-[slot=combobox-chip]:px-1 dark:bg-input/30 dark:has-aria-invalid:border-destructive/50 dark:has-aria-invalid:ring-destructive/40 dark:has-aria-invalid:focus-within:ring-destructive/60",
+        "flex min-h-9 flex-wrap items-center gap-1 rounded-lg border border-input bg-transparent bg-clip-padding px-3 py-1 text-sm transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/75 has-data-disabled:opacity-60 has-aria-invalid:border-destructive has-aria-invalid:ring-3 has-aria-invalid:ring-destructive/20 has-aria-invalid:focus-within:ring-destructive/60 has-data-[slot=combobox-chip]:px-1 dark:bg-input/30 dark:has-aria-invalid:border-destructive/50 dark:has-aria-invalid:ring-destructive/40 dark:has-aria-invalid:focus-within:ring-destructive/60",
         className
       )}
       {...props}
@@ -260,7 +260,7 @@ function ComboboxChip({
     <ComboboxPrimitive.Chip
       data-slot="combobox-chip"
       className={cn(
-        "flex h-[calc(--spacing(5.25))] w-fit items-center justify-center gap-1 rounded-sm bg-muted px-1.5 text-xs font-medium whitespace-nowrap text-foreground data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-60 has-data-[slot=combobox-chip-remove]:pr-0",
+        "flex h-[calc(--spacing(5.25))] w-fit items-center justify-center gap-1 rounded-sm bg-muted px-1.5 text-xs font-medium whitespace-nowrap text-foreground data-disabled:pointer-events-none data-disabled:cursor-not-allowed has-data-[slot=combobox-chip-remove]:pr-0",
         className
       )}
       {...props}
@@ -269,7 +269,7 @@ function ComboboxChip({
       {showRemove && (
         <ComboboxPrimitive.ChipRemove
           render={<Button variant="ghost" size="icon-xs" />}
-          className="-ml-1 opacity-70 disabled:opacity-70 hover:opacity-100 focus-visible:opacity-100"
+          className="-ml-1 opacity-70 data-disabled:opacity-70 hover:opacity-100 focus-visible:opacity-100"
           data-slot="combobox-chip-remove"
           aria-label="Remove"
         >
