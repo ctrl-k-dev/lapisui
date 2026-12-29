@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-29T06:56:07.204Z",
+ "generatedAt": "2026-12-29T13:42:06.103Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.10.0"
@@ -2938,6 +2938,10 @@
       "action": "With the plot focused, moves the tooltip to the previous or next row."
      },
      {
+      "key": "ArrowUp / ArrowDown",
+      "action": "The same, in a chart with `orientation=\"horizontal\"`. The page doesn't scroll."
+     },
+     {
       "key": "Escape",
       "action": "Hides the tooltip. Focus stays on the plot."
      }
@@ -4516,6 +4520,10 @@
      {
       "key": "ArrowLeft / ArrowRight",
       "action": "With the plot focused, moves the tooltip to the previous or next point. Not on pies and donuts."
+     },
+     {
+      "key": "ArrowUp / ArrowDown",
+      "action": "The same, in a bar chart with `orientation=\"horizontal\"`."
      },
      {
       "key": "Escape",

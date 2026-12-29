@@ -325,6 +325,90 @@ test("long names fit with a legend on any side", async ({ page }) => {
 });
 
 /* ------------------------------------------------------------------ */
+/* Arrow keys in horizontal bars                                        */
+/* ------------------------------------------------------------------ */
+
+/** Which row the tooltip shows, the row it is beside, and how far the page has scrolled. */
+const activeRow = (root: Page | Frame) =>
+  root.evaluate(
+    ([plotArea]) => {
+      const names = [...document.querySelectorAll("[data-slot=chart-table] tbody th")].map((th) => th.textContent!);
+      const tooltip = document.querySelector("[data-slot=chart-tooltip]");
+      const plot = document.querySelector(plotArea)!.getBoundingClientRect();
+      const box = tooltip?.getBoundingClientRect();
+      const height = plot.height / names.length;
+      return {
+        shown: names.findIndex((name) => tooltip?.firstElementChild?.textContent === name),
+        // The tooltip opens 10px from the middle of its row, below it or above.
+        beside: names.flatMap((_, index) => {
+          const middle = plot.top + (index + 0.5) * height;
+          return box && Math.min(Math.abs(box.top - middle), Math.abs(box.bottom - middle)) < 12 ? [index] : [];
+        }),
+        inside: !!box && box.left >= plot.left && box.right <= window.innerWidth,
+        scrolled: window.scrollY,
+      };
+    },
+    [PLOT_AREA] as const,
+  );
+
+async function expectRow(root: Page | Frame, row: number) {
+  await expect
+    .poll(() => activeRow(root))
+    .toEqual({ shown: row, beside: expect.arrayContaining([row]), inside: true, scrolled: 0 });
+}
+
+for (const scenario of ["horizontal", "long-names"]) {
+  for (const dir of ["ltr", "rtl"]) {
+    test(`arrow keys move the tooltip along horizontal bars: ${scenario}, ${dir}`, async ({ page }) => {
+      await gotoReady(page, `/preview/bar-chart/${scenario}?theme=light`);
+      await page.evaluate((dir) => {
+        document.documentElement.dir = dir;
+        document.body.style.minHeight = "3000px"; // so that the page can scroll
+      }, dir);
+      const last = (await page.locator("[data-slot=chart-table] tbody tr").count()) - 1;
+      await page.keyboard.press("Tab");
+      await expectRow(page, 0);
+      for (let row = 1; row <= last; row++) {
+        await page.keyboard.press("ArrowDown");
+        await expectRow(page, row);
+      }
+      await page.keyboard.press("ArrowDown");
+      await expectRow(page, last);
+      await page.keyboard.press("ArrowUp");
+      await expectRow(page, last - 1);
+      await page.keyboard.press("ArrowRight");
+      await expectRow(page, last);
+      await page.keyboard.press("ArrowLeft");
+      await expectRow(page, last - 1);
+
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("application")).not.toBeFocused();
+    });
+  }
+}
+
+test("arrow keys move the tooltip along grouped and stacked horizontal bars", async ({ page }) => {
+  const { frame, update } = await openLive(page);
+  const data = [
+    { t: "Alpha", v: 30, w: 12 },
+    { t: "Beta", v: null, w: 20 },
+    { t: "Gamma", v: 8, w: 4 },
+  ];
+  for (const stacked of [false, true]) {
+    await update({ chart: "BarChart", orientation: "horizontal", series: ["v", "w"], data, stacked, valueLabels: true, key: String(stacked) });
+    await frame.getByRole("application").focus();
+    await expectRow(frame, 0);
+    await page.keyboard.press("ArrowDown");
+    await expectRow(frame, 1);
+    await page.keyboard.press("ArrowDown");
+    await expectRow(frame, 2);
+    await page.keyboard.press("ArrowUp");
+    await expectRow(frame, 1);
+    await frame.getByRole("button", { name: "Outside" }).focus();
+  }
+});
+
+/* ------------------------------------------------------------------ */
 /* Reference lines                                                      */
 /* ------------------------------------------------------------------ */
 

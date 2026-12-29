@@ -262,7 +262,11 @@ export const barChartDoc = defineComponent({
     }),
   ],
   a11y: {
-    keyboard: SHARED_KEYBOARD,
+    keyboard: SHARED_KEYBOARD.flatMap((item) =>
+      item.key.startsWith("Arrow")
+        ? [item, { key: "ArrowUp / ArrowDown", action: "The same, in a chart with `orientation=\"horizontal\"`. The page doesn't scroll." }]
+        : [item]
+    ),
     aria: [
       ...SHARED_ARIA,
       "Reference lines are listed before the table, each with its label and its value or category. Set `labels.referenceLines` to translate the heading.",
