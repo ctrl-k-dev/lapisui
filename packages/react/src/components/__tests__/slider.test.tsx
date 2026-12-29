@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { expectNoAxeViolations } from "./axe";
 
+import { FieldLabel } from "@ctrl-k/lapis-react/components/field";
 import { Slider } from "@ctrl-k/lapis-react/components/slider";
 
 // Base UI hides thumbs (visibility: hidden) until layout is measured, which jsdom never does,
@@ -96,5 +97,71 @@ describe("Slider", () => {
   it("has no axe violations", async () => {
     const { container } = render(<Slider aria-label="Volume" defaultValue={[20, 80]} />);
     await expectNoAxeViolations(container);
+  });
+
+  // Names are only computed for visible elements, so undo the pre-layout hiding.
+  const inputs = () =>
+    screen.getAllByRole("slider", { hidden: true }).map((input) => {
+      input.parentElement!.style.visibility = "visible";
+      return input;
+    });
+
+  it("is named and focused by a label with htmlFor", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <>
+        <FieldLabel htmlFor="volume">Volume</FieldLabel>
+        <Slider id="volume" defaultValue={30} />
+      </>,
+    );
+    expect(inputs()[0]).toHaveAccessibleName("Volume");
+    expect(inputs()[0]).toHaveAttribute("id", "volume");
+    expect(container.querySelectorAll("[id=volume]")).toHaveLength(1);
+    await user.click(screen.getByText("Volume"));
+    expect(inputs()[0]).toHaveFocus();
+    await expectNoAxeViolations(container);
+  });
+
+  it("names range thumbs and the group from a label that mounts later, after the slider", async () => {
+    const ui = (text?: string) => (
+      <>
+        <Slider id="price" defaultValue={[20, 80]} />
+        {text && <label htmlFor="price">{text}</label>}
+      </>
+    );
+    const { container, rerender } = render(ui());
+    expect(inputs()[0]).toHaveAccessibleName("Minimum");
+    rerender(ui("Price"));
+    await waitFor(() => expect(inputs()[0]).toHaveAccessibleName("Price minimum"));
+    expect(inputs()[1]).toHaveAccessibleName("Price maximum");
+    expect(screen.getByRole("group", { hidden: true })).toHaveAccessibleName("Price");
+    const ids = [...container.querySelectorAll("[id]")].map((el) => el.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    rerender(ui("Budget"));
+    expect(inputs()[1]).toHaveAccessibleName("Budget maximum");
+    await expectNoAxeViolations(container);
+    rerender(ui());
+    await waitFor(() => expect(inputs()[0]).toHaveAccessibleName("Minimum"));
+  });
+
+  it("prefers aria-label, aria-labelledby and getAriaLabel to the htmlFor label", () => {
+    const ui = (props: React.ComponentProps<typeof Slider>) => (
+      <>
+        <label htmlFor="s">Label</label>
+        <span id="other">Other</span>
+        <Slider id="s" {...props} />
+      </>
+    );
+    const { rerender } = render(ui({ "aria-label": "Own", defaultValue: 10 }));
+    expect(inputs()[0]).toHaveAccessibleName("Own");
+    rerender(ui({ "aria-labelledby": "other", defaultValue: 10 }));
+    expect(inputs()[0]).toHaveAccessibleName("Other");
+    rerender(ui({ getAriaLabel: () => "Thumb name", defaultValue: 10 }));
+    expect(inputs()[0]).toHaveAccessibleName("Thumb name");
+    rerender(ui({ "aria-label": "Own", defaultValue: [10, 20] }));
+    expect(inputs()[1]).toHaveAccessibleName("Own maximum");
+    rerender(ui({ getAriaLabel: (i) => `Handle ${i}`, defaultValue: [10, 20] }));
+    expect(inputs()[1]).toHaveAccessibleName("Handle 1");
+    expect(screen.getByRole("group", { hidden: true })).toHaveAccessibleName("Label");
   });
 });
