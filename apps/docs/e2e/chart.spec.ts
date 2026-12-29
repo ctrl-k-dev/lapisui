@@ -78,11 +78,11 @@ export default function Live() {
   useLayoutEffect(() => {
     window.update = setState
   }, [])
-  const { chart, value, series, ...props } = state ?? {}
+  const { chart, value, series, width = 460, ...props } = state ?? {}
   const Chart = charts[chart]
   const columns = chart === "DonutChart" ? { value } : { series }
   return (
-    <div style={{ width: 460 }}>
+    <div style={{ width }}>
       <button>Outside</button>
       {Chart && <Chart title="Live" category="t" locale="en-US" {...columns} {...props} />}
     </div>
@@ -267,4 +267,150 @@ test.describe("live updates", () => {
     expect(painted.chart).toBeGreaterThan(0);
     expect(painted.skeleton).toBe(0);
   });
+});
+
+/* ------------------------------------------------------------------ */
+/* Pies                                                                 */
+/* ------------------------------------------------------------------ */
+
+/** The texts a reader sees in the chart, and those of the plot that its edges cut off. */
+const visibleTexts = (frame: Pick<Frame, "evaluate">) =>
+  frame.evaluate(() => {
+    const plot = document.querySelector(".recharts-surface")!.getBoundingClientRect();
+    const shown = (element: Element) => element.getBoundingClientRect().width > 0;
+    const labels = [...document.querySelectorAll(".recharts-surface text")].filter(shown);
+    const legend = [...document.querySelectorAll<HTMLElement>(".recharts-legend-wrapper [class*=items-center]")].filter(shown);
+    return {
+      texts: [...labels.map((label) => label.textContent), ...legend.map((item) => item.innerText)].join("\n"),
+      cut: labels
+        .filter((label) => {
+          const { left, right } = label.getBoundingClientRect();
+          return left < plot.left - 0.5 || right > plot.right + 0.5;
+        })
+        .map((label) => label.textContent),
+    };
+  });
+
+// WCAG 1.4.10: no name or value may be lost in a narrow chart.
+test("donut chart: every slice's name and value are in a label or the legend at any width", async ({ page }) => {
+  const { frame, update } = await openLive(page);
+  const names = ["Chrome", "Safari", "Samsung Internet", "Edge", "Opera"];
+  const slices = (values: number[]) => values.map((v, i) => ({ t: names[i], v }));
+  const euros = { style: "currency", currency: "EUR" } as const;
+  const cases: { data: { v: number }[]; valueFormat?: Intl.NumberFormatOptions; legend?: string; variant?: string }[] = [
+    { data: slices([4620, 2310, 1180, 940, 450]) },
+    { data: slices([4620, 2310, 1180, 940, 12]) },
+    { data: slices([1234567.5, 987654.25, 456789, 345678, 234567]), valueFormat: euros },
+    { data: slices([4620, 2310, 1180, 940, 450]), legend: "end" },
+    { data: slices([4620, 2310, 1180, 940, 450]), legend: "start", variant: "pie" },
+  ];
+  for (const props of cases) {
+    for (const width of [240, 288, 343, 460]) {
+      await update({ chart: "DonutChart", value: "v", width, ...props });
+      const format = new Intl.NumberFormat("en-US", props.valueFormat);
+      const expected = [...names, ...props.data.map((row) => format.format(row.v))];
+      await expect
+        .poll(async () => {
+          const { texts, cut } = await visibleTexts(frame);
+          return { width, cut, missing: expected.filter((text) => !texts.includes(text)) };
+        })
+        .toEqual({ width, cut: [], missing: [] });
+    }
+  }
+});
+
+// WCAG 1.4.13: the tooltip stays while the pointer is on it. Needs a real
+// browser, which decides what is under the pointer.
+for (const path of ["donut-chart/default", "chart/cvd-safe"]) {
+  test(`${path}: the pointer can move onto the tooltip`, async ({ page }) => {
+    await gotoReady(page, `/preview/${path}?theme=light`);
+    const tooltip = page.locator(".recharts-tooltip-wrapper");
+    const slices = page.locator(".recharts-pie-sector");
+    /** The point of a slice that is nearest to its middle. */
+    const middle = (index: number) =>
+      slices.nth(index).evaluate((slice) => {
+        const { left, top, right, bottom } = slice.getBoundingClientRect();
+        const points: { x: number; y: number }[] = [];
+        for (let x = left; x < right; x += 2) {
+          for (let y = top; y < bottom; y += 2) {
+            if (slice.contains(document.elementFromPoint(x, y))) points.push({ x, y });
+          }
+        }
+        const mean = (axis: "x" | "y") => points.reduce((sum, point) => sum + point[axis], 0) / points.length;
+        const [x, y] = [mean("x"), mean("y")];
+        const distance = (point: { x: number; y: number }) => Math.hypot(point.x - x, point.y - y);
+        return points.reduce((best, point) => (distance(point) < distance(best) ? point : best));
+      });
+    const names = await page.locator(".recharts-legend-wrapper").innerText().then((text) => text.match(/[A-Z][a-z]+/g)!);
+    expect(names).toHaveLength(5);
+
+    for (const [index, name] of names.entries()) {
+      await page.mouse.move(2, 2);
+      await expect(tooltip).toBeHidden();
+      const start = await middle(index);
+      await page.mouse.move(start.x, start.y);
+      await expect(tooltip).toContainText(name);
+      // Clicking gives the chart keyboard focus, which must not close it either.
+      if (index % 2) await page.mouse.click(start.x, start.y);
+
+      // Slowly, so that no pixel on the way is skipped, and over the whole tooltip.
+      const box = (await tooltip.boundingBox())!;
+      const corners = [
+        [box.x + 2, box.y + 2],
+        [box.x + box.width - 2, box.y + 2],
+        [box.x + 2, box.y + box.height - 2],
+        [box.x + box.width - 2, box.y + box.height - 2],
+      ] as const;
+      const near = [...corners].sort((a, b) => Math.hypot(a[0] - start.x, a[1] - start.y) - Math.hypot(b[0] - start.x, b[1] - start.y));
+      for (const [x, y] of near) {
+        await page.mouse.move(x, y, { steps: 40 });
+        await expect(tooltip).toBeVisible();
+        await expect(tooltip).toContainText(name);
+      }
+      await page.waitForTimeout(200);
+      await expect(tooltip).toContainText(name);
+
+      // Escape closes it, and the slice that was below it doesn't open its own.
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(100);
+      await expect(tooltip).toBeHidden();
+    }
+
+    // Straight from one slice to the next, and then off the pie.
+    for (const [index, name] of names.entries()) {
+      const { x, y } = await middle(index);
+      await page.mouse.move(2, 2);
+      await page.mouse.move(x, y, { steps: 3 });
+      await expect(tooltip).toContainText(name);
+    }
+    const pie = (await page.locator(".recharts-pie").boundingBox())!;
+    for (let sweep = 0; sweep < 6; sweep++) {
+      await page.mouse.move(pie.x + (sweep % 2 ? 0 : pie.width), pie.y + (pie.height * sweep) / 6, { steps: 5 });
+    }
+    await page.mouse.move(2, 2);
+    await expect(tooltip).toBeHidden();
+  });
+}
+
+test("a tooltip the pointer is on still closes when its slice is gone", async ({ page }) => {
+  const { frame, update } = await openLive(page);
+  const rows = (...values: number[]) => values.map((v, i) => ({ t: `Row ${i + 1}`, v }));
+  await update({ chart: "DonutChart", value: "v", data: rows(30, 20, 40) });
+  const tooltip = frame.locator(".recharts-tooltip-wrapper");
+  const offset = (await page.getByTestId("playground-iframe").boundingBox())!;
+  const point = await frame.locator(".recharts-pie-sector").nth(2).evaluate((slice) => {
+    const { left, top, right, bottom } = slice.getBoundingClientRect();
+    for (let y = (top + bottom) / 2; y < bottom; y += 2) {
+      for (let x = left; x < right; x += 2) if (slice.contains(document.elementFromPoint(x + 6, y))) return { x: x + 6, y };
+    }
+    throw new Error("The slice is covered");
+  });
+  await page.mouse.move(offset.x + point.x, offset.y + point.y);
+  await expect(tooltip).toContainText("Row 3");
+  const box = (await tooltip.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 30 });
+  await expect(tooltip).toBeVisible();
+  await update({ chart: "DonutChart", value: "v", data: rows(30, 20) });
+  await page.mouse.move(2, 2);
+  await expect(tooltip).toBeHidden();
 });

@@ -4527,7 +4527,7 @@
     },
     {
      "name": "ChartLegend / ChartLegendContent",
-     "description": "Recharts `Legend`, and its content with a swatch or marker and the label of each series."
+     "description": "Recharts `Legend`, and its content with a swatch or marker and the label of each series. For a pie, `valueKey` names the column to write after each label, and `valueFormatter` formats it."
     },
     {
      "name": "ChartStyle",
@@ -4566,8 +4566,10 @@
     "notes": [
      "WCAG 1.1.1 Non-text Content: state the takeaway in words, in `description` or a caption. A custom chart also needs the numbers in a [Table](/components/table) or a hidden one.",
      "WCAG 1.4.1 Use of Color: the five chart colors stay apart under simulated protanopia, deuteranopia and tritanopia, as the [Colors](/foundations/colors) page shows. Some pairs still look alike in grayscale, so add a second cue: a pattern, marker, dash, label or a different kind of mark.",
+     "WCAG 1.4.10 Reflow: a narrow chart cuts off labels beside a pie. `DonutChart` moves values without room to the legend. In a custom pie, hide the labels there and set `valueKey` on `ChartLegendContent`.",
      "WCAG 1.4.11 Non-text Contrast: `--chart-1` to `--chart-5` reach 3:1 against the background in both themes. Your own colors must too.",
      "WCAG 1.4.3 Contrast: draw text in a custom chart with `fill-foreground` or `fill-muted-foreground`, never the series color.",
+     "WCAG 1.4.13 Content on Hover or Focus: the tooltip of a pie or donut stays open while the pointer is on it, and Escape closes it. In bar, line and area charts it follows the pointer across the whole plot.",
      "WCAG 2.3.3 Animation from Interactions: the four components don't animate on entry. In a custom chart, set `isAnimationActive={false}` on every mark."
     ]
    },
@@ -6528,7 +6530,7 @@
     "It draws at most five slices. With more rows it keeps the four largest, in data order, and sums the rest into \"Other\", drawn in gray so it never takes a real category's color. Set `labels.other` to translate it.",
     "Rows without a value above zero get no slice. A negative value is left out, with a development warning. If no row has a value, the chart is empty.",
     "`variant=\"donut\"` shows the sum in the center, with a caption from `total` (by default the `value` key in sentence case). `variant=\"pie\"` fills the center and has no total.",
-    "Slices are named and valued next to them by default. Slices under 3% are named by the legend instead, unless the legend is off.",
+    "Slices are named and valued next to them by default. Slices under 3% have their name and value in the legend instead, and so do all slices when the chart is too narrow for the values. Without a legend, every slice keeps its label, and a long name can be cut short.",
     "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
     "Turn on `patterns` when the chart is printed in grayscale or read by people who can't tell the colors apart.",
     "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself.",
@@ -6561,6 +6563,8 @@
     "notes": [
      "WCAG 1.1.1 Non-text Content: the hidden table gives the same rows as text. You still write the takeaway in `description`.",
      "WCAG 1.4.1 Use of Color: slices are named and valued directly, and `patterns` adds a texture to each.",
+     "WCAG 1.4.10 Reflow: no name or value is lost in a narrow chart, as long as it has a legend. A name that is cut short beside its slice is in the legend in full.",
+     "WCAG 1.4.13 Content on Hover or Focus: the tooltip stays open while the pointer is on it, and Escape closes it.",
      "WCAG 1.4.11 Non-text Contrast: the `--chart-1` to `--chart-5` colors reach 3:1 against the background in both themes. Other uses `--muted-foreground`."
     ]
    },
@@ -6581,7 +6585,7 @@
      "name": "sliceLabels",
      "type": "boolean",
      "default": "true",
-     "description": "Write each slice's name and value beside it."
+     "description": "Write each slice's name and value beside it, or in the legend where there is no room."
     }
    ],
    "scenarios": [
@@ -6622,7 +6626,7 @@
        "label": "Slice labels",
        "type": "boolean",
        "default": true,
-       "description": "Write each slice's name and value beside it.",
+       "description": "Write each slice's name and value beside it, or in the legend where there is no room.",
        "propType": "boolean"
       }
      ],

@@ -550,6 +550,9 @@ describe("Chart parts", () => {
     rerender(composed({ orientation: "vertical" }, { valueFormatter: (n: number) => `${n} ms` }));
     expect(list().className).toBe("flex flex-col items-start gap-2");
     expect(tooltip()).toHaveTextContent("1240 ms");
+    // Only a bar, line or area chart: its tooltip follows the pointer.
+    fireEvent(container.querySelector(".recharts-surface")!, new Event("pointerover", { bubbles: true }));
+    expect(tooltip()).toHaveStyle({ pointerEvents: "none" });
   });
 });
 
@@ -667,6 +670,63 @@ describe("DonutChart", () => {
     expect(fills()).toEqual(["var(--pattern-s0)", "var(--pattern-s2)"]);
     expect(css(container)).toContain("--color-s2: var(--chart-3);");
     expect(texture()).toBe(before);
+  });
+
+  it("puts the values without a label in the legend", () => {
+    const data = [{ n: "a", v: 95 }, { n: "b", v: 104 }, { n: "c", v: 1 }];
+    const { container, rerender } = render(<DonutChart title="T" data={data} category="n" value="v" />);
+    // Too thin for a label.
+    expect(labels(container)).toEqual(["a95", "b104"]);
+    expect(legend(container)).toHaveTextContent(/^abc1$/);
+    // Values too long for the sides of the pie.
+    const long = (v: number) => `${v} ${"x".repeat(50)}`;
+    rerender(<DonutChart title="T" data={data} category="n" value="v" valueFormat={long} />);
+    expect(labels(container)).toEqual([]);
+    expect(legend(container)).toHaveTextContent(`a${long(95)}b${long(104)}c${long(1)}`);
+    // Without a legend, labels are all there is.
+    rerender(<DonutChart title="T" data={data} category="n" value="v" valueFormat={long} legend={false} />);
+    expect(labels(container)).toHaveLength(3);
+    // Not asked for.
+    rerender(<DonutChart title="T" data={data} category="n" value="v" sliceLabels={false} />);
+    expect(legend(container)).toHaveTextContent(/^abc$/);
+  });
+
+  it("keeps the tooltip while the pointer is on it, and closes it after", () => {
+    const { container } = render(<DonutChart title="T" data={browsers} category="browser" value="visitors" />);
+    const [first, second] = marks(container, ".recharts-pie-sector") as [Element, Element];
+    const tooltip = container.querySelector<HTMLElement>(".recharts-tooltip-wrapper")!;
+    const surface = container.querySelector(".recharts-surface")!;
+    const move = (from: Element, to: Element, pointerType = "mouse") => {
+      fireEvent(to, Object.assign(new Event("pointerover", { bubbles: true }), { pointerType }));
+      fireEvent.mouseOut(from, { relatedTarget: to });
+      fireEvent.mouseOver(to, { relatedTarget: from });
+    };
+    move(surface, first);
+    expect(tooltip).toHaveTextContent("Chrome");
+    expect(tooltip.style.pointerEvents).toBe("auto");
+    move(first, tooltip);
+    expect(tooltip).toHaveTextContent("Chrome");
+    move(tooltip, second);
+    expect(tooltip).toHaveTextContent("Safari");
+    move(second, tooltip);
+    move(tooltip, surface);
+    expect(tooltip).toBeEmptyDOMElement();
+
+    // The slice that Escape uncovers waits for the pointer to come back to it.
+    move(surface, first);
+    move(first, tooltip);
+    fireEvent.keyDown(document, { key: "Escape" });
+    move(tooltip, second);
+    expect(tooltip).not.toBeVisible();
+    move(second, surface);
+    move(surface, second);
+    expect(tooltip).toBeVisible();
+    expect(tooltip).toHaveTextContent("Safari");
+
+    // A finger taps through it.
+    move(second, first, "touch");
+    expect(tooltip).toHaveTextContent("Chrome");
+    expect(tooltip.style.pointerEvents).toBe("none");
   });
 
   it("ignores null and negative values, warns about negatives, and is empty without any slice", () => {
