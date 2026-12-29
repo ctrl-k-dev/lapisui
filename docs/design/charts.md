@@ -180,4 +180,3 @@ Each chart does one pass over the rows for each new `data`. "Live updates" has t
 ## Open questions
 
 1. **Growing windows.** While a live window fills up, a still pointer can end up over another row than the tooltip shows. Recharts only looks again when the pointer moves.
-2. **Chart page.** Its bar, line, area and donut examples are assembled by hand, although the four components now cover them. Should it send people to those first?
