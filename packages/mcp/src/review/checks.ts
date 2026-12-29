@@ -390,7 +390,9 @@ export function runChecks(filename: string, code: string, context: CheckContext)
    * of the tab order too. `why` explains a hidden element that still needs one.
    */
   const hiddenState = (el: Node, ancestors: Node[], tabOrder?: TabOrderProps) => {
-    const hidden = [el, ...ancestors].some((node) => {
+    // Overlays render in a portal, outside whatever is around them here.
+    const overlay = ancestors.findLastIndex((node) => OVERLAY_CONTENT.has(canonical(node) ?? ""))
+    const hidden = [el, ...ancestors.slice(Math.max(0, overlay))].some((node) => {
       const attr = attributes(node).map.get("aria-hidden")
       return isTrue(attr) || literal(attr) === "true"
     })

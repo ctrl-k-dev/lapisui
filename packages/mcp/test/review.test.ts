@@ -285,6 +285,7 @@ describe("review_code accessible names and links", () => {
     [`<Progress aria-hidden={a || true} value={40} />`, "accessibility/widget-name"],
     [`<div aria-hidden={false}><Meter value={1} /></div>`, "accessibility/widget-name"],
     [`<div aria-hidden={decorative}><Progress value={40} /></div>`, "accessibility/widget-name"],
+    [`<div aria-hidden><Dialog><DialogContent aria-label="Usage"><Meter value={1} /></DialogContent></Dialog></div>`, "accessibility/widget-name"],
     [`<Input aria-hidden={false} disabled />`, "forms/control-label"],
     [`<Input aria-hidden={decorative} tabIndex={-1} />`, "forms/control-label"],
     [`<div aria-hidden={false}><Checkbox disabled /></div>`, "forms/control-label"],
