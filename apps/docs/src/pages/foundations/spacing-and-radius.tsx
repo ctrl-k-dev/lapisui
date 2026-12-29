@@ -81,8 +81,8 @@ export function SpacingAndRadiusPage() {
         description={
           <>
             Every step is computed from <InlineCode>--radius</InlineCode> ({BASE_RADIUS} ={" "}
-            {BASE_RADIUS_PX}px, token <InlineCode>radius.base</InlineCode>). Change that one variable
-            and all components follow. With squircle corners each step is doubled.
+            {BASE_RADIUS_PX}px, token <InlineCode>radius.base</InlineCode>). It is one shared value
+            in <InlineCode>packages/tokens</InlineCode>, so all components follow it. With squircle corners each step is doubled.
           </>
         }
       >

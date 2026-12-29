@@ -12,7 +12,6 @@ import { MemoryRouter } from "react-router"
 
 import * as lapis from "@ctrl-k/lapis-react"
 import { Toaster } from "@ctrl-k/lapis-react/components/toast"
-import { TooltipProvider } from "@ctrl-k/lapis-react/components/tooltip"
 import AssistantExample from "@/examples/assistant"
 import AuthExample from "@/examples/auth"
 import DashboardExample from "@/examples/dashboard"
@@ -233,11 +232,9 @@ const EXAMPLE_COMPONENTS: Record<string, ComponentType> = {
 function withProviders(path: string, page: ReactNode) {
   return (
     <ThemeProvider forcedTheme="light">
-      <TooltipProvider>
-        <Toaster>
-          <MemoryRouter initialEntries={[path]}>{page}</MemoryRouter>
-        </Toaster>
-      </TooltipProvider>
+      <Toaster>
+        <MemoryRouter initialEntries={[path]}>{page}</MemoryRouter>
+      </Toaster>
     </ThemeProvider>
   )
 }

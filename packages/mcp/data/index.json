@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-29T04:25:16.265Z",
+ "generatedAt": "2026-12-29T04:41:06.798Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.10.0"
@@ -11,7 +11,7 @@
   "subpathPattern": "@ctrl-k/lapis/<slug>",
   "subpathExample": "import { Button } from \"@ctrl-k/lapis/button\"",
   "stylesheet": "@import \"@ctrl-k/lapis/globals.css\"; (in the app stylesheet that imports Tailwind v4)",
-  "providers": "Wrap the app in <TooltipProvider> and <Toaster> (both from @ctrl-k/lapis).",
+  "providers": "If the app uses toasts, wrap it in <Toaster> (from @ctrl-k/lapis). For light and dark themes, use <ThemeProvider> (see the theming guide).",
   "forbiddenImports": [
    "@ctrl-k/lapis-react (internal package)",
    "@ctrl-k/lapis-react/components/* and @ctrl-k/lapis/components/* (shadcn CLI paths only)",
@@ -325,7 +325,6 @@
    "ToggleGroupItem",
    "Tooltip",
    "TooltipContent",
-   "TooltipProvider",
    "TooltipTrigger",
    "aiLabelVariants",
    "badgeVariants",
@@ -15269,21 +15268,17 @@
     "Never put interactive content (links, buttons) or essential information in a tooltip. Touch users can't open it; use a Popover or inline text instead.",
     "Attach the tooltip to a focusable element with `TooltipTrigger render={<Button … />}`, so keyboard users can open it too.",
     "The tooltip doesn't name the trigger. Icon-only buttons still need their own `aria-label`, usually with the same text as the tooltip.",
-    "A `TooltipProvider` (with `delay={0}`) is mounted at the app root, so moving between neighbouring triggers opens tooltips instantly. Override per trigger with `delay`.",
+    "Tooltips open as soon as the pointer enters the trigger and close as soon as it leaves. The timing is fixed and there is nothing to set up.",
     "Don't add tooltips to disabled buttons: disabled elements don't receive hover or focus. Explain why the action is unavailable in nearby text instead."
    ],
    "anatomy": [
-    {
-     "name": "TooltipProvider",
-     "description": "Shares open/close delays between tooltips. Already mounted at the app root."
-    },
     {
      "name": "Tooltip",
      "description": "Root. Holds open state (`open`, `defaultOpen`, `onOpenChange`, `disabled`)."
     },
     {
      "name": "TooltipTrigger",
-     "description": "The element that opens the tooltip. Use `render` to attach it to a Button. Takes `delay` and `closeDelay`."
+     "description": "The element that opens the tooltip. Use `render` to attach it to a Button."
     },
     {
      "name": "TooltipContent",
@@ -15316,8 +15311,7 @@
      "WCAG 2.1.1 Keyboard: only attach tooltips to focusable triggers. A tooltip on a plain `<span>` or a disabled button is unreachable by keyboard.",
      "Touch: Base UI tooltips open on hover and keyboard focus only; a tap activates the trigger without showing the tooltip. Whatever the tooltip says must also be in the trigger's `aria-label` or visible text, so touch and screen-reader users get it too.",
      "WCAG 1.4.3 Contrast: the tooltip uses `--foreground` on `--background` (inverted), which meets 4.5:1 in both themes.",
-     "WCAG 2.5.3 Label in Name: keep an icon button's `aria-label` the same as its tooltip text so voice-control users can say what they see.",
-     "Keep `delay` short (or 0) for toolbars where users scan many icons, and longer for standalone triggers so tooltips don't flash during normal pointer movement."
+     "WCAG 2.5.3 Label in Name: keep an icon button's `aria-label` the same as its tooltip text so voice-control users can say what they see."
     ]
    },
    "props": [
@@ -15350,24 +15344,6 @@
      "type": "ReactNode",
      "default": "\"Hover me\"",
      "description": "Text of the trigger Button."
-    },
-    {
-     "name": "delay",
-     "type": "number",
-     "default": "600",
-     "description": "Set on `TooltipTrigger`. Milliseconds to wait on hover before opening. Overrides the provider's `delay` (0 in this app); keyboard focus still opens immediately."
-    },
-    {
-     "name": "closeDelay",
-     "type": "number",
-     "default": "0",
-     "description": "Set on `TooltipTrigger`. Milliseconds to wait before closing after the pointer leaves."
-    },
-    {
-     "name": "disabled",
-     "type": "boolean",
-     "default": "false",
-     "description": "Set on `Tooltip`. Prevents the tooltip from opening without changing the trigger."
     }
    ],
    "scenarios": [
@@ -15524,35 +15500,6 @@
       }
      ],
      "code": "import { SaveIcon } from \"lucide-react\"\nimport { Button, Kbd, KbdGroup, Tooltip, TooltipContent, TooltipTrigger } from \"@ctrl-k/lapis\"\n\n<Tooltip>\n  <TooltipTrigger\n    aria-keyshortcuts=\"Meta+S\"\n    render={<Button variant=\"outline\" />}\n  >\n    <SaveIcon data-icon=\"inline-start\" />\n    Save\n  </TooltipTrigger>\n  <TooltipContent>\n    Save\n    <KbdGroup>\n      <Kbd>⌘</Kbd>\n      <Kbd>S</Kbd>\n    </KbdGroup>\n  </TooltipContent>\n</Tooltip>"
-    },
-    {
-     "id": "delay",
-     "name": "Custom delay",
-     "description": "Per-trigger open and close delays, overriding the provider.",
-     "controls": [
-      {
-       "name": "delay",
-       "label": "Delay",
-       "type": "number",
-       "default": 600,
-       "description": "Set on `TooltipTrigger`. Milliseconds to wait on hover before opening. Overrides the provider's `delay` (0 in this app); keyboard focus still opens immediately."
-      },
-      {
-       "name": "closeDelay",
-       "label": "Close delay",
-       "type": "number",
-       "default": 0,
-       "description": "Set on `TooltipTrigger`. Milliseconds to wait before closing after the pointer leaves."
-      },
-      {
-       "name": "disabled",
-       "label": "Disabled",
-       "type": "boolean",
-       "default": false,
-       "description": "Set on `Tooltip`. Prevents the tooltip from opening without changing the trigger."
-      }
-     ],
-     "code": "import { Button, Tooltip, TooltipContent, TooltipTrigger } from \"@ctrl-k/lapis\"\n\n<Tooltip>\n  <TooltipTrigger\n    delay={600}\n    aria-describedby=\"delay-hint\"\n    render={<Button variant=\"outline\" />}\n  >\n    Hover and wait\n  </TooltipTrigger>\n  <span id=\"delay-hint\" className=\"sr-only\">Opens after 600ms</span>\n  <TooltipContent>Opens after 600ms</TooltipContent>\n</Tooltip>"
     }
    ]
   }
@@ -15587,8 +15534,8 @@
     },
     {
      "id": "step-4",
-     "heading": "Wrap the app in providers",
-     "text": "Tooltips share open and close delays through TooltipProvider. Toasts need Toaster mounted once; call toast.add() from anywhere. For light and dark themes, see Theming.\n\n```\n// src/main.tsx\nimport { StrictMode } from \"react\"\nimport { createRoot } from \"react-dom/client\"\n\nimport \"@ctrl-k/lapis/globals.css\"\nimport { Toaster, TooltipProvider } from \"@ctrl-k/lapis\"\nimport { App } from \"./app\"\n\ncreateRoot(document.getElementById(\"root\")!).render(\n  <StrictMode>\n    <TooltipProvider>\n      {/* Toaster wraps ToastProvider and renders the toast viewport. */}\n      <Toaster>\n        <App />\n      </Toaster>\n    </TooltipProvider>\n  </StrictMode>\n)\n```\n\n5"
+     "heading": "Add Toaster if you use toasts",
+     "text": "If your app uses toasts, wrap it in Toaster once at the root. Then toast.add() works from anywhere. For light and dark themes, see Theming.\n\n```\n// src/main.tsx\nimport { StrictMode } from \"react\"\nimport { createRoot } from \"react-dom/client\"\n\nimport \"@ctrl-k/lapis/globals.css\"\nimport { Toaster } from \"@ctrl-k/lapis\"\nimport { App } from \"./app\"\n\ncreateRoot(document.getElementById(\"root\")!).render(\n  <StrictMode>\n    <Toaster>\n      <App />\n    </Toaster>\n  </StrictMode>\n)\n```\n\n5"
     },
     {
      "id": "step-5",
@@ -15645,13 +15592,13 @@
    "slug": "theming",
    "kind": "guide",
    "title": "Theming",
-   "description": "How tokens become CSS variables and Tailwind utilities, and how to override them.",
+   "description": "How tokens become CSS variables and Tailwind utilities, and how Lapis apps share one theme.",
    "path": "/guides/theming",
    "sections": [
     {
      "id": "intro",
      "heading": "Theming",
-     "text": "Components only read semantic CSS variables. Change a variable and every component that uses that role follows, in both themes."
+     "text": "Every Lapis app shares one theme. Components read semantic roles from it, in light and dark."
     },
     {
      "id": "1-tokens",
@@ -15669,9 +15616,9 @@
      "text": "@ctrl-k/lapis/globals.css\n\n@theme inline maps each variable to a utility: --color-primary: var(--primary) gives bg-primary, text-primary and so on.\n\n```\n// packages/tokens/tokens/semantic/light.json\n{ \"semantic\": { \"light\": { \"primary\": { \"$value\": \"{blue.700}\" } } } }\n```\n\n```\n/* @ctrl-k/lapis-tokens/css (generated) */\n:root {\n  --primary: oklch(0.488 0.243 264);\n  --radius: 0.5rem;\n  --lapis-duration-fast: 100ms;\n}\n.dark {\n  --primary: oklch(0.707 0.165 264);\n}\n```\n\n```\n/* @ctrl-k/lapis-react/globals.css */\n@custom-variant dark (&:is(.dark *));\n\n@theme inline {\n  --color-primary: var(--primary);\n  --color-primary-foreground: var(--primary-foreground);\n  /* rounded-sm … rounded-4xl: steps of --radius, doubled where squircle corners are supported */\n  /* … */\n}\n```\n\nSemantic variables are unprefixed and follow the shadcn/ui contract (--background, --primary, --sidebar-ring…), so shadcn components work without remapping. The full list, with contrast ratios, is on Colors."
     },
     {
-     "id": "overriding",
-     "heading": "Overriding variables",
-     "text": "Redefine variables after importing globals.css. Override both :root and .dark.\n\n```\n/* src/app.css */\n@import \"@ctrl-k/lapis/globals.css\";\n\n:root {\n  --primary: oklch(0.5 0.2 150);\n  --primary-foreground: oklch(0.985 0 0);\n  --ring: oklch(0.5 0.2 150);\n  --radius: 0.375rem;\n}\n\n.dark {\n  --primary: oklch(0.75 0.17 150);\n  --primary-foreground: oklch(0.2 0 0);\n  --ring: oklch(0.75 0.17 150);\n}\n```\n\nOverride roles in pairs: --primary with --primary-foreground, and keep --ring visible. Check text pairs reach 4.5:1 and the ring 3:1 against the background.\n\nThe status roles --destructive, --success and --warning have no foreground pair: components draw them as text on an 8% (light) or 10% (dark) tint of the same color. If you override one, check that text still reaches 4.5:1 over that tint on the background, card and muted surfaces.\n\n--radius drives every corner. Where the browser supports corner-shape, corners are squircles at twice the radius; other browsers keep circular corners at 1x. See Spacing and radius.\n\nShadows are variables too. Redefine --shadow-raised, --shadow-floating, --shadow-overlay and --shadow-toast in both :root and .dark (any CSS box-shadow list), and every component at that level follows. Keep each level visibly above the one below, and in dark mode keep the 1px top highlight or a border, because dark shadows barely show. See Elevation.\n\nTo change the defaults for every app, edit the token JSON and run pnpm build && pnpm test in packages/tokens. The contrast suite fails on any pair below its threshold.\n\n```\n{/* Re-theme one region: variables cascade. */}\n<section style={{ \"--primary\": \"oklch(0.55 0.22 25)\" } as React.CSSProperties}>\n  <Button>Uses the local primary</Button>\n</section>\n\n{/* Force dark mode on a band, whatever the page theme is. */}\n<section className=\"dark bg-background text-foreground\">…</section>\n```"
+     "id": "shared-theme",
+     "heading": "One shared theme",
+     "text": "Lapis apps look the same because they share one set of tokens.\n\nStyle with the semantic roles, such as bg-primary and text-muted-foreground.\n\nDon't redefine Lapis variables in an app, in :root, .dark or inline styles.\n\nIf a role is missing or a value is wrong, change it in packages/tokens so every app gets the fix. Edit the token JSON, then run pnpm build && pnpm test. The contrast suite fails on any pair below its threshold.\n\n```\n{/* Force dark mode on a band, whatever the page theme is. */}\n<section className=\"dark bg-background text-foreground\">…</section>\n```"
     },
     {
      "id": "page-theme",
@@ -16133,7 +16080,7 @@
     {
      "id": "radius",
      "heading": "Radius",
-     "text": "Every step is computed from --radius (0.5rem = 8px, token radius.base). Change that one variable and all components follow. With squircle corners each step is doubled.\n\nrounded-sm --radius × 0.6 · 4.8px (9.6px squircle) Kbd, small badges\n\nrounded-md --radius × 0.8 · 6.4px (12.8px squircle) Menu items, xs and sm buttons\n\nrounded-lg --radius · 8px (16px squircle) Buttons, inputs, selects\n\nrounded-xl --radius × 1.4 · 11.2px (22.4px squircle) Cards, popovers, dialogs\n\nrounded-2xl --radius × 1.8 · 14.4px (28.8px squircle) Large surfaces\n\nrounded-3xl --radius × 2.2 · 17.6px (35.2px squircle) Hero panels\n\nrounded-4xl --radius × 2.6 · 20.8px (41.6px squircle) Pills on large surfaces"
+     "text": "Every step is computed from --radius (0.5rem = 8px, token radius.base). It is one shared value in packages/tokens, so all components follow it. With squircle corners each step is doubled.\n\nrounded-sm --radius × 0.6 · 4.8px (9.6px squircle) Kbd, small badges\n\nrounded-md --radius × 0.8 · 6.4px (12.8px squircle) Menu items, xs and sm buttons\n\nrounded-lg --radius · 8px (16px squircle) Buttons, inputs, selects\n\nrounded-xl --radius × 1.4 · 11.2px (22.4px squircle) Cards, popovers, dialogs\n\nrounded-2xl --radius × 1.8 · 14.4px (28.8px squircle) Large surfaces\n\nrounded-3xl --radius × 2.2 · 17.6px (35.2px squircle) Hero panels\n\nrounded-4xl --radius × 2.6 · 20.8px (41.6px squircle) Pills on large surfaces"
     },
     {
      "id": "squircles",
@@ -16217,7 +16164,7 @@
     {
      "id": "tokens",
      "heading": "Tokens",
-     "text": "Primitives live in tokens/primitive/elevation.json; the semantic shadow.* and elevation-border.* roles switch with the theme.\n\nElevation tokens\n\nLevel | Utility | CSS variables\n\n0 · flat | shadow-flat | --shadow-flat, --elevation-border-flat\n\n1 · raised | shadow-raised | --shadow-raised, --elevation-border-raised\n\n2 · floating | shadow-floating | --shadow-floating, --elevation-border-floating\n\n3 · overlay | shadow-overlay | --shadow-overlay, --elevation-border-overlay\n\n4 · toast | shadow-toast | --shadow-toast, --elevation-border-toast\n\n```\n/* Utilities (from @theme inline in globals.css) */\n<div className=\"rounded-xl bg-card shadow-raised ring-1 ring-foreground/10\" />\n<div className=\"rounded-lg bg-popover shadow-floating ring-1 ring-foreground/10\" />\n\n/* Overriding a Lapis component's shadow: use the variable form, which cn()\n   recognises as a box-shadow and merges correctly. */\n<Card className=\"shadow-(--shadow-floating)\" />\n<Card className=\"shadow-none\" />\n\n/* Hover lift: change the shadow, not the position. */\n<Card className=\"transition-shadow duration-(--lapis-duration-fast) hover:shadow-(--shadow-floating)\" />\n\n/* App-level stacking */\n<header className=\"sticky top-0 z-sticky\" />\n```\n\n```\n:root {\n  --shadow-floating: 0 6px 16px -4px oklch(0.3 0.05 264 / 0.18);\n}\n.dark {\n  --shadow-floating: inset 0 1px 0 oklch(1 0 0 / 0.08), 0 6px 16px -4px oklch(0 0 0 / 0.3);\n}\n```"
+     "text": "Primitives live in tokens/primitive/elevation.json; the semantic shadow.* and elevation-border.* roles switch with the theme.\n\nElevation tokens\n\nLevel | Utility | CSS variables\n\n0 · flat | shadow-flat | --shadow-flat, --elevation-border-flat\n\n1 · raised | shadow-raised | --shadow-raised, --elevation-border-raised\n\n2 · floating | shadow-floating | --shadow-floating, --elevation-border-floating\n\n3 · overlay | shadow-overlay | --shadow-overlay, --elevation-border-overlay\n\n4 · toast | shadow-toast | --shadow-toast, --elevation-border-toast\n\n```\n/* Utilities (from @theme inline in globals.css) */\n<div className=\"rounded-xl bg-card shadow-raised ring-1 ring-foreground/10\" />\n<div className=\"rounded-lg bg-popover shadow-floating ring-1 ring-foreground/10\" />\n\n/* Overriding a Lapis component's shadow: use the variable form, which cn()\n   recognises as a box-shadow and merges correctly. */\n<Card className=\"shadow-(--shadow-floating)\" />\n<Card className=\"shadow-none\" />\n\n/* Hover lift: change the shadow, not the position. */\n<Card className=\"transition-shadow duration-(--lapis-duration-fast) hover:shadow-(--shadow-floating)\" />\n\n/* App-level stacking */\n<header className=\"sticky top-0 z-sticky\" />\n```"
     },
     {
      "id": "layers",

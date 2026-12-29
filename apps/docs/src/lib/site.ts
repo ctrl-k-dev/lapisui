@@ -62,7 +62,7 @@ export const SITE_SECTIONS: SiteSection[] = [
         title: "Theming",
         to: "/guides/theming",
         icon: PaintbrushIcon,
-        description: "How tokens become CSS variables and Tailwind utilities, and how to override them.",
+        description: "How tokens become CSS variables and Tailwind utilities, and how Lapis apps share one theme.",
       },
       {
         title: "Forms",

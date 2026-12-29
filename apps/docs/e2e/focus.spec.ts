@@ -58,8 +58,6 @@ test("a mouse click on the jump button leaves focus where it was", async ({ page
 test("tooltip demos give screen readers the tooltip's information", async ({ page }) => {
   await gotoReady(page, "/preview/tooltip/default");
   await expect(page.getByRole("button", { name: "Hover me" })).toHaveAccessibleDescription("Add to library");
-  await gotoReady(page, "/preview/tooltip/delay");
-  await expect(page.getByRole("button", { name: "Hover and wait" })).toHaveAccessibleDescription("Opens after 600ms");
   await gotoReady(page, "/preview/tooltip/with-kbd");
   await expect(page.getByRole("button", { name: "Save" })).toHaveAttribute("aria-keyshortcuts", "Meta+S");
 });

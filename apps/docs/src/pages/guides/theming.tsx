@@ -52,28 +52,7 @@ const THEME_INLINE = `/* @ctrl-k/lapis-react/globals.css */
   /* … */
 }`
 
-const OVERRIDE = `/* src/app.css */
-@import "@ctrl-k/lapis/globals.css";
-
-:root {
-  --primary: oklch(0.5 0.2 150);
-  --primary-foreground: oklch(0.985 0 0);
-  --ring: oklch(0.5 0.2 150);
-  --radius: 0.375rem;
-}
-
-.dark {
-  --primary: oklch(0.75 0.17 150);
-  --primary-foreground: oklch(0.2 0 0);
-  --ring: oklch(0.75 0.17 150);
-}`
-
-const SCOPED = `{/* Re-theme one region: variables cascade. */}
-<section style={{ "--primary": "oklch(0.55 0.22 25)" } as React.CSSProperties}>
-  <Button>Uses the local primary</Button>
-</section>
-
-{/* Force dark mode on a band, whatever the page theme is. */}
+const SCOPED = `{/* Force dark mode on a band, whatever the page theme is. */}
 <section className="dark bg-background text-foreground">…</section>`
 
 const SPA_VITE = `// vite.config.ts: put the script in <head> of index.html
@@ -241,7 +220,7 @@ export function ThemingPage() {
       <PageHeader
         eyebrow={<Badge variant="secondary">Getting started</Badge>}
         title="Theming"
-        description="Components only read semantic CSS variables. Change a variable and every component that uses that role follows, in both themes."
+        description="Every Lapis app shares one theme. Components read semantic roles from it, in light and dark."
       />
 
       <DocSection id="pipeline" title="From token to utility">
@@ -280,58 +259,27 @@ export function ThemingPage() {
       </DocSection>
 
       <DocSection
-        id="overriding"
-        title="Overriding variables"
-        description="Redefine variables after importing globals.css. Override both :root and .dark."
+        id="shared-theme"
+        title="One shared theme"
+        description="Lapis apps look the same because they share one set of tokens."
       >
-        <CodeBlock code={OVERRIDE} lang="css" label="Overriding theme variables" />
         <BulletList>
           <li>
-            Override roles in pairs: <InlineCode>--primary</InlineCode> with{" "}
-            <InlineCode>--primary-foreground</InlineCode>, and keep <InlineCode>--ring</InlineCode>{" "}
-            visible. Check text pairs reach 4.5:1 and the ring 3:1 against the background.
+            Style with the semantic roles, such as <InlineCode>bg-primary</InlineCode> and{" "}
+            <InlineCode>text-muted-foreground</InlineCode>.
           </li>
           <li>
-            The status roles <InlineCode>--destructive</InlineCode>,{" "}
-            <InlineCode>--success</InlineCode> and <InlineCode>--warning</InlineCode> have no
-            foreground pair: components draw them as text on an 8% (light) or 10% (dark) tint of the
-            same color. If you override one, check that text still reaches 4.5:1 over that tint on the background, card and muted surfaces.
+            Don't redefine Lapis variables in an app, in <InlineCode>:root</InlineCode>,{" "}
+            <InlineCode>.dark</InlineCode> or inline styles.
           </li>
           <li>
-            <InlineCode>--radius</InlineCode> drives every corner. Where the browser supports{" "}
-            <InlineCode>corner-shape</InlineCode>, corners are squircles at twice the radius; other
-            browsers keep circular corners at 1x. See{" "}
-            <Link
-              to="/foundations/spacing-and-radius"
-              className="font-medium text-primary underline underline-offset-4"
-            >
-              Spacing and radius
-            </Link>
-            .
-          </li>
-          <li>
-            Shadows are variables too. Redefine <InlineCode>--shadow-raised</InlineCode>,{" "}
-            <InlineCode>--shadow-floating</InlineCode>, <InlineCode>--shadow-overlay</InlineCode> and{" "}
-            <InlineCode>--shadow-toast</InlineCode> in both <InlineCode>:root</InlineCode> and{" "}
-            <InlineCode>.dark</InlineCode> (any CSS <InlineCode>box-shadow</InlineCode> list), and
-            every component at that level follows. Keep each level visibly above the one below, and
-            in dark mode keep the 1px top highlight or a border, because dark shadows barely show.
-            See{" "}
-            <Link
-              to="/foundations/elevation"
-              className="font-medium text-primary underline underline-offset-4"
-            >
-              Elevation
-            </Link>
-            .
-          </li>
-          <li>
-            To change the defaults for every app, edit the token JSON and run{" "}
-            <InlineCode>pnpm build && pnpm test</InlineCode> in <InlineCode>packages/tokens</InlineCode>
-            . The contrast suite fails on any pair below its threshold.
+            If a role is missing or a value is wrong, change it in{" "}
+            <InlineCode>packages/tokens</InlineCode> so every app gets the fix. Edit the token JSON,
+            then run <InlineCode>pnpm build && pnpm test</InlineCode>. The contrast suite fails on
+            any pair below its threshold.
           </li>
         </BulletList>
-        <CodeBlock code={SCOPED} label="Scoped theming" />
+        <CodeBlock code={SCOPED} label="Forcing dark mode on a region" />
         <div className="grid gap-4 sm:grid-cols-2">
           <Card size="sm">
             <CardHeader>
