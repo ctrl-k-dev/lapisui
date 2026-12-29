@@ -1,8 +1,11 @@
+"use client"
+
 import * as React from "react"
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 import { cn } from "cn"
 import { ChevronRightIcon, CheckIcon } from "lucide-react"
 
+import { useBareTrigger } from "@ctrl-k/lapis-react/lib/bare-trigger"
 import { OutsideFieldSet } from "@ctrl-k/lapis-react/lib/outside-fieldset"
 
 function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
@@ -17,8 +20,8 @@ function DropdownMenuPortal({ children, ...props }: MenuPrimitive.Portal.Props) 
   )
 }
 
-function DropdownMenuTrigger({ ...props }: MenuPrimitive.Trigger.Props) {
-  return <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />
+function DropdownMenuTrigger(props: MenuPrimitive.Trigger.Props) {
+  return <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...useBareTrigger(props)} />
 }
 
 function DropdownMenuContent({

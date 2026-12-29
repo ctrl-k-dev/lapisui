@@ -470,7 +470,11 @@ function RadioGroupField({
       data-disabled={fieldSetDisabled || disabled || undefined}
       className={fieldClassName}
     >
-      <FieldLegend id={labelId} variant="label">
+      <FieldLegend
+        id={labelId}
+        variant="label"
+        className={cn((fieldSetDisabled || disabled) && "opacity-60")}
+      >
         {label}
       </FieldLegend>
       {description && <FieldDescription id={descriptionId}>{description}</FieldDescription>}
@@ -534,7 +538,7 @@ function SliderField({
     >
       <div className="flex items-center justify-between gap-2">
         <FieldLabel id={labelId}>{label}</FieldLabel>
-        <output aria-hidden="true" className="text-sm text-muted-foreground tabular-nums">
+        <output aria-hidden="true" className="text-sm text-muted-foreground tabular-nums group-data-[disabled=true]/field:opacity-60">
           {formatValue(field.state.value)}
         </output>
       </div>
@@ -639,7 +643,7 @@ function SubmitButton({
         disabled={disabled || blocked}
         aria-disabled={isSubmitting || undefined}
         aria-describedby={blocked ? hintId : undefined}
-        className={cn("aria-disabled:opacity-60", className)}
+        className={className}
         onClick={(event) => {
           // Also covers Enter in a field, which clicks the submit button.
           if (form.state.isSubmitting) event.preventDefault()

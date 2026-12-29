@@ -58,6 +58,17 @@ describe("Collapsible", () => {
     expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("keeps a trigger's className, also as a function of its state", () => {
+    render(
+      <Collapsible defaultOpen>
+        <CollapsibleTrigger className={(state) => (state.open ? "is-open" : "is-closed")}>One</CollapsibleTrigger>
+        <CollapsibleTrigger className="mine">Two</CollapsibleTrigger>
+      </Collapsible>
+    );
+    expect(screen.getByRole("button", { name: "One" })).toHaveClass("is-open", "disabled:opacity-60");
+    expect(screen.getByRole("button", { name: "Two" })).toHaveClass("mine", "disabled:opacity-60");
+  });
+
   it("has no axe violations", async () => {
     const { container } = render(ui({ defaultOpen: true }));
     await expectNoAxeViolations(container);

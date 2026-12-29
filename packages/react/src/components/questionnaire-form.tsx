@@ -318,7 +318,7 @@ function QuestionnaireForm<TValues = Record<string, unknown>>({
             </span>
             <Button
               type="submit"
-              className="ms-auto aria-disabled:opacity-60"
+              className="ms-auto"
               aria-disabled={isSubmitting || undefined}
               onClick={(event) => {
                 if (form.state.isSubmitting) event.preventDefault()

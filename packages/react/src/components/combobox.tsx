@@ -11,14 +11,20 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@ctrl-k/lapis-react/components/input-group"
-import { useFieldSetDisabled } from "@ctrl-k/lapis-react/lib/fieldset-disabled"
+import { FieldSetDisabledContext, useFieldSetDisabled } from "@ctrl-k/lapis-react/lib/fieldset-disabled"
 import { ChevronDownIcon, XIcon, CheckIcon } from "lucide-react"
 
 function Combobox<Value, Multiple extends boolean | undefined = false, Item = Value>(
   props: ComboboxPrimitive.Root.Props<Value, Multiple, Item>
 ) {
   const fieldSetDisabled = useFieldSetDisabled()
-  return <ComboboxPrimitive.Root {...props} disabled={fieldSetDisabled || props.disabled} />
+  const disabled = fieldSetDisabled || props.disabled
+  return (
+    // For its trigger, which can't read the root's own `disabled`.
+    <FieldSetDisabledContext.Provider value={disabled ? "outer" : false}>
+      <ComboboxPrimitive.Root {...props} disabled={disabled} />
+    </FieldSetDisabledContext.Provider>
+  )
 }
 
 function ComboboxValue({ ...props }: ComboboxPrimitive.Value.Props) {
@@ -30,6 +36,7 @@ function ComboboxTrigger({
   children,
   ...props
 }: ComboboxPrimitive.Trigger.Props) {
+  const disabled = useFieldSetDisabled() || props.disabled
   return (
     <ComboboxPrimitive.Trigger
       data-slot="combobox-trigger"
@@ -38,6 +45,8 @@ function ComboboxTrigger({
       aria-label={children == null ? "Open" : undefined}
       className={cn("data-disabled:opacity-60 [&_svg:not([class*='size-'])]:size-4", className)}
       {...props}
+      // Base UI keeps the tab stop, and one that is not a <button> takes focus there.
+      {...(disabled && { tabIndex: -1 })}
     >
       {children}
       <ChevronDownIcon className="pointer-events-none size-4 text-muted-foreground" />
@@ -240,7 +249,7 @@ function ComboboxChips({
     <ComboboxPrimitive.Chips
       data-slot="combobox-chips"
       className={cn(
-        "flex min-h-9 flex-wrap items-center gap-1 rounded-lg border border-input bg-transparent bg-clip-padding px-3 py-1 text-sm transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/75 has-data-disabled:opacity-60 has-aria-invalid:border-destructive has-aria-invalid:ring-3 has-aria-invalid:ring-destructive/20 has-aria-invalid:focus-within:ring-destructive/60 has-data-[slot=combobox-chip]:px-1 dark:bg-input/30 dark:has-aria-invalid:border-destructive/50 dark:has-aria-invalid:ring-destructive/40 dark:has-aria-invalid:focus-within:ring-destructive/60",
+        "flex min-h-9 flex-wrap items-center gap-1 rounded-lg border border-input bg-transparent bg-clip-padding px-3 py-1 text-sm transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/75 has-data-disabled:opacity-60 has-data-disabled:nested-dimmed:opacity-100 has-aria-invalid:border-destructive has-aria-invalid:ring-3 has-aria-invalid:ring-destructive/20 has-aria-invalid:focus-within:ring-destructive/60 has-data-[slot=combobox-chip]:px-1 dark:bg-input/30 dark:has-aria-invalid:border-destructive/50 dark:has-aria-invalid:ring-destructive/40 dark:has-aria-invalid:focus-within:ring-destructive/60",
         className
       )}
       {...props}
@@ -269,7 +278,7 @@ function ComboboxChip({
       {showRemove && (
         <ComboboxPrimitive.ChipRemove
           render={<Button variant="ghost" size="icon-xs" />}
-          className="-ml-1 opacity-70 data-disabled:opacity-70 hover:opacity-100 focus-visible:opacity-100"
+          className="-ml-1 opacity-70 hover:opacity-100 focus-visible:opacity-100"
           data-slot="combobox-chip-remove"
           aria-label="Remove"
         >

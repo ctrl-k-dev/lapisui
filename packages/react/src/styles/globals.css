@@ -8,6 +8,25 @@
 /* An element with data-tone, or inside one. :is (not :where) so a toned
    rule outranks the untoned one it replaces (hover:bg-muted, ...). */
 @custom-variant toned (&:is([data-tone], [data-tone] *));
+/* Whatever dims itself when disabled, inside something that already dims as a
+   whole, for `nested-dimmed:opacity-100`. The repeated attribute makes it
+   outrank those own styles. The input of a QuestionnaireChoice is invisible. */
+@custom-variant nested-dimmed {
+  & :is(
+      :disabled:not([data-slot="questionnaire-choice-input"]),
+      [data-disabled][data-disabled],
+      [aria-disabled="true"],
+      [data-disabled="true"],
+      [data-slot="label"],
+      [data-slot="field-label"],
+      [data-slot="field-legend"],
+      [data-slot="input-group"],
+      [data-slot="combobox-chips"],
+      [data-slot="questionnaire-choice"]
+    ) {
+    @slot;
+  }
+}
 @source "../../../apps/**/*.{ts,tsx}";
 @source "../**/*.{ts,tsx}";
 @source "../../dist/**/*.js";
