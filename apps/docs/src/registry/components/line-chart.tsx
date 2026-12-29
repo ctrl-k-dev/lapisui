@@ -39,6 +39,7 @@ export const lineChartDoc = defineComponent({
     "`category` is treated as evenly spaced labels. Dates that are far apart are drawn as evenly as dates that are close.",
     "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows, so position them by category and value.",
     "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself.",
+    "An inline formatter function or child redraws the chart on every render of the parent. Keep it stable with `useCallback` or `useMemo`, or use React Compiler.",
   ],
   anatomy: [
     { name: "LineChart", description: "A `<figure>` with the title, description, legend and a hidden data table around a Recharts line chart. It is one component: there are no parts to compose." },

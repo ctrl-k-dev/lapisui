@@ -147,6 +147,7 @@ useEffect(
 ```
 
 - **New array, every time.** `rows.push(sample)` changes the same array, so nothing is redrawn.
+- **Only the chart that changed.** The other charts on the page keep their rows, so they are skipped. See "Performance".
 - **Axes** fit the new values and labels.
 - **An open tooltip** shows the current row at its position. When the number of rows changes, it keeps its row number until the pointer moves.
 - **Colours** follow `series`, so they don't change with the rows. In a donut they follow the row, up to five rows. With more, the four largest can change and take each other's colours, so group the rows first.
@@ -161,7 +162,7 @@ useEffect(
 - **Promises:** the chart calls `then(onOk, onError)` once, in a layout effect, and never chains it, because `then` on a promise from a Server Component returns nothing. The answer is drawn with `flushSync`, so rows that are already there replace the skeleton before the first paint. On the server the skeleton is rendered. `use()` is not used, because an error would then need the caller's error boundary.
 - **Repeated categories:** Recharts looks up the hovered row by its category, so the tooltip would show the first "Mon" for every "Mon". The axis switches to row indexes when values repeat.
 - **Small additions to the parts:** `ChartTooltipContent` gets `valueFormatter`, and `ChartLegendContent` `orientation="vertical"`. Existing output is unchanged.
-- **Axis width:** Recharts' `width="auto"`, so callers don't measure labels. It is measured again when the ticks change, and when a font loads. Horizontal bars shorten category names past 24 characters on the axis; the tooltip and table have them in full. Value ticks use round steps (`niceTicks="snap125"`).
+- **Axis width:** Recharts' `width="auto"`, so callers don't measure labels. It is measured again when the ticks change, and when the font of the labels loads. Horizontal bars shorten category names past 24 characters on the axis; the tooltip and table have them in full. Value ticks use round steps (`niceTicks="snap125"`).
 - **Direction:** the plot is always drawn left to right, and only the legend and the text around it follow the page. SVG text anchors flip in a right-to-left page, which would put the axis labels over the plot.
 - **Donut size:** the radius comes from the container's width and height, not Recharts' plot area. The plot area depends on the legend's size, and the legend re-renders with the pie, so reading it there loops forever.
 
@@ -174,6 +175,33 @@ useEffect(
 - No entry animation.
 
 ## Performance
+
+A chart redraws only when its props change, so a render of its parent costs almost nothing.
+
+| Prop | Compared | Written inline |
+|---|---|---|
+| `series`, `labels`, `style`, and options for `valueFormat` and `locale` | by value | Fine |
+| `onRetry` | not at all; Retry calls the latest one | Fine |
+| `data` | by identity | Redraws. Keep rows in state or `useMemo` |
+| `valueFormat` or `categoryFormat` as a function, any other function, also in `labels` | by identity | Redraws |
+| `children`, and elements in `title`, `description` or `labels` | by identity | Redraws |
+
+An inline function or element is new on every render, and the chart can't tell whether it does the same, so it redraws rather than show something stale. To avoid that, define it outside the component, use `useCallback` or `useMemo`, or use React Compiler. A promise that settles and a new direction from `DirectionProvider` still redraw the chart.
+
+An axis is measured again when the font of its labels loads, but not for other fonts. The first tooltip on a page loads the monospace font, and that used to measure every axis on the page again.
+
+CPU time on the main thread for a page with 100 charts (25 of each kind, 30 rows, three series), production build, busy Apple silicon laptop, headless Chromium, median of five runs:
+
+| | Before | After |
+|---|---|---|
+| Parent renders, nothing changed | 806 ms | 1 ms |
+| Parent renders, with inline `series`, `valueFormat` options and `onRetry` | 1,290 ms | 1 ms |
+| Parent renders, with an inline `valueFormat` function on the 75 charts with axes | 1,238 ms | 1,186 ms |
+| One chart gets new rows | 779 ms | 15 ms |
+| All charts get new rows | 882 ms | 892 ms |
+| First tooltip | 1,156 ms | 86 ms |
+
+About 70 ms of the first tooltip is the browser laying out the page again for the new font. It is the same without any font listener.
 
 Each chart does one pass over the rows for each new `data`. "Live updates" has the cost of a redraw. Above that, cost is Recharts' and matches the composed version. Importing one chart must not pull in the others, and `Button` alone must still not pull in Recharts; `bundle-check.mjs` covers both.
 
