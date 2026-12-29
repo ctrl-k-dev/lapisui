@@ -97,7 +97,7 @@ const RELEASES = [
 function TonesDemo(p: { picked: string }) {
   const [picked, setPicked] = useState<string[]>(p.picked === "none" ? [] : [p.picked])
   return (
-    <ToggleGroup variant="outline" aria-label="Releases in the pipeline" value={picked} onValueChange={setPicked}>
+    <ToggleGroup variant="outline" className="flex-wrap" aria-label="Releases in the pipeline" value={picked} onValueChange={setPicked}>
       {RELEASES.map((r) => (
         <ToggleGroupItem key={r.id} value={r.id} tone={r.tone}>
           R{r.number}
@@ -304,6 +304,7 @@ export const toggleGroupDoc = defineComponent({
             "ToggleGroup",
             {
               variant: "outline",
+              className: "flex-wrap",
               "aria-label": "Releases in the pipeline",
               value: expr("picked"),
               onValueChange: expr("setPicked"),

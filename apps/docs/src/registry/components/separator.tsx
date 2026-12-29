@@ -118,7 +118,7 @@ export const separatorDoc = defineComponent({
         }),
       ],
       render: (p) => (
-        <div role="group" aria-label="Text formatting" className="flex items-center gap-1 rounded-lg border p-1">
+        <div role="group" aria-label="Text formatting" className="flex flex-wrap items-center gap-1 rounded-lg border p-1">
           {TOOL_GROUPS.flatMap((group, i) => [
             i > 0 ? <Separator key={`sep-${i}`} orientation="vertical" className="mx-1" /> : null,
             ...group.map(({ label, icon: Icon }) => (
@@ -132,7 +132,7 @@ export const separatorDoc = defineComponent({
       code: (p) =>
         jsx(
           "div",
-          { role: "group", "aria-label": "Text formatting", className: "flex items-center gap-1 rounded-lg border p-1" },
+          { role: "group", "aria-label": "Text formatting", className: "flex flex-wrap items-center gap-1 rounded-lg border p-1" },
           TOOL_GROUPS.flatMap((group, i) => [
             i > 0 ? jsx("Separator", { orientation: "vertical", className: "mx-1" }) : null,
             ...group.map(({ label, iconName }) =>

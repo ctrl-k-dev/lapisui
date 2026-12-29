@@ -124,7 +124,7 @@ export const scrollAreaDoc = defineComponent({
         }),
       ],
       render: (p) => (
-        <ScrollArea className="w-96 rounded-md border whitespace-nowrap">
+        <ScrollArea className="w-96 max-w-full rounded-md border whitespace-nowrap">
           <div className="flex w-max gap-4 p-4">
             {ALBUMS.slice(0, p.count).map((album) => (
               <figure key={album.title} className="flex w-32 shrink-0 flex-col gap-2">
@@ -147,7 +147,7 @@ export const scrollAreaDoc = defineComponent({
           ...ALBUMS.slice(0, p.count).map((a) => `  { title: "${a.title}", artist: "${a.artist}" },`),
           "]",
           "",
-          jsx("ScrollArea", { className: "w-96 rounded-md border whitespace-nowrap" }, [
+          jsx("ScrollArea", { className: "w-96 max-w-full rounded-md border whitespace-nowrap" }, [
             jsx("div", { className: "flex w-max gap-4 p-4" }, [
               "{albums.map((album) => (",
               indent(
@@ -187,7 +187,7 @@ export const scrollAreaDoc = defineComponent({
         <ScrollArea
           role="region"
           aria-label={p.label}
-          className={cn("w-80 rounded-md border", p.height === "h-64" ? "h-64" : "h-48")}
+          className={cn("w-80 max-w-full rounded-md border", p.height === "h-64" ? "h-64" : "h-48")}
         >
           <pre className="p-4 font-mono text-xs leading-relaxed">{LOG.join("\n")}</pre>
           <ScrollBar orientation="horizontal" />
@@ -202,7 +202,7 @@ export const scrollAreaDoc = defineComponent({
           "",
           jsx(
             "ScrollArea",
-            { role: "region", "aria-label": p.label, className: `${p.height} w-80 rounded-md border` },
+            { role: "region", "aria-label": p.label, className: `${p.height} w-80 max-w-full rounded-md border` },
             [
               jsx("pre", { className: "p-4 font-mono text-xs leading-relaxed" }, `{log.join("\\n")}`),
               `<ScrollBar orientation="horizontal" />`,
