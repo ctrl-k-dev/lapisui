@@ -384,10 +384,15 @@ export function runChecks(filename: string, code: string, context: CheckContext)
     const expression = value?.type === "JSXExpressionContainer" ? (value.expression as Node) : undefined
     return expression?.type === "UnaryExpression" && expression.operator === "-" && (expression.argument as Node & { value?: unknown }).value === 1
   }
+  /** A FieldSet around an element certainly disables it. What is in a legend may be spared, so that doesn't count. */
+  const inDisabledFieldSet = (ancestors: Node[]) =>
+    ancestors
+      .slice(ancestors.findLastIndex((node) => /^(FieldLegend|legend)$/.test(canonical(node) ?? "")) + 1)
+      .some((node) => canonical(node) === "FieldSet" && isTrue(attributes(node).map.get("disabled")))
   /** The nearest RadioGroup around an element is certainly disabled. */
   const inDisabledRadioGroup = (ancestors: Node[]) => {
-    const group = ancestors.findLast((node) => canonical(node) === "RadioGroup")
-    return !!group && isTrue(attributes(group).map.get("disabled"))
+    const index = ancestors.findLastIndex((node) => canonical(node) === "RadioGroup")
+    return index >= 0 && (isTrue(attributes(ancestors[index]!).map.get("disabled")) || inDisabledFieldSet(ancestors.slice(0, index)))
   }
   /**
    * Whether an element needs no name because it is certainly hidden: a literal
@@ -397,7 +402,8 @@ export function runChecks(filename: string, code: string, context: CheckContext)
   const hiddenState = (el: Node, ancestors: Node[], tabOrder?: TabOrderProps) => {
     // Overlays render in a portal, outside whatever is around them here.
     const overlay = ancestors.findLastIndex((node) => OVERLAY_CONTENT.has(canonical(node) ?? ""))
-    const hidden = [el, ...ancestors.slice(Math.max(0, overlay))].some((node) => {
+    const around = ancestors.slice(Math.max(0, overlay))
+    const hidden = [el, ...around].some((node) => {
       const attr = attributes(node).map.get("aria-hidden")
       return isTrue(attr) || literal(attr) === "true"
     })
@@ -405,10 +411,12 @@ export function runChecks(filename: string, code: string, context: CheckContext)
     const { map } = attributes(el)
     const exempt =
       !tabOrder ||
-      (!!tabOrder.disabled && isTrue(map.get("disabled")) && !map.has("focusableWhenDisabled")) ||
+      (!!tabOrder.disabled &&
+        (isTrue(map.get("disabled")) || inDisabledFieldSet(around)) &&
+        !map.has("focusableWhenDisabled")) ||
       (!!tabOrder.tabIndex && isMinusOne(map.get("tabIndex"))) ||
       // A disabled group takes its radios out with it.
-      (canonical(el) === "RadioGroupItem" && !map.has("tabIndex") && inDisabledRadioGroup(ancestors))
+      (canonical(el) === "RadioGroupItem" && !map.has("tabIndex") && inDisabledRadioGroup(around))
     return { exempt, why: exempt ? "" : " aria-hidden doesn't take it out of the tab order." }
   }
   const meaningfulChildren = (el: Node) =>

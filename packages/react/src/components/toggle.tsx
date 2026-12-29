@@ -4,6 +4,7 @@ import { Toggle as TogglePrimitive } from "@base-ui/react/toggle"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
+import { useFieldSetDisabled } from "@ctrl-k/lapis-react/lib/fieldset-disabled"
 import type { Tone } from "@ctrl-k/lapis-react/lib/tone"
 
 // Pressed: the fill alone is about 1.1:1, so a 1px outline in the foreground
@@ -36,18 +37,21 @@ function Toggle({
   variant = "default",
   size = "default",
   tone,
+  disabled,
   ...props
 }: TogglePrimitive.Props &
   VariantProps<typeof toggleVariants> & {
     /** Categorical tone: outline border and pressed fill. Also inherited from an ancestor's `data-tone`. */
     tone?: Tone
   }) {
+  const fieldSetDisabled = useFieldSetDisabled()
   return (
     <TogglePrimitive
       data-slot="toggle"
       data-size={size}
       data-tone={tone}
       className={cn(toggleVariants({ variant, size, className }))}
+      disabled={fieldSetDisabled || disabled}
       {...props}
     />
   )

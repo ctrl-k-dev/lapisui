@@ -277,6 +277,10 @@ describe("review_code accessible names and links", () => {
     `<RadioGroup aria-hidden disabled />`,
     `<RadioGroup aria-hidden disabled><RadioGroupItem value="a" /></RadioGroup>`,
     `<div aria-hidden><RadioGroup disabled={true}><RadioGroupItem value="a" /></RadioGroup></div>`,
+    `<FieldSet disabled aria-hidden><Checkbox /></FieldSet>`,
+    `<div aria-hidden><FieldSet disabled={true}><FieldSet><Slider /></FieldSet></FieldSet></div>`,
+    `<FieldSet disabled aria-hidden><RadioGroup><RadioGroupItem value="a" /></RadioGroup></FieldSet>`,
+    `<FieldSet disabled aria-hidden><Button size="icon"><XIcon /></Button></FieldSet>`,
   ])("asks for no name on a hidden element: %s", async (code) => {
     expect(await unnamed(code)).toEqual([])
   })
@@ -320,6 +324,11 @@ describe("review_code accessible names and links", () => {
     [`<RadioGroup aria-label="Plan" aria-hidden><RadioGroupItem disabled value="a" /></RadioGroup>`, "forms/control-label"],
     [`<RadioGroup aria-label="Plan" aria-hidden disabled={pending}><RadioGroupItem value="a" /></RadioGroup>`, "forms/control-label"],
     [`<RadioGroup aria-hidden disabled><RadioGroupItem tabIndex={0} value="a" /></RadioGroup>`, "forms/control-label"],
+    [`<FieldSet disabled={pending} aria-hidden><Checkbox /></FieldSet>`, "forms/control-label"],
+    [`<FieldSet disabled aria-hidden><FieldLegend><Checkbox /></FieldLegend></FieldSet>`, "forms/control-label"],
+    [`<FieldSet disabled aria-hidden><Button size="icon" focusableWhenDisabled><XIcon /></Button></FieldSet>`, "accessibility/icon-button-label"],
+    [`<RadioGroup aria-label="Plan" aria-hidden><FieldSet disabled><RadioGroupItem value="a" /></FieldSet></RadioGroup>`, "forms/control-label"],
+    [`<FieldSet disabled><Dialog><DialogContent aria-label="Plan"><Input aria-hidden /></DialogContent></Dialog></FieldSet>`, "forms/control-label"],
   ])("says why a hidden but focusable control needs a name: %s", async (code, ruleId) => {
     const findings = await unnamed(code)
     expect(findings.map((finding) => finding.ruleId)).toEqual([ruleId])

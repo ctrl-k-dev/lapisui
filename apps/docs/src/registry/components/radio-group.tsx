@@ -146,7 +146,7 @@ export const radioGroupDoc = defineComponent({
     "Pre-select a sensible default with `defaultValue` unless choosing nothing is meaningful (e.g. a required survey answer).",
     "Order options logically (by size, frequency or price) and keep labels short; put details in a `FieldDescription` per option.",
     "For larger tap targets, use choice cards: wrap each `Field` in a `FieldLabel` so the whole card selects the option.",
-    "Use `value` with `onValueChange(value)` to control it. Disable a single option with `disabled` on its `RadioGroupItem`, or the whole group on `RadioGroup`.",
+    "Use `value` with `onValueChange(value)` to control it. Disable a single option with `disabled` on its `RadioGroupItem`, or the whole group on `RadioGroup` or the `FieldSet` around it.",
   ],
   anatomy: [
     { name: "RadioGroup", description: "Base UI RadioGroup: `role=\"radiogroup\"` container that holds the value and roving focus." },

@@ -16,6 +16,7 @@ import {
   InputGroup,
   InputGroupAddon,
 } from "@ctrl-k/lapis-react/components/input-group"
+import { useFieldSetDisabled } from "@ctrl-k/lapis-react/lib/fieldset-disabled"
 import { SearchIcon, CheckIcon } from "lucide-react"
 
 const CommandContext = React.createContext<{
@@ -221,8 +222,10 @@ function CommandSeparator({
 function CommandItem({
   className,
   children,
+  disabled,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.Item>) {
+  const fieldSetDisabled = useFieldSetDisabled()
   return (
     <CommandPrimitive.Item
       data-slot="command-item"
@@ -230,6 +233,7 @@ function CommandItem({
         "group/command-item relative flex cursor-default items-center gap-2 rounded-sm px-2.5 py-1.5 text-sm outline-hidden select-none in-data-[slot=dialog-content]:rounded-lg! data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-60 data-selected:inset-ring-1 data-selected:inset-ring-ring data-selected:bg-muted data-selected:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-selected:*:[svg]:text-foreground",
         className
       )}
+      disabled={fieldSetDisabled || disabled}
       {...props}
     >
       {children}

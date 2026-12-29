@@ -35,6 +35,7 @@ import { Slider } from "@ctrl-k/lapis-react/components/slider"
 import { Spinner } from "@ctrl-k/lapis-react/components/spinner"
 import { Switch } from "@ctrl-k/lapis-react/components/switch"
 import { Textarea } from "@ctrl-k/lapis-react/components/textarea"
+import { useFieldSetDisabled } from "@ctrl-k/lapis-react/lib/fieldset-disabled"
 
 /* ------------------------------------------------------------------ */
 /* Contexts                                                            */
@@ -83,7 +84,7 @@ const FOCUSABLE =
   'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 function isFocusable(el: Element): el is HTMLElement {
-  return el instanceof HTMLElement && el.matches(FOCUSABLE) && !el.closest("[inert]")
+  return el instanceof HTMLElement && el.matches(FOCUSABLE) && !el.matches(":disabled") && !el.closest("[inert]")
 }
 
 /**
@@ -191,7 +192,9 @@ function useFieldState<TValue>(description: ReactNode | undefined) {
     [description ? ids.descriptionId : null, isInvalid ? ids.errorId : null]
       .filter(Boolean)
       .join(" ") || undefined
-  return { field, ...ids, errors, isInvalid, describedBy, ...useFieldHandlers<TValue>() }
+  // A FieldSet disables the control by itself; this dims the label with it.
+  const fieldSetDisabled = useFieldSetDisabled()
+  return { field, ...ids, errors, isInvalid, describedBy, fieldSetDisabled, ...useFieldHandlers<TValue>() }
 }
 
 /** Common props of every bound field component. */
@@ -227,14 +230,14 @@ function TextField({
   validatingMessage,
   ...props
 }: TextFieldProps) {
-  const { field, handleChange, handleBlur, id, descriptionId, errorId, errors, isInvalid, describedBy } =
+  const { field, handleChange, handleBlur, id, descriptionId, errorId, errors, isInvalid, describedBy, fieldSetDisabled } =
     useFieldState<string>(description)
   const isValidating = field.state.meta.isValidating
   return (
     <Field
       orientation={orientation}
       data-invalid={isInvalid || undefined}
-      data-disabled={props.disabled || undefined}
+      data-disabled={fieldSetDisabled || props.disabled || undefined}
       className={fieldClassName}
     >
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -278,13 +281,13 @@ function TextareaField({
   fieldClassName,
   ...props
 }: TextareaFieldProps) {
-  const { field, handleChange, handleBlur, id, descriptionId, errorId, errors, isInvalid, describedBy } =
+  const { field, handleChange, handleBlur, id, descriptionId, errorId, errors, isInvalid, describedBy, fieldSetDisabled } =
     useFieldState<string>(description)
   return (
     <Field
       orientation={orientation}
       data-invalid={isInvalid || undefined}
-      data-disabled={props.disabled || undefined}
+      data-disabled={fieldSetDisabled || props.disabled || undefined}
       className={fieldClassName}
     >
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -309,13 +312,13 @@ type CheckboxFieldProps = Omit<BoundFieldProps, "orientation"> &
 
 /** `Checkbox` bound to a `boolean` field. Label and description sit beside it. */
 function CheckboxField({ label, description, fieldClassName, ...props }: CheckboxFieldProps) {
-  const { field, handleChange, handleBlur, id, descriptionId, errorId, errors, isInvalid, describedBy } =
+  const { field, handleChange, handleBlur, id, descriptionId, errorId, errors, isInvalid, describedBy, fieldSetDisabled } =
     useFieldState<boolean>(description)
   return (
     <Field
       orientation="horizontal"
       data-invalid={isInvalid || undefined}
-      data-disabled={props.disabled || undefined}
+      data-disabled={fieldSetDisabled || props.disabled || undefined}
       className={fieldClassName}
     >
       <Checkbox
@@ -344,13 +347,13 @@ type SwitchFieldProps = Omit<BoundFieldProps, "orientation"> &
 
 /** `Switch` bound to a `boolean` field, laid out as a settings row. */
 function SwitchField({ label, description, fieldClassName, ...props }: SwitchFieldProps) {
-  const { field, handleChange, handleBlur, id, descriptionId, errorId, errors, isInvalid, describedBy } =
+  const { field, handleChange, handleBlur, id, descriptionId, errorId, errors, isInvalid, describedBy, fieldSetDisabled } =
     useFieldState<boolean>(description)
   return (
     <Field
       orientation="horizontal"
       data-invalid={isInvalid || undefined}
-      data-disabled={props.disabled || undefined}
+      data-disabled={fieldSetDisabled || props.disabled || undefined}
       className={fieldClassName}
     >
       <FieldContent>
@@ -399,14 +402,14 @@ function SelectField({
   className,
   ...props
 }: SelectFieldProps) {
-  const { field, handleChange, handleBlur, id, descriptionId, errorId, errors, isInvalid, describedBy } =
+  const { field, handleChange, handleBlur, id, descriptionId, errorId, errors, isInvalid, describedBy, fieldSetDisabled } =
     useFieldState<string>(description)
   const items = [{ value: null, label: placeholder }, ...options]
   return (
     <Field
       orientation={orientation}
       data-invalid={isInvalid || undefined}
-      data-disabled={disabled || undefined}
+      data-disabled={fieldSetDisabled || disabled || undefined}
       className={fieldClassName}
     >
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -459,12 +462,12 @@ function RadioGroupField({
   disabled,
   ...props
 }: RadioGroupFieldProps) {
-  const { field, handleChange, handleBlur, id, labelId, descriptionId, errorId, errors, isInvalid, describedBy } =
+  const { field, handleChange, handleBlur, id, labelId, descriptionId, errorId, errors, isInvalid, describedBy, fieldSetDisabled } =
     useFieldState<string>(description)
   return (
     <FieldSet
       data-invalid={isInvalid || undefined}
-      data-disabled={disabled || undefined}
+      data-disabled={fieldSetDisabled || disabled || undefined}
       className={fieldClassName}
     >
       <FieldLegend id={labelId} variant="label">
@@ -486,7 +489,7 @@ function RadioGroupField({
             key={option.value}
             orientation="horizontal"
             data-invalid={isInvalid || undefined}
-            data-disabled={disabled || option.disabled || undefined}
+            data-disabled={fieldSetDisabled || disabled || option.disabled || undefined}
           >
             <RadioGroupItem
               id={`${id}-${option.value}`}
@@ -520,13 +523,13 @@ function SliderField({
   formatValue = String,
   ...props
 }: SliderFieldProps) {
-  const { field, handleChange, handleBlur, labelId, descriptionId, errorId, errors, isInvalid, describedBy } =
+  const { field, handleChange, handleBlur, labelId, descriptionId, errorId, errors, isInvalid, describedBy, fieldSetDisabled } =
     useFieldState<number>(description)
   return (
     <Field
       orientation={orientation}
       data-invalid={isInvalid || undefined}
-      data-disabled={props.disabled || undefined}
+      data-disabled={fieldSetDisabled || props.disabled || undefined}
       className={fieldClassName}
     >
       <div className="flex items-center justify-between gap-2">

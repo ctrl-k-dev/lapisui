@@ -86,7 +86,6 @@ function CheckboxGroupDemo(p: { legend: string; description: string; disabled: b
               name="toppings"
               value={t.value}
               defaultChecked={t.checked}
-              disabled={p.disabled}
             />
             <FieldLabel htmlFor={`${id}-${t.value}`} className="font-normal">
               {t.label}
@@ -233,7 +232,6 @@ export const checkboxDoc = defineComponent({
                   name: "toppings",
                   value: t.value,
                   defaultChecked: t.checked,
-                  disabled: p.disabled,
                 }),
                 jsx("FieldLabel", { htmlFor: t.value, className: "font-normal" }, t.label),
               ])

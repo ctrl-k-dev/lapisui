@@ -1,40 +1,58 @@
 "use client"
 
-import { useMemo } from "react"
+import { useContext, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 import { Label } from "@ctrl-k/lapis-react/components/label"
 import { Separator } from "@ctrl-k/lapis-react/components/separator"
+import { FieldSetDisabledContext } from "@ctrl-k/lapis-react/lib/fieldset-disabled"
 
 function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
+  const outer = useContext(FieldSetDisabledContext)
   return (
-    <fieldset
-      data-slot="field-set"
-      className={cn(
-        "flex flex-col gap-5 has-[>[data-slot=checkbox-group]]:gap-3.5 has-[>[data-slot=radio-group]]:gap-3.5",
-        className
-      )}
-      {...props}
-    />
+    <FieldSetDisabledContext.Provider value={outer ? "outer" : props.disabled ? "own" : false}>
+      <fieldset
+        data-slot="field-set"
+        className={cn(
+          "flex flex-col gap-5 has-[>[data-slot=checkbox-group]]:gap-3.5 has-[>[data-slot=radio-group]]:gap-3.5",
+          className
+        )}
+        {...props}
+      />
+    </FieldSetDisabledContext.Provider>
   )
 }
 
 function FieldLegend({
   className,
   variant = "legend",
+  ref,
   ...props
 }: React.ComponentProps<"legend"> & { variant?: "legend" | "label" }) {
+  const disabled = useContext(FieldSetDisabledContext)
+  // As in HTML, a disabled fieldset spares what is in its legend, which is only
+  // the first <legend> directly inside it.
+  const legendRef = useRef<HTMLLegendElement>(null)
+  useImperativeHandle(ref, () => legendRef.current!)
+  const [spared, setSpared] = useState(true)
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- its siblings can change on any render
+  useLayoutEffect(() => {
+    setSpared(!!legendRef.current?.matches("fieldset > legend:first-of-type"))
+  })
   return (
-    <legend
-      data-slot="field-legend"
-      data-variant={variant}
-      className={cn(
-        "mb-1.5 font-medium data-[variant=label]:text-sm data-[variant=legend]:text-base",
-        className
-      )}
-      {...props}
-    />
+    <FieldSetDisabledContext.Provider value={disabled === "own" && spared ? false : disabled}>
+      <legend
+        ref={legendRef}
+        data-slot="field-legend"
+        data-variant={variant}
+        className={cn(
+          "mb-1.5 font-medium data-[variant=label]:text-sm data-[variant=legend]:text-base",
+          className
+        )}
+        {...props}
+      />
+    </FieldSetDisabledContext.Provider>
   )
 }
 
