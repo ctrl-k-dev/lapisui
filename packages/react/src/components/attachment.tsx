@@ -5,9 +5,10 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 import { Button } from "@ctrl-k/lapis-react/components/button"
+import { useOverflows } from "@ctrl-k/lapis-react/hooks/use-overflows"
 
 const attachmentVariants = cva(
-  "group/attachment relative flex w-fit max-w-full min-w-0 shrink-0 flex-wrap rounded-xl border bg-card text-card-foreground transition-colors focus-within:ring-1 focus-within:ring-ring/50 has-[>[data-slot=attachment-trigger]:focus-visible]:border-ring has-[>[data-slot=attachment-trigger]:focus-visible]:ring-3 has-[>[data-slot=attachment-trigger]:focus-visible]:ring-ring/50 has-[>a,>button]:hover:bg-muted/50 data-[state=error]:border-destructive/30 data-[state=idle]:border-dashed",
+  "group/attachment relative flex w-fit max-w-full min-w-0 shrink-0 flex-wrap rounded-xl border bg-card text-card-foreground transition-colors focus-within:ring-1 focus-within:ring-ring/50 has-[>[data-slot=attachment-trigger]:focus-visible]:border-ring has-[>[data-slot=attachment-trigger]:focus-visible]:ring-3 has-[>[data-slot=attachment-trigger]:focus-visible]:ring-ring/75 has-[>a,>button]:hover:bg-muted/50 data-[state=error]:border-destructive/30 data-[state=idle]:border-dashed",
   {
     variants: {
       size: {
@@ -117,7 +118,7 @@ function AttachmentDescription({
     <span
       data-slot="attachment-description"
       className={cn(
-        "mt-0.5 block min-w-0 truncate text-xs text-muted-foreground group-data-[state=error]/attachment:text-destructive",
+        "mt-0.5 block min-w-0 text-xs wrap-anywhere text-muted-foreground group-data-[state=error]/attachment:text-destructive",
         "max-w-full",
         className
       )}
@@ -181,12 +182,21 @@ function AttachmentTrigger({
   })
 }
 
-function AttachmentGroup({ className, ...props }: React.ComponentProps<"div">) {
+/**
+ * A scrolling row of attachments. While it overflows it is a focusable region
+ * named "Attachments"; pass `aria-label` to name it, or `role="group"`.
+ */
+function AttachmentGroup({ className, ref, ...props }: React.ComponentProps<"div">) {
+  const groupRef = React.useRef<HTMLDivElement>(null)
+  React.useImperativeHandle(ref, () => groupRef.current!)
+  const overflows = useOverflows(groupRef)
   return (
     <div
+      ref={groupRef}
       data-slot="attachment-group"
+      {...(overflows && { tabIndex: 0, role: "region", "aria-label": "Attachments" })}
       className={cn(
-        "flex min-w-0 scroll-fade-x snap-x snap-mandatory scroll-px-1 scrollbar-none gap-3 overflow-x-auto overscroll-x-contain py-1 *:data-[slot=attachment]:flex-none *:data-[slot=attachment]:snap-start",
+        "flex min-w-0 scroll-fade-x snap-x snap-mandatory scroll-px-1 scrollbar-none gap-3 overflow-x-auto overscroll-x-contain py-1 outline-none focus-visible:rounded-lg focus-visible:ring-3 focus-visible:ring-ring/75 focus-visible:[--scroll-fade-mask:none] *:data-[slot=attachment]:flex-none *:data-[slot=attachment]:snap-start",
         className
       )}
       {...props}

@@ -442,7 +442,7 @@ function PromptSuggestion({
       data-slot="prompt-suggestion"
       variant={variant}
       size={size}
-      className={cn("h-auto min-h-7 rounded-full py-1 whitespace-normal text-left", className)}
+      className={cn("h-auto min-h-7 shrink rounded-full py-1 whitespace-normal text-left", className)}
       onClick={(event) => {
         onClick?.(event)
         onSelect?.(prompt ?? (typeof children === "string" ? children : ""))
