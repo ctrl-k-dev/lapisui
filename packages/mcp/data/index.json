@@ -87,12 +87,6 @@
    "CardFooter",
    "CardHeader",
    "CardTitle",
-   "ChartContainer",
-   "ChartLegend",
-   "ChartLegendContent",
-   "ChartStyle",
-   "ChartTooltip",
-   "ChartTooltipContent",
    "ChatMessage",
    "ChatStatus",
    "ChatStatusIndicator",
@@ -337,8 +331,6 @@
    "badgeVariants",
    "buttonGroupVariants",
    "buttonVariants",
-   "chartMarkers",
-   "chartPattern",
    "cn",
    "completePartialMarkdown",
    "createLogStore",
@@ -388,19 +380,12 @@
    "BarChartProps",
    "BoundFieldProps",
    "CellFormat",
-   "ChartBaseProps",
-   "ChartCategoryKey",
-   "ChartConfig",
    "ChartData",
    "ChartLabels",
    "ChartLegendPosition",
-   "ChartRow",
+   "ChartReferenceLine",
    "ChartSeries",
-   "ChartSeriesProps",
-   "ChartSlice",
    "ChartValueFormat",
-   "ChartValueFormatters",
-   "ChartValueKey",
    "ChatMessageContentState",
    "ChatMessageProps",
    "ChatMessageRole",
@@ -450,6 +435,7 @@
    "LogMarker",
    "LogMarkerKind",
    "LogMarkerRule",
+   "LogMirror",
    "LogRecordParts",
    "LogSearchOptions",
    "LogSearchState",
@@ -494,7 +480,6 @@
    "RenderRun",
    "ResizablePanelHandle",
    "ResizablePanelSize",
-   "ResolvedSeries",
    "ResolvedTheme",
    "ResponseFeedbackProps",
    "ScaledScroller",
@@ -1982,8 +1967,7 @@
     "data visualization",
     "dataviz",
     "promise",
-    "live",
-    "recharts"
+    "live"
    ],
    "importPath": "@ctrl-k/lapis",
    "subpath": "area-chart",
@@ -1998,13 +1982,14 @@
     "Pass `data`, the `category` column and the `series` columns to draw. A series is a key, or `{ key, label, tone }` when it needs a label or a fixed color. Labels default to the key in sentence case.",
     "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
     "Turn on `patterns` when the chart is printed in grayscale or read by people who can't tell the colors apart.",
-    "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows, so position them by category and value.",
-    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself."
+    "Mark a target, a limit or an event with `referenceLines`: `{ value, label }` for a line across the value axis, `{ category, label }` for one at a category. A value outside the data extends the axis.",
+    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`.",
+    "For a chart that none of the four can draw, such as a radar chart, use a chart library directly: color it with `--chart-1` to `--chart-5`, and give it a name and a data table."
    ],
    "anatomy": [
     {
      "name": "AreaChart",
-     "description": "A `<figure>` with the title, description, legend and a hidden data table around a Recharts area chart. It is one component: there are no parts to compose."
+     "description": "A `<figure>` with the title, description, legend and a hidden data table around the plot. It is one component: there are no parts to compose."
     }
    ],
    "a11y": {
@@ -2027,7 +2012,7 @@
      "The same rows are rendered as a visually hidden `<table>` with formatted values, capped at 100 rows. Its caption says when it is cut short.",
      "While loading, the chart shows a skeleton with `role=\"status\"`. A rejected promise uses `role=\"alert\"`, with a Retry button when you pass `onRetry`. While a new promise is pending, the figure has `aria-busy`.",
      "New rows are not announced and don't move focus. The table always has the rows that are drawn.",
-     "Children such as a `ReferenceLine` are drawn in the SVG and are not in the table. State what they mean in `description`."
+     "Reference lines are listed before the table, each with its label and its value or category. Set `labels.referenceLines` to translate the heading."
     ],
     "notes": [
      "WCAG 1.1.1 Non-text Content: the hidden table gives the same rows as text. You still write the takeaway in `description`.",
@@ -2905,8 +2890,7 @@
     "stacked",
     "horizontal",
     "promise",
-    "live",
-    "recharts"
+    "live"
    ],
    "importPath": "@ctrl-k/lapis",
    "subpath": "bar-chart",
@@ -2929,12 +2913,13 @@
     "With TanStack Query, pass `data={query.data}`. While it is `undefined` the chart shows its skeleton, and each refetch redraws it. It can't tell the chart about an error, so check `query.isError` yourself.",
     "In a right-to-left page, set `dir=\"rtl\"` and wrap the app in `<DirectionProvider direction=\"rtl\">`, so a legend at `start` is on the right.",
     "For live data, keep the rows in state and pass a new array for each update. The app owns the subscription and how many rows to keep. An array changed in place is not redrawn.",
-    "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows: position them by category and value. For any other chart, compose `Chart` yourself."
+    "Mark a target, a limit or an event with `referenceLines`: `{ value, label }` for a line across the value axis, `{ category, label }` for one at a category. A value outside the data extends the axis.",
+    "For a chart that none of the four can draw, such as a radar chart, use a chart library directly: color it with `--chart-1` to `--chart-5`, and give it a name and a data table."
    ],
    "anatomy": [
     {
      "name": "BarChart",
-     "description": "A `<figure>` with the title, description, legend and a hidden data table around a Recharts bar chart. It is one component: there are no parts to compose."
+     "description": "A `<figure>` with the title, description, legend and a hidden data table around the plot. It is one component: there are no parts to compose."
     }
    ],
    "a11y": {
@@ -2957,6 +2942,7 @@
      "The same rows are rendered as a visually hidden `<table>` with formatted values, capped at 100 rows. Its caption says when it is cut short.",
      "While loading, the chart shows a skeleton with `role=\"status\"`. A rejected promise uses `role=\"alert\"`, with a Retry button when you pass `onRetry`. While a new promise is pending, the figure has `aria-busy`.",
      "New rows are not announced and don't move focus. The table always has the rows that are drawn.",
+     "Reference lines are listed before the table, each with its label and its value or category. Set `labels.referenceLines` to translate the heading.",
      "Bars carry no entry animation, so there is nothing to disable for reduced motion."
     ],
     "notes": [
@@ -4468,7 +4454,7 @@
   {
    "slug": "chart",
    "name": "Chart",
-   "description": "Start here to pick a bar, line, area or donut chart. Also has the parts for a chart none of the four can draw.",
+   "description": "Start here to pick a bar, line, area or donut chart.",
    "category": "Data display",
    "tags": [
     "chart",
@@ -4476,24 +4462,19 @@
     "plot",
     "data visualization",
     "dataviz",
-    "recharts",
-    "custom",
-    "combo",
-    "radar"
+    "bar",
+    "line",
+    "area",
+    "donut"
    ],
    "importPath": "@ctrl-k/lapis",
-   "subpath": "chart",
    "imports": [
-    "ChartContainer",
-    "ChartTooltip",
-    "ChartTooltipContent",
-    "ChartLegend",
-    "ChartLegendContent",
-    "chartPattern",
-    "chartMarkers",
-    "type ChartConfig"
+    "BarChart",
+    "LineChart",
+    "AreaChart",
+    "DonutChart"
    ],
-   "importLine": "import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent, chartPattern, chartMarkers, type ChartConfig } from \"@ctrl-k/lapis\"",
+   "importLine": "import { BarChart, LineChart, AreaChart, DonutChart } from \"@ctrl-k/lapis\"",
    "path": "/components/chart",
    "usage": [
     "Use `BarChart`, `LineChart`, `AreaChart` or `DonutChart` whenever one of them fits. They take rows and the names of the columns, and add the axes, legend, tooltip, accessible name and data table. Each has its own page with all its props.",
@@ -4501,45 +4482,11 @@
     "To show change over time, use [`LineChart`](/components/line-chart).",
     "To show a total and its parts over time, use [`AreaChart`](/components/area-chart).",
     "To show the parts of one total, in five slices or fewer, use [`DonutChart`](/components/donut-chart).",
-    "To mark a threshold, pass a Recharts `ReferenceLine` as a child of the bar, line or area chart. That does not need a custom chart.",
+    "To mark a target, a limit or an event on a bar, line or area chart, use `referenceLines`.",
     "Lines differ by dash and marker, and donut slices are labeled. Set `patterns` on bar, area and donut charts to add a texture to each color.",
-    "Build a custom chart only if none of the four fits, such as bars with a line, or a radar chart. The rules below are only for custom charts.",
-    "Custom: put the Recharts chart inside `ChartContainer`, and set its height with `className`, such as `h-64 w-full`.",
-    "Custom: give each series a `label` and a `color` in `ChartConfig`, and draw it with `var(--color-<key>)`. Use `--chart-1` to `--chart-5` in order and don't repeat them.",
-    "Custom: name the chart with `aria-label` or `aria-labelledby` on `ChartContainer`, and put the same numbers in a table.",
-    "Custom: tell series apart by more than color. Use a different kind of mark, `chartPattern(key)` as the `fill` with `patterns` on `ChartContainer`, or a `chartMarkers` shape as the `dot`, with the same `marker` in the config so the legend shows it.",
-    "Custom: set `isAnimationActive={false}` on every mark. Keep one value axis, horizontal grid lines only, and bars at most 24px wide."
+    "For a chart that none of the four can draw, such as a radar chart, use a chart library directly: color it with `--chart-1` to `--chart-5`, and give it a name and a data table."
    ],
-   "anatomy": [
-    {
-     "name": "ChartContainer",
-     "description": "Wraps one Recharts chart. Sets the colors from the config as CSS variables, sizes the chart, and passes `aria-label` and `aria-labelledby` on to the chart surface."
-    },
-    {
-     "name": "ChartConfig",
-     "description": "Type for the `config` object: one entry per series key with `label`, and `color` or a per-theme `theme` map. `marker` sets the shape in the legend."
-    },
-    {
-     "name": "ChartTooltip / ChartTooltipContent",
-     "description": "Recharts `Tooltip`, and its content with labels and colors from the config."
-    },
-    {
-     "name": "ChartLegend / ChartLegendContent",
-     "description": "Recharts `Legend`, and its content with a swatch or marker and the label of each series. For a pie, `valueKey` names the column to write after each label, and `valueFormatter` formats it."
-    },
-    {
-     "name": "ChartStyle",
-     "description": "The `<style>` tag that `ChartContainer` renders. Exported for custom containers."
-    },
-    {
-     "name": "chartPattern(key)",
-     "description": "The `fill` for a patterned mark. Needs `<ChartContainer patterns>`."
-    },
-    {
-     "name": "chartMarkers",
-     "description": "Shapes for `dot` and `activeDot`: `circle`, `square`, `triangle`, `diamond`."
-    }
-   ],
+   "anatomy": [],
    "a11y": {
     "keyboard": [
      {
@@ -4548,7 +4495,7 @@
      },
      {
       "key": "ArrowLeft / ArrowRight",
-      "action": "With the plot focused, moves the tooltip to the previous or next point. Recharts does not do this for pies and donuts."
+      "action": "With the plot focused, moves the tooltip to the previous or next point. Not on pies and donuts."
      },
      {
       "key": "Escape",
@@ -4556,29 +4503,19 @@
      }
     ],
     "aria": [
-     "`BarChart`, `LineChart`, `AreaChart` and `DonutChart` add the name, the data table and the single tab stop for you. The other points in this list are for custom charts.",
-     "The plot has `role=\"application\"` and needs a name. Pass `aria-label` or `aria-labelledby` to `ChartContainer`, which puts it on the plot. A name set on the Recharts chart wins. If you wrap the chart in your own component, pass the ARIA props on.",
-     "Screen readers can't read the bars, lines or slices, and the tooltip does not announce values. Put the numbers in a table: visible, behind a \"Show data\" toggle, or in an `sr-only` wrapper.",
-     "`Pie` adds a second tab stop that does nothing. Set `rootTabIndex={-1}` on it."
+     "Each chart is a named `<figure>` with a visually hidden data table and one tab stop.",
+     "Screen readers can't read the bars, lines or slices, and the tooltip does not announce values. The table has them."
     ],
     "notes": [
-     "WCAG 1.1.1 Non-text Content: state the takeaway in words, in `description` or a caption. A custom chart also needs the numbers in a [Table](/components/table) or a hidden one.",
-     "WCAG 1.4.1 Use of Color: the five chart colors stay apart under simulated protanopia, deuteranopia and tritanopia, as the [Colors](/foundations/colors) page shows. Some pairs still look alike in grayscale, so add a second cue: a pattern, marker, dash, label or a different kind of mark.",
-     "WCAG 1.4.10 Reflow: a narrow chart cuts off labels beside a pie. `DonutChart` moves values without room to the legend. In a custom pie, hide the labels there and set `valueKey` on `ChartLegendContent`.",
-     "WCAG 1.4.11 Non-text Contrast: `--chart-1` to `--chart-5` reach 3:1 against the background in both themes. Your own colors must too.",
-     "WCAG 1.4.3 Contrast: draw text in a custom chart with `fill-foreground` or `fill-muted-foreground`, never the series color.",
+     "WCAG 1.1.1 Non-text Content: state the takeaway in words, in `description`.",
+     "WCAG 1.4.1 Use of Color: the five chart colors stay apart under simulated protanopia, deuteranopia and tritanopia, as the [Colors](/foundations/colors) page shows. Some pairs still look alike in grayscale, so lines also differ by dash and marker, slices are labeled, and `patterns` adds a texture.",
+     "WCAG 1.4.10 Reflow: in a narrow donut chart, values without room beside their slice move to the legend.",
+     "WCAG 1.4.11 Non-text Contrast: `--chart-1` to `--chart-5` reach 3:1 against the background in both themes.",
      "WCAG 1.4.13 Content on Hover or Focus: the tooltip of a pie or donut stays open while the pointer is on it, and Escape closes it. In bar, line and area charts it follows the pointer across the whole plot.",
-     "WCAG 2.3.3 Animation from Interactions: the four components don't animate on entry. In a custom chart, set `isAnimationActive={false}` on every mark."
+     "WCAG 2.3.3 Animation from Interactions: the charts don't animate on entry."
     ]
    },
-   "props": [
-    {
-     "name": "patterns",
-     "type": "boolean",
-     "default": "false",
-     "description": "Makes a pattern for each color in the config. Use it with `fill={chartPattern(key)}` on the mark."
-    }
-   ],
+   "props": [],
    "scenarios": [
     {
      "id": "default",
@@ -4614,22 +4551,6 @@
      "description": "The patterns prop adds a texture to each color, for grayscale prints and for people who can't tell the colors apart. Bar and area charts take it too.",
      "controls": [],
      "code": "import { DonutChart } from \"@ctrl-k/lapis\"\n\nconst browsers = [\n  {browser: \"Chrome\", visitors: 4620},\n  {browser: \"Safari\", visitors: 2310},\n  {browser: \"Firefox\", visitors: 1180},\n  {browser: \"Edge\", visitors: 940},\n  {browser: \"Other\", visitors: 450},\n]\n\n<DonutChart\n  title=\"Visitors by browser\"\n  description=\"Chrome brings in 4,620 of 9,500 visitors, about half.\"\n  data={browsers}\n  category=\"browser\"\n  value=\"visitors\"\n  patterns\n/>"
-    },
-    {
-     "id": "custom",
-     "name": "Custom chart",
-     "description": "Only if none of the four fits. Bars with a line, built from Recharts parts in ChartContainer, with the name, table and second cue added by hand.",
-     "controls": [
-      {
-       "name": "patterns",
-       "label": "Patterns",
-       "type": "boolean",
-       "default": false,
-       "description": "Makes a pattern for each color in the config. Use it with `fill={chartPattern(key)}` on the mark.",
-       "propType": "boolean"
-      }
-     ],
-     "code": "import { Bar, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from \"recharts\"\nimport { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, chartMarkers } from \"@ctrl-k/lapis\"\n\n// Only for a chart that the bar, line, area and donut charts can't draw.\nconst data = [\n  {month: \"Jan\", signups: 320, plan: 300},\n  {month: \"Feb\", signups: 345, plan: 340},\n  {month: \"Mar\", signups: 362, plan: 380},\n  {month: \"Apr\", signups: 398, plan: 420},\n  {month: \"May\", signups: 471, plan: 460},\n  {month: \"Jun\", signups: 538, plan: 500},\n]\n\nconst chartConfig = {\n  signups: { label: \"Signups\", color: \"var(--chart-1)\" },\n  plan: { label: \"Plan\", color: \"var(--chart-2)\", marker: \"circle\" },\n} satisfies ChartConfig\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Monthly signups and plan</span>\n    <span className=\"text-xs text-muted-foreground\">Signups passed the plan in May and June, after two months below it.</span>\n  </figcaption>\n  <ChartContainer config={chartConfig} aria-label=\"Monthly signups and plan\" className=\"h-64 w-full\">\n    <ComposedChart data={data}>\n      <CartesianGrid vertical={false} />\n      <XAxis dataKey=\"month\" tickLine={false} axisLine={false} tickMargin={8} />\n      <YAxis width=\"auto\" tickLine={false} axisLine={false} />\n      <ChartTooltip content={<ChartTooltipContent />} />\n      <ChartLegend itemSorter={null} content={<ChartLegendContent />} />\n      <Bar\n        dataKey=\"signups\"\n        fill=\"var(--color-signups)\"\n        radius={[4, 4, 0, 0]}\n        maxBarSize={24}\n        isAnimationActive={false}\n      />\n      <Line\n        dataKey=\"plan\"\n        stroke=\"var(--color-plan)\"\n        strokeWidth={2}\n        dot={chartMarkers.circle}\n        activeDot={chartMarkers.circle}\n        isAnimationActive={false}\n      />\n    </ComposedChart>\n  </ChartContainer>\n  <div className=\"sr-only\">\n    <table>\n      <caption>Monthly signups and plan</caption>\n      <thead>\n        <tr>\n          <th scope=\"col\">Month</th>\n          <th scope=\"col\">Signups</th>\n          <th scope=\"col\">Plan</th>\n        </tr>\n      </thead>\n      <tbody>\n        {data.map((row) => (\n          <tr key={row.month}>\n            <th scope=\"row\">{row.month}</th>\n            <td>{row.signups}</td>\n            <td>{row.plan}</td>\n          </tr>\n        ))}\n      </tbody>\n    </table>\n  </div>\n</figure>"
     }
    ]
   },
@@ -6512,8 +6433,7 @@
     "data visualization",
     "dataviz",
     "promise",
-    "live",
-    "recharts"
+    "live"
    ],
    "importPath": "@ctrl-k/lapis",
    "subpath": "donut-chart",
@@ -6527,16 +6447,17 @@
     "Pass `data`, the `category` column that names each slice and the `value` column that sizes it. There is no `series`.",
     "It draws at most five slices. With more rows it keeps the four largest, in data order, and sums the rest into \"Other\", drawn in gray so it never takes a real category's color. Set `labels.other` to translate it.",
     "Rows without a value above zero get no slice. A negative value is left out, with a development warning. If no row has a value, the chart is empty.",
-    "`variant=\"donut\"` shows the sum in the center, with a caption from `total` (by default the `value` key in sentence case). `variant=\"pie\"` fills the center and has no total.",
+    "`variant=\"donut\"` shows the sum in the center, with a caption from `total` (by default the `value` key in sentence case; `total={false}` hides both). `variant=\"pie\"` fills the center and has no total.",
     "Slices are named and valued next to them by default. Slices under 3% have their name and value in the legend instead, and so do all slices when the chart is too narrow for the values. Without a legend, every slice keeps its label, and a long name can be cut short.",
     "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
     "Turn on `patterns` when the chart is printed in grayscale or read by people who can't tell the colors apart.",
-    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself."
+    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`.",
+    "For a chart that none of the four can draw, such as a radar chart, use a chart library directly: color it with `--chart-1` to `--chart-5`, and give it a name and a data table."
    ],
    "anatomy": [
     {
      "name": "DonutChart",
-     "description": "A `<figure>` with the title, description, legend and a hidden data table around a Recharts pie. It is one component: there are no parts to compose."
+     "description": "A `<figure>` with the title, description, legend and a hidden data table around the plot. It is one component: there are no parts to compose."
     }
    ],
    "a11y": {
@@ -8564,8 +8485,7 @@
     "data visualization",
     "dataviz",
     "promise",
-    "live",
-    "recharts"
+    "live"
    ],
    "importPath": "@ctrl-k/lapis",
    "subpath": "line-chart",
@@ -8581,13 +8501,14 @@
     "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
     "Use `valueFormat` for units. It formats the tooltip, the labels and the table, and the axis in compact notation.",
     "`category` is treated as evenly spaced labels. Dates that are far apart are drawn as evenly as dates that are close.",
-    "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows, so position them by category and value.",
-    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself."
+    "Mark a target, a limit or an event with `referenceLines`: `{ value, label }` for a line across the value axis, `{ category, label }` for one at a category. A value outside the data extends the axis.",
+    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`.",
+    "For a chart that none of the four can draw, such as a radar chart, use a chart library directly: color it with `--chart-1` to `--chart-5`, and give it a name and a data table."
    ],
    "anatomy": [
     {
      "name": "LineChart",
-     "description": "A `<figure>` with the title, description, legend and a hidden data table around a Recharts line chart. It is one component: there are no parts to compose."
+     "description": "A `<figure>` with the title, description, legend and a hidden data table around the plot. It is one component: there are no parts to compose."
     }
    ],
    "a11y": {
@@ -8610,7 +8531,7 @@
      "The same rows are rendered as a visually hidden `<table>` with formatted values, capped at 100 rows. Its caption says when it is cut short.",
      "While loading, the chart shows a skeleton with `role=\"status\"`. A rejected promise uses `role=\"alert\"`, with a Retry button when you pass `onRetry`. While a new promise is pending, the figure has `aria-busy`.",
      "New rows are not announced and don't move focus. The table always has the rows that are drawn.",
-     "Children such as a `ReferenceLine` are drawn in the SVG and are not in the table. State what they mean in `description`."
+     "Reference lines are listed before the table, each with its label and its value or category. Set `labels.referenceLines` to translate the heading."
     ],
     "notes": [
      "WCAG 1.1.1 Non-text Content: the hidden table gives the same rows as text. You still write the takeaway in `description`.",
@@ -8687,18 +8608,18 @@
     {
      "id": "reference-line",
      "name": "Reference line",
-     "description": "A Recharts ReferenceLine passed as a child, to mark a threshold on the value axis.",
+     "description": "referenceLines marks a threshold on the value axis.",
      "controls": [
       {
        "name": "target",
        "label": "Alert at (ms)",
        "type": "range",
        "default": 350,
-       "description": "Not a prop: `y` of the `ReferenceLine`, in the units of the value axis.",
+       "description": "Not a prop: `value` in `referenceLines`, in the units of the value axis.",
        "propType": "—"
       }
      ],
-     "code": "import { ReferenceLine } from \"recharts\"\nimport { Alert, LineChart } from \"@ctrl-k/lapis\"\n\nconst latency = [\n  {day: \"Mon\", api: 182, search: 240, checkout: 310},\n  {day: \"Tue\", api: 176, search: 228, checkout: 296},\n  {day: \"Wed\", api: 205, search: 262, checkout: 288},\n  {day: \"Thu\", api: 191, search: 251, checkout: 342},\n  {day: \"Fri\", api: 168, search: 219, checkout: 305},\n  {day: \"Sat\", api: 152, search: 197, checkout: 271},\n  {day: \"Sun\", api: 148, search: 190, checkout: 264},\n]\n\n<LineChart\n  title=\"p95 latency by service\"\n  description=\"The gray line marks the alert threshold.\"\n  data={latency}\n  category=\"day\"\n  series={[{ key: \"api\", label: \"API\" }, \"search\", \"checkout\"]}\n  valueFormat={{ style: \"unit\", unit: \"millisecond\" }}\n>\n  <ReferenceLine\n    y={350}\n    stroke=\"var(--muted-foreground)\"\n    strokeWidth={1.5}\n    label={{ value: \"Alert at 350 ms\", position: \"insideTopRight\", fill: \"var(--muted-foreground)\", fontSize: 12 }}\n  />\n</LineChart>"
+     "code": "import { Alert, LineChart } from \"@ctrl-k/lapis\"\n\nconst latency = [\n  {day: \"Mon\", api: 182, search: 240, checkout: 310},\n  {day: \"Tue\", api: 176, search: 228, checkout: 296},\n  {day: \"Wed\", api: 205, search: 262, checkout: 288},\n  {day: \"Thu\", api: 191, search: 251, checkout: 342},\n  {day: \"Fri\", api: 168, search: 219, checkout: 305},\n  {day: \"Sat\", api: 152, search: 197, checkout: 271},\n  {day: \"Sun\", api: 148, search: 190, checkout: 264},\n]\n\n<LineChart\n  title=\"p95 latency by service\"\n  description=\"The gray line marks the alert threshold of 350 ms.\"\n  data={latency}\n  category=\"day\"\n  series={[{ key: \"api\", label: \"API\" }, \"search\", \"checkout\"]}\n  valueFormat={{ style: \"unit\", unit: \"millisecond\" }}\n  referenceLines={[{ value: 350, label: \"Alert threshold\" }]}\n/>"
     }
    ]
   },

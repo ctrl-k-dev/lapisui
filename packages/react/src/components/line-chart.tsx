@@ -3,21 +3,18 @@
 import * as React from "react"
 import { Line, LineChart as RechartsLineChart } from "recharts"
 
+import { ChartFrame, useCartesianChart } from "../lib/chart/frame"
 import {
-  ChartContainer,
+  ChartAxes,
+  ChartKey,
+  ChartPlot,
+  ChartReferenceLines,
+  ChartRowTooltip,
   chartMarkers,
   type ChartConfig,
   type ChartMarkerShape,
-} from "@ctrl-k/lapis-react/components/chart"
-import type { ChartCategoryKey } from "@ctrl-k/lapis-react/lib/chart-data"
-import {
-  ChartAxes,
-  ChartFrame,
-  ChartKey,
-  ChartRowTooltip,
-  useCartesianChart,
-  type ChartSeriesProps,
-} from "@ctrl-k/lapis-react/lib/chart-frame"
+} from "../lib/chart/plot"
+import type { ChartCategoryKey, ChartSeriesProps } from "../lib/chart/types"
 
 type LineChartProps<T extends object, C extends ChartCategoryKey<T> = ChartCategoryKey<T>> =
   ChartSeriesProps<T, C> & {
@@ -52,7 +49,6 @@ const DASH_ICONS = DASHES.map((dash) => {
 function LineChart<T extends object, C extends ChartCategoryKey<T> = ChartCategoryKey<T>>({
   curve = "smooth",
   markers,
-  children,
   ...props
 }: LineChartProps<T, C>) {
   const chart = useCartesianChart<T, C>("LineChart", props)
@@ -80,7 +76,7 @@ function LineChart<T extends object, C extends ChartCategoryKey<T> = ChartCatego
 
   return (
     <ChartFrame slot="line-chart" {...chart.frame}>
-      <ChartContainer config={config} className={chart.plotClassName}>
+      <ChartPlot config={config} className={chart.plotClassName}>
         <RechartsLineChart {...chart.name} data={rows} margin={{ left: 0, right: 12, top: 8 }}>
           <ChartAxes formatTick={chart.formatTick} formatValue={format.axis} />
           <ChartRowTooltip
@@ -106,9 +102,9 @@ function LineChart<T extends object, C extends ChartCategoryKey<T> = ChartCatego
               />
             )
           })}
-          {children}
+          <ChartReferenceLines lines={chart.referenceLines} />
         </RechartsLineChart>
-      </ChartContainer>
+      </ChartPlot>
     </ChartFrame>
   )
 }

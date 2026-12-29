@@ -45,7 +45,7 @@ export const barChartDoc = defineComponent({
   name: "Bar chart",
   description: "Compares amounts across categories. Give it rows and the names of the columns.",
   category: "Data display",
-  tags: ["chart", "bar", "column", "graph", "data visualization", "dataviz", "stacked", "horizontal", "promise", "live", "recharts"],
+  tags: ["chart", "bar", "column", "graph", "data visualization", "dataviz", "stacked", "horizontal", "promise", "live"],
   importPath: "@ctrl-k/lapis",
   subpath: "bar-chart",
   imports: ["BarChart"],
@@ -63,10 +63,11 @@ export const barChartDoc = defineComponent({
     "With TanStack Query, pass `data={query.data}`. While it is `undefined` the chart shows its skeleton, and each refetch redraws it. It can't tell the chart about an error, so check `query.isError` yourself.",
     "In a right-to-left page, set `dir=\"rtl\"` and wrap the app in `<DirectionProvider direction=\"rtl\">`, so a legend at `start` is on the right.",
     "For live data, keep the rows in state and pass a new array for each update. The app owns the subscription and how many rows to keep. An array changed in place is not redrawn.",
-    "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows: position them by category and value. For any other chart, compose `Chart` yourself.",
+    "Mark a target, a limit or an event with `referenceLines`: `{ value, label }` for a line across the value axis, `{ category, label }` for one at a category. A value outside the data extends the axis.",
+    "For a chart that none of the four can draw, such as a radar chart, use a chart library directly: color it with `--chart-1` to `--chart-5`, and give it a name and a data table.",
   ],
   anatomy: [
-    { name: "BarChart", description: "A `<figure>` with the title, description, legend and a hidden data table around a Recharts bar chart. It is one component: there are no parts to compose." },
+    { name: "BarChart", description: "A `<figure>` with the title, description, legend and a hidden data table around the plot. It is one component: there are no parts to compose." },
   ],
   scenarios: [
     defineScenario({
@@ -194,6 +195,7 @@ export const barChartDoc = defineComponent({
     keyboard: SHARED_KEYBOARD,
     aria: [
       ...SHARED_ARIA,
+      "Reference lines are listed before the table, each with its label and its value or category. Set `labels.referenceLines` to translate the heading.",
       "Bars carry no entry animation, so there is nothing to disable for reduced motion.",
     ],
     notes: [

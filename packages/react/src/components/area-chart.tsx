@@ -2,17 +2,17 @@
 
 import { Area, AreaChart as RechartsAreaChart } from "recharts"
 
-import { ChartContainer, chartMarkers, chartPattern } from "@ctrl-k/lapis-react/components/chart"
-import type { ChartCategoryKey } from "@ctrl-k/lapis-react/lib/chart-data"
+import { ChartFrame, useCartesianChart, useChartId } from "../lib/chart/frame"
 import {
   ChartAxes,
-  ChartFrame,
   ChartKey,
+  ChartPlot,
+  ChartReferenceLines,
   ChartRowTooltip,
-  useCartesianChart,
-  useChartId,
-  type ChartSeriesProps,
-} from "@ctrl-k/lapis-react/lib/chart-frame"
+  chartMarkers,
+  chartPattern,
+} from "../lib/chart/plot"
+import type { ChartCategoryKey, ChartSeriesProps } from "../lib/chart/types"
 
 type AreaChartProps<T extends object, C extends ChartCategoryKey<T> = ChartCategoryKey<T>> =
   ChartSeriesProps<T, C> & {
@@ -35,7 +35,6 @@ function AreaChart<T extends object, C extends ChartCategoryKey<T> = ChartCatego
   curve = "smooth",
   stacked = true,
   patterns = false,
-  children,
   ...props
 }: AreaChartProps<T, C>) {
   const chart = useCartesianChart<T, C>("AreaChart", props)
@@ -44,7 +43,7 @@ function AreaChart<T extends object, C extends ChartCategoryKey<T> = ChartCatego
 
   return (
     <ChartFrame slot="area-chart" {...chart.frame}>
-      <ChartContainer config={chart.config} patterns={patterns} className={chart.plotClassName}>
+      <ChartPlot config={chart.config} patterns={patterns} className={chart.plotClassName}>
         <RechartsAreaChart {...chart.name} data={rows} margin={{ left: 0, right: 12, top: 8 }}>
           {!patterns && (
             <defs>
@@ -62,7 +61,7 @@ function AreaChart<T extends object, C extends ChartCategoryKey<T> = ChartCatego
             formatValue={format.value}
             formatCategory={chart.formatCategory}
           />
-          <ChartKey position={chart.legend} patterns={patterns} />
+          <ChartKey position={chart.legend} />
           {series.map(({ id }) => (
             <Area
               key={id}
@@ -80,9 +79,9 @@ function AreaChart<T extends object, C extends ChartCategoryKey<T> = ChartCatego
               isAnimationActive={false}
             />
           ))}
-          {children}
+          <ChartReferenceLines lines={chart.referenceLines} />
         </RechartsAreaChart>
-      </ChartContainer>
+      </ChartPlot>
     </ChartFrame>
   )
 }

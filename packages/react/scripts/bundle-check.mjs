@@ -6,13 +6,15 @@
 // The consumer is a scratch dir whose node_modules links to the workspace
 // packages, so every specifier goes through the real package.json `exports`
 // maps. Before bundling, Node resolves each public subpath and server-renders
-// a Button from it.
+// a Button from it, and the chart library is checked to be private: no subpath
+// reaches the chart internals, and no public declaration mentions Recharts.
 //
 //   pnpm --filter @ctrl-k/lapis-react size
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { build } from "vite";
@@ -145,11 +147,9 @@ cases.push({
 
 // Data-first charts: each brings Recharts' core (store, d3, axes), its own
 // marks and the shared frame (Button, Empty, Skeleton), and none of the other
-// charts. The first case is a bar chart composed by hand from the Chart parts,
-// for comparison, without a budget; the last shows what more charts add.
+// charts. The last case shows what more charts add.
 // Measured ~148.7 kB (bar), ~147.1 kB (line), ~146.1 kB (area), ~139.1 kB
-// (donut) and ~161.4 kB (all four), + 20%. The composed bar chart is ~139.3 kB:
-// ~5.5 kB of the difference is Button, Empty and Skeleton for the states.
+// (donut) and ~161.4 kB (all four), + 20%.
 const CHART_MODULES = {
   bar: [
     [/components[\\/]bar-chart\.js$/, "bar-chart.js"],
@@ -180,13 +180,6 @@ const chartCase = (name, code, budget, own) => ({
   skipRender: true,
 });
 cases.push(
-  chartCase(
-    "composed bar chart: ChartContainer and parts + recharts",
-    `export { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@ctrl-k/lapis-react"\n` +
-      `export { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"`,
-    0,
-    ["bar"],
-  ),
   ...[
     ["bar", "BarChart", 182_700],
     ["line", "LineChart", 180_700],
@@ -250,8 +243,7 @@ await mkdir(`${workDir}node_modules/@ctrl-k`, { recursive: true });
 await writeFile(`${workDir}package.json`, `{ "type": "module", "private": true }\n`);
 await symlink(pkgDir, `${workDir}node_modules/@ctrl-k/lapis-react`, "dir");
 if (metaBuilt) await symlink(metaDir, `${workDir}node_modules/@ctrl-k/lapis`, "dir");
-// recharts too: composed charts import it next to the Chart parts.
-for (const dep of ["react", "react-dom", "recharts"]) {
+for (const dep of ["react", "react-dom"]) {
   await symlink(`${pkgDir}node_modules/${dep}`, `${workDir}node_modules/${dep}`, "dir");
 }
 
@@ -275,7 +267,49 @@ try {
     console.log(`${ok ? "ok  " : "FAIL"}  resolve ${spec} -> ${resolved[i].slice(packagesDir.length)}`);
   }
 
-  // 2. Node imports Button from each JS entry and renders it.
+  // 2. No specifier reaches the chart internals.
+  const internals = readdirSync(`${dist}lib/chart`).filter((file) => file.endsWith(".js"));
+  if (!internals.includes("plot.js")) throw new Error("dist/lib/chart/plot.js not found: update the check to where the chart internals are.");
+  const reach = `${workDir}reach.mjs`;
+  await writeFile(
+    reach,
+    `import { existsSync } from "node:fs";\nimport { fileURLToPath } from "node:url";\n` +
+      `for (const s of process.argv.slice(2)) {\n` +
+      `  try { if (existsSync(fileURLToPath(import.meta.resolve(s)))) console.log(s); } catch {}\n` +
+      `}\n`,
+  );
+  const hidden = internals.flatMap((file) =>
+    [file, file.replace(/\.js$/, "")].flatMap((name) => [
+      `@ctrl-k/lapis-react/lib/chart/${name}`,
+      `@ctrl-k/lapis-react/dist/lib/chart/${name}`,
+      `@ctrl-k/lapis/lib/chart/${name}`,
+    ]),
+  );
+  const reached = execFileSync(process.execPath, [reach, ...hidden], { cwd: workDir, encoding: "utf8" }).trim();
+  if (reached) failed = true;
+  console.log(reached ? `FAIL  chart internals can be imported: ${reached.replaceAll("\n", ", ")}` : "ok    chart internals can't be imported");
+
+  // 3. The declarations an app sees never lead to Recharts, not even in a comment.
+  const leaks = [];
+  const seen = new Map(
+    ["index", ...["bar", "line", "area", "donut"].map((kind) => `components/${kind}-chart`)].map((name) => [`${dist}${name}.d.ts`, []]),
+  );
+  for (const [file, importers] of seen) {
+    const source = readFileSync(file, "utf8");
+    const path = [...importers, relative(dist, file)];
+    if (/recharts/i.test(source)) leaks.push(`${path.join(" > ")} mentions Recharts`);
+    for (const [, spec] of source.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*["']([^"']+)["']/g)) {
+      const own = /^@ctrl-k\/lapis-react\/(.+)$/.exec(spec)?.[1];
+      if (own?.startsWith("lib/chart/")) leaks.push(`${path.join(" > ")} imports ${spec}, which apps can't resolve`);
+      if (!own && !spec.startsWith(".")) continue;
+      const target = `${own ? `${dist}${own}` : join(dirname(file), spec)}.d.ts`;
+      if (!seen.has(target)) seen.set(target, path);
+    }
+  }
+  if (leaks.length) failed = true;
+  console.log(leaks.length ? `FAIL  public types:\n      ${leaks.join("\n      ")}` : `ok    ${seen.size} public declaration files don't mention Recharts`);
+
+  // 4. Node imports Button from each JS entry and renders it.
   const render = `${workDir}render.mjs`;
   await writeFile(
     render,
@@ -299,7 +333,7 @@ try {
     console.log(`FAIL  render: ${error.stderr || error.message}`);
   }
 
-  // 3. Bundle each case and check size and leaks.
+  // 5. Bundle each case and check size and leaks.
   for (const [i, c] of cases.entries()) {
     if (c.optional) {
       console.log(`skip  ${c.name} (packages/lapis not built)`);

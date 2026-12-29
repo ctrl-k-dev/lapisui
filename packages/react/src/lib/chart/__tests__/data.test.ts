@@ -9,7 +9,7 @@ import {
   humanizeKey,
   resolveSeries,
   toValue,
-} from "../chart-data";
+} from "../data";
 
 describe("humanizeKey", () => {
   it.each([

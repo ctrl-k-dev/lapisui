@@ -21,7 +21,7 @@ export const areaChartDoc = defineComponent({
   name: "Area chart",
   description: "Shows how a total and its parts change over time. Give it rows and the names of the columns.",
   category: "Data display",
-  tags: ["chart", "area", "stacked", "graph", "trend", "time series", "data visualization", "dataviz", "promise", "live", "recharts"],
+  tags: ["chart", "area", "stacked", "graph", "trend", "time series", "data visualization", "dataviz", "promise", "live"],
   importPath: "@ctrl-k/lapis",
   subpath: "area-chart",
   imports: ["AreaChart"],
@@ -31,11 +31,12 @@ export const areaChartDoc = defineComponent({
     "Pass `data`, the `category` column and the `series` columns to draw. A series is a key, or `{ key, label, tone }` when it needs a label or a fixed color. Labels default to the key in sentence case.",
     "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
     "Turn on `patterns` when the chart is printed in grayscale or read by people who can't tell the colors apart.",
-    "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows, so position them by category and value.",
-    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself.",
+    "Mark a target, a limit or an event with `referenceLines`: `{ value, label }` for a line across the value axis, `{ category, label }` for one at a category. A value outside the data extends the axis.",
+    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`.",
+    "For a chart that none of the four can draw, such as a radar chart, use a chart library directly: color it with `--chart-1` to `--chart-5`, and give it a name and a data table.",
   ],
   anatomy: [
-    { name: "AreaChart", description: "A `<figure>` with the title, description, legend and a hidden data table around a Recharts area chart. It is one component: there are no parts to compose." },
+    { name: "AreaChart", description: "A `<figure>` with the title, description, legend and a hidden data table around the plot. It is one component: there are no parts to compose." },
   ],
   scenarios: [
     defineScenario({
@@ -99,7 +100,7 @@ export const areaChartDoc = defineComponent({
     keyboard: SHARED_KEYBOARD,
     aria: [
       ...SHARED_ARIA,
-      "Children such as a `ReferenceLine` are drawn in the SVG and are not in the table. State what they mean in `description`.",
+      "Reference lines are listed before the table, each with its label and its value or category. Set `labels.referenceLines` to translate the heading.",
     ],
     notes: [
       "WCAG 1.1.1 Non-text Content: the hidden table gives the same rows as text. You still write the takeaway in `description`.",

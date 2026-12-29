@@ -1,0 +1,716 @@
+"use client"
+
+/**
+ * The plot of the data-first charts, drawn with Recharts: the container with
+ * its colors, patterns and markers, and the axes, reference lines, tooltip and
+ * legend in the Lapis style. Only this file and the four chart components
+ * import Recharts, and none of its types may reach their props.
+ */
+import * as React from "react"
+import { useDirection } from "@base-ui/react/direction-provider"
+import { cn } from "cn"
+import {
+  CartesianGrid,
+  DefaultZIndexes,
+  Legend,
+  ReferenceLine,
+  ResponsiveContainer,
+  Text,
+  Tooltip,
+  XAxis,
+  YAxis,
+  ZIndexLayer,
+  useIsTooltipActive,
+  usePlotArea,
+  type CartesianViewBox,
+  type LegendPayload,
+  type TooltipContentProps,
+} from "recharts"
+
+import type { ChartRow, ResolvedReferenceLine } from "./data"
+import { useChartId } from "./frame"
+import type { ChartLegendPosition } from "./types"
+
+const INITIAL_DIMENSION = { width: 320, height: 200 } as const
+
+/** What the plot, tooltip and legend need to know about each series or slice, by its id. */
+export type ChartConfig = Record<
+  string,
+  {
+    label?: React.ReactNode
+    color: string
+    /** Marker shape for this series. The legend draws it instead of a square swatch. */
+    marker?: ChartMarkerShape
+    /** Drawn in the legend and tooltip instead of a swatch. */
+    icon?: React.ComponentType
+  }
+>
+
+const ChartContext = React.createContext<{ config: ChartConfig; patterns: boolean }>({
+  config: {},
+  patterns: false,
+})
+
+/**
+ * Sizes the Recharts chart inside it. Each id in `config` gets its color as
+ * `--color-<id>` and, with `patterns`, its texture as `--pattern-<id>`.
+ */
+export function ChartPlot({
+  className,
+  children,
+  config,
+  patterns = false,
+}: {
+  className: string
+  children: React.ReactElement
+  config: ChartConfig
+  patterns?: boolean
+}) {
+  const chartId = useChartId()
+  const variables: Record<`--${string}`, string> = {}
+  for (const [id, { color }] of Object.entries(config)) {
+    variables[`--color-${id}`] = color
+    if (patterns) variables[`--pattern-${id}`] = `url(#${chartId}-${id})`
+  }
+
+  return (
+    <ChartContext.Provider value={{ config, patterns }}>
+      <div
+        data-slot="chart"
+        style={variables}
+        className={cn(
+          "flex justify-center text-xs [&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-layer]:outline-hidden [&_.recharts-sector]:outline-hidden [&_.recharts-surface]:outline-hidden [&_.recharts-tooltip-wrapper]:before:absolute [&_.recharts-tooltip-wrapper]:before:inset-0 [&_.recharts-tooltip-wrapper]:before:-z-1 [&_.recharts-tooltip-wrapper-bottom]:before:-top-2.5 [&_.recharts-tooltip-wrapper-left]:before:-right-2.5 [&_.recharts-tooltip-wrapper-right]:before:-left-2.5 [&_.recharts-tooltip-wrapper-top]:before:-bottom-2.5 [&_:is(.recharts-surface,.recharts-layer):focus-visible]:outline-2 [&_:is(.recharts-surface,.recharts-layer):focus-visible]:outline-ring [&_:is(.recharts-surface,.recharts-layer):focus-visible]:outline-solid",
+          // The plot is drawn left to right; in a right-to-left page SVG text would
+          // otherwise grow the other way from its anchor, over the plot.
+          "[&_.recharts-surface]:[direction:ltr]",
+          className
+        )}
+      >
+        {patterns && <ChartPatterns chartId={chartId} ids={Object.keys(config)} />}
+        <ResponsiveContainer initialDimension={INITIAL_DIMENSION}>{children}</ResponsiveContainer>
+      </div>
+    </ChartContext.Provider>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Patterns                                                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Pattern tiles, in series order. Each tile is the series color with thin
+ * knock-out marks in the background color covering roughly 15-35% of the
+ * area, so the fill still reads as the series color (and keeps its 3:1
+ * contrast against the background) while the texture tells series apart
+ * without color.
+ */
+const PATTERNS = [
+  { name: "diagonal", size: 8, rotate: 45, marks: [{ type: "line", x: 0, width: 2 }] },
+  { name: "dots", size: 8, rotate: 0, marks: [{ type: "dot", r: 1.75 }] },
+  {
+    name: "crosshatch",
+    size: 8,
+    rotate: 45,
+    marks: [
+      { type: "line", x: 0, width: 1.5 },
+      { type: "hline", y: 0, width: 1.5 },
+    ],
+  },
+  { name: "horizontal", size: 6, rotate: 0, marks: [{ type: "hline", y: 0, width: 1.5 }] },
+  { name: "dense-diagonal", size: 4, rotate: -45, marks: [{ type: "line", x: 0, width: 1 }] },
+] as const
+
+const PATTERN_SURFACE = "var(--background)"
+
+/** `fill` value that paints a mark with the series pattern. Needs `<ChartPlot patterns>`. */
+export function chartPattern(id: string) {
+  return `var(--pattern-${id})`
+}
+
+function ChartPatterns({ chartId, ids }: { chartId: string; ids: string[] }) {
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      width="0"
+      height="0"
+      data-slot="chart-patterns"
+      className="pointer-events-none absolute"
+    >
+      <defs>
+        {ids.map((id, index) => {
+          const pattern = PATTERNS[index % PATTERNS.length]!
+          const { size } = pattern
+          return (
+            <pattern
+              key={id}
+              id={`${chartId}-${id}`}
+              data-pattern={pattern.name}
+              width={size}
+              height={size}
+              patternUnits="userSpaceOnUse"
+              patternTransform={pattern.rotate ? `rotate(${pattern.rotate})` : undefined}
+            >
+              <rect width={size} height={size} fill={`var(--color-${id})`} />
+              {pattern.marks.map((mark, i) =>
+                mark.type === "dot" ? (
+                  <circle key={i} cx={size / 2} cy={size / 2} r={mark.r} fill={PATTERN_SURFACE} />
+                ) : mark.type === "line" ? (
+                  <line
+                    key={i}
+                    x1={mark.x}
+                    y1={0}
+                    x2={mark.x}
+                    y2={size}
+                    stroke={PATTERN_SURFACE}
+                    strokeWidth={mark.width * 2}
+                  />
+                ) : (
+                  <line
+                    key={i}
+                    x1={0}
+                    y1={mark.y}
+                    x2={size}
+                    y2={mark.y}
+                    stroke={PATTERN_SURFACE}
+                    strokeWidth={mark.width * 2}
+                  />
+                )
+              )}
+            </pattern>
+          )
+        })}
+      </defs>
+    </svg>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Markers                                                             */
+/* ------------------------------------------------------------------ */
+
+type ChartMarkerProps = {
+  cx?: number
+  cy?: number
+  stroke?: string
+  fill?: string
+}
+
+const MARKER_RADIUS = 4
+
+function markerGeometry(shape: ChartMarkerShape, cx: number, cy: number, r: number) {
+  switch (shape) {
+    case "square":
+      return `M${cx - r * 0.9},${cy - r * 0.9}h${r * 1.8}v${r * 1.8}h${-r * 1.8}Z`
+    case "triangle": {
+      const h = r * 1.15
+      return `M${cx},${cy - h}L${cx + h},${cy + h * 0.8}L${cx - h},${cy + h * 0.8}Z`
+    }
+    case "diamond":
+      return `M${cx},${cy - r * 1.25}L${cx + r * 1.25},${cy}L${cx},${cy + r * 1.25}L${cx - r * 1.25},${cy}Z`
+    default:
+      return null
+  }
+}
+
+/**
+ * Builds a marker renderer for `Line`/`Area` `dot` and `activeDot`. The shape
+ * is filled with the series color (the line's `stroke`) and ringed 2px in the
+ * background color so it stays legible where lines cross.
+ */
+function createMarker(shape: ChartMarkerShape) {
+  function Marker({ cx, cy, stroke, fill }: ChartMarkerProps) {
+    if (cx == null || cy == null || Number.isNaN(cx) || Number.isNaN(cy)) {
+      return <g />
+    }
+    const color = stroke && stroke !== "none" && stroke !== "#fff" ? stroke : fill
+    const common = {
+      fill: color,
+      stroke: PATTERN_SURFACE,
+      strokeWidth: 2,
+      "data-marker": shape,
+    }
+    const d = markerGeometry(shape, cx, cy, MARKER_RADIUS)
+    return d ? <path d={d} {...common} /> : <circle cx={cx} cy={cy} r={MARKER_RADIUS} {...common} />
+  }
+  Marker.displayName = `ChartMarker(${shape})`
+  return Marker
+}
+
+export type ChartMarkerShape = "circle" | "square" | "triangle" | "diamond"
+
+export const chartMarkers: Record<ChartMarkerShape, (props: ChartMarkerProps) => React.ReactElement> = {
+  circle: createMarker("circle"),
+  square: createMarker("square"),
+  triangle: createMarker("triangle"),
+  diamond: createMarker("diamond"),
+}
+
+/** Legend/tooltip glyph for a marker shape, drawn in a 12px box. */
+function MarkerGlyph({ shape, color }: { shape: ChartMarkerShape; color: string }) {
+  const d = markerGeometry(shape, 6, 6, 4.2)
+  return (
+    <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3 shrink-0">
+      {d ? <path d={d} fill={color} /> : <circle cx={6} cy={6} r={4.5} fill={color} />}
+    </svg>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Axes                                                                */
+/* ------------------------------------------------------------------ */
+
+/** Counts finished font loads, so text measured in a fallback font can be measured again. */
+function useFontLoads() {
+  const [loads, setLoads] = React.useState(0)
+  React.useLayoutEffect(() => {
+    const fonts = document.fonts as FontFaceSet | undefined // not in jsdom
+    if (!fonts) return
+    const onLoad = () => setLoads((count) => count + 1)
+    fonts.addEventListener("loadingdone", onLoad)
+    return () => fonts.removeEventListener("loadingdone", onLoad)
+  }, [])
+  return loads
+}
+
+/** Recharts wraps text at spaces to fit a bar or tick; no-break spaces keep it on one line. */
+export const unbroken = (text: string) => text.replace(/\s/g, "\u00a0")
+
+/** Horizontal bars put category names beside the plot, where a long one would push it off the chart. */
+const MAX_SIDE_LABEL = 24
+const shorten = (text: string) =>
+  text.length > MAX_SIDE_LABEL ? `${text.slice(0, MAX_SIDE_LABEL - 1).trimEnd()}…` : text
+
+/** Grid lines across the value axis, and two bare axes. */
+export function ChartAxes({
+  horizontal = false,
+  formatTick,
+  formatValue,
+}: {
+  /** Categories on the Y axis. */
+  horizontal?: boolean
+  formatTick: (tick: string | number) => string
+  formatValue: (value: number) => string
+}) {
+  // Recharts measures an "auto" width again when the ticks change, but not when
+  // a web font arrives. Its wider labels would be cut off, so a new key does it.
+  const fontLoads = useFontLoads()
+  const bare = { tickLine: false, axisLine: false } as const
+  // Round steps (0, 500, 1,000), which stay exact in compact notation.
+  const value = { ...bare, type: "number", niceTicks: "snap125", tickCount: 6, tickFormatter: formatValue } as const
+  return horizontal ? (
+    <>
+      <CartesianGrid horizontal={false} />
+      <YAxis
+        key={fontLoads}
+        {...bare}
+        type="category"
+        dataKey="category"
+        width="auto"
+        tickFormatter={(tick: string | number) => shorten(formatTick(tick)).replace(/\s/g, " ")}
+      />
+      <XAxis {...value} tickFormatter={(tick: number) => unbroken(formatValue(tick))} />
+    </>
+  ) : (
+    <>
+      <CartesianGrid vertical={false} />
+      <XAxis
+        {...bare}
+        dataKey="category"
+        interval="preserveStartEnd"
+        tickMargin={8}
+        tickFormatter={formatTick}
+      />
+      <YAxis key={fontLoads} {...value} width="auto" />
+    </>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Reference lines                                                     */
+/* ------------------------------------------------------------------ */
+
+export function ChartReferenceLines({
+  lines,
+  horizontal = false,
+}: {
+  lines: readonly ResolvedReferenceLine[]
+  /** Categories on the Y axis. */
+  horizontal?: boolean
+}) {
+  return lines.map(({ axis, position, label }, index) => (
+    <ReferenceLine
+      // oxlint-disable-next-line react/no-array-index-key
+      key={index}
+      data-slot="chart-reference-line"
+      {...((axis === "category") === horizontal ? { y: position } : { x: position })}
+      ifOverflow="extendDomain"
+      stroke="var(--muted-foreground)"
+      strokeWidth={1.5}
+      label={label ? <ReferenceLabel text={label} /> : undefined}
+    />
+  ))
+}
+
+const LABEL_GAP = 5
+
+/**
+ * A label at the end of its line, on a side with room for it, so it stays
+ * inside the plot wherever the line is. A long one wraps. Hidden from screen
+ * readers, which get it from the list beside the table.
+ */
+function ReferenceLabel({
+  text,
+  viewBox,
+}: {
+  text: string
+  /** The line, from Recharts. */
+  viewBox?: CartesianViewBox
+}) {
+  const plot = usePlotArea()
+  if (!plot || viewBox?.x === undefined || viewBox.y === undefined) return null
+  const upright = viewBox.width === 0
+  const left = viewBox.x - plot.x
+  const right = plot.width - left
+  // To the right if it fits there in about two lines: past the end of
+  // horizontal bars it covers nothing.
+  const needed = 7 * Math.max(text.length / 2, ...text.split(" ").map((word) => word.length))
+  const toRight = right >= Math.min(left, needed + LABEL_GAP)
+  const below = viewBox.y - plot.y <= plot.height / 2
+  const place = upright
+    ? ({
+        x: viewBox.x + (toRight ? LABEL_GAP : -LABEL_GAP),
+        y: plot.y + LABEL_GAP,
+        textAnchor: toRight ? "start" : "end",
+        verticalAnchor: "start",
+        width: (toRight ? right : left) - LABEL_GAP,
+      } as const)
+    : ({
+        x: plot.x + plot.width - LABEL_GAP,
+        y: viewBox.y + (below ? LABEL_GAP : -LABEL_GAP),
+        textAnchor: "end",
+        verticalAnchor: below ? "start" : "end",
+        width: plot.width - 2 * LABEL_GAP,
+      } as const)
+  return (
+    <ZIndexLayer zIndex={DefaultZIndexes.label}>
+      <Text
+        {...place}
+        data-slot="chart-reference-label"
+        aria-hidden="true"
+        fill="var(--muted-foreground)"
+        // A halo keeps it readable over bars and lines.
+        stroke="var(--background)"
+        strokeWidth={4}
+        strokeLinejoin="round"
+        // Recharts measures the text with this style to wrap it.
+        style={{ fontSize: 12, paintOrder: "stroke" }}
+      >
+        {text}
+      </Text>
+    </ZIndexLayer>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Tooltip                                                             */
+/* ------------------------------------------------------------------ */
+
+// Recharts animates the tooltip box with a CSS transform whenever
+// `isAnimationActive && active`. On first activation the box is still at its
+// initial/stale translate, so it would slide in from the chart's top-left
+// corner (or from where it was last shown). Keep the transition off for the
+// first frame after the tooltip activates so it snaps to the cursor, then
+// restore Recharts' default ("auto", which respects prefers-reduced-motion) so
+// moves between data points still glide. Going inactive resets this, so the
+// next appearance snaps again.
+function useTooltipAnimation() {
+  const active = useIsTooltipActive()
+  const [settled, setSettled] = React.useState(false)
+
+  React.useEffect(() => {
+    if (!active) return
+    const frame = requestAnimationFrame(() => setSettled(true))
+    return () => {
+      cancelAnimationFrame(frame)
+      setSettled(false)
+    }
+  }, [active])
+
+  return active && settled ? "auto" : false
+}
+
+/** The tooltip for charts with axes. Its heading is the hovered row's category. */
+export function ChartRowTooltip({
+  formatValue,
+  formatCategory,
+  indicator,
+  cursor,
+}: {
+  formatValue: (value: number) => string
+  formatCategory: (value: unknown) => string
+  indicator: "dot" | "line"
+  /** `false` hides the hover cursor. */
+  cursor?: false
+}) {
+  return (
+    <Tooltip
+      cursor={cursor}
+      isAnimationActive={useTooltipAnimation()}
+      content={
+        <TooltipContent
+          indicator={indicator}
+          formatValue={formatValue}
+          heading={(row) => formatCategory(row?.raw)}
+        />
+      }
+    />
+  )
+}
+
+/** The tooltip for a pie, which the pointer can move onto. */
+export function ChartSliceTooltip({ formatValue }: { formatValue: (value: number) => string }) {
+  const anchor = React.useRef<SVGGElement>(null)
+  const hoverable = useHoverablePieTooltip(anchor)
+  return (
+    <>
+      <g ref={anchor} />
+      <Tooltip
+        isAnimationActive={useTooltipAnimation()}
+        wrapperStyle={hoverable ? { pointerEvents: "auto" } : undefined}
+        content={<TooltipContent indicator="dot" formatValue={formatValue} />}
+      />
+    </>
+  )
+}
+
+/** Recharts clones this with `active` and `payload`. Each item is named by its series or slice id. */
+function TooltipContent({
+  active,
+  payload,
+  indicator,
+  formatValue,
+  heading,
+}: Partial<Pick<TooltipContentProps, "active" | "payload">> & {
+  indicator: "dot" | "line"
+  formatValue: (value: number) => string
+  heading?: (row: ChartRow | undefined) => string
+}) {
+  const { config } = React.useContext(ChartContext)
+  if (!active || !payload?.length) return null
+
+  const title = heading && (
+    <div className="font-medium">{heading(payload[0]?.payload as ChartRow | undefined)}</div>
+  )
+  // One line needs no row for its heading.
+  const nested = payload.length === 1 && indicator === "line"
+
+  return (
+    <div
+      data-slot="chart-tooltip"
+      className="grid min-w-32 items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl"
+    >
+      {!nested && title}
+      <div className="grid gap-1.5">
+        {payload
+          .filter((item) => item.type !== "none")
+          .map((item) => {
+            const id = String(item.name)
+            const { label, icon: Icon } = config[id] ?? {}
+            return (
+              <div
+                key={id}
+                className={cn(
+                  "flex w-full flex-wrap gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5 [&>svg]:text-muted-foreground",
+                  indicator === "dot" ? "items-center" : "items-stretch"
+                )}
+              >
+                {Icon ? (
+                  <Icon />
+                ) : (
+                  <div
+                    className={cn("shrink-0 rounded-xs", indicator === "dot" ? "h-2.5 w-2.5" : "w-1")}
+                    style={{ backgroundColor: `var(--color-${id})` }}
+                  />
+                )}
+                <div
+                  className={cn(
+                    "flex flex-1 justify-between gap-4 leading-none",
+                    nested ? "items-end" : "items-center"
+                  )}
+                >
+                  <div className="grid gap-1.5">
+                    {nested && title}
+                    <span className="text-muted-foreground">{label}</span>
+                  </div>
+                  {typeof item.value === "number" && (
+                    <span className="font-mono font-medium text-foreground tabular-nums">
+                      {formatValue(item.value)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+      </div>
+    </div>
+  )
+}
+
+const PIE_SLICE = ".recharts-pie-sector"
+
+// WCAG 1.4.13: a pie's tooltip must stay open while the pointer is on it. Bar,
+// line and area charts follow the pointer anywhere in the plot, but a pie closes
+// its tooltip as soon as the pointer leaves the slice. So the tooltip counts as
+// part of its slice: Recharts hears that the slice was left only once the pointer
+// leaves the tooltip too. React derives `onMouseLeave` from `mouseout`, so that is
+// the event to hold back. Returns whether the tooltip should take the pointer.
+function useHoverablePieTooltip(anchor: React.RefObject<SVGGElement | null>) {
+  const [hoverable, setHoverable] = React.useState(false)
+
+  React.useEffect(() => {
+    const chart = anchor.current?.closest(".recharts-wrapper")
+    if (!chart) return
+    const find = (target: EventTarget | null, selector: string) => {
+      const match = target instanceof Element ? target.closest(selector) : null
+      return match && chart.contains(match) ? match : null
+    }
+    /** The slice whose tooltip the pointer is on. */
+    let slice: Element | null = null
+
+    // Touch has no hover: taps keep going through the tooltip.
+    const onPointerOver = (event: Event) => {
+      if ((event as PointerEvent).pointerType === "touch") setHoverable(false)
+      else if (find(event.target, PIE_SLICE)) setHoverable(true)
+    }
+    const onMouseOut = (event: Event) => {
+      const { target, relatedTarget } = event as MouseEvent
+      const from = find(target, ".recharts-tooltip-wrapper")
+      const to = find(relatedTarget, ".recharts-tooltip-wrapper")
+      if (!from) {
+        const left = find(target, PIE_SLICE)
+        if (left && to) {
+          slice = left
+          event.stopPropagation()
+        }
+      } else if (slice && !to) {
+        event.stopPropagation()
+        // After Escape the pointer is on whatever was under the tooltip. That
+        // must not open the next tooltip before the pointer has moved there.
+        const dismissed = getComputedStyle(from).visibility === "hidden"
+        if (!dismissed || !find(relatedTarget, PIE_SLICE)) {
+          // New data can remove the slice. Leaving any other one closes the tooltip too.
+          const mark = slice.isConnected ? slice : chart.querySelector(PIE_SLICE)
+          mark?.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget }))
+        }
+        slice = null
+      }
+    }
+    chart.addEventListener("pointerover", onPointerOver)
+    // While capturing, because React listens on this element too (the tooltip is a portal in it).
+    chart.addEventListener("mouseout", onMouseOut, true)
+    return () => {
+      chart.removeEventListener("pointerover", onPointerOver)
+      chart.removeEventListener("mouseout", onMouseOut, true)
+    }
+  }, [anchor])
+
+  return hoverable
+}
+
+/* ------------------------------------------------------------------ */
+/* Legend                                                              */
+/* ------------------------------------------------------------------ */
+
+const LEGEND_LAYOUT = {
+  top: { verticalAlign: "top" },
+  bottom: { verticalAlign: "bottom" },
+  start: { layout: "vertical", verticalAlign: "middle" },
+  end: { layout: "vertical", verticalAlign: "middle" },
+} as const
+
+/** The legend at one of its four positions, in series order. */
+export function ChartKey({
+  position,
+  formatValue,
+}: {
+  position: ChartLegendPosition
+  /** Writes a slice's value after its name; `null` leaves it out. */
+  formatValue?: (value: number) => string | null
+}) {
+  const rtl = useDirection() === "rtl"
+  if (!position) return null
+  const side = position === "start" || position === "end"
+  // Recharts only knows physical sides.
+  const align = side ? ((position === "start") === rtl ? "right" : "left") : undefined
+  return (
+    <Legend
+      {...LEGEND_LAYOUT[position]}
+      align={align}
+      itemSorter={null}
+      content={<LegendContent position={position} formatValue={formatValue} />}
+    />
+  )
+}
+
+const LEGEND_CLASS = {
+  top: "flex-wrap items-center justify-center gap-x-4 gap-y-1 pb-3",
+  bottom: "flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-3",
+  start: "max-w-36 flex-col items-start gap-2 pe-4",
+  end: "max-w-36 flex-col items-start gap-2 ps-4",
+} as const
+
+/** Recharts clones this with the payload. Each item's `value` is its series or slice id. */
+function LegendContent({
+  position,
+  formatValue,
+  payload,
+}: {
+  position: Exclude<ChartLegendPosition, false>
+  formatValue?: (value: number) => string | null
+  payload?: readonly LegendPayload[]
+}) {
+  const { config } = React.useContext(ChartContext)
+  if (!payload?.length) return null
+  return (
+    <div data-slot="chart-legend" className={cn("flex", LEGEND_CLASS[position])}>
+      {payload
+        .filter((item) => item.type !== "none")
+        .map((item) => {
+          const id = String(item.value)
+          // Only a pie has a row per item.
+          const value = formatValue?.((item.payload as { value: number }).value)
+          return (
+            <div
+              key={id}
+              data-slot="chart-legend-item"
+              className="flex items-center gap-1.5 [&>svg]:h-3 [&>svg]:w-3 [&>svg]:text-muted-foreground"
+            >
+              <LegendSwatch id={id} />
+              {config[id]?.label}
+              {value != null && (
+                <span data-slot="chart-legend-value" className="font-medium tabular-nums">
+                  {value}
+                </span>
+              )}
+            </div>
+          )
+        })}
+    </div>
+  )
+}
+
+function LegendSwatch({ id }: { id: string }) {
+  const { config, patterns } = React.useContext(ChartContext)
+  const { icon: Icon, marker } = config[id] ?? {}
+  if (Icon) return <Icon />
+  if (marker) return <MarkerGlyph shape={marker} color={`var(--color-${id})`} />
+  if (patterns) {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3 shrink-0" data-slot="chart-legend-swatch">
+        <rect width={12} height={12} rx={2} fill={chartPattern(id)} className="[rx:calc(0.125rem*var(--radius-scale))]" />
+      </svg>
+    )
+  }
+  return <div className="h-2 w-2 shrink-0 rounded-xs" style={{ backgroundColor: `var(--color-${id})` }} />
+}

@@ -3,7 +3,7 @@
 //   chrome-free route /preview/:slug/:scenarioId; tests import it without a TS toolchain.
 // - apps/docs/src/registry/meta.ts: slug, name, description, category and tags per
 //   component. The nav, ⌘K menu and list pages import this instead of the full
-//   registry, which keeps every scenario (and recharts) out of the entry chunk.
+//   registry, which keeps every scenario (and the charts) out of the entry chunk.
 // Runs before `dev` and `build`.
 import { readFile, writeFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"

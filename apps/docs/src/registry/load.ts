@@ -1,6 +1,6 @@
 /**
  * Loads one component doc on demand. Each `./components/<slug>.tsx` becomes its
- * own chunk (with whatever it pulls in, e.g. recharts for `chart`), so only the
+ * own chunk (with whatever it pulls in, e.g. the chart code for `chart`), so only the
  * detail and preview routes pay for the scenarios they show.
  *
  * The map comes from `import.meta.glob`, so it can't drift from the files on disk;

@@ -11,7 +11,7 @@ import type { ComponentType } from "react"
 /**
  * Full-screen example apps. Each lives in `src/examples/<slug>.tsx` as a
  * self-contained module (imports only from `@ctrl-k/lapis-react`, `react`,
- * `lucide-react`, `recharts`, `@tanstack/react-form` and `zod`) so its raw
+ * `lucide-react`, `@tanstack/react-form` and `zod`) so its raw
  * source runs unchanged in the playground.
  */
 export interface ExampleMeta {

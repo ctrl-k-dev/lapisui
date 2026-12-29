@@ -18,7 +18,7 @@ export const donutChartDoc = defineComponent({
   name: "Donut chart",
   description: "Shows the parts of a whole in at most five slices. Give it rows, the column that names each slice and the one that sizes it.",
   category: "Data display",
-  tags: ["chart", "donut", "pie", "doughnut", "part to whole", "graph", "data visualization", "dataviz", "promise", "live", "recharts"],
+  tags: ["chart", "donut", "pie", "doughnut", "part to whole", "graph", "data visualization", "dataviz", "promise", "live"],
   importPath: "@ctrl-k/lapis",
   subpath: "donut-chart",
   imports: ["DonutChart"],
@@ -27,14 +27,15 @@ export const donutChartDoc = defineComponent({
     "Pass `data`, the `category` column that names each slice and the `value` column that sizes it. There is no `series`.",
     "It draws at most five slices. With more rows it keeps the four largest, in data order, and sums the rest into \"Other\", drawn in gray so it never takes a real category's color. Set `labels.other` to translate it.",
     "Rows without a value above zero get no slice. A negative value is left out, with a development warning. If no row has a value, the chart is empty.",
-    "`variant=\"donut\"` shows the sum in the center, with a caption from `total` (by default the `value` key in sentence case). `variant=\"pie\"` fills the center and has no total.",
+    "`variant=\"donut\"` shows the sum in the center, with a caption from `total` (by default the `value` key in sentence case; `total={false}` hides both). `variant=\"pie\"` fills the center and has no total.",
     "Slices are named and valued next to them by default. Slices under 3% have their name and value in the legend instead, and so do all slices when the chart is too narrow for the values. Without a legend, every slice keeps its label, and a long name can be cut short.",
     "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
     "Turn on `patterns` when the chart is printed in grayscale or read by people who can't tell the colors apart.",
-    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself.",
+    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`.",
+    "For a chart that none of the four can draw, such as a radar chart, use a chart library directly: color it with `--chart-1` to `--chart-5`, and give it a name and a data table.",
   ],
   anatomy: [
-    { name: "DonutChart", description: "A `<figure>` with the title, description, legend and a hidden data table around a Recharts pie. It is one component: there are no parts to compose." },
+    { name: "DonutChart", description: "A `<figure>` with the title, description, legend and a hidden data table around the plot. It is one component: there are no parts to compose." },
   ],
   scenarios: [
     defineScenario({

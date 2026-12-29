@@ -8,17 +8,18 @@ import {
   type RectangleProps,
 } from "recharts"
 
-import { ChartContainer, chartPattern } from "@ctrl-k/lapis-react/components/chart"
-import type { ChartCategoryKey, ChartRow } from "@ctrl-k/lapis-react/lib/chart-data"
+import type { ChartRow } from "../lib/chart/data"
+import { ChartFrame, useCartesianChart } from "../lib/chart/frame"
 import {
   ChartAxes,
-  ChartFrame,
   ChartKey,
+  ChartPlot,
+  ChartReferenceLines,
   ChartRowTooltip,
+  chartPattern,
   unbroken,
-  useCartesianChart,
-  type ChartSeriesProps,
-} from "@ctrl-k/lapis-react/lib/chart-frame"
+} from "../lib/chart/plot"
+import type { ChartCategoryKey, ChartSeriesProps } from "../lib/chart/types"
 
 type BarChartProps<T extends object, C extends ChartCategoryKey<T> = ChartCategoryKey<T>> =
   ChartSeriesProps<T, C> & {
@@ -47,7 +48,6 @@ function BarChart<T extends object, C extends ChartCategoryKey<T> = ChartCategor
   stacked = false,
   valueLabels = false,
   patterns = false,
-  children,
   ...props
 }: BarChartProps<T, C>) {
   const chart = useCartesianChart<T, C>("BarChart", props)
@@ -86,7 +86,7 @@ function BarChart<T extends object, C extends ChartCategoryKey<T> = ChartCategor
 
   return (
     <ChartFrame slot="bar-chart" {...chart.frame}>
-      <ChartContainer config={chart.config} patterns={patterns} className={chart.plotClassName}>
+      <ChartPlot config={chart.config} patterns={patterns} className={chart.plotClassName}>
         <RechartsBarChart
           {...chart.name}
           data={rows}
@@ -110,7 +110,7 @@ function BarChart<T extends object, C extends ChartCategoryKey<T> = ChartCategor
             formatValue={format.value}
             formatCategory={chart.formatCategory}
           />
-          <ChartKey position={chart.legend} patterns={patterns} />
+          <ChartKey position={chart.legend} />
           {series.map(({ id }, index) => {
             const end = !stacked || index === series.length - 1
             return (
@@ -145,9 +145,9 @@ function BarChart<T extends object, C extends ChartCategoryKey<T> = ChartCategor
               {labelList(totalLabel)}
             </Bar>
           )}
-          {children}
+          <ChartReferenceLines lines={chart.referenceLines} horizontal={horizontal} />
         </RechartsBarChart>
-      </ChartContainer>
+      </ChartPlot>
     </ChartFrame>
   )
 }

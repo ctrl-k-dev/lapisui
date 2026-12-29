@@ -1,6 +1,6 @@
 /**
  * The full registry: every component doc with its scenarios, examples and their
- * dependencies (recharts, TanStack Form, ...). Heavy, so the app never imports it.
+ * dependencies (charts, TanStack Form, ...). Heavy, so the app never imports it.
  * The site uses `./meta` (generated, metadata only) for lists and navigation and
  * `./load` to fetch one doc on demand. This module feeds the generator
  * (`scripts/generate-scenarios.mjs`), which writes `meta.ts` and `scenarios.json`.

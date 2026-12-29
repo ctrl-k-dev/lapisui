@@ -1,43 +1,14 @@
 /**
  * The pure half of the data-first charts: turns rows and column names into
  * the series, slices, colors and formats that `BarChart`, `LineChart`,
- * `AreaChart` and `DonutChart` draw. No React and no Recharts here.
+ * `AreaChart` and `DonutChart` draw. No React here, and nothing of the library
+ * that draws them.
  */
 import type { ReactNode } from "react"
 
 import type { Tone } from "@ctrl-k/lapis-react/lib/tone"
 
-/** String keys of `T`. */
-export type ChartCategoryKey<T> = Extract<keyof T, string>
-
-/** Keys of `T` whose values are numbers, `null` and `undefined` allowed. */
-export type ChartValueKey<T> = {
-  [K in ChartCategoryKey<T>]-?: NonNullable<T[K]> extends number ? K : never
-}[ChartCategoryKey<T>]
-
-/** One series: a column key, or an object where the key needs a label or a fixed color. */
-export type ChartSeries<T> =
-  | ChartValueKey<T>
-  | {
-      /** The column to read. */
-      key: ChartValueKey<T>
-      /** Name in the legend, tooltip and table. Defaults to the key in sentence case. */
-      label?: ReactNode
-      /**
-       * Color, as `--chart-N`. Defaults to the position in `series`. Set it when
-       * a filter can remove series, so the others keep their colors.
-       */
-      tone?: Tone
-    }
-
-/**
- * The rows, or a promise for them. Any object with a `then` works, including a
- * promise passed from a React Server Component.
- */
-export type ChartData<T> = readonly T[] | PromiseLike<readonly T[]>
-
-/** `Intl.NumberFormat` options, or a function that formats one value. */
-export type ChartValueFormat = Intl.NumberFormatOptions | ((value: number) => string)
+import type { ChartValueFormat } from "./types"
 
 /** Series and slices that get a color of their own. */
 export const MAX_COLORS = 5
@@ -110,7 +81,7 @@ export function formatCategory(value: unknown): string {
 /* ------------------------------------------------------------------ */
 
 export type ResolvedSeries = {
-  /** `s0`, `s1`… The only name that reaches CSS, ids and Recharts. */
+  /** `s0`, `s1`… The only name that reaches CSS, ids and the chart library. */
   id: string
   /** The column. */
   key: string
@@ -177,7 +148,7 @@ export function toValue(value: unknown): number | null {
 }
 
 /**
- * What Recharts gets instead of the caller's rows. Recharts spreads each row
+ * What the plot gets instead of the caller's rows. Recharts spreads each row
  * into its shapes' props, so a column called `fill`, `width` or `style` would
  * otherwise change the drawing.
  */
@@ -189,10 +160,10 @@ export type ChartRow = {
 } & { [id: `s${number}`]: number | null }
 
 /**
- * One pass over the rows. The axis uses the category values, so a
- * `ReferenceLine x="Mar"` works. If a value repeats or is not a string,
- * number or date, it uses row indexes for the whole chart: Recharts finds the
- * hovered row by its category and would show the first match's numbers.
+ * One pass over the rows. The axis uses the category values. If a value repeats
+ * or is not a string, number or date, it uses row indexes for the whole chart:
+ * Recharts finds the hovered row by its category and would show the first
+ * match's numbers.
  */
 export function buildRows(
   data: readonly unknown[],
@@ -230,6 +201,38 @@ export function findTextColumn(data: readonly unknown[], keys: readonly string[]
     const values = data.map((item) => (item as Record<string, unknown>)[key])
     return values.some((value) => value != null) && values.every((value) => toValue(value) === null)
   })
+}
+
+/* ------------------------------------------------------------------ */
+/* Reference lines                                                     */
+/* ------------------------------------------------------------------ */
+
+export type ResolvedReferenceLine = {
+  axis: "value" | "category"
+  /** Position on that axis. */
+  position: string | number
+  /** The value or category itself, for the formats. */
+  raw: unknown
+  label?: string
+}
+
+type ReferenceLineInput = { value?: number; category?: unknown; label?: string }
+
+/** The lines to draw, and the categories that no row has. A value that is not finite is left out. */
+export function resolveReferenceLines(lines: readonly ReferenceLineInput[], rows: readonly ChartRow[]) {
+  const time = (value: unknown) => (value instanceof Date ? value.getTime() : value)
+  const drawn: ResolvedReferenceLine[] = []
+  const unmatched: unknown[] = []
+  for (const { value, category, label } of lines) {
+    if (value !== undefined) {
+      if (Number.isFinite(value)) drawn.push({ axis: "value", position: value, raw: value, label })
+      continue
+    }
+    const row = rows.find((item) => time(item.raw) === time(category))
+    if (row) drawn.push({ axis: "category", position: row.category, raw: row.raw, label })
+    else unmatched.push(category)
+  }
+  return { drawn, unmatched }
 }
 
 /* ------------------------------------------------------------------ */
