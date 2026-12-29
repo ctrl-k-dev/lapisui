@@ -291,6 +291,53 @@ export function buildSlices(data: readonly unknown[], category: string, value: s
 }
 
 /* ------------------------------------------------------------------ */
+/* Props                                                               */
+/* ------------------------------------------------------------------ */
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> => {
+  if (typeof value !== "object" || value === null || "$$typeof" in value) return false
+  const prototype: unknown = Object.getPrototypeOf(value)
+  return prototype === Object.prototype || prototype === null
+}
+
+/**
+ * Plain objects and arrays by value; everything else, such as functions, dates
+ * and React elements (which can be cyclic), by identity.
+ */
+function isSame(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (Array.isArray(a)) {
+    return Array.isArray(b) && a.length === b.length && a.every((item, index) => isSame(item, b[index]))
+  }
+  if (!isPlainObject(a) || !isPlainObject(b)) return false
+  const keys = Object.keys(a)
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => Object.hasOwn(b, key) && isSame(a[key], b[key]))
+  )
+}
+
+/** Compared by identity whatever they hold: rows can be many, and a ref object is itself. */
+const BY_IDENTITY = new Set(["data", "children", "ref"])
+
+/**
+ * Whether a chart with these props would draw the same. Options that are
+ * usually written inline, such as `series`, are compared by value.
+ */
+export function sameChartProps(a: object, b: object): boolean {
+  const [before, after] = [a as Record<string, unknown>, b as Record<string, unknown>]
+  const keys = Object.keys(before)
+  return (
+    keys.length === Object.keys(after).length &&
+    keys.every(
+      (key) =>
+        Object.hasOwn(after, key) &&
+        (BY_IDENTITY.has(key) ? Object.is(before[key], after[key]) : isSame(before[key], after[key]))
+    )
+  )
+}
+
+/* ------------------------------------------------------------------ */
 /* Fonts                                                               */
 /* ------------------------------------------------------------------ */
 

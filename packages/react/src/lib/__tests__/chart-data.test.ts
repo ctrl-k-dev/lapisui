@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -8,6 +9,7 @@ import {
   formatCategory,
   humanizeKey,
   resolveSeries,
+  sameChartProps,
   toValue,
   usesFontFace,
 } from "../chart-data";
@@ -155,6 +157,38 @@ describe("small helpers", () => {
     expect([formatCategory(null), formatCategory(2024), formatCategory(false)]).toEqual(["", "2024", "false"]);
     expect(findTextColumn([{ a: null, b: "1.5" }], ["a", "b"])).toBe("b");
     expect(findTextColumn([{ a: null, b: "1.5" }, { b: 2 }], ["a", "b"])).toBeUndefined();
+  });
+});
+
+describe("sameChartProps", () => {
+  it("compares plain options by value", () => {
+    const props = () => ({ series: ["a", { key: "b", tone: 1 }], valueFormat: { style: "unit" }, title: "T" });
+    expect(sameChartProps(props(), props())).toBe(true);
+    expect(sameChartProps(props(), { ...props(), series: ["a", { key: "b", tone: 2 }] })).toBe(false);
+    expect(sameChartProps(props(), { ...props(), series: ["a"] })).toBe(false);
+    expect(sameChartProps(props(), { ...props(), locale: "de" })).toBe(false);
+    expect(sameChartProps({ locale: undefined }, { legend: undefined })).toBe(false);
+    expect(sameChartProps({ series: ["a"] }, { series: { 0: "a" } })).toBe(false);
+  });
+
+  it("compares rows, children, refs and anything that is not plain by identity", () => {
+    const row = { x: "a" };
+    expect(sameChartProps({ data: [row] }, { data: [row] })).toBe(false);
+    expect(sameChartProps({ children: [row] }, { children: [row] })).toBe(false);
+    expect(sameChartProps({ ref: { current: null } }, { ref: { current: null } })).toBe(false);
+    expect(sameChartProps({ locale: new Intl.Locale("en") }, { locale: new Intl.Locale("de") })).toBe(false);
+    expect(sameChartProps({ f: () => 1 }, { f: () => 1 })).toBe(false);
+  });
+
+  it("does not look inside React elements, which can be cyclic", () => {
+    const cyclic = () => {
+      const element: Record<string, unknown> = { ...createElement("b") };
+      element._owner = element;
+      return element;
+    };
+    const element = cyclic();
+    expect(sameChartProps({ title: element }, { title: cyclic() })).toBe(false);
+    expect(sameChartProps({ labels: { empty: element } }, { labels: { empty: element } })).toBe(true);
   });
 });
 

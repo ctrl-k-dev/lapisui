@@ -30,6 +30,7 @@ import {
   formatCategory,
   humanizeKey,
   resolveSeries,
+  sameChartProps,
   usesFontFace,
   type ChartCategoryKey,
   type ChartData,
@@ -125,6 +126,26 @@ export interface ChartSeriesProps<T, C extends ChartCategoryKey<T>> extends Char
 /* ------------------------------------------------------------------ */
 /* Hooks                                                               */
 /* ------------------------------------------------------------------ */
+
+/**
+ * `React.memo` for a chart, which keeps its generic type. An inline `onRetry`
+ * does not redraw the chart: nothing is drawn from it, so the chart gets a
+ * stable function that calls the latest one.
+ */
+export function memoChart<Chart extends (props: never) => React.ReactNode>(chart: Chart): Chart {
+  type Props = { onRetry?: () => void }
+  const MemoChart = React.memo(chart as unknown as React.FunctionComponent<Props>, sameChartProps)
+  function StableChart({ onRetry, ...props }: Props) {
+    const latest = React.useRef(onRetry)
+    React.useLayoutEffect(() => {
+      latest.current = onRetry
+    })
+    const retry = React.useCallback(() => latest.current?.(), [])
+    return <MemoChart {...props} onRetry={onRetry && retry} />
+  }
+  StableChart.displayName = chart.name
+  return StableChart as unknown as Chart
+}
 
 /** Logs once per message, in development only. */
 export function useChartWarning(message: string | false) {
