@@ -365,3 +365,26 @@ for (const path of ["chart/pie-donut", "chart/cvd-safe", "donut-chart/default"])
     await expect(tooltip).toBeHidden();
   });
 }
+
+test("a tooltip the pointer is on still closes when its slice is gone", async ({ page }) => {
+  const { frame, update } = await openLive(page);
+  const rows = (...values: number[]) => values.map((v, i) => ({ t: `Row ${i + 1}`, v }));
+  await update({ chart: "DonutChart", value: "v", data: rows(30, 20, 40) });
+  const tooltip = frame.locator(".recharts-tooltip-wrapper");
+  const offset = (await page.getByTestId("playground-iframe").boundingBox())!;
+  const point = await frame.locator(".recharts-pie-sector").nth(2).evaluate((slice) => {
+    const { left, top, right, bottom } = slice.getBoundingClientRect();
+    for (let y = (top + bottom) / 2; y < bottom; y += 2) {
+      for (let x = left; x < right; x += 2) if (slice.contains(document.elementFromPoint(x + 6, y))) return { x: x + 6, y };
+    }
+    throw new Error("The slice is covered");
+  });
+  await page.mouse.move(offset.x + point.x, offset.y + point.y);
+  await expect(tooltip).toContainText("Row 3");
+  const box = (await tooltip.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 30 });
+  await expect(tooltip).toBeVisible();
+  await update({ chart: "DonutChart", value: "v", data: rows(30, 20) });
+  await page.mouse.move(2, 2);
+  await expect(tooltip).toBeHidden();
+});

@@ -389,7 +389,9 @@ function useHoverablePieTooltip(anchor: React.RefObject<SVGGElement | null>) {
         // must not open the next tooltip before the pointer has moved there.
         const dismissed = getComputedStyle(from).visibility === "hidden"
         if (!dismissed || !find(relatedTarget, PIE_SLICE)) {
-          slice.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget }))
+          // New data can remove the slice. Leaving any other one closes the tooltip too.
+          const mark = slice.isConnected ? slice : chart.querySelector(PIE_SLICE)
+          mark?.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget }))
         }
         slice = null
       }
