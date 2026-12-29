@@ -282,12 +282,15 @@ export function useCartesianChart<T, C extends ChartCategoryKey<T>>(
     series,
     rows,
     referenceLines: drawn,
+    /** As the category axis writes it. */
+    lastName: rows.length ? formatCategory(rows.at(-1)!.raw) : "",
     /** The plot's `config`. */
     config: Object.fromEntries(series.map(({ id, label, color }) => [id, { label, color }])),
     legend: base.legend ?? (series.length > 1 ? ("bottom" as const) : false),
     /** Props of `ChartAxes`. */
     axes: {
       rowCount: rows.length,
+      firstTick: rows[0]?.category ?? "",
       valueTicks,
       hasValues: extent.hasValues,
       formatTick: (tick: string | number) =>

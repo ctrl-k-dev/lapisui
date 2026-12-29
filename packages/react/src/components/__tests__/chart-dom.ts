@@ -41,6 +41,8 @@ export const bars = (root: Element) => all(root, ".recharts-bar-rectangle path")
 export const barLabels = (root: Element) => all(root, ".recharts-label-list text").map((label) => label.textContent);
 export const lines = (root: Element) => all(root, ".recharts-line-curve");
 export const areaEdges = (root: Element) => all(root, ".recharts-area-curve");
+/** From a slice to its label. */
+export const leaderLines = (root: Element) => all(root, ".recharts-pie-label-line");
 /** Take the pointer. */
 export const slices = (root: Element) => all(root, ".recharts-pie-sector");
 export const sliceFills = (root: Element) => all(root, ".recharts-pie-sector path").map((path) => path.getAttribute("fill"));

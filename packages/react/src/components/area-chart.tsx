@@ -11,6 +11,7 @@ import {
   ChartRowTooltip,
   chartMarkers,
   chartPattern,
+  roomForLastName,
 } from "../lib/chart/plot"
 import type { ChartCategoryKey, ChartSeriesProps } from "../lib/chart/types"
 
@@ -47,7 +48,7 @@ const AreaChart = /* @__PURE__ */ memoChart(function AreaChart<
   return (
     <ChartFrame slot="area-chart" {...chart.frame}>
       <ChartPlot config={chart.config} patterns={patterns} className={chart.plotClassName}>
-        <RechartsAreaChart {...chart.name} data={rows} margin={{ left: 0, right: 12, top: 8 }}>
+        <RechartsAreaChart {...chart.name} data={rows} margin={{ left: 0, right: roomForLastName(chart.lastName), top: 8 }}>
           {!patterns && (
             <defs>
               {series.map(({ id }) => (
