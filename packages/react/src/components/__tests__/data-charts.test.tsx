@@ -248,6 +248,14 @@ describe.each(charts)("%s", (name, slot, chart) => {
     expect(screen.getByText("Leer")).toBeInTheDocument();
   });
 
+  it("translates the heading of the category column, which defaults to the key", () => {
+    const { rerender } = render(chart({ title: "T" }));
+    const heading = () => screen.getAllByRole("columnheader")[0];
+    expect(heading()).toHaveTextContent(name === "DonutChart" ? /^Browser$/ : /^Month$/);
+    rerender(chart({ title: "T", labels: { category: <abbr title="Kategorie">Kat.</abbr> } }));
+    expect(heading()).toHaveTextContent(/^Kat\.$/);
+  });
+
   it.each([
     ["top", "ltr", "top"],
     ["bottom", "ltr", "bottom"],
@@ -567,6 +575,70 @@ describe("series charts", () => {
   });
 });
 
+describe("value axis", () => {
+  const signed = [
+    { t: "a", v: 2.73, w: -1.5 },
+    { t: "b", v: 1, w: 0.5 },
+    { t: "c", v: null, w: -1 },
+  ];
+  const props = { title: "T", data: signed, category: "t", locale: "en-US" } as const;
+  const one = { ...props, series: ["v"] } as const;
+  const two = { ...props, series: ["v", "w"] } as const;
+  const past = [{ value: 4.2 }, { value: -0.5 }, { category: "b" }] as const;
+
+  it.each<[string, ReactNode, "x" | "y", string[]]>([
+    ["vertical bars", <BarChart key="1" {...one} />, "y", ["0", "1", "2", "3"]],
+    ["horizontal bars", <BarChart key="2" {...one} orientation="horizontal" />, "x", ["0", "1", "2", "3"]],
+    ["bars on both sides of zero", <BarChart key="3" {...two} />, "y", ["-2", "-1", "0", "1", "2", "3"]],
+    // -1.5 to 2.73: the values below zero don't shorten the stack above it.
+    ["stacked bars", <BarChart key="4" {...two} stacked />, "y", ["-2", "-1", "0", "1", "2", "3"]],
+    ["horizontal stacked bars", <BarChart key="5" {...two} stacked orientation="horizontal" />, "x", ["-2", "-1", "0", "1", "2", "3"]],
+    ["lines", <LineChart key="6" {...one} />, "y", ["0", "1", "2", "3"]],
+    ["areas", <AreaChart key="7" {...two} stacked={false} />, "y", ["-2", "-1", "0", "1", "2", "3"]],
+    // -1 to 2.73, with the first sum counted though the total is lower.
+    ["stacked areas", <AreaChart key="8" {...two} />, "y", ["-1", "0", "1", "2", "3"]],
+    ["zeros", <LineChart key="9" {...one} data={[{ t: "a", v: 0, w: 0 }]} />, "y", ["0", "1"]],
+    ["no numbers", <LineChart key="10" {...one} data={[{ t: "a", v: null, w: 0 }]} />, "y", ["0", "1"]],
+    ["lines past the data, on bars", <BarChart key="11" {...one} referenceLines={past} />, "y", ["-2", "0", "2", "4", "6"]],
+    ["lines past the data, on horizontal bars", <BarChart key="12" {...one} referenceLines={past} orientation="horizontal" />, "x", ["-2", "0", "2", "4", "6"]],
+    ["lines past the data, on lines", <LineChart key="13" {...one} referenceLines={past} />, "y", ["-2", "0", "2", "4", "6"]],
+    ["lines past the data, on stacked areas", <AreaChart key="14" {...two} referenceLines={past} />, "y", ["-2", "0", "2", "4", "6"]],
+  ])("ends at the first tick past the data: %s", (_name, chart, axis, expected) => {
+    const { container } = render(chart);
+    expect(ticks(container, axis)).toEqual(expected);
+    expect(gridLines(container, axis === "y" ? "horizontal" : "vertical")).toHaveLength(expected.length);
+  });
+
+  it("fits new rows", () => {
+    const { container, rerender } = render(<LineChart {...one} />);
+    rerender(<LineChart {...one} data={[{ t: "a", v: 1650, w: 0 }]} />);
+    expect(ticks(container, "y")).toEqual(["0", "500", "1K", "1.5K", "2K"]);
+  });
+
+  it("leaves out labels evenly where they don't fit, and keeps every grid line", () => {
+    const { container } = render(
+      <BarChart {...one} orientation="horizontal" valueFormat={(n) => `${n} ${"x".repeat(24)}`} />
+    );
+    // 600px, less the names and half of the last label.
+    expect(ticks(container, "x").map((tick) => parseInt(tick!))).toEqual([0, 2]);
+    expect(gridLines(container, "vertical")).toHaveLength(4);
+  });
+
+  it("leaves room below the axis for the labels of bars that end there", () => {
+    const data = [{ t: "a", v: -3 }, { t: "b", v: -1 }];
+    const last = (root: Element, direction: "horizontal" | "vertical", end: string) =>
+      gridLines(root, direction).map((line) => Number(line.getAttribute(end)));
+    const { container, rerender } = render(<BarChart title="T" data={data} category="t" series={["v"]} />);
+    const before = Math.max(...last(container, "horizontal", "y1"));
+    rerender(<BarChart title="T" data={data} category="t" series={["v"]} valueLabels />);
+    expect(before - Math.max(...last(container, "horizontal", "y1"))).toBeCloseTo(20);
+    rerender(<BarChart title="T" data={data} category="t" series={["v"]} orientation="horizontal" />);
+    const left = Math.min(...last(container, "vertical", "x1"));
+    rerender(<BarChart title="T" data={data} category="t" series={["v"]} orientation="horizontal" valueLabels />);
+    expect(Math.min(...last(container, "vertical", "x1")) - left).toBeGreaterThan("-3".length * 7);
+  });
+});
+
 describe("reference lines", () => {
   const props = { title: "T", data: rows, category: "month", series: ["new"], locale: "en-US" } as const;
   const listed = () => {
@@ -599,7 +671,7 @@ describe("reference lines", () => {
   it("extends the value axis to a line outside the data, also when stacked", () => {
     const max = (root: Element, axis: "x" | "y") => ticks(root, axis).at(-1);
     const { container, rerender } = render(<LineChart {...props} />);
-    expect(max(container, "y")).toBe("2.5K");
+    expect(max(container, "y")).toBe("2K");
     rerender(<LineChart {...props} referenceLines={[{ value: 9000 }, { value: -500 }]} />);
     expect(max(container, "y")).toBe("10K");
     expect(ticks(container, "y")[0]).toMatch(/^-/);
@@ -650,7 +722,7 @@ describe("reference lines", () => {
     const { container } = render(<BarChart {...props} referenceLines={[{ value: NaN, label: "A" }, { value: Infinity, label: "B" }]} />);
     expect(referenceLines(container)).toEqual([]);
     expect(listed()).toBeNull();
-    expect(ticks(container, "y").at(-1)).toBe("2.5K");
+    expect(ticks(container, "y").at(-1)).toBe("2K");
   });
 
   it("tells screen readers once: formatted in the list, and hidden in the plot", async () => {
@@ -764,9 +836,9 @@ describe("AreaChart", () => {
     const max = (root: Element) => ticks(root, "y").at(-1);
     const props = { title: "T", data: rows, category: "month", series: ["new", "returning"], locale: "en-US" } as const;
     const { container, rerender } = render(<AreaChart {...props} />);
-    expect(max(container)).toBe("5K");
+    expect(max(container)).toBe("3K");
     rerender(<AreaChart {...props} stacked={false} />);
-    expect(max(container)).toBe("2.5K");
+    expect(max(container)).toBe("2K");
   });
 });
 
@@ -784,6 +856,21 @@ describe("DonutChart", () => {
     rerender(<DonutChart title="T" data={browsers} category="browser" value="visitors" total={false} />);
     expect(total(container)).toBeUndefined();
     rerender(<DonutChart title="T" data={browsers} category="browser" value="visitors" variant="pie" />);
+    expect(total(container)).toBeUndefined();
+  });
+
+  it("translates the value column, and the caption with it unless there is a total", () => {
+    const props = { title: "T", data: browsers, category: "browser", value: "visitors", locale: "en-US" } as const;
+    const headings = () => screen.getAllByRole("columnheader").map((heading) => heading.textContent);
+    const { container, rerender } = render(<DonutChart {...props} />);
+    expect(headings()).toEqual(["Browser", "Visitors"]);
+    rerender(<DonutChart {...props} labels={{ category: "Navigateur", value: "Visiteurs" }} />);
+    expect(headings()).toEqual(["Navigateur", "Visiteurs"]);
+    expect(total(container)).toBe("8,110Visiteurs");
+    rerender(<DonutChart {...props} labels={{ value: "Visiteurs" }} total="Total" />);
+    expect(headings()).toEqual(["Browser", "Visiteurs"]);
+    expect(total(container)).toBe("8,110Total");
+    rerender(<DonutChart {...props} labels={{ value: "Visiteurs" }} total={false} />);
     expect(total(container)).toBeUndefined();
   });
 

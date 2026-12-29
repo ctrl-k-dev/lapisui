@@ -57,6 +57,11 @@ export interface ChartLabels {
    * @default "First 100 of 250 rows"
    */
   truncated?: (shown: number, total: number) => React.ReactNode
+  /**
+   * Heading of the category column in the screen reader table.
+   * @default the `category` key in sentence case
+   */
+  category?: React.ReactNode
   /** Heading of the reference lines for screen readers. @default "Reference lines" */
   referenceLines?: React.ReactNode
 }

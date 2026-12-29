@@ -141,6 +141,7 @@ export const lineChartDoc = defineComponent({
     aria: [
       ...SHARED_ARIA,
       "Reference lines are listed before the table, each with its label and its value or category. Set `labels.referenceLines` to translate the heading.",
+      "The first column of the table is headed by the `category` key in sentence case. Set `labels.category` to translate it; the other headings are the series' labels.",
     ],
     notes: [
       "WCAG 1.1.1 Non-text Content: the hidden table gives the same rows as text. You still write the takeaway in `description`.",

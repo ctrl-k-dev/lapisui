@@ -39,6 +39,12 @@ import type {
 interface DonutChartLabels extends ChartLabels {
   /** The slice that sums the rows past the four largest. @default "Other" */
   other?: string
+  /**
+   * Heading of the value column in the screen reader table, and the caption
+   * under the sum unless `total` is given.
+   * @default the `value` key in sentence case
+   */
+  value?: string
 }
 
 type DonutChartProps<T extends object, C extends ChartCategoryKey<T> = ChartCategoryKey<T>> = Omit<
@@ -53,7 +59,7 @@ type DonutChartProps<T extends object, C extends ChartCategoryKey<T> = ChartCate
   sliceLabels?: boolean
   /**
    * Caption under the sum in the center of a donut; `false` hides both.
-   * @default the `value` key in sentence case
+   * @default `labels.value`, else the `value` key in sentence case
    */
   total?: string | false
   /** Fill each slice with a texture as well as a color. @default false */
@@ -114,9 +120,9 @@ const DonutChart = /* @__PURE__ */ memoChart(function DonutChart<
   })
 
   const legend = base.legend ?? (slices.length > 1 ? "bottom" : false)
-  const valueLabel = humanizeKey(value)
+  const valueLabel = labels?.value ?? humanizeKey(value)
   const table = {
-    headers: [humanizeKey(category), valueLabel],
+    headers: [labels?.category ?? humanizeKey(category), valueLabel],
     rows: data.slice(0, MAX_TABLE_ROWS).map((row) => {
       const cells = row as Record<string, unknown>
       const number = toValue(cells[value])

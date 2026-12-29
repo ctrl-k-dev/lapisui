@@ -53,29 +53,39 @@ const BarChart = /* @__PURE__ */ memoChart(function BarChart<
   patterns = false,
   ...props
 }: BarChartProps<T, C>) {
-  const chart = useCartesianChart<T, C>("BarChart", props)
+  const chart = useCartesianChart<T, C>("BarChart", props, stacked ? "apart" : undefined)
   const { series, rows, format } = chart
   const horizontal = orientation === "horizontal"
 
   // Labels sit past the bar, and Recharts reserves no room for them, so the
-  // margins below do.
+  // margins and the axis below do.
   const label = (...values: (number | null | undefined)[]) => {
     const numbers = values.filter((value) => typeof value === "number")
     if (!numbers.length) return undefined
     return unbroken(format.value(numbers.reduce((sum, value) => sum + value, 0)))
   }
   const totalLabel = (row: ChartRow) => label(...series.map(({ id }) => row[id as "s0"]))
-  const longest =
-    valueLabels && horizontal
-      ? Math.max(
-          0,
-          ...rows
-            .flatMap((row) =>
-              stacked ? [totalLabel(row)] : series.map(({ id }) => label(row[id as "s0"]))
-            )
-            .map((text) => text?.length ?? 0)
-        )
-      : 0
+  // Totals are always at the upper end of a stack.
+  const roomFor = (side: "above" | "below") => {
+    if (!valueLabels) return 0
+    const longest = Math.max(
+      0,
+      ...rows
+        .flatMap((row) => {
+          if (stacked) return side === "above" ? [totalLabel(row)] : []
+          return series
+            .map(({ id }) => row[id as "s0"])
+            .filter((value) => (value ?? 0) < 0 === (side === "below"))
+            .map((value) => label(value))
+        })
+        .map((text) => text?.length ?? 0)
+    )
+    if (!longest) return 0
+    return horizontal ? 12 + longest * 7 : 20
+  }
+  // Half of the last tick's label is past the end of the plot. Recharts would
+  // leave out a label that doesn't fit, and others with it.
+  const lastTick = horizontal ? 2 + format.axis(chart.axes.valueTicks.at(-1)!).length * 4 : 0
   const labelList = (text: (row: ChartRow) => string | undefined) => (
     <LabelList
       dataKey={text}
@@ -98,14 +108,15 @@ const BarChart = /* @__PURE__ */ memoChart(function BarChart<
           margin={{
             // Slack for category names, whose measured width can be a few pixels short.
             left: horizontal ? 4 : 0,
-            top: valueLabels && !horizontal ? 20 : 8,
-            right: longest ? 12 + longest * 7 : 8,
+            top: horizontal ? 8 : Math.max(8, roomFor("above")),
+            right: horizontal ? Math.max(8, lastTick, roomFor("above")) : 8,
           }}
         >
           <ChartAxes
+            {...chart.axes}
             horizontal={horizontal}
-            formatTick={chart.formatTick}
-            formatValue={format.axis}
+            // Not a margin: the names of the categories are on this side of the plot.
+            roomBelow={roomFor("below")}
           />
           <ChartRowTooltip
             indicator="dot"

@@ -18,13 +18,16 @@ import {
   MAX_TABLE_ROWS,
   buildRows,
   createValueFormatters,
+  findExtent,
   findTextColumn,
   formatCategory,
   humanizeKey,
   resolveReferenceLines,
   resolveSeries,
   sameChartProps,
+  type ChartStacking,
 } from "./data"
+import { axisTicks } from "./scale"
 import type {
   ChartBaseProps,
   ChartCategoryKey,
@@ -201,10 +204,11 @@ export function useChartBase(component: string, props: ChartOptions) {
   }
 }
 
-/** Series, rows and table for the charts with axes. */
+/** Series, rows, value ticks and table for the charts with axes. */
 export function useCartesianChart<T, C extends ChartCategoryKey<T>>(
   component: string,
-  props: ChartSeriesProps<T, C>
+  props: ChartSeriesProps<T, C>,
+  stacking?: ChartStacking
 ) {
   const { series: seriesProp, referenceLines, category, ...rest } = props
   const base = useChartBase(component, { ...rest, category } as unknown as ChartOptions)
@@ -245,8 +249,17 @@ export function useCartesianChart<T, C extends ChartCategoryKey<T>>(
       `${component}: no row has the category "${formatCategory(unmatched[0])}", so its reference line is not drawn.`
   )
 
+  const extent = React.useMemo(
+    () => findExtent(rows, series.length, stacking),
+    [rows, series.length, stacking]
+  )
+  const marked = drawn.filter(({ axis }) => axis === "value").map(({ raw }) => raw as number)
+  const min = Math.min(extent.min, ...marked)
+  const max = Math.max(extent.max, ...marked)
+  const valueTicks = React.useMemo(() => axisTicks(min, max), [min, max])
+
   const table: ChartTableData = {
-    headers: [humanizeKey(category), ...series.map((item) => item.label)],
+    headers: [rest.labels?.category ?? humanizeKey(category), ...series.map((item) => item.label)],
     rows: rows.slice(0, MAX_TABLE_ROWS).map((row) => [
       formatCategory(row.raw),
       ...series.map((item) => {
@@ -269,9 +282,14 @@ export function useCartesianChart<T, C extends ChartCategoryKey<T>>(
     /** The plot's `config`. */
     config: Object.fromEntries(series.map(({ id, label, color }) => [id, { label, color }])),
     legend: base.legend ?? (series.length > 1 ? ("bottom" as const) : false),
-    /** Axis tick to label. */
-    formatTick: (tick: string | number) =>
-      formatCategory(rawByCategory.has(tick) ? rawByCategory.get(tick) : tick),
+    /** Props of `ChartAxes`. */
+    axes: {
+      valueTicks,
+      hasValues: extent.hasValues,
+      formatTick: (tick: string | number) =>
+        formatCategory(rawByCategory.has(tick) ? rawByCategory.get(tick) : tick),
+      formatValue: base.format.axis,
+    },
     frame: { ...base.frame, table },
   }
 }
