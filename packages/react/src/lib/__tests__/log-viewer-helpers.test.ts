@@ -100,6 +100,88 @@ describe("log-scroll", () => {
   });
 });
 
+describe("log-scroll: who scrolled", () => {
+  // Events are fired by hand, as late as a test likes.
+  function setup(total = 10_000) {
+    const el = document.createElement("div");
+    let top = 0;
+    let height = total;
+    const clamp = (v: number) => Math.min(Math.max(0, v), height - 600);
+    Object.defineProperties(el, {
+      scrollTop: { get: () => top, set: (v: number) => void (top = clamp(v)) },
+      scrollHeight: { get: () => height },
+      clientHeight: { get: () => 600 },
+    });
+    el.scrollTo = undefined as unknown as typeof el.scrollTo;
+    const instance = { scrollElement: el as Element, getTotalSize: () => height, options: { scrollMargin: 0 } };
+    const moves: number[] = [];
+    const scroller = createScaledScroller({ viewport: () => 600, onScroll: (_real, _virtual, moved) => moves.push(moved) });
+    scroller.observeElementOffset(instance, () => {});
+    const resize = (h: number) => {
+      height = h;
+      top = clamp(top);
+    };
+    const fire = () => {
+      el.dispatchEvent(new Event("scroll"));
+      return moves.at(-1);
+    };
+    return { el, scroller, moves, resize, fire, jump: (offset: number) => scroller.scrollToFn(offset, {}, instance) };
+  }
+
+  it("counts its own scroll as no movement, also when the end clamps it", () => {
+    const t = setup();
+    t.jump(5_000);
+    expect(t.fire()).toBe(0);
+    t.jump(99_999);
+    expect(t.fire()).toBe(0);
+  });
+
+  it("reports a user scroll in the same event as a jump, and after it", () => {
+    const t = setup();
+    t.jump(5_000);
+    t.el.scrollTop -= 40;
+    expect(t.fire()).toBe(-40);
+    t.el.scrollTop += 10;
+    expect(t.fire()).toBe(10);
+    // Back where the jump ended is still the user's doing.
+    t.el.scrollTop = 5_000;
+    expect(t.fire()).toBe(30);
+  });
+
+  it("reports a user scroll before its event when asked to", () => {
+    const t = setup();
+    t.jump(5_000);
+    t.fire();
+    t.scroller.flush();
+    expect(t.moves).toEqual([0]);
+    t.el.scrollTop -= 40;
+    t.scroller.flush();
+    expect(t.moves).toEqual([0, -40]);
+    expect(t.scroller.observed.virtual).toBe(4_960);
+    // The event itself then has nothing new.
+    expect(t.fire()).toBe(0);
+  });
+
+  it("adds up a slow user scroll", () => {
+    const t = setup();
+    t.jump(5_000);
+    t.el.scrollTop -= 0.6;
+    expect(t.fire()).toBe(0);
+    t.el.scrollTop -= 0.6;
+    expect(t.fire()).toBeCloseTo(-1.2);
+  });
+
+  it("does not take the browser's clamp for the user when the content gets shorter", () => {
+    const t = setup();
+    t.jump(9_000);
+    t.fire();
+    t.resize(4_000);
+    expect(t.fire()).toBe(0);
+    t.el.scrollTop -= 40;
+    expect(t.fire()).toBe(-40);
+  });
+});
+
 describe("log-scroll: height changes under a ratio", () => {
   // A browser-like element: scrollTop is clamped to the spacer and a scroll
   // event fires only when it really moves.

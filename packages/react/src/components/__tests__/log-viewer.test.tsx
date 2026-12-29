@@ -897,6 +897,8 @@ describe("LogViewer: server rendering", () => {
 describe("LogViewer: scaled scrolling", () => {
   // jsdom has no layout: give the grid a 440px viewport and a working scrollTop.
   const tops = new WeakMap<Element, number>()
+  // Keeps the main thread busy this long before the next scroll event.
+  let busyMs = 0
   const heightDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientHeight")
   const topDescriptor = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop")
   beforeAll(() => {
@@ -919,7 +921,12 @@ describe("LogViewer: scaled scrolling", () => {
         const next = Number.isFinite(h) ? Math.min(Math.max(0, v), Math.max(0, h - 440)) : v
         if (next === (tops.get(el) ?? 0)) return
         tops.set(el, next)
-        queueMicrotask(() => el.dispatchEvent(new Event("scroll")))
+        queueMicrotask(() => {
+          const until = performance.now() + busyMs
+          busyMs = 0
+          while (performance.now() < until);
+          el.dispatchEvent(new Event("scroll"))
+        })
       },
     })
   })
@@ -1031,4 +1038,88 @@ describe("LogViewer: scaled scrolling", () => {
       expect(top).toBeLessThanOrEqual(g.scrollTop + 440)
     })
   }, 30_000)
+
+  /** A log whose word rows around line 5,000 are only estimated until after a jump there. */
+  async function renderWordLog() {
+    const words = ["a", "b", "c", "d"].map((c) => c.repeat(50)).join(" ")
+    const store = await storeWith("x\n".repeat(4_800) + `${words}\n`.repeat(400) + "x\n".repeat(4_800))
+    const ref = React.createRef<LogViewerHandle>()
+    render(<LogViewer ref={ref} store={store} defaultFollow={false} defaultWrap="word" />)
+    const g = await screen.findByRole("grid")
+    await waitFor(() => expect(g).toHaveAttribute("aria-rowcount", "10000"))
+    const spacer = g.querySelector<HTMLElement>('[data-slot="log-viewer-rows"]')!
+    const height = () => parseFloat(spacer.style.getPropertyValue("--log-spacer-h"))
+    const estimated = height()
+    // Every long line takes one row more than estimated.
+    const refined = async () => {
+      const base = parseFloat(row(5_000)!.style.getPropertyValue("--log-row-h"))
+      await waitFor(() => expect(height()).toBe(estimated + 400 * base))
+    }
+    return { g, ref, refined }
+  }
+  const middle = (n: number) =>
+    parseFloat(row(n)!.style.getPropertyValue("--log-top")) + parseFloat(rowHeight(n)!) / 2
+
+  it("keeps a jump centred when its scroll event arrives late", async () => {
+    const { g, ref, refined } = await renderWordLog()
+    busyMs = 200
+    act(() => ref.current!.scrollToLine(5_000))
+    await waitFor(() => expect(row(5_000)).not.toBeNull())
+    expect(busyMs).toBe(0)
+    await refined()
+    await waitFor(() => expect(Math.abs(middle(5_000) - (g.scrollTop + 220))).toBeLessThanOrEqual(1))
+  })
+
+  it("lets the user scroll away right after a jump", async () => {
+    const { g, ref, refined } = await renderWordLog()
+    act(() => ref.current!.scrollToLine(5_000))
+    // 100px up, in the same scroll event as the jump.
+    g.scrollTop -= 100
+    await waitFor(() => expect(row(5_000)).not.toBeNull())
+    await refined()
+    expect(middle(5_000) - (g.scrollTop + 220)).toBeGreaterThan(50)
+  })
+
+  it("pauses follow when the user scrolls up right after new lines", async () => {
+    const store = createLogStore()
+    stores.push(store)
+    store.append("x\n".repeat(500))
+    await logViewerIdle(store)
+    const onFollow = vi.fn()
+    render(<LogViewer store={store} onFollowChange={onFollow} />)
+    const g = await screen.findByRole("grid")
+    await waitFor(() => expect(g).toHaveAttribute("aria-rowcount", "500"))
+    act(() => store.append("x\n".repeat(20)))
+    await waitFor(() => expect(row(520)).not.toBeNull())
+    expect(onFollow).not.toHaveBeenCalled()
+    // A touch or scrollbar drag: no wheel event.
+    act(() => {
+      g.scrollTop -= 30
+    })
+    await waitFor(() => expect(onFollow).toHaveBeenLastCalledWith(false))
+  })
+
+  it("does not overwrite a user scroll whose event has not arrived when lines come in", async () => {
+    const store = createLogStore()
+    stores.push(store)
+    store.append("x\n".repeat(500))
+    await logViewerIdle(store)
+    const onFollow = vi.fn()
+    render(<LogViewer store={store} onFollowChange={onFollow} />)
+    const g = await screen.findByRole("grid")
+    act(() => store.append("x\n".repeat(20)))
+    await waitFor(() => expect(row(520)).not.toBeNull())
+    // The scroll event never comes: only the next lines can notice the move.
+    const top = g.scrollTop - 30
+    const stop = (event: Event) => event.stopImmediatePropagation()
+    window.addEventListener("scroll", stop, true)
+    try {
+      g.scrollTop = top
+      act(() => store.append("x\n".repeat(20)))
+      await waitFor(() => expect(onFollow).toHaveBeenLastCalledWith(false))
+      expect(g.scrollTop).toBe(top)
+    } finally {
+      window.removeEventListener("scroll", stop, true)
+    }
+  })
 })

@@ -176,6 +176,8 @@ TanStack Virtual has no built-in fix, but its scroll plumbing is pluggable. `lib
 - `scrollToFn`: writes `virtualOffset ÷ ratio` to `scrollTop`.
 - The spacer is `min(totalSize, 15_000_000)` px; `ratio = (total − viewport) ÷ (spacer − viewport)`, which is 1 below the cap.
 - Rows are positioned at `item.start − virtualOffset + realScrollTop`, so they sit in the real viewport.
+- `onScroll`: tells the user's scrolling from the viewer's by position. An event that finds the element where the last write left it is the viewer's own, however late it arrives; anything else is the user's, and pauses follow or stops keeping a jump target centred.
+- `flush`: handles a scroll before its event arrives. Follow and row height updates call it first, so they don't overwrite what the user just did or work from an old offset.
 
 For keyboard, search and problem jumps, LogViewer aligns the target row in virtual coordinates and writes through the same scroll adapter. This keeps the browser’s physical scroll limit out of jump calculations and avoids overriding TanStack Virtual methods. Row height updates preserve the visible anchor once per batch. Only wheel and scrollbar drag get coarser (at 5M lines, 1 px of wheel ≈ 6.7 px of content, which still feels smooth). Because heights are computed, not measured (3.3), wrapping works under a ratio too; the only movement is word mode's background refinement, which is pinned to the visible line.
 

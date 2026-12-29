@@ -3,6 +3,11 @@ import { gotoReady } from "./helpers";
 
 /** LogViewer behaviour that needs a real browser: scrolling, layout and native focus. */
 
+/** What /perf/log-viewer puts on the window. */
+type PerfWindow = Window & {
+  __logPerf?: { viewer: { scrollToLine(line: number, align?: string): void } | null; ingestMs: number | null };
+};
+
 const grid = (page: Page) => page.getByRole("grid");
 
 for (const width of [640, 320]) {
@@ -94,6 +99,59 @@ for (const wrap of ["char", "word"]) {
     });
   }
 }
+
+for (const { name, scroll, at } of [
+  { name: "stays centred when the page is too busy to report the scroll", scroll: 0, at: 0 },
+  { name: "gives way to a user scroll right after it", scroll: -200, at: 220 },
+]) test(`a jump under word wrap ${name}`, async ({ page }) => {
+  await gotoReady(page, "/perf/log-viewer?lines=20000&wrap=word&width=400");
+  await page.waitForFunction(() => (window as PerfWindow).__logPerf?.ingestMs != null);
+  // The word wrapper loads on demand.
+  await page.waitForLoadState("networkidle");
+  await expect(grid(page)).toHaveAttribute("aria-rowcount", "20000");
+  const spacer = () => page.locator('[data-slot="log-viewer-rows"]').evaluate((el) => el.getBoundingClientRect().height);
+  const before = await spacer();
+  // Word rows around the target are estimates until some time after the jump.
+  await page.evaluate((scroll) => {
+    (window as PerfWindow).__logPerf!.viewer!.scrollToLine(10_000, "center");
+    document.querySelector('[data-slot="log-viewer-grid"]')!.scrollTop += scroll;
+    const until = performance.now() + 300;
+    while (performance.now() < until);
+  }, scroll);
+  await expect.poll(spacer).not.toBe(before);
+  let last = -1;
+  await expect
+    .poll(async () => {
+      const height = await spacer();
+      const same = height === last;
+      last = height;
+      return same;
+    }, { intervals: [300] })
+    .toBe(true);
+  /** How far the middle of the row is below the middle of the viewport. */
+  const off = () =>
+    page.evaluate(() => {
+      const r = document.querySelector('[data-line="10000"]')?.getBoundingClientRect();
+      const g = document.querySelector('[data-slot="log-viewer-grid"]')!;
+      return r ? r.top + r.height / 2 - (g.getBoundingClientRect().top + g.clientHeight / 2) : Infinity;
+    });
+  // Visible rows that turn out taller can push the row down by a few lines
+  // after a user scroll, because the first visible line is what stays put.
+  await expect.poll(async () => Math.abs((await off()) - at)).toBeLessThanOrEqual(scroll ? 80 : 2);
+});
+
+test("scrolling up without a wheel pauses follow while lines stream in", async ({ page }) => {
+  await gotoReady(page, "/preview/log-viewer/streaming");
+  const follow = page.getByRole("button", { name: "Follow new lines" });
+  await page.getByRole("button", { name: "Start stream" }).click();
+  await expect.poll(() => grid(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(500);
+  await expect(follow).toHaveAttribute("aria-pressed", "true");
+  // What a touch or scrollbar drag does: a scroll event, and no wheel or key.
+  await grid(page).evaluate((el) => {
+    el.scrollTop -= 60;
+  });
+  await expect(follow).toHaveAttribute("aria-pressed", "false");
+});
 
 test("json grid: text spacing cuts no cell (WCAG 1.4.12)", async ({ page }) => {
   await gotoReady(page, "/preview/log-viewer/json-grid?theme=light");
