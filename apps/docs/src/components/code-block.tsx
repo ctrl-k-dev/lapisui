@@ -1,14 +1,13 @@
 import {
   Fragment,
   useEffect,
-  useLayoutEffect,
   useRef,
-  useState,
   useSyncExternalStore,
   type CSSProperties,
 } from "react"
 
 import { Badge } from "@ctrl-k/lapis-react/components/badge"
+import { useOverflows } from "@ctrl-k/lapis-react/hooks/use-overflows"
 import { cn } from "@ctrl-k/lapis-react/lib/utils"
 import { CopyButton } from "@/components/copy-button"
 import { ensureLanguage, getTokens, getVersion, subscribe, type CodeLang } from "@/lib/highlighter"
@@ -66,16 +65,7 @@ export function CodeBlock({
   useEffect(() => ensureLanguage(lang), [lang])
 
   const preRef = useRef<HTMLPreElement>(null)
-  const [overflows, setOverflows] = useState(false)
-  useLayoutEffect(() => {
-    const pre = preRef.current
-    if (!pre) return
-    const measure = () => setOverflows(pre.scrollWidth > pre.clientWidth + 1)
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(pre)
-    return () => observer.disconnect()
-  }, [code, wrap, showLineNumbers])
+  const overflows = useOverflows(preRef, `${wrap} ${showLineNumbers} ${code}`)
 
   const lines: Token[][] = tokens ?? code.split("\n").map((content) => [{ content }])
   const actions = (

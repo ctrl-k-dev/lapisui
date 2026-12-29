@@ -3,8 +3,9 @@ import * as React from "react"
 /**
  * Whether the element's content is larger than its box, so it can be made a
  * focusable scroll region only while there is something to scroll. Re-measures
- * when the element or a direct child resizes and when children come or go; pass
- * `content` for changes neither shows, such as text in an inline child.
+ * when the element or a direct child resizes, when children come or go and when
+ * a font loads; pass `content` for changes none of these show, such as new text
+ * in an inline child.
  */
 export function useOverflows(ref: React.RefObject<HTMLElement | null>, content?: unknown) {
   const [overflows, setOverflows] = React.useState(false)
@@ -13,10 +14,14 @@ export function useOverflows(ref: React.RefObject<HTMLElement | null>, content?:
     if (!element) return
     const measure = () =>
       setOverflows(
-        element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + 1
+        element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight
       )
     measure()
-    if (typeof ResizeObserver === "undefined") return
+    // A late font can widen inline text without resizing the element or a child.
+    const fonts = document.fonts as FontFaceSet | undefined
+    fonts?.addEventListener("loadingdone", measure)
+    const stopFonts = () => fonts?.removeEventListener("loadingdone", measure)
+    if (typeof ResizeObserver === "undefined") return stopFonts
     const resize = new ResizeObserver(measure)
     const observe = () => {
       resize.disconnect()
@@ -29,6 +34,7 @@ export function useOverflows(ref: React.RefObject<HTMLElement | null>, content?:
     const mutation = new MutationObserver(observe)
     mutation.observe(element, { childList: true })
     return () => {
+      stopFonts()
       resize.disconnect()
       mutation.disconnect()
     }

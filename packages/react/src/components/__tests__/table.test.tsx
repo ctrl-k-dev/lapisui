@@ -1,5 +1,5 @@
 import type * as React from "react";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { expectNoAxeViolations } from "./axe";
 
@@ -84,6 +84,28 @@ describe("Table", () => {
       const { container } = render(ui);
       expect(screen.getByRole("region", { name: "Invoices" })).toHaveAttribute("tabindex", "0");
       await expectNoAxeViolations(container);
+    });
+
+    it("is a focusable region even when it overflows by a single pixel", () => {
+      overflow();
+      vi.spyOn(Element.prototype, "scrollWidth", "get").mockReturnValue(301);
+      render(ui);
+      expect(screen.getByRole("region", { name: "Invoices" })).toHaveAttribute("tabindex", "0");
+    });
+
+    it("measures again when a font finishes loading", () => {
+      const fonts = new EventTarget();
+      Object.defineProperty(document, "fonts", { value: fonts, configurable: true });
+      try {
+        const { unmount } = render(ui);
+        expect(screen.queryByRole("region")).not.toBeInTheDocument();
+        overflow();
+        act(() => void fonts.dispatchEvent(new Event("loadingdone")));
+        expect(screen.getByRole("region", { name: "Invoices" })).toHaveAttribute("tabindex", "0");
+        unmount();
+      } finally {
+        Reflect.deleteProperty(document, "fonts");
+      }
     });
 
     it("prefers scrollLabel, then the table's own name, then the caption, then a default", () => {
