@@ -307,7 +307,7 @@ export const chartDoc = defineComponent({
     { name: "ChartContainer", description: "Root `div` with `data-slot=\"chart\"`. Injects config colors as CSS variables and renders a Recharts `ResponsiveContainer`. Passes `aria-label` and `aria-labelledby` on to the chart surface inside." },
     { name: "ChartConfig", description: "Type for the `config` object: one entry per series key with `label`, and `color` or a per-theme `theme` map." },
     { name: "ChartTooltip / ChartTooltipContent", description: "Recharts `Tooltip` and a styled content component that reads labels and colors from the config." },
-    { name: "ChartLegend / ChartLegendContent", description: "Recharts `Legend` and a styled legend that shows a swatch and the config label per series." },
+    { name: "ChartLegend / ChartLegendContent", description: "Recharts `Legend` and a styled legend that shows a swatch and the config label per series. For a pie, `valueKey` names the column to write after each label, and `valueFormatter` formats it." },
     { name: "ChartStyle", description: "The `<style>` tag that `ChartContainer` renders. Exported for custom containers." },
     { name: "chartPattern(key)", description: "Returns `var(--pattern-<key>)`, the `fill` for a patterned mark. Needs `<ChartContainer patterns>`; pattern ids are unique per chart instance." },
     { name: "chartMarkers", description: "Marker renderers for `Line`/`Area` `dot` and `activeDot`: `circle`, `square`, `triangle`, `diamond`. 8px, filled with the series color, with a 2px ring in the background color." },
@@ -864,6 +864,8 @@ export const chartDoc = defineComponent({
     ],
     notes: [
       "WCAG 1.1.1 Non-text Content: provide the data in text. Put the numbers in a [Table](/components/table) next to the chart or behind a \"Show data\" toggle, or list them in the caption for small sets.",
+      "WCAG 1.4.10 Reflow: labels beside a pie are cut off when the chart is narrow. Hide them there and show the values in the legend with `valueKey`, as the donut example does with a container query.",
+      "WCAG 1.4.13 Content on Hover or Focus: the tooltip of a `Pie` stays open while the pointer is on it, and Escape closes it. In bar, line and area charts it follows the pointer across the whole plot.",
       "WCAG 1.4.1 Use of Color: never rely on color alone. Show a legend whenever there are two or more series, use the config `label` in tooltips, and add a non-color cue: `patterns` on bars, areas and slices, `chartMarkers` shapes and dash patterns on lines, direct labels on pie and donut slices.",
       "Color-vision deficiency: the five chart colors are ordered and stepped so every pair stays apart under simulated protanopia, deuteranopia and tritanopia (Machado 2009, full severity). The tokens package tests this on every build (`test/cvd.test.ts`): OKLab ΔE ≥ 8 and CIEDE2000 ≥ 12 for every pair under each simulation, ≥ 15 OKLab with normal vision, every color still ≥ 3:1 against the background under each simulation, and in grayscale each pair either differs in lightness by ≥ 0.08 or passes all three simulations. The [Colors](/foundations/colors) page shows the palette under each simulation.",
       "Passing the simulation test does not make color enough on its own. Lightness is squeezed by the 3:1 rule, so several pairs look alike in grayscale and on poor displays; the patterns, markers and labels cover that.",
