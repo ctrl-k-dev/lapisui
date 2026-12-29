@@ -448,8 +448,9 @@ export function ThemingPage() {
             native form controls follow the theme.
           </li>
           <li>
-            The Dark Reader extension repaints pages that are already dark and hides patterned
-            chart fills. If your app offers both themes, opt out with{" "}
+            The Dark Reader extension, and Website Dark Mode in Firefox for iOS, which uses the
+            same engine, repaint pages that are already dark and hide patterned chart fills. If
+            your app offers both themes, opt out with{" "}
             <InlineCode>{'<meta name="darkreader-lock">'}</InlineCode> in{" "}
             <InlineCode>&lt;head&gt;</InlineCode>.
           </li>
