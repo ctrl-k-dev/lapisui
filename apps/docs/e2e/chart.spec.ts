@@ -81,7 +81,7 @@ test("axis labels stay beside the plot in a right-to-left page", async ({ page }
 // A chart whose props the test sets, run in the playground's frame.
 const LIVE = `
 import { useLayoutEffect, useState } from "react"
-import { AreaChart, BarChart, DonutChart, LineChart } from "@ctrl-k/lapis"
+import { AreaChart, BarChart, DirectionProvider, DonutChart, LineChart } from "@ctrl-k/lapis"
 
 const charts = { AreaChart, BarChart, DonutChart, LineChart }
 
@@ -90,13 +90,15 @@ export default function Live() {
   useLayoutEffect(() => {
     window.update = setState
   }, [])
-  const { chart, value, series, width = 460, ...props } = state ?? {}
+  const { chart, value, series, width = 460, direction = "ltr", ...props } = state ?? {}
   const Chart = charts[chart]
   const columns = chart === "DonutChart" ? { value } : { series }
   return (
     <div style={{ width }}>
       <button>Outside</button>
-      {Chart && <Chart title="Live" category="t" locale="en-US" {...columns} {...props} />}
+      <DirectionProvider direction={direction}>
+        {Chart && <Chart title="Live" category="t" locale="en-US" {...columns} {...props} />}
+      </DirectionProvider>
     </div>
   )
 }`;
@@ -605,10 +607,7 @@ const tooltipFaults = (frame: Frame) =>
     if (!tooltip) return ["closed"];
     const box = tooltip.getBoundingClientRect();
     const faults: string[] = [];
-    // An unbroken name in the legend or the table can make the page wider, and focus then scrolls it.
-    const left = box.left + window.scrollX;
-    const right = box.right + window.scrollX;
-    if (left < 0 || right > document.documentElement.clientWidth) faults.push(`off screen: ${left} to ${right}`);
+    if (box.left < 0 || box.right > document.documentElement.clientWidth) faults.push(`off screen: ${box.left} to ${box.right}`);
     const range = document.createRange();
     range.selectNodeContents(tooltip);
     for (const text of range.getClientRects()) {
@@ -673,6 +672,127 @@ for (const [kind, name] of Object.entries(LONG_NAMES)) {
     });
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Long names in the legend                                             */
+/* ------------------------------------------------------------------ */
+
+/** What is wrong with the legend: parts of it outside the chart or over the plot, a lost swatch, or a page that scrolls sideways. */
+const legendFaults = (frame: Frame) =>
+  frame.evaluate(([plotArea, pie, axisLabels]) => {
+    const faults: string[] = [];
+    const page = document.documentElement;
+    if (page.scrollWidth > page.clientWidth) faults.push(`page is ${page.scrollWidth}px wide`);
+    const legend = document.querySelector("[data-slot=chart-legend]");
+    const plot = document.querySelector(`${plotArea}, ${pie}`)?.getBoundingClientRect();
+    if (!legend || !plot) return [...faults, "not drawn"];
+    const chart = document.querySelector("[data-slot=chart]")!.getBoundingClientRect();
+    const outside = (box: DOMRect) =>
+      box.left < chart.left - 0.5 || box.right > chart.right + 0.5 || box.top < chart.top - 0.5 || box.bottom > chart.bottom + 0.5;
+
+    const range = document.createRange();
+    for (const item of legend.querySelectorAll("[data-slot=chart-legend-item]")) {
+      range.selectNodeContents(item);
+      if ([...range.getClientRects()].some(outside)) faults.push("outside the chart");
+      const mark = item.querySelector("svg, .rounded-xs")!.getBoundingClientRect();
+      const text = document.createTreeWalker(item, NodeFilter.SHOW_TEXT).nextNode()!;
+      range.selectNodeContents(text);
+      const line = range.getClientRects()[0]!;
+      const middle = (mark.top + mark.bottom) / 2;
+      if (outside(mark) || mark.width < 8) faults.push("no swatch");
+      if (middle < line.top || middle > line.bottom) faults.push("swatch is not beside the first line");
+      if (mark.right > line.left && mark.left < line.right) faults.push("swatch is over the name");
+    }
+    for (const value of legend.querySelectorAll("[data-slot=chart-legend-value]")) {
+      if (value.getBoundingClientRect().height > 20) faults.push("broken value");
+    }
+
+    const box = legend.getBoundingClientRect();
+    const apart = box.right <= plot.left + 1 || box.left >= plot.right - 1 || box.bottom <= plot.top + 1 || box.top >= plot.bottom - 1;
+    if (!apart) faults.push("over the plot");
+    const names = document.querySelectorAll(axisLabels).length;
+    const horizontal = document.querySelector("[data-names=side]") !== null;
+    // Names of horizontal bars take a third of the chart, and the legend may take more.
+    if (plot.width < (horizontal ? 40 : 80) || plot.height < 80) faults.push(`plot is ${plot.width} by ${plot.height}`);
+    if (horizontal && names !== 6) faults.push(`${names} of 6 bars have a name`);
+    return faults;
+  }, [PLOT_AREA, PIE, Y_AXIS_LABELS] as const);
+
+const POSITIONS = ["top", "bottom", "start", "end"];
+
+for (const [kind, name] of Object.entries(LONG_NAMES)) {
+  for (const direction of ["ltr", "rtl"]) {
+    test(`a legend of long names stays in the chart: ${kind}, ${direction}`, async ({ page }) => {
+      test.slow();
+      const { frame, update } = await openLive(page);
+      const iframe = page.getByTestId("playground-iframe");
+      await frame.evaluate((dir) => (document.documentElement.dir = dir), direction);
+      const data = [1, 2, 3, 4, 5, 6].map((n) => ({ t: `t${n}`, long: `${name} ${n}`, v: 1240 * n, w: 1240, x: 620 }));
+      const series = [{ key: "v", label: name }, { key: "w", label: `${name} 2` }, { key: "x", label: "Short" }];
+      const charts: LiveProps[] = [
+        { chart: "BarChart", series, data },
+        { chart: "BarChart", series, data, orientation: "horizontal", category: "long", "data-names": "side" },
+        { chart: "LineChart", series, data },
+        { chart: "AreaChart", series, data, patterns: true },
+        { chart: "DonutChart", value: "v", data: data.slice(0, 5), category: "long" },
+      ];
+      for (const screen of [320, 390, 768]) {
+        await iframe.evaluate((element, width) => (element.style.cssText = `width:${width}px;min-width:0;max-width:none`), screen);
+        for (const legend of POSITIONS) {
+          for (const props of charts) {
+            const where = `${screen}px, ${props.chart} ${props.orientation ?? ""}, ${legend}`;
+            await update({ ...props, legend, direction, width: "100%", key: where });
+            await expect.poll(() => legendFaults(frame), where).toEqual([]);
+          }
+        }
+      }
+    });
+  }
+}
+
+// The names wrap onto more lines without any new props, and the plot must make room.
+test("a legend that wraps when the chart gets narrower leaves the plot", async ({ page }) => {
+  test.slow();
+  const { frame, update } = await openLive(page);
+  const iframe = page.getByTestId("playground-iframe");
+  const data = live([1, 2, 3, 4]);
+  const series = [{ key: "v", label: LONG_NAMES.words }, { key: "w", label: LONG_NAMES.word }];
+  for (const props of [{ chart: "BarChart", series }, { chart: "LineChart", series }, { chart: "DonutChart", value: "v" }]) {
+    for (const legend of POSITIONS) {
+      const rows = props.chart === "DonutChart" ? data.map((row) => ({ ...row, t: `${LONG_NAMES.word} ${row.t}` })) : data;
+      await update({ ...props, data: rows, legend, width: "100%", key: `${props.chart} ${legend}` });
+      for (const screen of [768, 320, 768]) {
+        await iframe.evaluate((element, width) => (element.style.cssText = `width:${width}px;min-width:0;max-width:none`), screen);
+        await expect.poll(() => legendFaults(frame), `${props.chart}, ${legend}, ${screen}px`).toEqual([]);
+        // Settled: the legend, the plot and the chart's height don't keep changing each other.
+        const changes = await frame.evaluate(async () => {
+          const frames = (count: number) =>
+            new Promise<void>((done) => (count ? requestAnimationFrame(() => frames(count - 1).then(done)) : done()));
+          await frames(5);
+          let changes = 0;
+          const observer = new MutationObserver((records) => (changes += records.length));
+          observer.observe(document.querySelector("[data-slot=chart]")!, { subtree: true, childList: true, characterData: true, attributes: true });
+          await frames(10);
+          observer.disconnect();
+          return changes;
+        });
+        expect(changes, `${props.chart}, ${legend}, ${screen}px`).toBe(0);
+      }
+    }
+  }
+});
+
+test("a legend of short names takes one line, and the chart keeps its height", async ({ page }) => {
+  const { frame, update } = await openLive(page);
+  const heights = () =>
+    frame.evaluate(() => ["chart", "chart-legend"].map((slot) => document.querySelector<HTMLElement>(`[data-slot=${slot}]`)!.offsetHeight));
+  for (const orientation of ["vertical", "horizontal"]) {
+    for (const legend of ["top", "bottom"]) {
+      await update({ chart: "BarChart", orientation, series: ["v", "w"], data: live([1, 2, 3]), legend, width: 256 });
+      await expect.poll(heights).toEqual([256, 28]);
+    }
+  }
+});
 
 /* ------------------------------------------------------------------ */
 /* Reference lines                                                      */
