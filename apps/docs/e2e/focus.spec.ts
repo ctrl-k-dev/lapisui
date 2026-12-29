@@ -75,3 +75,32 @@ test("a slider is named and focused by its label's htmlFor", async ({ page }) =>
   await page.keyboard.press("Tab");
   await expect(page.getByRole("slider", { name: "Price range maximum", exact: true })).toBeFocused();
 });
+
+test("a disabled radio group is not a tab stop until it is enabled again", async ({ page }) => {
+  await gotoReady(page, "/components/radio-group");
+  const group = page.getByRole("group", { name: "Density" }).first().getByRole("radiogroup");
+  const radio = (name: string) => group.getByRole("radio", { name });
+  // Focus on the text before the group, so the next Tab goes into it or past it.
+  const tabIntoGroup = async () => {
+    await page.locator("[data-slot=field-legend]", { hasText: "Density" }).first().click();
+    await page.keyboard.press("Tab");
+  };
+  const disabled = page.getByRole("switch", { name: "Disabled", exact: true }).first();
+
+  await tabIntoGroup();
+  await expect(radio("Comfortable")).toBeFocused();
+
+  await disabled.click();
+  await expect(group).toHaveAttribute("aria-disabled", "true");
+  await expect(radio("Comfortable")).toBeDisabled();
+  await tabIntoGroup();
+  await expect(page.locator(":focus")).toHaveCount(1);
+  await expect(group.locator(":focus")).toHaveCount(0);
+
+  await disabled.click();
+  await tabIntoGroup();
+  await expect(radio("Comfortable")).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(radio("Compact")).toBeFocused();
+  await expect(radio("Compact")).toBeChecked();
+});

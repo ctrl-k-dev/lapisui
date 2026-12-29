@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-29T13:42:06.103Z",
+ "generatedAt": "2026-12-29T14:47:18.745Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.10.0"
@@ -11205,9 +11205,9 @@
     "aria": [
      "`RadioGroup` renders `role=\"radiogroup\"` with `aria-required`, `aria-disabled` and `aria-readonly` reflecting its props.",
      "Each `RadioGroupItem` is a `<span role=\"radio\">` with `aria-checked`, plus a hidden `<input type=\"radio\">` that carries the `id` and submits the value.",
-     "Roving `tabIndex`: only one radio is in the tab order at a time, so the group is a single tab stop.",
+     "Roving `tabIndex`: only one radio is in the tab order at a time, so the group is a single tab stop. A disabled group leaves the tab order.",
      "`FieldSet`/`FieldLegend` render `<fieldset>`/`<legend>`, which name the group. Alternatively pass `aria-labelledby` to `RadioGroup`.",
-     "Disabled items are skipped by arrow-key navigation."
+     "Disabled items are skipped by arrow-key navigation. If the checked item is the disabled one, Tab still lands on it, so the rest of the group stays reachable."
     ],
     "notes": [
      "WCAG 1.3.1 Info and Relationships: the question must be programmatically tied to the options, via `FieldLegend` or `aria-labelledby`.",
@@ -18435,7 +18435,7 @@
   {
    "id": "accessibility/widget-name",
    "title": "Sliders, radio groups, progress bars and meters need a name",
-   "summary": "`Progress` and `Meter` take a `ProgressLabel`/`MeterLabel` or `aria-label`. `RadioGroup` takes `aria-labelledby`, `aria-label` or a surrounding `FieldSet` with `FieldLegend`. `Slider` takes `aria-label`, `aria-labelledby` or a `FieldLabel htmlFor` matching its `id`. An `aria-hidden` `Progress` or `Meter` needs no name; a `Slider` also has to be `disabled`.",
+   "summary": "`Progress` and `Meter` take a `ProgressLabel`/`MeterLabel` or `aria-label`. `RadioGroup` takes `aria-labelledby`, `aria-label` or a surrounding `FieldSet` with `FieldLegend`. `Slider` takes `aria-label`, `aria-labelledby` or a `FieldLabel htmlFor` matching its `id`. An `aria-hidden` `Progress` or `Meter` needs no name; a `Slider` or `RadioGroup` also has to be `disabled`.",
    "severity": "error",
    "category": "accessibility",
    "checks": [

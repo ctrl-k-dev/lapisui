@@ -57,6 +57,56 @@ describe("RadioGroup", () => {
     expect(screen.getByRole("radio", { name: "Pro" })).toHaveAttribute("aria-checked", "false");
   });
 
+  it("leaves the tab order while the group is disabled, and says it is disabled", async () => {
+    const user = userEvent.setup();
+    const page = (disabled: boolean) => (
+      <>
+        <button>Before</button>
+        {ui({ defaultValue: "pro", disabled })}
+        <button>After</button>
+      </>
+    );
+    const { rerender } = render(page(true));
+    expect(screen.getByRole("radiogroup")).toHaveAttribute("aria-disabled", "true");
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio).toHaveAttribute("tabindex", "-1");
+      expect(radio).toHaveAttribute("aria-disabled", "true");
+    }
+    await user.tab();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "After" })).toHaveFocus();
+
+    rerender(page(false));
+    await user.tab({ shift: true });
+    expect(screen.getByRole("radio", { name: "Pro" })).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("radio", { name: "Team" })).toHaveFocus();
+  });
+
+  it.each([
+    { name: "first", disabled: "free", defaultValue: undefined, lands: "Pro", next: "Team" },
+    { name: "checked", disabled: "pro", defaultValue: "pro", lands: "Pro", next: "Team" },
+  ])("stays reachable when only the $name item is disabled", async ({ disabled, defaultValue, lands, next }) => {
+    const user = userEvent.setup();
+    render(
+      <RadioGroup aria-label="Plan" defaultValue={defaultValue}>
+        {["Free", "Pro", "Team"].map((label) => (
+          <RadioGroupItem
+            key={label}
+            value={label.toLowerCase()}
+            aria-label={label}
+            disabled={label.toLowerCase() === disabled}
+          />
+        ))}
+      </RadioGroup>,
+    );
+    await user.tab();
+    expect(screen.getByRole("radio", { name: lands })).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("radio", { name: next })).toHaveFocus();
+    expect(screen.getByRole("radio", { name: next })).toHaveAttribute("aria-checked", "true");
+  });
+
   it("has no axe violations", async () => {
     const { container } = render(ui({ defaultValue: "free" }));
     await expectNoAxeViolations(container);
