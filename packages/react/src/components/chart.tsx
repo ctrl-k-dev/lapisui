@@ -392,6 +392,7 @@ function ChartTooltipContent({
   labelFormatter,
   labelClassName,
   formatter,
+  valueFormatter,
   color,
   nameKey,
   labelKey,
@@ -402,6 +403,12 @@ function ChartTooltipContent({
     indicator?: "line" | "dot" | "dashed"
     nameKey?: string
     labelKey?: string
+    /**
+     * Formats each numeric value and leaves the rest of the row alone.
+     * `formatter` replaces the whole row and wins when both are set.
+     * @default toLocaleString
+     */
+    valueFormatter?: (value: number) => React.ReactNode
   } & Omit<
     RechartsPrimitive.DefaultTooltipContentProps<
       TooltipValueType,
@@ -510,7 +517,8 @@ function ChartTooltipContent({
                     <div
                       className={cn(
                         "flex flex-1 justify-between leading-none",
-                        nestLabel ? "items-end" : "items-center"
+                        nestLabel ? "items-end" : "items-center",
+                        valueFormatter && "gap-4"
                       )}
                     >
                       <div className="grid gap-1.5">
@@ -522,7 +530,7 @@ function ChartTooltipContent({
                       {item.value != null && (
                         <span className="font-mono font-medium text-foreground tabular-nums">
                           {typeof item.value === "number"
-                            ? item.value.toLocaleString()
+                            ? (valueFormatter?.(item.value) ?? item.value.toLocaleString())
                             : String(item.value)}
                         </span>
                       )}
@@ -545,9 +553,16 @@ function ChartLegendContent({
   payload,
   verticalAlign = "bottom",
   nameKey,
+  orientation = "horizontal",
 }: React.ComponentProps<"div"> & {
   hideIcon?: boolean
   nameKey?: string
+  /**
+   * `vertical` stacks the items in a list, for a legend beside the plot. Use
+   * it with `layout="vertical"` and `align` on `ChartLegend`.
+   * @default "horizontal"
+   */
+  orientation?: "horizontal" | "vertical"
 } & RechartsPrimitive.DefaultLegendContentProps) {
   const { config, patterns } = useChart()
 
@@ -558,8 +573,12 @@ function ChartLegendContent({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center justify-center gap-x-4 gap-y-1",
-        verticalAlign === "top" ? "pb-3" : "pt-3",
+        orientation === "vertical"
+          ? "flex flex-col items-start gap-2"
+          : [
+              "flex flex-wrap items-center justify-center gap-x-4 gap-y-1",
+              verticalAlign === "top" ? "pb-3" : "pt-3",
+            ],
         className
       )}
     >

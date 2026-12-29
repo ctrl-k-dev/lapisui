@@ -1,11 +1,11 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from "react"
 import { BarChart3Icon, BoxIcon, ChevronLeftIcon, ChevronRightIcon, GemIcon, LayoutDashboardIcon, LogOutIcon, MenuIcon, PanelLeftIcon, SearchIcon, SearchXIcon, SettingsIcon, ShoppingCartIcon, TrendingDownIcon, TrendingUpIcon, UserIcon, UsersIcon } from "lucide-react"
-import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts"
 
 import {
   Avatar,
   AvatarFallback,
   Badge,
+  BarChart,
   Breadcrumb,
   BreadcrumbItem,
   BreadcrumbLink,
@@ -20,14 +20,6 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-  type ChartConfig,
-  ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
-  chartMarkers,
-  chartPattern,
-  ChartTooltip,
-  ChartTooltipContent,
   Checkbox,
   CommandDialog,
   CommandEmpty,
@@ -50,6 +42,7 @@ import {
   Field,
   FieldLabel,
   Kbd,
+  LineChart,
   Separator,
   Sheet,
   SheetContent,
@@ -90,19 +83,24 @@ const KPIS = [
   { label: "Active customers", value: "9,612", delta: "+4.6%", up: true, note: "vs. 9,190 in May" },
 ]
 
-const REVENUE = [["Jan", 41, 22], ["Feb", 44, 21], ["Mar", 52, 24], ["Apr", 49, 27], ["May", 55, 26], ["Jun", 61, 29]]
-  .map(([month, online, retail]) => ({ month, online, retail }))
-const revenueConfig = {
-  online: { label: "Online", color: "var(--chart-1)" },
-  retail: { label: "Retail", color: "var(--chart-2)" },
-} satisfies ChartConfig
+const REVENUE = [
+  { month: "Jan", online: 41, retail: 22 },
+  { month: "Feb", online: 44, retail: 21 },
+  { month: "Mar", online: 52, retail: 24 },
+  { month: "Apr", online: 49, retail: 27 },
+  { month: "May", online: 55, retail: 26 },
+  { month: "Jun", online: 61, retail: 29 },
+]
 
-const ACTIVE = [[18, 6.1, 3.2], [19, 6.4, 3.5], [20, 6.2, 3.9], [21, 6.8, 4.1], [22, 7.1, 4.0], [23, 7.0, 4.6], [24, 7.4, 4.9]]
-  .map(([week, web, mobile]) => ({ week: `W${week}`, web, mobile }))
-const activeConfig = {
-  web: { label: "Web", color: "var(--chart-1)", marker: "circle" },
-  mobile: { label: "Mobile app", color: "var(--chart-2)", marker: "square" },
-} satisfies ChartConfig
+const ACTIVE = [
+  { week: "W18", web: 6.1, mobile: 3.2 },
+  { week: "W19", web: 6.4, mobile: 3.5 },
+  { week: "W20", web: 6.2, mobile: 3.9 },
+  { week: "W21", web: 6.8, mobile: 4.1 },
+  { week: "W22", web: 7.1, mobile: 4.0 },
+  { week: "W23", web: 7.0, mobile: 4.6 },
+  { week: "W24", web: 7.4, mobile: 4.9 },
+]
 
 type Status = "Fulfilled" | "Processing" | "Cancelled"
 const CUSTOMERS = ["Olivia Martin", "Jackson Lee", "Isabella Nguyen", "William Kim", "Sofia Davis", "Liam Johnson"]
@@ -340,32 +338,22 @@ export default function DashboardExample() {
                 </Field>
               }
             >
-              <ChartContainer config={revenueConfig} aria-label="Revenue by channel" patterns={patterns} className="h-64 w-full">
-                <BarChart data={REVENUE} margin={{ left: 0, right: 8 }}>
-                  <CartesianGrid vertical={false} />
-                  <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
-                  <YAxis tickLine={false} axisLine={false} width={32} tickFormatter={(v) => `$${v}K`} />
-                  <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
-                  <ChartLegend itemSorter={null} content={<ChartLegendContent />} />
-                  {(["online", "retail"] as const).map((key) => (
-                    <Bar key={key} dataKey={key} fill={patterns ? chartPattern(key) : `var(--color-${key})`} radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false} />
-                  ))}
-                </BarChart>
-              </ChartContainer>
+              <BarChart
+                aria-label="Revenue by channel"
+                data={REVENUE}
+                category="month"
+                series={[{ key: "online", label: "Online" }, { key: "retail", label: "Retail" }]}
+                valueFormat={(v) => `$${v}K`}
+                patterns={patterns}
+              />
             </ChartCard>
             <ChartCard title="Weekly active customers" description="Thousands, weeks 18 to 24. Mobile rose from 3.2K to 4.9K." loading={loading}>
-              <ChartContainer config={activeConfig} aria-label="Weekly active customers" className="h-64 w-full">
-                <LineChart data={ACTIVE} margin={{ left: 0, right: 12, top: 8 }}>
-                  <CartesianGrid vertical={false} />
-                  <XAxis dataKey="week" tickLine={false} axisLine={false} tickMargin={8} />
-                  <YAxis tickLine={false} axisLine={false} width={32} />
-                  <ChartTooltip content={<ChartTooltipContent indicator="line" />} />
-                  <ChartLegend itemSorter={null} content={<ChartLegendContent />} />
-                  {(["web", "mobile"] as const).map((key) => (
-                    <Line key={key} dataKey={key} type="monotone" stroke={`var(--color-${key})`} strokeWidth={2} strokeDasharray={key === "mobile" ? "6 3" : undefined} dot={chartMarkers[activeConfig[key].marker]} activeDot={chartMarkers[activeConfig[key].marker]} isAnimationActive={false} />
-                  ))}
-                </LineChart>
-              </ChartContainer>
+              <LineChart
+                aria-label="Weekly active customers"
+                data={ACTIVE}
+                category="week"
+                series={[{ key: "web", label: "Web" }, { key: "mobile", label: "Mobile app" }]}
+              />
             </ChartCard>
           </div>
 

@@ -24,6 +24,7 @@ Three modules handle light, dark and system themes:
 
 | Module | Exports | Notes |
 | --- | --- | --- |
+| `direction-provider` (`"use client"`) | `DirectionProvider` | Tells Lapis components the text direction. Use it with `dir="rtl"`: `<DirectionProvider direction="rtl">`. |
 | `theme-provider` (`"use client"`) | `ThemeProvider`, `useTheme`, `ThemeHtml`, `useHydrated` | Stores the choice in localStorage (`"lapis-theme"`), sets `light`/`dark` on `<html>`, follows the system setting while the choice is `"system"`, syncs across tabs, works in memory when storage is blocked. Server-safe. |
 | `theme-script` (server-safe, no JSX) | `ThemeScript`, `themeScript`, `getThemeScript`, `ThemeOptions`, `Theme`, `ResolvedTheme` | The inline script that sets the class before first paint. A fixed string per options, so a CSP can allow it by sha256. |
 | `theme-switch` (`"use client"`) | `ThemeSwitch` | Light / dark / system `ToggleGroup`. Takes translated `label` and `labels` only. |

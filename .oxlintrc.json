@@ -36,7 +36,8 @@
     {
       // The library defines the components, so restyling rules are off inside it.
       // Components may tune token opacity per theme (dark:bg-input/30).
-      "files": ["packages/react/src/components/**"],
+      // chart-frame is the shared body of the bar, line, area and donut chart components.
+      "files": ["packages/react/src/components/**", "packages/react/src/lib/chart-frame.tsx"],
       "rules": {
         "shadcn/no-restyle": "off",
         "shadcn/no-arbitrary-values": "off",

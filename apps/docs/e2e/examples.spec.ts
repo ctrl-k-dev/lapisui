@@ -146,7 +146,8 @@ test.describe("examples @375", () => {
 test.describe("example interactions", () => {
   test("dashboard: tabs filter orders, empty state, selection, pagination, loading", async ({ page }) => {
     await gotoExample(page, "dashboard");
-    const table = page.getByRole("table");
+    // The charts carry hidden data tables too; the orders table is the one captioned "… orders, page N of M".
+    const table = page.getByRole("table", { name: /orders, page/ });
     await expect(page.getByText("1–5 of 12 orders")).toBeVisible();
     await page.getByRole("button", { name: "Next" }).click();
     await expect(page.getByText("6–10 of 12 orders")).toBeVisible();

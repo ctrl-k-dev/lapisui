@@ -1,0 +1,206 @@
+import { useEffect, useState } from "react"
+
+import { BarChart } from "@ctrl-k/lapis-react/components/bar-chart"
+
+import {
+  LANGUAGES,
+  LEGEND_OPTIONS,
+  LEGEND_TYPE,
+  PROMISES,
+  PROMISE_STATES,
+  SHARED_ARIA,
+  SHARED_KEYBOARD,
+  VISITORS,
+  dataCode,
+  legendProp,
+  legendValue,
+  type PromiseState,
+} from "../chart-data"
+import { control, defineComponent, defineScenario, expr, jsx } from "../define"
+
+const LEGEND_DESCRIPTION = "Where the legend goes, or `false` for none. `start` and `end` follow the direction set by `DirectionProvider`. By default it is at the bottom when there are two or more series."
+
+function PromiseDemo({ state, retry }: { state: PromiseState; retry: boolean }) {
+  // `stale` starts from rows, then a refresh is rejected.
+  const [data, setData] = useState(state === "stale" ? VISITORS : PROMISES[state])
+  useEffect(() => {
+    if (state === "stale") void Promise.resolve().then(() => setData(PROMISES.stale))
+  }, [state])
+  return (
+    <div className="w-full max-w-xl">
+      <BarChart
+        title="Monthly visitors"
+        description="New visitors rose from 1,240 in January to 2,050 in June."
+        data={data}
+        category="month"
+        series={["new", "returning"]}
+        onRetry={retry ? () => setData(Promise.resolve(VISITORS)) : undefined}
+      />
+    </div>
+  )
+}
+
+export const barChartDoc = defineComponent({
+  slug: "bar-chart",
+  name: "Bar chart",
+  description: "Compares amounts across categories. Give it rows and the names of the columns.",
+  category: "Data display",
+  tags: ["chart", "bar", "column", "graph", "data visualization", "dataviz", "stacked", "horizontal", "promise", "live", "recharts"],
+  importPath: "@ctrl-k/lapis",
+  subpath: "bar-chart",
+  imports: ["BarChart"],
+  usage: [
+    "Use a bar chart to compare amounts across categories. For change over time use `LineChart`; for a total split into parts over time use `AreaChart`.",
+    "Pass `data`, the `category` column and the `series` columns to draw. A series is a key, or `{ key, label, tone }` when it needs a label or a fixed color. Labels default to the key in sentence case.",
+    "Colors follow the series in order, from `--chart-1` to `--chart-5`. Pin `tone` when a filter can remove a series, so the others keep their colors. With more than five series the extra ones are gray: group them or split the chart.",
+    "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
+    "Use `orientation=\"horizontal\"` for long category names or a ranking. Names past 24 characters are shortened on the axis; the tooltip and the table have them in full.",
+    "Use `stacked` to show a total split into parts. Use `valueLabels` to write each bar's value, or the total of each stack, and leave it off when the axis is enough.",
+    "Turn on `patterns` when the chart is printed in grayscale or read by people who can't tell the colors apart.",
+    "To draw from a request, pass a promise for the rows as `data`. The chart draws the loading, error and empty states at the same size, so the page doesn't jump. A new promise keeps the last rows on screen until it settles.",
+    "Keep the promise stable: hold it in state or `useMemo`, or get it from a loader or a Server Component. `data={fetchRows()}` would start a request on every render of the parent.",
+    "A promise can't run again, so Retry shows only when you pass `onRetry`. Answer it by passing a new promise.",
+    "With TanStack Query, pass `data={query.data}`. While it is `undefined` the chart shows its skeleton, and each refetch redraws it. It can't tell the chart about an error, so check `query.isError` yourself.",
+    "In a right-to-left page, set `dir=\"rtl\"` and wrap the app in `<DirectionProvider direction=\"rtl\">`, so a legend at `start` is on the right.",
+    "For live data, keep the rows in state and pass a new array for each update. The app owns the subscription and how many rows to keep. An array changed in place is not redrawn.",
+    "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows: position them by category and value. For any other chart, compose `Chart` yourself.",
+  ],
+  anatomy: [
+    { name: "BarChart", description: "A `<figure>` with the title, description, legend and a hidden data table around a Recharts bar chart. It is one component: there are no parts to compose." },
+  ],
+  scenarios: [
+    defineScenario({
+      id: "default",
+      name: "Bar chart",
+      description: "Monthly visitors split into new and returning, grouped or stacked.",
+      controls: [
+        control.select("legend", "Legend", LEGEND_OPTIONS, "bottom", {
+          description: LEGEND_DESCRIPTION,
+          propType: LEGEND_TYPE,
+        }),
+        control.boolean("stacked", "Stacked", false, {
+          description: "Stack the series into one bar per category.",
+          propType: "boolean",
+        }),
+        control.boolean("patterns", "Patterns", false, {
+          description: "Fill each series with a texture as well as a color.",
+          propType: "boolean",
+        }),
+      ],
+      render: (p) => (
+        <div className="w-full max-w-xl">
+          <BarChart
+            title="Monthly visitors"
+            description="New visitors rose from 1,240 in January to 2,050 in June."
+            data={VISITORS}
+            category="month"
+            series={["new", "returning"]}
+            legend={legendValue(p.legend)}
+            stacked={p.stacked}
+            patterns={p.patterns}
+          />
+        </div>
+      ),
+      code: (p) =>
+        [
+          dataCode("visitors", VISITORS),
+          "",
+          jsx("BarChart", {
+            title: "Monthly visitors",
+            description: "New visitors rose from 1,240 in January to 2,050 in June.",
+            data: expr("visitors"),
+            category: "month",
+            series: expr(`["new", "returning"]`),
+            legend: legendProp(p.legend),
+            stacked: p.stacked,
+            patterns: p.patterns,
+          }),
+        ].join("\n"),
+    }),
+    defineScenario({
+      id: "horizontal",
+      name: "Horizontal",
+      description: "Categories ranked by value, one series, with the value at each bar's tip.",
+      controls: [
+        control.boolean("valueLabels", "Value labels", true, {
+          description: "Write each bar's value at its end, or the total at the end of each stack.",
+          propType: "boolean",
+        }),
+      ],
+      render: (p) => (
+        <div className="w-full max-w-xl">
+          <BarChart
+            title="Repositories by primary language"
+            description="TypeScript leads with 412 repositories, then Python with 318."
+            data={LANGUAGES}
+            category="language"
+            series={[{ key: "repos", label: "Repositories" }]}
+            orientation="horizontal"
+            valueLabels={p.valueLabels}
+          />
+        </div>
+      ),
+      code: (p) =>
+        [
+          dataCode("languages", LANGUAGES),
+          "",
+          jsx("BarChart", {
+            title: "Repositories by primary language",
+            description: "TypeScript leads with 412 repositories, then Python with 318.",
+            data: expr("languages"),
+            category: "language",
+            series: expr(`[{ key: "repos", label: "Repositories" }]`),
+            orientation: "horizontal",
+            valueLabels: p.valueLabels,
+          }),
+        ].join("\n"),
+    }),
+    defineScenario({
+      id: "promise",
+      name: "From a promise",
+      description: "Pass a promise for the rows. Pick a state to see what the chart draws: a skeleton, a message with Retry, an empty message, the last rows with a failed refresh, or the rows. Retry passes a promise that works.",
+      controls: [
+        control.select("data", "Promise", PROMISE_STATES, "stale", {
+          description:
+            "The rows, or a promise for them. Here a fixed promise for each state. When a new promise is rejected (stale), the chart keeps the last rows and shows the message below them.",
+          propType: "readonly T[] | PromiseLike<readonly T[]>",
+        }),
+        control.boolean("onRetry", "On retry", true, {
+          description: "Called by the Retry button, which shows only with this prop. Pass a new promise in response.",
+          propType: "() => void",
+        }),
+      ],
+      render: (p) => <PromiseDemo key={p.data} state={p.data} retry={p.onRetry} />,
+      code: (p) =>
+        [
+          dataCode("rows", VISITORS),
+          "// Your request. It returns a promise for the rows.",
+          "const fetchVisitors = async () => rows",
+          "// In state, so a render doesn't start another request.",
+          "const [visitors, setVisitors] = useState(fetchVisitors)",
+          "",
+          jsx("BarChart", {
+            title: "Monthly visitors",
+            description: "New visitors rose from 1,240 in January to 2,050 in June.",
+            data: expr("visitors"),
+            category: "month",
+            series: expr(`["new", "returning"]`),
+            onRetry: p.onRetry ? expr("() => setVisitors(fetchVisitors())") : undefined,
+          }),
+        ].join("\n"),
+    }),
+  ],
+  a11y: {
+    keyboard: SHARED_KEYBOARD,
+    aria: [
+      ...SHARED_ARIA,
+      "Bars carry no entry animation, so there is nothing to disable for reduced motion.",
+    ],
+    notes: [
+      "WCAG 1.1.1 Non-text Content: the hidden table gives the same rows as text. You still write the takeaway in `description`.",
+      "WCAG 1.4.1 Use of Color: set `patterns` to add a texture to each series. A single series needs no legend.",
+      "WCAG 1.4.11 Non-text Contrast: the `--chart-1` to `--chart-5` colors reach 3:1 against the background in both themes. The extra series beyond five use `--muted-foreground`.",
+      "WCAG 4.1.3 Status Messages: loading is announced politely and an error with `role=\"alert\"`.",
+    ],
+  },
+})

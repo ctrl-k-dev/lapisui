@@ -3,9 +3,12 @@ import { gotoReady } from "./helpers";
 
 // Needs a real browser: the outline comes from :focus-visible and Recharts
 // decides which SVG elements take a tab stop.
-for (const scenario of ["default", "line", "area", "pie-donut", "cvd-safe", "horizontal-bar"]) {
-  test(`chart/${scenario}: one named tab stop, outlined even after Escape`, async ({ page }) => {
-    await gotoReady(page, `/preview/chart/${scenario}?theme=light`);
+for (const path of [
+  ...["default", "line", "area", "pie-donut", "cvd-safe", "horizontal-bar"].map((scenario) => `chart/${scenario}`),
+  ...["bar", "line", "area", "donut"].map((type) => `${type}-chart/default`),
+]) {
+  test(`${path}: one named tab stop, outlined even after Escape`, async ({ page }) => {
+    await gotoReady(page, `/preview/${path}?theme=light`);
     const surface = page.getByRole("application");
     await expect(surface).toHaveAccessibleName(/\w/);
 

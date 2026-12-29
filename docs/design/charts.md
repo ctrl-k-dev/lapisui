@@ -1,0 +1,183 @@
+# Data-first charts
+
+Status: proposal. `BarChart`, `LineChart`, `AreaChart` and `DonutChart`: give a component rows (or a promise for them) and the names of the columns, and get a finished Lapis chart.
+
+## Problem
+
+`ChartContainer` is a theming wrapper around Recharts, so each chart is assembled by hand. For a two-series bar chart the caller writes a config with colour variables, a container, a Recharts chart with margins, a grid, two axes with four props each, a tooltip with its content, a legend with its content, and per-series marks that repeat the key, fill, radius and max size.
+
+Three things follow:
+
+- **Setup is most of the code.** The documented examples are mostly constants that are the same for every chart.
+- **The rules live in prose.** The Chart page asks for horizontal grid lines, 24px bars, colours in order, a second cue besides colour, and a text alternative. Nothing applies them, so each chart can differ.
+- **Fetching is left out.** Every chart backed by a request also hand-writes loading, error, retry and empty states, and has to keep the box the same size.
+
+## Goals
+
+1. A correct chart from `data`, `category` and `series`.
+2. Accept a promise as `data` and draw its states.
+3. A small, fixed set of options. If two Lapis charts look different, it is because the data or a documented option differs.
+4. Accessibility on by default: a name, a data table for screen readers, and a cue besides colour.
+5. No change to the existing `Chart*` parts. They stay as the way to build anything else.
+
+## Non-goals
+
+- A grammar of graphics, or a prop for every Recharts option.
+- Scatter, radar, combo and dual-axis charts, and sparklines. Compose those with `ChartContainer`.
+- Pivoting long rows (`{ time, service, value }`) into series, and true time axes. Left out until an app needs them.
+- Fetching, polling and subscriptions. The app owns the request and passes a promise or rows.
+- Brushing, zooming, and toggling series from the legend.
+
+## Assumptions to confirm
+
+- `data` is an array, a promise for one, or `undefined` while there is nothing yet. `undefined` is there for hooks that return rows rather than a promise, such as TanStack Query's `useQuery`.
+- `start` and `end` follow `DirectionProvider`, as the other Lapis components do. `dir="rtl"` alone does not move the legend. Lapis re-exports the provider from Base UI.
+- The names `BarChart`, `LineChart` and `AreaChart` match Recharts exports. That only matters in a file that imports both, where one needs an alias.
+
+## API
+
+```tsx
+<BarChart
+  title="Monthly visitors"
+  data={visitors}
+  category="month"
+  series={["new", "returning"]}
+/>
+
+<LineChart
+  title="p95 latency"
+  data={latency} // a promise, from state or a loader
+  onRetry={() => setLatency(fetchLatency())}
+  category="day"
+  series={["api", "search", "checkout"]}
+  legend="top"
+  valueFormat={{ style: "unit", unit: "millisecond" }}
+/>
+
+<DonutChart title="Visitors by browser" data={browsers} category="browser" value="visitors" />
+```
+
+### Shared props
+
+| Prop | Type | Default | Notes |
+|---|---|---|---|
+| `data` | `readonly T[] \| PromiseLike<readonly T[]>` | | Rows, or a promise for them. Keep it stable between renders. |
+| `onRetry` | `() => void` | | Called by the Retry button of a rejected promise. The button shows only with this prop. Pass a new promise in response. |
+| `category` | string key of `T` | | The column that names each point, bar or slice. |
+| `title` | `ReactNode` | | Shown above the chart and used as its name. In a Card with its own title, pass `aria-label` or `aria-labelledby` instead. A development warning fires when there is no name. |
+| `description` | `ReactNode` | | The takeaway, under the title. |
+| `legend` | `"top" \| "bottom" \| "start" \| "end" \| false` | `"bottom"` with two or more series, else `false` | `start` is on the right in a right-to-left page. |
+| `valueFormat` | `Intl.NumberFormatOptions \| (value: number) => string` | locale number | Tooltip, labels and table. The axis uses the same format, with compact notation (three significant digits) when options are given or by default. |
+| `categoryFormat` | `(value: T[category]) => string` | `String` | Axis, tooltip, legend (donut) and table. |
+| `locale` | `Intl.LocalesArgument` | runtime locale | |
+| `patterns` | `boolean` | `false` | Textured fills. Not on `LineChart`, which uses dashes and markers. |
+| `labels` | `{ loading, empty, error, retry }`, each `ReactNode`, and `truncated: (shown, total) => ReactNode` | English | For translation. `truncated` is the caption of a table that was cut short. |
+| `className` | `string` | | Layout of the root. |
+| `chartClassName` | `string` | `h-64 w-full` | Size of the plot. Every state uses it, so nothing jumps. |
+
+### `series` (bar, line, area)
+
+`series` is an array of column keys, or objects where a key needs more: `{ key, label?, tone? }`.
+
+- **Label:** the key in sentence case (`returningUsers` becomes "Returning users") unless given.
+- **Colour:** `tone` 1–5, else the position in the array. It maps to `--chart-N`. Pin `tone` when a filter can remove series, so the others keep their colours. An unpinned series whose position is already pinned by another takes the first free colour.
+- **More than five:** colours are never reused. Extra series are drawn in `--muted-foreground`, with a development warning that says to group them or split the chart.
+
+### Per chart
+
+| Component | Props |
+|---|---|
+| `BarChart` | `orientation="vertical" \| "horizontal"`, `stacked`, `valueLabels` (each bar's value, or the total of each stack) |
+| `LineChart` | `curve="smooth" \| "linear" \| "step"`, `markers` (default: on up to 30 points) |
+| `AreaChart` | `curve`, `stacked` (default `true`) |
+| `DonutChart` | `value` (instead of `series`), `variant="donut" \| "pie"`, `sliceLabels` (default `true`), `total` (`ReactNode` caption under the summed value, by default the `value` key in sentence case; `false` hides both) |
+
+`DonutChart` draws at most five slices. With more rows it keeps the four largest, in data order, and sums the rest into "Other" (`labels.other`, a string), drawn in `--muted-foreground` so it never takes a real category's colour. Up to five rows, a slice's colour follows its row. Rows without a value above zero get no slice; if none has one, the chart is empty. Its legend defaults to `"bottom"` with two or more slices. Slices under 3% are named by the legend rather than a label, unless the legend is off, and the total turns compact when it does not fit the hole.
+
+### Escape hatches
+
+1. `children` on the bar, line and area charts: Recharts elements drawn in the same chart, such as a `ReferenceLine`. They share the axes but not the rows, so position them by category and value. When category values repeat or are not strings, numbers or dates, the category axis counts rows from 0; dates are positioned by timestamp.
+2. `ChartContainer` and its parts, unchanged, for any other chart.
+
+### Promises
+
+| `data` | Chart |
+|---|---|
+| pending, nothing drawn before | Skeleton at the plot's size, with a `role="status"` label |
+| `undefined` | Skeleton, also after rows |
+| resolved with rows | The chart |
+| no rows | Empty message |
+| rejected, nothing drawn before | Message, and a Retry button if `onRetry` is given |
+| a new promise is pending | The last rows, with `aria-busy` on the figure |
+| the new promise is rejected | The last rows, and the message with Retry below them |
+
+- **Last rows** are what the chart drew last, from a promise or a plain array. An empty array counts: the empty message stays while the next promise is pending. To start again with a skeleton, such as for another project, give the chart a new `key`.
+- **`undefined` is loading.** `data={query.data}` shows the skeleton, then the rows, and redraws on each refetch. It carries no error, so without a check of `query.isError` a failed first request stays a skeleton. It clears the last rows; TanStack's `placeholderData: keepPreviousData` keeps them.
+- **Keep the promise stable.** Hold it in state or `useMemo`, or get it from a loader or a Server Component. `data={fetchRows()}` starts a request on every render of the parent.
+- **Order does not matter.** Only the current promise counts. One that was replaced is ignored, whenever it settles.
+- **Retry.** A promise can't run again, so the caller passes a new one from `onRetry`. Focus moves to the figure, because the button goes away.
+- **Errors** are shown, not reported. To log them, add a `catch` to the promise yourself.
+
+```tsx
+const [visitors, setVisitors] = useState(fetchVisitors)
+
+<BarChart
+  title="Monthly visitors"
+  data={visitors}
+  category="month"
+  series={["new", "returning"]}
+  onRetry={() => setVisitors(fetchVisitors())}
+/>
+```
+
+### Live updates
+
+The app owns the subscription or the polling, and decides how many rows to keep. It passes a new array (or promise) each time, and the chart redraws.
+
+```tsx
+const WINDOW = 60
+const [rows, setRows] = useState<Sample[]>([])
+
+useEffect(
+  () => subscribe((sample) => setRows((rows) => [...rows, sample].slice(-WINDOW))),
+  []
+)
+
+<LineChart title="Requests per second" data={rows} category="time" series={["api", "search"]} />
+```
+
+- **New array, every time.** `rows.push(sample)` changes the same array, so nothing is redrawn.
+- **Axes** fit the new values and labels.
+- **An open tooltip** shows the current row at its position. When the number of rows changes, it keeps its row number until the pointer moves.
+- **Colours** follow `series`, so they don't change with the rows. In a donut they follow the row, up to five rows. With more, the four largest can change and take each other's colours, so group the rows first.
+- **Markers** on a line go away past 30 rows. Set `markers` if the window crosses that.
+- **Focus and screen readers.** An update moves no focus and announces nothing. The table has the new rows.
+- **Cost.** One `LineChart` with three series, production build, sliding window, from the update to the painted frame: 17 ms at 100 rows (one frame), 23 ms at 500 and 35 ms at 1,000 (median, busy Apple silicon laptop, headless Chromium). At 1,000 rows, update a few times per second at most, or draw fewer rows.
+
+## Mechanism
+
+- **Files:** `components/{bar,line,area,donut}-chart.tsx`, over `lib/chart-frame.tsx` (figure, promise and its states, legend, table) and `lib/chart-data.ts` (pure: series, formats, donut folding). They render through the existing `ChartContainer`, `ChartTooltip` and `ChartLegend`.
+- **Internal keys:** series and slices are `s0`, `s1`… in the `ChartConfig`, and the rows are copied into `{ category, s0, s1… }` for Recharts. `ChartContainer` writes config keys into a `<style>` element and CSS variable names, so a column called `p95 (ms)` would break and a category from user data must never get there. Copying the rows, rather than reading the caller's through accessor functions, also keeps Recharts from reading dots in a column name as a path, and from spreading a column called `fill` or `style` into the marks, which it does with every row it draws.
+- **Promises:** the chart calls `then(onOk, onError)` once, in a layout effect, and never chains it, because `then` on a promise from a Server Component returns nothing. The answer is drawn with `flushSync`, so rows that are already there replace the skeleton before the first paint. On the server the skeleton is rendered. `use()` is not used, because an error would then need the caller's error boundary.
+- **Repeated categories:** Recharts looks up the hovered row by its category, so the tooltip would show the first "Mon" for every "Mon". The axis switches to row indexes when values repeat.
+- **Small additions to the parts:** `ChartTooltipContent` gets `valueFormatter`, and `ChartLegendContent` `orientation="vertical"`. Existing output is unchanged.
+- **Axis width:** Recharts' `width="auto"`, so callers don't measure labels. It is measured again when the ticks change, and when a font loads. Horizontal bars shorten category names past 24 characters on the axis; the tooltip and table have them in full. Value ticks use round steps (`niceTicks="snap125"`).
+- **Direction:** the plot is always drawn left to right, and only the legend and the text around it follow the page. SVG text anchors flip in a right-to-left page, which would put the axis labels over the plot.
+- **Donut size:** the radius comes from the container's width and height, not Recharts' plot area. The plot area depends on the legend's size, and the legend re-renders with the pie, so reading it there loops forever.
+
+## Accessibility
+
+- The root is a `<figure>`, named by `title`, `aria-label` or `aria-labelledby`.
+- The same rows are rendered as a visually hidden `<table>` with formatted values. It is capped at 100 rows and its caption says when it is cut short. This replaces a job the docs could only ask for.
+- Lines always differ by dash and, up to 30 points, by marker. The legend shows the marker, or a piece of the dashed line when there are no markers. Slices are labelled directly.
+- Retry is a Lapis `Button`. Loading is announced politely; an error uses `role="alert"`.
+- No entry animation.
+
+## Performance
+
+Each chart does one pass over the rows for each new `data`. "Live updates" has the cost of a redraw. Above that, cost is Recharts' and matches the composed version. Importing one chart must not pull in the others, and `Button` alone must still not pull in Recharts; `bundle-check.mjs` covers both.
+
+## Open questions
+
+1. **Growing windows.** While a live window fills up, a still pointer can end up over another row than the tooltip shows. Recharts only looks again when the pointer moves.
+2. **Chart page.** Its bar, line, area and donut examples are assembled by hand, although the four components now cover them. Should it send people to those first?

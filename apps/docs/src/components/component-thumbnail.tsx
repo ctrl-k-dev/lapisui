@@ -33,6 +33,10 @@ const MIN_HEIGHT_SCALE = 0.5
  */
 const OPTIONS: Partial<Record<string, ThumbnailOptions>> = {
   chart: { width: 480, minScale: 0.35 },
+  "area-chart": { width: 480, minScale: 0.35 },
+  "bar-chart": { width: 480, minScale: 0.35 },
+  "donut-chart": { width: 480, minScale: 0.35 },
+  "line-chart": { width: 480, minScale: 0.35 },
   "chat-panel": { width: 448 },
   empty: { width: 448 },
   "log-viewer": { width: 560 },

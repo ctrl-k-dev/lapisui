@@ -35,6 +35,7 @@ import { LintingPage } from "@/pages/guides/linting"
 import { McpPage } from "@/pages/guides/mcp"
 import { ThemingPage } from "@/pages/guides/theming"
 import { TypographyPage } from "@/pages/typography"
+import { inferImports } from "@/playground/example-module"
 import { registry } from "@/registry"
 import { defaultValues } from "@/registry/scenario"
 import type { ComponentDoc, Control } from "@/registry/types"
@@ -90,7 +91,9 @@ const REACT_HOOKS = ["useState", "useEffect", "useRef", "useMemo", "useCallback"
 export function importsFor(code: string): string {
   if (/^\s*import\s/m.test(code)) return ""
   const identifiers = new Set(code.match(/\b[A-Za-z_$][\w$]*\b/g) ?? [])
-  const fromLapis = [...identifiers].filter((name) => EXPORT_SET.has(name)).sort()
+  // `BarChart` and a few others are exported by Lapis and Recharts; a composed chart needs Recharts'.
+  const recharts = inferImports(code, []).find((line) => line.specifier === "recharts")?.names ?? []
+  const fromLapis = [...identifiers].filter((name) => EXPORT_SET.has(name) && !recharts.includes(name)).sort()
   const icons = [...new Set(code.match(/<([A-Z]\w*Icon)\b/g)?.map((tag) => tag.slice(1)) ?? [])]
     .filter((name) => !EXPORT_SET.has(name))
     .sort()
@@ -98,6 +101,7 @@ export function importsFor(code: string): string {
   const lines: string[] = []
   if (hooks.length) lines.push(`import { ${hooks.join(", ")} } from "react"`)
   if (icons.length) lines.push(`import { ${icons.join(", ")} } from "lucide-react"`)
+  if (recharts.length) lines.push(`import { ${recharts.join(", ")} } from "recharts"`)
   if (fromLapis.length) lines.push(`import { ${fromLapis.join(", ")} } from "@ctrl-k/lapis"`)
   return lines.join("\n")
 }

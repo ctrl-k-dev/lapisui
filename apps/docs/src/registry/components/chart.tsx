@@ -28,35 +28,17 @@ import {
   type ChartConfig,
 } from "@ctrl-k/lapis-react/components/chart"
 
+import { LANGUAGES, LATENCY, STORAGE, VISITORS, dataCode } from "../chart-data"
 import { control, defineComponent, defineScenario } from "../define"
 
 /* ------------------------------------------------------------------ */
 /* Sample data (static so previews are deterministic)                  */
 /* ------------------------------------------------------------------ */
 
-const VISITORS = [
-  { month: "Jan", new: 1240, returning: 860 },
-  { month: "Feb", new: 1380, returning: 920 },
-  { month: "Mar", new: 1610, returning: 1050 },
-  { month: "Apr", new: 1470, returning: 1180 },
-  { month: "May", new: 1820, returning: 1290 },
-  { month: "Jun", new: 2050, returning: 1420 },
-]
-
 const visitorsConfig = {
   new: { label: "New", color: "var(--chart-1)" },
   returning: { label: "Returning", color: "var(--chart-2)" },
 } satisfies ChartConfig
-
-const LATENCY = [
-  { day: "Mon", api: 182, search: 240, checkout: 310 },
-  { day: "Tue", api: 176, search: 228, checkout: 296 },
-  { day: "Wed", api: 205, search: 262, checkout: 288 },
-  { day: "Thu", api: 191, search: 251, checkout: 342 },
-  { day: "Fri", api: 168, search: 219, checkout: 305 },
-  { day: "Sat", api: 152, search: 197, checkout: 271 },
-  { day: "Sun", api: 148, search: 190, checkout: 264 },
-]
 
 const latencyConfig = {
   api: { label: "API", color: "var(--chart-1)", marker: "circle" },
@@ -66,15 +48,6 @@ const latencyConfig = {
 
 /** One dash pattern per line series, so lines differ by more than color. */
 const LATENCY_DASHES = { api: undefined, search: "6 3", checkout: "2 3" } as const
-
-const STORAGE = [
-  { quarter: "Q1 2025", images: 4.2, video: 6.1, documents: 1.8 },
-  { quarter: "Q2 2025", images: 4.8, video: 7.0, documents: 2.0 },
-  { quarter: "Q3 2025", images: 5.5, video: 8.4, documents: 2.1 },
-  { quarter: "Q4 2025", images: 6.1, video: 9.2, documents: 2.4 },
-  { quarter: "Q1 2026", images: 6.9, video: 10.5, documents: 2.6 },
-  { quarter: "Q2 2026", images: 7.4, video: 11.8, documents: 2.9 },
-]
 
 const storageConfig = {
   images: { label: "Images", color: "var(--chart-1)", marker: "circle" },
@@ -116,15 +89,6 @@ const ticketsConfig = {
   forum: { label: "Forum", color: "var(--chart-4)" },
   social: { label: "Social", color: "var(--chart-5)" },
 } satisfies ChartConfig
-
-const LANGUAGES = [
-  { language: "TypeScript", repos: 412 },
-  { language: "Python", repos: 318 },
-  { language: "Go", repos: 196 },
-  { language: "Rust", repos: 141 },
-  { language: "Java", repos: 87 },
-  { language: "Ruby", repos: 42 },
-]
 
 const languagesConfig = {
   repos: { label: "Repositories", color: "var(--chart-1)" },
@@ -258,9 +222,6 @@ const FIGURE_CODE = (title: string, summary: string, body: string) =>
     `</figure>`,
   ].join("\n")
 
-const dataCode = (name: string, rows: readonly object[]) =>
-  `const ${name} = [\n${rows.map((row) => `  ${JSON.stringify(row).replace(/"(\w+)":/g, "$1: ").replace(/,/g, ", ")},`).join("\n")}\n]`
-
 const configCode = (name: string, config: ChartConfig) =>
   `const ${name} = {\n${Object.entries(config)
     .map(([key, value]) => {
@@ -311,6 +272,7 @@ export const chartDoc = defineComponent({
     "type ChartConfig",
   ],
   usage: [
+    "Start with `BarChart`, `LineChart`, `AreaChart` or `DonutChart`. They take rows and the names of the columns, and apply the rules below for you. Use this page for charts they don't cover, or to compose a chart yourself. There is a page for each of the four.",
     "Compose Recharts primitives (`BarChart`, `LineChart`, `AreaChart`, `PieChart`) inside `ChartContainer`. It wraps them in a `ResponsiveContainer` and themes axes, grid and tooltip cursor.",
     "Describe every series once in a `ChartConfig`: a `label` for the tooltip and legend, and a `color`. `ChartContainer` turns each entry into a scoped `--color-<key>` variable, so marks use `fill=\"var(--color-desktop)\"`.",
     "Use the `--chart-1` to `--chart-5` tokens in order and never cycle them. They are five distinct hues, each at least 3:1 against the background in both themes. With more than five series, fold the tail into \"Other\" or split into small multiples.",
