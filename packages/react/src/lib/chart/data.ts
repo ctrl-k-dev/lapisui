@@ -195,6 +195,35 @@ export function buildRows(
   return rows
 }
 
+/**
+ * How a chart stacks its series. Bars put values below zero under the axis and
+ * the others on top of it (`apart`); areas add every value to the sum of the
+ * series before it (`running`).
+ */
+export type ChartStacking = "apart" | "running" | undefined
+
+/** The lowest and highest point that the marks reach, zero included, and whether there are any marks. */
+export function findExtent(rows: readonly ChartRow[], series: number, stacking: ChartStacking) {
+  let min = 0
+  let max = 0
+  let hasValues = false
+  for (const row of rows) {
+    let below = 0
+    let above = 0
+    for (let index = 0; index < series; index++) {
+      const value = row[`s${index}`] ?? 0
+      hasValues ||= row[`s${index}`] != null
+      if (stacking === "running") below = above += value
+      else if (!stacking) below = above = value
+      else if (value < 0) below += value
+      else above += value
+      if (below < min) min = below
+      if (above > max) max = above
+    }
+  }
+  return { min, max, hasValues }
+}
+
 /** The first column that has values but not one number, such as decimals sent as strings. */
 export function findTextColumn(data: readonly unknown[], keys: readonly string[]): string | undefined {
   return keys.find((key) => {

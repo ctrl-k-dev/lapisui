@@ -40,7 +40,7 @@ const AreaChart = /* @__PURE__ */ memoChart(function AreaChart<
   patterns = false,
   ...props
 }: AreaChartProps<T, C>) {
-  const chart = useCartesianChart<T, C>("AreaChart", props)
+  const chart = useCartesianChart<T, C>("AreaChart", props, stacked ? "running" : undefined)
   const { series, rows, format } = chart
   const gradientId = useChartId()
 
@@ -58,7 +58,7 @@ const AreaChart = /* @__PURE__ */ memoChart(function AreaChart<
               ))}
             </defs>
           )}
-          <ChartAxes formatTick={chart.formatTick} formatValue={format.axis} />
+          <ChartAxes {...chart.axes} />
           <ChartRowTooltip
             indicator="line"
             formatValue={format.value}

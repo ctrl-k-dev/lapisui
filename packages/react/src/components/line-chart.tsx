@@ -81,7 +81,7 @@ const LineChart = /* @__PURE__ */ memoChart(function LineChart<
     <ChartFrame slot="line-chart" {...chart.frame}>
       <ChartPlot config={config} className={chart.plotClassName}>
         <RechartsLineChart {...chart.name} data={rows} margin={{ left: 0, right: 12, top: 8 }}>
-          <ChartAxes formatTick={chart.formatTick} formatValue={format.axis} />
+          <ChartAxes {...chart.axes} />
           <ChartRowTooltip
             indicator="line"
             formatValue={format.value}

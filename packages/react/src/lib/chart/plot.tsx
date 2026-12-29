@@ -298,11 +298,21 @@ const shorten = (text: string) =>
 /** Grid lines across the value axis, and two bare axes. */
 export function ChartAxes({
   horizontal = false,
+  valueTicks,
+  hasValues,
+  roomBelow = 0,
   formatTick,
   formatValue,
 }: {
   /** Categories on the Y axis. */
   horizontal?: boolean
+  /** Ticks of the value axis. The first and last are its ends. */
+  valueTicks: readonly number[]
+  /** Whether the rows have any number to draw. */
+  hasValues: boolean
+  /** Pixels to leave free before the first value tick. */
+  roomBelow?: number
+  /** Label of a tick on the category axis. */
   formatTick: (tick: string | number) => string
   formatValue: (value: number) => string
 }) {
@@ -311,12 +321,25 @@ export function ChartAxes({
   const marker = React.useRef<SVGGElement>(null)
   const fontLoads = useAxisFontLoads(marker)
   const bare = { tickLine: false, axisLine: false } as const
-  // Round steps (0, 500, 1,000), which stay exact in compact notation.
-  const value = { ...bare, type: "number", niceTicks: "snap125", tickCount: 6, tickFormatter: formatValue } as const
+  const value = {
+    ...bare,
+    type: "number",
+    ticks: valueTicks,
+    domain: [valueTicks[0]!, valueTicks.at(-1)!],
+    niceTicks: "none",
+    // Without a number, Recharts draws no axis unless it may ignore the data. It
+    // would also cut off marks at the ends of the axis, so only then.
+    allowDataOverflow: !hasValues,
+    tickFormatter: formatValue,
+  } as const
+  // A line at every tick. Recharts leaves out the ones it has no room to label,
+  // but measures those labels in another size than the axis does.
+  const linesOn = (axis: { scale?: { map: (tick: number) => unknown } } | undefined) =>
+    valueTicks.map((tick) => axis?.scale?.map(tick)).filter((at) => typeof at === "number")
   return horizontal ? (
     <>
       <g ref={marker} />
-      <CartesianGrid horizontal={false} />
+      <CartesianGrid horizontal={false} verticalCoordinatesGenerator={({ xAxis }) => linesOn(xAxis)} />
       <YAxis
         key={fontLoads}
         {...bare}
@@ -325,12 +348,18 @@ export function ChartAxes({
         width="auto"
         tickFormatter={(tick: string | number) => shorten(formatTick(tick)).replace(/\s/g, " ")}
       />
-      <XAxis {...value} tickFormatter={(tick: number) => unbroken(formatValue(tick))} />
+      <XAxis
+        {...value}
+        padding={{ left: roomBelow }}
+        // Where labels don't fit, leave out every second one, rather than any that collide.
+        interval="equidistantPreserveStart"
+        tickFormatter={(tick: number) => unbroken(formatValue(tick))}
+      />
     </>
   ) : (
     <>
       <g ref={marker} />
-      <CartesianGrid vertical={false} />
+      <CartesianGrid vertical={false} horizontalCoordinatesGenerator={({ yAxis }) => linesOn(yAxis)} />
       <XAxis
         {...bare}
         dataKey="category"
@@ -338,7 +367,7 @@ export function ChartAxes({
         tickMargin={8}
         tickFormatter={formatTick}
       />
-      <YAxis key={fontLoads} {...value} width="auto" />
+      <YAxis key={fontLoads} {...value} padding={{ bottom: roomBelow }} width="auto" />
     </>
   )
 }
