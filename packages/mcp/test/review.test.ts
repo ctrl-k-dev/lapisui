@@ -219,7 +219,7 @@ describe("review_code accessible names and links", () => {
   it.each([
     `<Slider defaultValue={50} />`,
     `<Slider value={volume} />`,
-    `<><FieldLabel htmlFor="v">Volume</FieldLabel><Slider id="v" /></>`,
+    `<><FieldLabel htmlFor="other">Volume</FieldLabel><Slider id="v" /></>`,
     `<Slider aria-label="" />`,
     `<RadioGroup><label><RadioGroupItem value="a" />A</label></RadioGroup>`,
     `<Field><FieldLabel htmlFor="g">Plan</FieldLabel><RadioGroup id="g" /></Field>`,
@@ -235,6 +235,7 @@ describe("review_code accessible names and links", () => {
     `<Slider aria-label="Volume" />`,
     `<Slider aria-labelledby={labelId} />`,
     `<Slider getAriaLabel={() => "Volume"} />`,
+    `<><FieldLabel htmlFor="v">Volume</FieldLabel><Slider id="v" /></>`,
     `<Slider defaultValue={[20, 80]} />`,
     `<label>Volume<Slider /></label>`,
     `<Slider {...props} />`,

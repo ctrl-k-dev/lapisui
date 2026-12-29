@@ -518,6 +518,12 @@ export function runChecks(filename: string, code: string, context: CheckContext)
     return expression?.type === "ArrayExpression" && (expression.elements as unknown[]).length > 1
   }
 
+  /** Whether a label's `htmlFor` matches this `id` attribute. */
+  const isLabelled = (id: Node | undefined) => {
+    const value = literal(id)
+    return value ? labelTargets.has(value) : id !== undefined && dynamicLabelTarget
+  }
+
   /* Element rules ----------------------------------------------------------- */
 
   for (const { el, ancestors } of elements) {
@@ -660,15 +666,13 @@ export function runChecks(filename: string, code: string, context: CheckContext)
 
     if (CONTROLS.has(name) && !spread && !hasAriaName(attrs) && literal(attrs.get("type")) !== "hidden") {
       const id = attrs.get("id")
-      const idValue = literal(id)
       const wrapped = nearest(ancestors, LABELS) !== undefined
-      let linked = idValue ? labelTargets.has(idValue) : id !== undefined && dynamicLabelTarget
+      let linked = isLabelled(id)
       // `<Combobox id>` hands its id to the input.
       if (!linked && name === "ComboboxInput") {
         const root = [...ancestors].reverse().find((a) => canonical(a) === "Combobox")
         const rootId = root && attributes(root).map.get("id")
-        const rootValue = literal(rootId)
-        linked = rootValue ? labelTargets.has(rootValue) : rootId !== undefined && dynamicLabelTarget
+        linked = isLabelled(rootId)
       }
       if (!wrapped && !linked) {
         const field = [...ancestors].reverse().find((a) => canonical(a) === "Field")
@@ -708,8 +712,9 @@ export function runChecks(filename: string, code: string, context: CheckContext)
           attrs.has("getAriaLabel") ||
           isRangeValue(attrs.get("value")) ||
           isRangeValue(attrs.get("defaultValue")) ||
-          nearest(ancestors, LABELS) !== undefined
-        if (!named) missing = `aria-label="Volume" or aria-labelledby={labelId}`
+          nearest(ancestors, LABELS) !== undefined ||
+          isLabelled(attrs.get("id"))
+        if (!named) missing = `<FieldLabel htmlFor="volume"> with id="volume", or aria-label="Volume"`
       }
       if (missing) {
         report(opening, {

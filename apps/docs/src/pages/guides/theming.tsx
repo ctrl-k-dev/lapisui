@@ -447,6 +447,13 @@ export function ThemingPage() {
             <InlineCode>:root</InlineCode> and <InlineCode>.dark</InlineCode>, so scrollbars and
             native form controls follow the theme.
           </li>
+          <li>
+            The Dark Reader extension, and Website Dark Mode in Firefox for iOS, which uses the
+            same engine, repaint pages that are already dark and hide patterned chart fills. If
+            your app offers both themes, opt out with{" "}
+            <InlineCode>{'<meta name="darkreader-lock">'}</InlineCode> in{" "}
+            <InlineCode>&lt;head&gt;</InlineCode>.
+          </li>
         </BulletList>
 
         <DocSection id="dark-mode-spa" level={3} title="Vite single-page app">
