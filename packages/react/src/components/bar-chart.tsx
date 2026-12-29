@@ -1,8 +1,8 @@
 "use client"
 
+import { cn } from "cn"
 import {
   Bar,
-  LabelList,
   BarChart as RechartsBarChart,
   Rectangle,
   type RectangleProps,
@@ -16,9 +16,14 @@ import {
   ChartPlot,
   ChartReferenceLines,
   ChartRowTooltip,
+  ValueLabels,
+  barSpacing,
   chartPattern,
+  heightForRows,
+  roomForEnd,
   unbroken,
 } from "../lib/chart/plot"
+import { textWidth } from "../lib/chart/names"
 import type { ChartCategoryKey, ChartSeriesProps } from "../lib/chart/types"
 
 type BarChartProps<T extends object, C extends ChartCategoryKey<T> = ChartCategoryKey<T>> =
@@ -56,6 +61,8 @@ const BarChart = /* @__PURE__ */ memoChart(function BarChart<
   const chart = useCartesianChart<T, C>("BarChart", props, stacked ? "apart" : undefined)
   const { series, rows, format } = chart
   const horizontal = orientation === "horizontal"
+  /** Side by side in each category. */
+  const bars = stacked ? 1 : series.length
 
   // Labels sit past the bar, and Recharts reserves no room for them, so the
   // margins and the axis below do.
@@ -83,18 +90,19 @@ const BarChart = /* @__PURE__ */ memoChart(function BarChart<
     if (!longest) return 0
     return horizontal ? 12 + longest * 7 : 20
   }
-  // Half of the last tick's label is past the end of the plot. Recharts would
-  // leave out a label that doesn't fit, and others with it.
-  const lastTick = horizontal ? 2 + format.axis(chart.axes.valueTicks.at(-1)!).length * 4 : 0
+  const lastTick = horizontal ? roomForEnd(chart.axes.formatValue(chart.axes.valueTicks.at(-1)!)) : 0
+  // Only columns need it, because the labels of horizontal bars are below each other.
+  const widest =
+    valueLabels && !horizontal
+      ? Math.max(
+          0,
+          ...rows
+            .flatMap((row) => (stacked ? [totalLabel(row)] : series.map(({ id }) => label(row[id as "s0"]))))
+            .map((text) => textWidth(text ?? ""))
+        )
+      : 0
   const labelList = (text: (row: ChartRow) => string | undefined) => (
-    <LabelList
-      dataKey={text}
-      position={horizontal ? "right" : "top"}
-      offset={horizontal ? 8 : 6}
-      className="fill-foreground"
-      fontSize={12}
-      stroke="none"
-    />
+    <ValueLabels horizontal={horizontal} rowCount={rows.length} bars={bars} widest={widest} text={text} />
   )
 
   return (
@@ -103,13 +111,16 @@ const BarChart = /* @__PURE__ */ memoChart(function BarChart<
         config={chart.config}
         patterns={patterns}
         horizontal={horizontal}
-        className={chart.plotClassName}
+        // Every bar gets a name, so more rows need more height, unless the caller sets one.
+        className={horizontal ? cn("h-(--plot-height) w-full", props.chartClassName) : chart.plotClassName}
+        height={horizontal ? heightForRows(rows.length, bars, valueLabels ? 18 : 10, chart.legend) : undefined}
       >
         <RechartsBarChart
           {...chart.name}
           data={rows}
           layout={horizontal ? "vertical" : "horizontal"}
           stackOffset="sign"
+          {...barSpacing}
           margin={{
             // Slack for category names, whose measured width can be a few pixels short.
             left: horizontal ? 4 : 0,
@@ -120,6 +131,7 @@ const BarChart = /* @__PURE__ */ memoChart(function BarChart<
           <ChartAxes
             {...chart.axes}
             horizontal={horizontal}
+            banded
             // Not a margin: the names of the categories are on this side of the plot.
             roomBelow={roomFor("below")}
           />

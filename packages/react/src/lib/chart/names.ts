@@ -1,5 +1,6 @@
 /**
- * Fits the category names of horizontal bars into the space beside the plot.
+ * Fits the category names of horizontal bars into the space beside the plot,
+ * and tells how much room a label needs.
  * Widths are estimates, so a server and a browser break a name at the same
  * places. No React here, and nothing of the library that draws the charts.
  */
@@ -34,6 +35,9 @@ const toGlyphs = (text: string): Glyph[] =>
           ? CAPITAL
           : AVERAGE,
   }))
+
+/** About how wide a label on one line is, in pixels. */
+export const textWidth = (text: string) => toGlyphs(text).reduce((sum, { width }) => sum + width, 0)
 
 const ELLIPSIS: Glyph = { text: "…", width: WIDE }
 

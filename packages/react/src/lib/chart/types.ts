@@ -143,7 +143,11 @@ export interface ChartBaseProps<T, C extends ChartCategoryKey<T>>
   labels?: ChartLabels
   /** Layout classes for the root `figure`. */
   className?: string
-  /** Size of the plot. Loading, empty and error states use it too, so nothing jumps. @default "h-64 w-full" */
+  /**
+   * Size of the plot. Loading, empty and error states use it too, so nothing jumps.
+   * By default a chart with horizontal bars is higher when its rows need it.
+   * @default "h-64 w-full"
+   */
   chartClassName?: string
 }
 

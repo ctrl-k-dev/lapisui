@@ -2,7 +2,18 @@ import lz from "lz-string";
 
 import { expect, test, type Page } from "./fixtures";
 import { gotoReady } from "./helpers";
-import { PIE, PLOT_AREA, SLICE, SURFACE, Y_AXIS, Y_AXIS_LABELS } from "./lib/chart-dom";
+import {
+  BARS,
+  LEADER_LINES,
+  PIE,
+  PLOT_AREA,
+  SLICE,
+  SURFACE,
+  VALUE_LABELS,
+  X_AXIS_LABELS,
+  Y_AXIS,
+  Y_AXIS_LABELS,
+} from "./lib/chart-dom";
 
 type Frame = NonNullable<ReturnType<Page["frame"]>>;
 
@@ -405,6 +416,176 @@ test("arrow keys move the tooltip along grouped and stacked horizontal bars", as
     await page.keyboard.press("ArrowUp");
     await expectRow(frame, 1);
     await frame.getByRole("button", { name: "Outside" }).focus();
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* Labels where there is little room                                    */
+/* ------------------------------------------------------------------ */
+
+type Box = { text: string; left: number; right: number; top: number; bottom: number };
+const boxes = (frame: Pick<Frame, "evaluate">, selector: string) =>
+  frame.evaluate(
+    (selector) =>
+      [...document.querySelectorAll(selector)].map((element): Box => {
+        const { left, right, top, bottom } = element.getBoundingClientRect();
+        return { text: element.textContent, left, right, top, bottom };
+      }),
+    selector,
+  );
+/** The pairs that cover each other by more than half a pixel. */
+const overlaps = (some: Box[], others = some) =>
+  some.flatMap((a) =>
+    others
+      .filter(
+        (b) =>
+          (some !== others || some.indexOf(a) < some.indexOf(b)) &&
+          Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 &&
+          Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5,
+      )
+      .map((b) => `${a.text} on ${b.text}`),
+  );
+
+test("value labels never overlap: a chart has all of them or none", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 800 }); // room for the widest chart
+  const { frame, update } = await openLive(page);
+  const data = [1240, 1380, 1610, 1470, 1820, 2050].map((v, i) => ({ t: `t${i}`, v, w: v - 40, x: v + 25 }));
+  const columns = { chart: "BarChart", valueLabels: true, data };
+  const cases = [
+    { ...columns, series: ["v", "w"], width: 358, count: 0 },
+    { ...columns, series: ["v", "w"], width: 640, count: 12 },
+    { ...columns, series: ["v"], width: 358, count: 6 },
+    { ...columns, series: ["v"], width: 200, count: 0 },
+    { ...columns, series: ["v", "w"], stacked: true, width: 358, count: 6 },
+    { ...columns, series: ["v", "w", "x"], orientation: "horizontal", width: 358, count: 18 },
+    { ...columns, series: ["v", "w", "x"], orientation: "horizontal", chartClassName: "h-64", width: 358, count: 0 },
+  ];
+  for (const { count, ...props } of cases) {
+    await update(props);
+    await expect
+      .poll(async () => {
+        const labels = await boxes(frame, VALUE_LABELS);
+        return { count: labels.length, overlaps: overlaps(labels), onBars: overlaps(labels, await boxes(frame, BARS)) };
+      })
+      .toEqual({ count, overlaps: [], onBars: [] });
+  }
+  // Whatever the values are, so that a chart with live data doesn't flicker.
+  for (const values of [[10, 2000], [2000, 2000], [2000, 10]]) {
+    const data = Array.from({ length: 6 }, (_, i) => ({ t: `t${i}`, v: values[0], w: values[1] }));
+    await update({ ...columns, series: ["v", "w"], width: 358, data });
+    await expect(frame.locator(VALUE_LABELS)).toHaveCount(0);
+  }
+});
+
+test("every horizontal bar has a name", async ({ page }) => {
+  const { frame, update } = await openLive(page);
+  const rows = (count: number) => Array.from({ length: count }, (_, i) => ({ t: `Service with a name ${i}`, v: i + 1, w: 5 }));
+  const chart = { chart: "BarChart", orientation: "horizontal" };
+  for (const width of [358, 640]) {
+    for (const count of [3, 6, 10, 15, 40]) {
+      for (const series of [["v"], ["v", "w"]]) {
+        await update({ ...chart, width, series, data: rows(count) });
+        await expect
+          .poll(async () => ({ width, series, ...(await sideNames(frame)) }))
+          .toMatchObject({ width, series, count, overlap: false, outside: false });
+      }
+    }
+  }
+  const height = () => frame.locator("[data-slot=chart]").evaluate((plot) => plot.clientHeight);
+  // The height of every other chart, until the rows need more.
+  await update({ ...chart, series: ["v"], data: rows(8) });
+  expect(await height()).toBe(256);
+  await update({ ...chart, series: ["v"], data: rows(20) });
+  expect(await height()).toBeGreaterThan(500);
+
+  // A height from the caller stays, and still has room for a name per bar.
+  await update({ ...chart, series: ["v"], data: rows(14), chartClassName: "h-64" });
+  expect(await height()).toBe(256);
+  await expect.poll(() => sideNames(frame)).toMatchObject({ count: 14, overlap: false, outside: false });
+  // Without the room, every second or third name.
+  await update({ ...chart, series: ["v"], data: rows(40), chartClassName: "h-64" });
+  expect(await height()).toBe(256);
+  await expect
+    .poll(async () => (await boxes(frame, Y_AXIS_LABELS)).map(({ text }) => text.match(/\d+/)![0]))
+    .toEqual(["0", "3", "6", "9", "12", "15", "18", "21", "24", "27", "30", "33", "36", "39"]);
+  expect(await sideNames(frame)).toMatchObject({ overlap: false, outside: false });
+});
+
+test("the end of a horizontal value axis keeps its label", async ({ page }) => {
+  const { frame, update } = await openLive(page);
+  const formats = [
+    [100, undefined],
+    [48_000, { notation: "standard" }],
+    [48_000, { style: "currency", currency: "CAD", currencyDisplay: "code", notation: "standard" }],
+    [39_000, { style: "unit", unit: "kilometer-per-hour", notation: "standard" }],
+    [600, { style: "duration", unit: "minute" }],
+  ] as const;
+  for (const [top, valueFormat] of formats) {
+    for (const width of [200, 240, 280, 320, 358, 420]) {
+      await update({
+        chart: "BarChart", orientation: "horizontal", series: ["v"], width, valueFormat,
+        data: [{ t: "One", v: top }, { t: "Two", v: top / 3 }],
+      });
+      await expect
+        .poll(async () => {
+          const labels = await boxes(frame, X_AXIS_LABELS);
+          const [surface] = await boxes(frame, SURFACE);
+          const [plot] = await boxes(frame, PLOT_AREA);
+          const last = labels.at(-1)!;
+          return {
+            top, width, overlaps: overlaps(labels),
+            atEnd: Math.abs((last.left + last.right) / 2 - plot!.right) < 1,
+            cut: last.right > surface!.right + 0.5,
+          };
+        })
+        .toEqual({ top, width, overlaps: [], atEnd: true, cut: false });
+    }
+  }
+});
+
+test("category labels are evenly spaced", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 800 });
+  const { frame, update } = await openLive(page);
+  const names = {
+    days: (i: number) => `Jan ${i + 1}`,
+    months: (i: number) => `${["September", "October", "November", "December"][i % 4]} ${2020 + i}`,
+  };
+  for (const [kind, name] of Object.entries(names)) {
+    for (const chart of ["AreaChart", "LineChart", "BarChart"]) {
+      for (const count of [1, 2, 7, 14, 20, 31]) {
+        for (const width of [240, 358, 640]) {
+          const data = Array.from({ length: count }, (_, i) => ({ t: name(i), v: 1000 + i }));
+          await update({ chart, series: ["v"], width, data });
+          await expect
+            .poll(async () => {
+              const labels = await boxes(frame, X_AXIS_LABELS);
+              const [surface] = await boxes(frame, SURFACE);
+              const steps = labels.slice(1).map(({ text }, i) => data.findIndex(({ t }) => t === text) - data.findIndex(({ t }) => t === labels[i]!.text));
+              return {
+                chart, kind, count, width,
+                even: new Set(steps).size < 2,
+                first: labels[0]?.text,
+                overlaps: overlaps(labels),
+                cut: labels.filter(({ left, right }) => left < surface!.left - 0.5 || right > surface!.right + 0.5).map(({ text }) => text),
+              };
+            })
+            .toEqual({ chart, kind, count, width, even: true, first: name(0), overlaps: [], cut: [] });
+        }
+      }
+    }
+  }
+  // All of them, where they fit: the last one has room beside the plot.
+  await update({ chart: "LineChart", series: ["v"], width: 700, data: Array.from({ length: 12 }, (_, i) => ({ t: names.days(i), v: i })) });
+  await expect(frame.locator(X_AXIS_LABELS)).toHaveCount(12);
+});
+
+test("only a labeled slice has a leader line", async ({ page }) => {
+  const { frame, update } = await openLive(page);
+  const data = [500, 300, 150, 5].map((v, i) => ({ t: `t${i}`, v }));
+  for (const [legend, count] of [["bottom", 3], [false, 4]] as const) {
+    await update({ chart: "DonutChart", value: "v", data, legend, width: 460 });
+    await expect(frame.locator("[data-slot=chart-slice-label]")).toHaveCount(count);
+    await expect(frame.locator(LEADER_LINES)).toHaveCount(count);
   }
 });
 

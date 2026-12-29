@@ -3,11 +3,13 @@
 import * as React from "react"
 import { cn } from "cn"
 import {
+  Curve,
   Pie,
   PieChart,
   useChartHeight,
   useChartWidth,
   usePlotArea,
+  type CurveProps,
   type PieLabelRenderProps,
 } from "recharts"
 
@@ -213,6 +215,9 @@ function DonutPlot({
   const outer = radius ?? `${share * 100}%`
   const inner = radius ? radius * HOLE : `${share * HOLE * 100}%`
 
+  // Every slice, if no legend names the thin ones.
+  const isLabeled = (share: number) => sliceLabels && (!legend || share >= MIN_LABELED_SHARE)
+
   const sum = slices.reduce((result, slice) => result + slice.value, 0)
 
   return (
@@ -227,12 +232,29 @@ function DonutPlot({
         outerRadius={outer}
         label={
           sliceLabels
-            ? (props: PieLabelRenderProps) => (
-                <SliceLabel {...props} slice={props.payload as Slice} all={!legend} format={format} />
-              )
+            ? (props: PieLabelRenderProps) =>
+                isLabeled(Number(props.percent)) ? (
+                  <SliceLabel {...props} slice={props.payload as Slice} format={format} />
+                ) : (
+                  <g />
+                )
             : false
         }
-        labelLine={sliceLabels ? { className: "stroke-muted-foreground" } : false}
+        labelLine={
+          sliceLabels &&
+          (({ points, percent }: CurveProps & { percent?: number }) =>
+            isLabeled(Number(percent)) ? (
+              <Curve
+                type="linear"
+                points={points}
+                fill="none"
+                strokeWidth={2}
+                className="recharts-pie-label-line stroke-muted-foreground"
+              />
+            ) : (
+              <g />
+            ))
+        }
         stroke="var(--background)"
         strokeWidth={2}
         isAnimationActive={false}
@@ -249,7 +271,7 @@ function DonutPlot({
         position={legend}
         formatValue={
           wantsLabels
-            ? (value) => (sliceLabels && value / sum >= MIN_LABELED_SHARE ? null : format.value(value))
+            ? (value) => (isLabeled(value / sum) ? null : format.value(value))
             : undefined
         }
       />
@@ -262,18 +284,14 @@ function SliceLabel({
   x,
   y,
   textAnchor,
-  percent,
   slice,
-  all,
   format,
-}: Pick<PieLabelRenderProps, "x" | "y" | "textAnchor" | "percent"> & {
+}: Pick<PieLabelRenderProps, "x" | "y" | "textAnchor"> & {
   slice: Slice
-  /** Label thin slices too, because no legend names them. */
-  all: boolean
   format: ChartValueFormatters
 }) {
   const plot = usePlotArea()
-  if (!plot || (!all && Number(percent) < MIN_LABELED_SHARE)) return null
+  if (!plot) return null
   const text = format.value(slice.value)
   const edge = Number(x) - plot.x
   const room = textAnchor === "start" ? plot.width - edge : textAnchor === "end" ? edge : plot.width
