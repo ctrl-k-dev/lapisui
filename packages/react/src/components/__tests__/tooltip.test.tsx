@@ -6,7 +6,6 @@ import { expectNoAxeViolations } from "./axe";
 import {
   Tooltip,
   TooltipContent,
-  TooltipProvider,
   TooltipTrigger,
 } from "@ctrl-k/lapis-react/components/tooltip";
 
@@ -14,12 +13,10 @@ import {
 const getTip = () => document.querySelector<HTMLElement>("[data-slot=tooltip-content]");
 
 const ui = (props: React.ComponentProps<typeof Tooltip> = {}) => (
-  <TooltipProvider>
-    <Tooltip {...props}>
-      <TooltipTrigger>Save</TooltipTrigger>
-      <TooltipContent className="custom">Save the file</TooltipContent>
-    </Tooltip>
-  </TooltipProvider>
+  <Tooltip {...props}>
+    <TooltipTrigger>Save</TooltipTrigger>
+    <TooltipContent className="custom">Save the file</TooltipContent>
+  </Tooltip>
 );
 
 describe("Tooltip", () => {
@@ -44,6 +41,14 @@ describe("Tooltip", () => {
     await waitFor(() => expect(getTip()).toBeInTheDocument());
     await user.keyboard("{Escape}");
     await waitFor(() => expect(getTip()).not.toBeInTheDocument());
+  });
+
+  it("opens on hover with no provider and no 600 ms wait", async () => {
+    const user = userEvent.setup();
+    render(ui());
+    await user.hover(screen.getByRole("button", { name: "Save" }));
+    // Base UI's default delay is 600 ms; a 200 ms budget fails if the fixed delay is lost.
+    await waitFor(() => expect(getTip()).toBeInTheDocument(), { timeout: 200 });
   });
 
   it("reports onOpenChange and honours controlled open", async () => {

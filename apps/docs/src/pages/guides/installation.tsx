@@ -33,17 +33,14 @@ import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 
 import "@ctrl-k/lapis/globals.css"
-import { Toaster, TooltipProvider } from "@ctrl-k/lapis"
+import { Toaster } from "@ctrl-k/lapis"
 import { App } from "./app"
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <TooltipProvider>
-      {/* Toaster wraps ToastProvider and renders the toast viewport. */}
-      <Toaster>
-        <App />
-      </Toaster>
-    </TooltipProvider>
+    <Toaster>
+      <App />
+    </Toaster>
   </StrictMode>
 )`
 
@@ -109,19 +106,18 @@ export function InstallationPage() {
           <CodeBlock code={SOURCE} lang="css" label="Extra Tailwind source" />
         </Step>
 
-        <Step index={4} title="Wrap the app in providers">
+        <Step index={4} title="Add Toaster if you use toasts">
           <Prose>
             <p>
-              Tooltips share open and close delays through <InlineCode>TooltipProvider</InlineCode>.
-              Toasts need <InlineCode>Toaster</InlineCode> mounted once; call{" "}
-              <InlineCode>toast.add()</InlineCode> from anywhere. For light and dark themes, see{" "}
+              If your app uses toasts, wrap it in <InlineCode>Toaster</InlineCode> once at the root. Then{" "}
+              <InlineCode>toast.add()</InlineCode> works from anywhere. For light and dark themes, see{" "}
               <Link to="/guides/theming" className="font-medium text-primary underline underline-offset-4">
                 Theming
               </Link>
               .
             </p>
           </Prose>
-          <CodeBlock code={PROVIDERS} label="Provider setup" />
+          <CodeBlock code={PROVIDERS} label="Toaster setup" />
         </Step>
 
         <Step index={5} title="Use a component">

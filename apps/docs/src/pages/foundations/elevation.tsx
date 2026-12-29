@@ -352,13 +352,6 @@ const USAGE = `/* Utilities (from @theme inline in globals.css) */
 /* App-level stacking */
 <header className="sticky top-0 z-sticky" />`
 
-const OVERRIDE = `:root {
-  --shadow-floating: 0 6px 16px -4px oklch(0.3 0.05 264 / 0.18);
-}
-.dark {
-  --shadow-floating: inset 0 1px 0 oklch(1 0 0 / 0.08), 0 6px 16px -4px oklch(0 0 0 / 0.3);
-}`
-
 export function ElevationPage() {
   const meta = pageMeta("/foundations/elevation")
   useDocumentTitle("Elevation", meta?.description)
@@ -431,7 +424,6 @@ export function ElevationPage() {
           </TableBody>
         </Table>
         <CodeBlock code={USAGE} label="Elevation usage" />
-        <CodeBlock code={OVERRIDE} lang="css" label="Overriding a level" />
       </DocSection>
 
       <DocSection

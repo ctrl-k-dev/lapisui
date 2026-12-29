@@ -184,7 +184,7 @@ const conventions = {
   subpathPattern: "@ctrl-k/lapis/<slug>",
   subpathExample: 'import { Button } from "@ctrl-k/lapis/button"',
   stylesheet: '@import "@ctrl-k/lapis/globals.css"; (in the app stylesheet that imports Tailwind v4)',
-  providers: "Wrap the app in <TooltipProvider> and <Toaster> (both from @ctrl-k/lapis).",
+  providers: "If the app uses toasts, wrap it in <Toaster> (from @ctrl-k/lapis). For light and dark themes, use <ThemeProvider> (see the theming guide).",
   forbiddenImports: [
     "@ctrl-k/lapis-react (internal package)",
     "@ctrl-k/lapis-react/components/* and @ctrl-k/lapis/components/* (shadcn CLI paths only)",
