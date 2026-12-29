@@ -43,6 +43,8 @@
   --color-log-highlight-current: var(--log-highlight-current);
   --color-log-highlight-current-outline: var(--log-highlight-current-outline);
   --color-log-warning: var(--log-warning);
+  /* Tone text in a log: darker (lighter in dark) than the tone, to hold 4.5:1 on row tints. */
+  --color-log-tone: color-mix(in oklab, var(--tone, var(--primary)) 85%, var(--log-foreground));
   --color-log-ansi-black: var(--log-ansi-black);
   --color-log-ansi-red: var(--log-ansi-red);
   --color-log-ansi-green: var(--log-ansi-green);

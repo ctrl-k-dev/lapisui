@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { XIcon } from "lucide-react"
 import { z } from "zod"
 
@@ -273,6 +273,8 @@ const inviteSchema = z.object({
 
 function DynamicArrayDemo() {
   const [result, setResult] = useState<string | null>(null)
+  const inputs = useRef<(HTMLInputElement | null)[]>([])
+  const [added, setAdded] = useState(false)
   const form = useForm({
     defaultValues: { emails: [{ address: "ada@example.com" }, { address: "" }] },
     validators: { onSubmit: inviteSchema },
@@ -295,7 +297,15 @@ function DynamicArrayDemo() {
                       <form.AppField
                         name={`emails[${index}].address`}
                         children={(item) => (
-                          <item.TextField label={`Email ${index + 1}`} type="email" fieldClassName="flex-1" />
+                          <item.TextField
+                            ref={(input) => {
+                              inputs.current[index] = input
+                            }}
+                            autoFocus={added}
+                            label={`Email ${index + 1}`}
+                            type="email"
+                            fieldClassName="flex-1"
+                          />
                         )}
                       />
                       {field.state.value.length > 1 && (
@@ -305,7 +315,11 @@ function DynamicArrayDemo() {
                           size="icon"
                           aria-label={`Remove email ${index + 1}`}
                           className="mt-[calc(var(--text-sm)*var(--leading-snug)+--spacing(2))]"
-                          onClick={() => field.removeValue(index)}
+                          onClick={() => {
+                            // The last row's button unmounts, so focus the email that takes its place.
+                            inputs.current[Math.min(index, field.state.value.length - 2)]?.focus()
+                            field.removeValue(index)
+                          }}
                         >
                           <XIcon />
                         </Button>
@@ -315,7 +329,15 @@ function DynamicArrayDemo() {
                 </FieldGroup>
                 {field.state.value.length < 5 && (
                   <Field orientation="horizontal">
-                    <Button type="button" variant="outline" size="sm" onClick={() => field.pushValue({ address: "" })}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setAdded(true)
+                        field.pushValue({ address: "" })
+                      }}
+                    >
                       Add email
                     </Button>
                   </Field>
@@ -333,7 +355,8 @@ function DynamicArrayDemo() {
   )
 }
 
-const ARRAY_CODE = `import { XIcon } from "lucide-react"
+const ARRAY_CODE = `import { useRef, useState } from "react"
+import { XIcon } from "lucide-react"
 import { z } from "zod"
 import { Button, Field, FieldDescription, FieldGroup, FieldLegend, FieldSet, useForm } from "@ctrl-k/lapis"
 
@@ -344,6 +367,9 @@ const inviteSchema = z.object({
 })
 
 export function InviteForm() {
+  const inputs = useRef<(HTMLInputElement | null)[]>([])
+  // Rows mounted after "Add email" take focus.
+  const [added, setAdded] = useState(false)
   const form = useForm({
     defaultValues: { emails: [{ address: "ada@example.com" }, { address: "" }] },
     validators: { onSubmit: inviteSchema },
@@ -366,7 +392,15 @@ export function InviteForm() {
                     <form.AppField
                       name={\`emails[\${index}].address\`}
                       children={(item) => (
-                        <item.TextField label={\`Email \${index + 1}\`} type="email" fieldClassName="flex-1" />
+                        <item.TextField
+                          ref={(input) => {
+                            inputs.current[index] = input
+                          }}
+                          autoFocus={added}
+                          label={\`Email \${index + 1}\`}
+                          type="email"
+                          fieldClassName="flex-1"
+                        />
                       )}
                     />
                     {field.state.value.length > 1 && (
@@ -376,7 +410,11 @@ export function InviteForm() {
                         size="icon"
                         aria-label={\`Remove email \${index + 1}\`}
                         className="mt-[calc(var(--text-sm)*var(--leading-snug)+--spacing(2))]"
-                        onClick={() => field.removeValue(index)}
+                        onClick={() => {
+                          // The last row's button unmounts, so focus the email that takes its place.
+                          inputs.current[Math.min(index, field.state.value.length - 2)]?.focus()
+                          field.removeValue(index)
+                        }}
                       >
                         <XIcon />
                       </Button>
@@ -386,7 +424,15 @@ export function InviteForm() {
               </FieldGroup>
               {field.state.value.length < 5 && (
                 <Field orientation="horizontal">
-                  <Button type="button" variant="outline" size="sm" onClick={() => field.pushValue({ address: "" })}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setAdded(true)
+                      field.pushValue({ address: "" })
+                    }}
+                  >
                     Add email
                   </Button>
                 </Field>
@@ -641,8 +687,8 @@ export const formDoc = defineComponent({
     "Wrap the form in `form.AppForm` and use `form.Form`: it renders a `noValidate` form in a `FieldGroup`, calls `handleSubmit`, and focuses the first invalid control when validation fails.",
     "Pass a zod (or any Standard Schema) object to `validators.onChange`, `onBlur` or `onSubmit`. Errors show once a field is touched; submitting touches every field.",
     "Field components: `TextField`, `TextareaField`, `SelectField`, `RadioGroupField`, `CheckboxField`, `SwitchField`, `SliderField`. Each takes `label`, `description` and the props of its control.",
-    "`form.SubmitButton` shows a Spinner while submitting. It stays enabled while the form is invalid unless you set `disableWhenInvalid`, which also shows a visible hint.",
-    "Return `{ form, fields }` from `onSubmitAsync` for server errors, and render `form.FormErrors` to show form-level errors in a live region.",
+    "`form.SubmitButton` shows a Spinner while submitting, ignores further submits and announces `pendingLabel` (default \"Submitting…\"). It stays enabled while the form is invalid unless you set `disableWhenInvalid`, which also shows a visible hint.",
+    "Return `{ form, fields }` from `onSubmitAsync` for server errors, and render `form.FormErrors` to show form-level errors in a live region. They stay until a value changes or the form is submitted again.",
     "Use `withForm` to split large forms into typed sub-components. For a one-off control, use `form.Field` and compose `Field` parts yourself.",
   ],
   anatomy: [
@@ -683,7 +729,7 @@ export const formDoc = defineComponent({
     defineScenario({
       id: "dynamic-array",
       name: "Dynamic array",
-      description: "A list of emails with add and remove, using `mode=\"array\"`.",
+      description: "A list of emails with add and remove, using `mode=\"array\"`. Focus moves to the new email, or to the one that takes a removed email's place.",
       controls: [],
       render: () => <DynamicArrayDemo />,
       code: () => ARRAY_CODE,
@@ -716,14 +762,15 @@ export const formDoc = defineComponent({
       "Invalid fields get `aria-invalid=\"true\"` on the control and `data-invalid` on `Field`. Errors appear once a field is touched or the form is submitted.",
       "`FieldError` has `role=\"alert\"`, so new field errors are announced.",
       "`form.FormErrors` is an `aria-live=\"assertive\"` region that is always in the DOM, so form-level errors are announced when they appear.",
+      "While submitting, `form.SubmitButton` has `aria-disabled=\"true\"` instead of `disabled`, so it keeps focus. `pendingLabel` is announced in a `role=\"status\"` region that is always in the DOM.",
       "TextField's `validatingMessage` renders in a `role=\"status\"` region while async validators run.",
       "The form has `noValidate`, so the browser's own validation bubbles don't compete with the inline errors.",
     ],
     notes: [
       "WCAG 3.3.1 Error Identification: errors are text, tied to their control with `aria-describedby`, not just a red border.",
       "WCAG 3.3.3 Error Suggestion: write messages that say how to fix the value (\"Use at least 8 characters.\"), not just \"Invalid\".",
-      "WCAG 2.4.3 Focus Order: after a failed submit focus moves to the first invalid control, or to the form error summary.",
-      "WCAG 4.1.3 Status Messages: pending checks and form-level errors are announced without moving focus.",
+      "WCAG 2.4.3 Focus Order: after a failed submit focus moves to the first invalid control, or to the form error summary. When a row is added or removed, move focus to a neighbouring control, as the dynamic array example does.",
+      "WCAG 4.1.3 Status Messages: pending checks, pending submits and form-level errors are announced without moving focus.",
       "Don't disable the submit button without saying why. `disableWhenInvalid` is off by default; when on, it shows `invalidHint`.",
     ],
   },

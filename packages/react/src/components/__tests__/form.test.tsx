@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -55,6 +55,64 @@ function SignUp({
         <form.AppField name="terms" children={(f) => <f.CheckboxField label="I accept the terms" />} />
         <form.AppField name="newsletter" children={(f) => <f.SwitchField label="Newsletter" />} />
         <form.SubmitButton disableWhenInvalid={disableWhenInvalid}>Create account</form.SubmitButton>
+      </form.Form>
+    </form.AppForm>
+  );
+}
+
+/** A form whose server check fails: sync schema, then an async submit error. */
+function ServerForm({
+  error = { form: "Wrong password." },
+  onAttempt,
+  disableWhenInvalid,
+}: {
+  error?: { form?: string; fields?: { email: string } };
+  onAttempt?: () => void;
+  disableWhenInvalid?: boolean;
+}) {
+  const form = useForm({
+    defaultValues: { email: "" },
+    validators: {
+      onSubmit: z.object({ email: z.email("Enter a valid email address.") }),
+      onSubmitAsync: async () => {
+        onAttempt?.();
+        return { form: error.form, fields: error.fields ?? {} };
+      },
+    },
+  });
+  return (
+    <form.AppForm>
+      <form.Form aria-label="Sign in">
+        <form.FormErrors />
+        <form.AppField name="email" children={(f) => <f.TextField label="Email" />} />
+        <form.SubmitButton disableWhenInvalid={disableWhenInvalid}>Sign in</form.SubmitButton>
+      </form.Form>
+    </form.AppForm>
+  );
+}
+
+function PendingForm({ onSubmit, pendingLabel }: { onSubmit: () => Promise<void>; pendingLabel?: string }) {
+  const form = useForm({ defaultValues: { name: "" }, onSubmit });
+  return (
+    <form.AppForm>
+      <form.Form aria-label="Profile">
+        <form.AppField name="name" children={(f) => <f.TextField label="Name" />} />
+        <form.SubmitButton pendingLabel={pendingLabel}>Save</form.SubmitButton>
+      </form.Form>
+    </form.AppForm>
+  );
+}
+
+function SeatsForm() {
+  const form = useForm({
+    defaultValues: { seats: 1 },
+    validators: { onSubmit: z.object({ seats: z.number().min(3, "Choose at least 3 seats.") }) },
+  });
+  return (
+    <form.AppForm>
+      <form.Form aria-label="Seats">
+        <form.AppField name="seats" children={(f) => <f.SliderField label="Seats" description="Billed per seat." />} />
+        <form.SubmitButton>Save</form.SubmitButton>
       </form.Form>
     </form.AppForm>
   );
@@ -178,6 +236,100 @@ describe("Form", () => {
     await user.click(screen.getByRole("checkbox", { name: "I accept the terms" }));
     await user.click(screen.getByRole("button", { name: "Create account" }));
     await waitFor(() => expect(region).toHaveTextContent("Server unavailable."));
+  });
+
+  it("keeps a form-level submit error when Enter submits and focus moves to the summary", async () => {
+    const user = userEvent.setup();
+    const attempts = vi.fn();
+    render(<ServerForm onAttempt={attempts} />);
+    const email = screen.getByRole("textbox", { name: "Email" });
+    await user.type(email, "ada@example.com{Enter}");
+    const summary = await screen.findByRole("alert");
+    await waitFor(() => expect(summary).toHaveFocus());
+    expect(summary).toHaveTextContent("Wrong password.");
+
+    // Passing through a field without a change keeps it.
+    await user.click(email);
+    await user.tab();
+    expect(screen.getByText("Wrong password.")).toBeInTheDocument();
+
+    // It doesn't block submitting again, and a change clears it.
+    await user.type(email, "{Enter}");
+    await waitFor(() => expect(attempts).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveFocus());
+    await user.type(email, "x");
+    expect(screen.queryByText("Wrong password.")).not.toBeInTheDocument();
+  });
+
+  it("keeps a server error on a field through blur, until it changes", async () => {
+    const user = userEvent.setup();
+    render(<ServerForm error={{ fields: { email: "Already registered." } }} />);
+    const email = screen.getByRole("textbox", { name: "Email" });
+    await user.type(email, "ada@example.com{Enter}");
+    await screen.findByText("Already registered.");
+    await user.tab();
+    expect(email).toHaveAccessibleDescription("Already registered.");
+    await user.type(email, "x");
+    expect(screen.queryByText("Already registered.")).not.toBeInTheDocument();
+  });
+
+  it("allows a retry after a form-level error with disableWhenInvalid", async () => {
+    const user = userEvent.setup();
+    render(<ServerForm disableWhenInvalid />);
+    await user.type(screen.getByRole("textbox", { name: "Email" }), "ada@example.com{Enter}");
+    await screen.findByText("Wrong password.");
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
+  });
+
+  it("keeps focus, announces pendingLabel and blocks double submits while submitting", async () => {
+    const user = userEvent.setup();
+    let finish = () => {};
+    const onSubmit = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    const { container } = render(<PendingForm onSubmit={onSubmit} pendingLabel="Saving…" />);
+    const status = container.querySelector("[data-slot=submit-status]");
+    expect(status).toHaveAttribute("role", "status");
+    expect(status).toBeEmptyDOMElement();
+    const button = screen.getByRole("button", { name: "Save" });
+    await user.click(button);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(button).toHaveFocus();
+    expect(button).not.toHaveAttribute("disabled");
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(container.querySelector("[data-slot=submit-status]")).toBe(status);
+    expect(status).toHaveTextContent("Saving…");
+
+    await user.click(button);
+    await user.keyboard("{Enter}");
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "{Enter}");
+    fireEvent.submit(screen.getByRole("form"));
+    finish();
+    await waitFor(() => expect(button).not.toHaveAttribute("aria-disabled"));
+    expect(status).toBeEmptyDOMElement();
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("announces a default when there is no pendingLabel", async () => {
+    const user = userEvent.setup();
+    render(<PendingForm onSubmit={() => new Promise(() => {})} />);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Submitting…"));
+    expect(screen.getByRole("button", { name: "Save" })).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("puts SliderField errors and descriptions on the range input", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<SeatsForm />);
+    // Base UI hides thumbs until layout is measured, which jsdom never does.
+    const input = screen.getByRole("slider", { hidden: true });
+    expect(input).not.toHaveAttribute("aria-invalid");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(input).toHaveAttribute("aria-invalid", "true"));
+    expect(input).toHaveAccessibleDescription("Billed per seat. Choose at least 3 seats.");
+    expect(container.querySelector("[data-slot=slider]")).not.toHaveAttribute("aria-invalid");
+    input.focus();
+    await user.keyboard("{End}");
+    await waitFor(() => expect(input).not.toHaveAttribute("aria-invalid"));
+    expect(input).toHaveAccessibleDescription("Billed per seat.");
   });
 
   it("normalizes string and issue errors", () => {

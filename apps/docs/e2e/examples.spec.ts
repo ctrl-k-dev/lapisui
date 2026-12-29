@@ -259,6 +259,26 @@ test.describe("example interactions", () => {
     await expect(page.getByText("Your workspace is ready")).toBeVisible();
   });
 
+  test("auth: a wrong password submitted with Enter keeps the error and focuses it", async ({ page }) => {
+    await gotoExample(page, "auth");
+    const password = page.getByLabel("Password", { exact: true });
+    await password.fill("hunter2");
+    await password.press("Enter");
+    const summary = page.getByRole("alert").filter({ hasText: "Couldn't sign you in" });
+    await expect(summary).toBeFocused();
+    await expect(summary).toContainText("That email and password don't match.");
+  });
+
+  test("auth: the submit button keeps focus while submitting", async ({ page }) => {
+    await gotoExample(page, "auth");
+    await page.getByLabel("Password", { exact: true }).fill("correct-horse");
+    await page.getByRole("button", { name: "Sign in", exact: true }).press("Enter");
+    await expect(page.getByRole("button", { name: "Signing in…" })).toBeFocused();
+    await expect(page.getByRole("status").filter({ hasText: "Signing in…" })).toBeAttached();
+    await expect(page.getByText("Welcome back, Olivia.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeFocused();
+  });
+
   test("auth: validation, server error, success and the other cards", async ({ page }) => {
     await gotoExample(page, "auth");
     const submit = page.getByRole("button", { name: "Sign in", exact: true });

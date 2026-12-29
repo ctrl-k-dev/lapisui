@@ -264,15 +264,15 @@ describe.each(charts)("%s", (name, slot, chart) => {
   });
 
   it("caps the table at 100 rows and says so", () => {
-    const many = Array.from({ length: 250 }, (_, i) => ({ month: `m${i}`, browser: `b${i}`, new: i, returning: 1, visitors: i }));
+    const many = Array.from({ length: 120 }, (_, i) => ({ month: `m${i}`, browser: `b${i}`, new: i, returning: 1, visitors: i }));
     const { rerender } = render(chart({ title: "T", data: many }));
     // Role queries over 1,000 cells take seconds in jsdom.
     const table = document.querySelector("table")!;
     expect(table.rows).toHaveLength(101);
-    expect(within(table).getByText("First 100 of 250 rows")).toBeInTheDocument();
+    expect(within(table).getByText("First 100 of 120 rows")).toBeInTheDocument();
     expect(table.parentElement).toHaveClass("sr-only");
     rerender(chart({ title: "T", data: many, labels: { truncated: (a: number, b: number) => `${a}/${b}` } }));
-    expect(screen.getByText("100/250")).toBeInTheDocument();
+    expect(screen.getByText("100/120")).toBeInTheDocument();
   });
 
   it("renders on the server and hydrates cleanly", async () => {

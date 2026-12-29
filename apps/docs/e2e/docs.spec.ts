@@ -311,6 +311,36 @@ test.describe("resizable detail layout", () => {
   });
 });
 
+test("form demo: adding and removing rows keeps focus in the list", async ({ page }) => {
+  await gotoReady(page, "/preview/form/dynamic-array");
+  const email = (n: number) => page.getByRole("textbox", { name: `Email ${n}` });
+  const add = page.getByRole("button", { name: "Add email" });
+  await add.press("Enter");
+  await expect(email(3)).toBeFocused();
+  await page.getByRole("button", { name: "Remove email 3" }).press("Enter");
+  await expect(email(3)).toHaveCount(0);
+  await expect(email(2)).toBeFocused();
+  await page.getByRole("button", { name: "Remove email 1" }).press("Enter");
+  await expect(email(2)).toHaveCount(0);
+  await expect(email(1)).toBeFocused();
+  // The fifth email removes the add button. Don't remove one after that here:
+  // Chromium 156 then collapses the list to zero height (fixed by Chrome 159).
+  for (const n of [2, 3, 4, 5]) {
+    await add.press("Enter");
+    await expect(email(n)).toBeFocused();
+  }
+  await expect(add).toHaveCount(0);
+});
+
+test("prompt input demo: removing attachments keeps focus in the composer", async ({ page }) => {
+  await gotoReady(page, "/preview/prompt-input/with-attachments");
+  await page.getByRole("button", { name: "Remove q3-report.pdf" }).press("Enter");
+  const last = page.getByRole("button", { name: "Remove dashboard.png" });
+  await expect(last).toBeFocused();
+  await last.press("Enter");
+  await expect(page.getByRole("textbox", { name: "Message" })).toBeFocused();
+});
+
 test("a toast sent from inside a dialog shows above the scrim", async ({ page }) => {
   await page.goto("/foundations/elevation");
   await page.getByRole("button", { name: "Open dialog" }).click();
