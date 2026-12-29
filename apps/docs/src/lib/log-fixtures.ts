@@ -277,6 +277,17 @@ export function wrapLog(seed = 5): string {
   return out.join("\n") + "\n"
 }
 
+/**
+ * 20,000 lines for jumps under word wrap: one character each, except the first
+ * and lines 9,801 to 10,200. Those have five words of 30 characters. In a
+ * viewer 39 to 60 columns wide a row holds one word, so they take five rows,
+ * and counting characters says three or four, whatever the font's exact width.
+ */
+export function longWordsLog(): string {
+  const long = ["a", "b", "c", "d", "e"].map((c) => c.repeat(30)).join(" ") + "\n"
+  return long + "x\n".repeat(9_799) + long.repeat(400) + "x\n".repeat(9_800)
+}
+
 const LARGE_TEMPLATES = [
   "INFO  [http] GET /api/users/{a} 200 {b} ms",
   "INFO  [http] POST /api/orders 201 {b} ms id={a}",

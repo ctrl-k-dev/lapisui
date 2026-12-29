@@ -5,7 +5,7 @@ import { LogViewer, type LogViewerHandle } from "@ctrl-k/lapis-react/components/
 import { useLogStore } from "@ctrl-k/lapis-react/hooks/use-log-store"
 import type { LogStore } from "@ctrl-k/lapis-react/lib/log-store"
 
-import { largeLogChunks, wrapLog } from "@/lib/log-fixtures"
+import { largeLogChunks, longWordsLog, wrapLog } from "@/lib/log-fixtures"
 
 /** What the e2e performance test reads from `window.__logPerf`. */
 export interface LogPerfHandle {
@@ -34,22 +34,24 @@ async function* generate(lines: number): AsyncGenerator<string> {
 
 /**
  * Test route for the LogViewer performance suite, not linked from the docs:
- * `/perf/log-viewer?lines=1000000&wrap=off|char|word&fixture=large|wrap`.
+ * `/perf/log-viewer?lines=1000000&wrap=off|char|word&fixture=large|wrap|words`.
  * `large` generates `lines` lines from a seed and streams them in; `wrap`
- * loads the small wrap fixture (URLs, JSON, CJK) for the height check.
+ * loads the small wrap fixture (URLs, JSON, CJK) for the height check, and
+ * `words` lines whose word-wrapped height is never the estimated one.
  */
 export function PerfLogViewerPage() {
   const [params] = useSearchParams()
   const lines = Math.max(1, Number(params.get("lines") ?? 1_000_000))
   const wrapParam = params.get("wrap")
   const wrap = wrapParam === "char" || wrapParam === "word" ? wrapParam : "off"
-  const fixture = params.get("fixture") === "wrap" ? "wrap" : "large"
+  const fixtureParam = params.get("fixture")
+  const fixture = fixtureParam === "wrap" || fixtureParam === "words" ? fixtureParam : "large"
   const width = params.get("width")
 
   const source = useMemo(() => (fixture === "large" ? generate(lines) : null), [fixture, lines])
   const store = useLogStore({
     source,
-    text: fixture === "wrap" ? wrapLog(5) : undefined,
+    text: fixture === "wrap" ? wrapLog(5) : fixture === "words" ? longWordsLog() : undefined,
   })
   const viewer = useRef<LogViewerHandle>(null)
 
@@ -59,7 +61,7 @@ export function PerfLogViewerPage() {
       get viewer() {
         return viewer.current
       },
-      lines: fixture === "wrap" ? 40 : lines,
+      lines: fixture === "wrap" ? 40 : fixture === "words" ? 20_000 : lines,
       startedAt: performance.now(),
       ingestMs: null,
     }

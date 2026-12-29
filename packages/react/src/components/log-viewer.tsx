@@ -1663,8 +1663,6 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
   // --- scaled scrolling (design doc 3.5) ---
   const followRef = React.useRef(ctx.follow)
   followRef.current = ctx.follow
-  const programmaticAt = React.useRef(0)
-  const lastVirtual = React.useRef(0)
   const centeredLine = React.useRef<number | null>(null)
   const setFollowRef = React.useRef(ctx.setFollow)
   setFollowRef.current = ctx.setFollow
@@ -1674,23 +1672,16 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
         viewport: () => viewportRef.current,
         reducedMotion: () =>
           typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
-        onScroll: (_real, virtual) => {
-          const back = virtual < lastVirtual.current - 1
-          lastVirtual.current = virtual
-          if (Date.now() - programmaticAt.current > 150) {
-            centeredLine.current = null
-            if (back && followRef.current) setFollowRef.current(false)
+        onScroll: (_real, _virtual, moved) => {
+          if (moved === 0) return
+          centeredLine.current = null
+          if (moved <= -1 && followRef.current) {
+            followRef.current = false
+            setFollowRef.current(false)
           }
         },
       }),
     [],
-  )
-  const scrollToFn = React.useCallback<typeof scaled.scrollToFn>(
-    (offset, options, instance) => {
-      programmaticAt.current = Date.now()
-      scaled.scrollToFn(offset, options, instance)
-    },
-    [scaled],
   )
   const observeElementRect = React.useCallback(
     (instance: VirtualizerInstance, cb: (rect: { width: number; height: number }) => void) => {
@@ -1719,7 +1710,7 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
     initialRect: { width: 1024, height: viewportHeight },
     observeElementRect,
     observeElementOffset: scaled.observeElementOffset,
-    scrollToFn: scrollToFn,
+    scrollToFn: scaled.scrollToFn,
     scrollMargin: headerHeight,
     scrollPaddingStart: headerHeight,
     useFlushSync: false,
@@ -1729,9 +1720,9 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
   const scrollToOffset = React.useCallback(
     (offset: number) => {
       centeredLine.current = null
-      scrollToFn(Math.max(0, offset), {}, virtualizer)
+      scaled.scrollToFn(Math.max(0, offset), {}, virtualizer)
     },
-    [scrollToFn, virtualizer],
+    [scaled, virtualizer],
   )
   const scrollToIndex = React.useCallback(
     (index: number, align: "auto" | "start" | "center" | "end" = "auto") => {
@@ -1791,6 +1782,7 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
   virtualizer.shouldAdjustScrollPositionOnItemSizeChange = () => false
   const resizeRows = React.useCallback(
     (positions: Iterable<number>) => {
+      scaled.flush()
       const anchor = captureAnchor()
       const center = centeredLine.current
       const centerIndex = center === null ? -1 : mirror.viewPosition(center)
@@ -1804,7 +1796,7 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
       else if (keepCentered) scrollToIndex(centerIndex, "center")
       else pinTo(anchor)
     },
-    [captureAnchor, virtualizer, headerHeight, heights, mirror, scrollToIndex, pinTo],
+    [scaled, captureAnchor, virtualizer, headerHeight, heights, mirror, scrollToIndex, pinTo],
   )
 
   const measuredKey = React.useRef(heightsKey)
@@ -1836,14 +1828,16 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
   // Follow: keep the last line in view as lines arrive.
   useIsoLayoutEffect(() => {
     if (!ctx.follow || effectiveCount === 0) return
-    scrollToIndex(effectiveCount - 1, "end")
-  }, [ctx.follow, effectiveCount, scrollToIndex])
+    // The user may have scrolled up just now.
+    scaled.flush()
+    if (followRef.current) scrollToIndex(effectiveCount - 1, "end")
+  }, [ctx.follow, effectiveCount, scaled, scrollToIndex])
 
   // Under a ratio, a height change moves the real/virtual mapping without a
   // scroll event (most often at the bottom, where the element is clamped).
   // Keep the virtual offset, and the bottom at the bottom.
   useIsoLayoutEffect(() => {
-    if (scaled.reconcile()) programmaticAt.current = Date.now()
+    scaled.reconcile()
   })
 
   // --- rows ---

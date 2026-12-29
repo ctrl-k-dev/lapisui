@@ -102,6 +102,12 @@ export interface ScaledScroller {
   ) => void;
   /** The last observation. */
   readonly observed: Readonly<ScrollObservation>;
+  /**
+   * Handles a scroll whose event has not arrived yet, if there is one. Call it
+   * before deciding on a scroll from the current offset, or that scroll
+   * overwrites what the user just did.
+   */
+  flush(): void;
   /** Re-reads the element and reports it to the virtualizer (after a scale change). */
   sync(): void;
   /**
@@ -121,8 +127,12 @@ export interface ScaledScrollerOptions {
   cap?: number;
   /** When true, every programmatic scroll is instant. */
   reducedMotion?: () => boolean;
-  /** Called on each observed scroll with the real and virtual offsets. */
-  onScroll?: (real: number, virtual: number) => void;
+  /**
+   * Called on each scroll event with the real and virtual offsets, and how far
+   * the user moved the content in px: 0 when the element is where this
+   * scroller put it, however late the event is.
+   */
+  onScroll?: (real: number, virtual: number, moved: number) => void;
 }
 
 /** Creates scaled scroll plumbing for one virtualizer. */
@@ -132,6 +142,24 @@ export function createScaledScroller(options: ScaledScrollerOptions): ScaledScro
   let notify: ((offset: number, isScrolling: boolean) => void) | null = null;
   let element: Element | null = null;
   let instance: ScrollInstance | null = null;
+
+  // Where the last write left the element, until the user moves it away.
+  let written: number | null = null;
+  const userMoved = (el: Element, prevVirtual: number) => {
+    const { real, virtual } = observed;
+    if (written === null) return virtual - prevVirtual;
+    // Measured from the write, so that slow scrolling adds up.
+    const moved = real - written;
+    if (Math.abs(moved) < 1) return 0;
+    // The content got shorter, and the browser moved the element to its new end.
+    const end = el.scrollHeight - el.clientHeight;
+    if (written > end && Math.abs(real - end) < 1) {
+      written = real;
+      return 0;
+    }
+    written = null;
+    return moved;
+  };
 
   // The scroll margin (a sticky header) is part of the scrollable height.
   const scale = () =>
@@ -147,6 +175,13 @@ export function createScaledScroller(options: ScaledScrollerOptions): ScaledScro
   const remember = () => {
     last = scale();
   };
+  const observe = (el: Element) => {
+    const prev = observed.virtual;
+    const v = read();
+    remember();
+    onScroll?.(observed.real, v, userMoved(el, prev));
+    return v;
+  };
   // A write that does not move the element fires no scroll event, but the
   // virtual target can differ from the last observation (the total grew at
   // the bottom, or the ratio changed). Report it directly.
@@ -161,6 +196,9 @@ export function createScaledScroller(options: ScaledScrollerOptions): ScaledScro
 
   return {
     observed,
+    flush() {
+      if (element && notify && Math.abs(element.scrollTop - observed.real) >= 1) notify(observe(element), false);
+    },
     sync() {
       if (element && notify) notify(read(), false);
       remember();
@@ -186,6 +224,7 @@ export function createScaledScroller(options: ScaledScrollerOptions): ScaledScro
       let wrote = false;
       if (Math.abs(want - real) >= 1) {
         element.scrollTop = want;
+        written = element.scrollTop;
         wrote = true;
       }
       if (wrote || Math.abs(target - observed.virtual) >= 0.5) settle(target);
@@ -198,11 +237,10 @@ export function createScaledScroller(options: ScaledScrollerOptions): ScaledScro
       instance = inst;
       element = el;
       notify = cb;
+      written = null;
       let timer: ReturnType<typeof setTimeout> | undefined;
       const handler = () => {
-        const v = read();
-        remember();
-        onScroll?.(observed.real, v);
+        const v = observe(el);
         // The virtual offset can exceed the physical scroll range. Report it
         // as settled so TanStack does not interpret it as browser overscroll.
         cb(v, last?.ratio === 1);
@@ -237,6 +275,9 @@ export function createScaledScroller(options: ScaledScrollerOptions): ScaledScro
       const still = element === el && s.ratio !== 1 && Math.abs(top - el.scrollTop) < 1;
       if (typeof el.scrollTo === "function") el.scrollTo({ top, behavior: smooth ? "smooth" : "auto" });
       else el.scrollTop = top;
+      // Read back: the browser clamps and rounds what was asked for. A smooth
+      // scroll is still on its way.
+      written = smooth ? null : el.scrollTop;
       if (still && Math.abs(el.scrollTop - observed.real) < 1) settle(target);
     },
   };
