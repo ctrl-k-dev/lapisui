@@ -2,7 +2,7 @@
 
 import { Area, AreaChart as RechartsAreaChart } from "recharts"
 
-import { ChartFrame, useCartesianChart, useChartId } from "../lib/chart/frame"
+import { ChartFrame, memoChart, useCartesianChart, useChartId } from "../lib/chart/frame"
 import {
   ChartAxes,
   ChartKey,
@@ -31,7 +31,10 @@ type AreaChartProps<T extends object, C extends ChartCategoryKey<T> = ChartCateg
 const CURVES = { smooth: "monotone", linear: "linear", step: "step" } as const
 
 /** Shows how a total and its parts change over time. Pass rows (or a promise) and the names of the columns. */
-function AreaChart<T extends object, C extends ChartCategoryKey<T> = ChartCategoryKey<T>>({
+const AreaChart = /* @__PURE__ */ memoChart(function AreaChart<
+  T extends object,
+  C extends ChartCategoryKey<T> = ChartCategoryKey<T>,
+>({
   curve = "smooth",
   stacked = true,
   patterns = false,
@@ -84,7 +87,7 @@ function AreaChart<T extends object, C extends ChartCategoryKey<T> = ChartCatego
       </ChartPlot>
     </ChartFrame>
   )
-}
+})
 
 export { AreaChart }
 export type { AreaChartProps }

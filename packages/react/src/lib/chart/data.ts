@@ -292,3 +292,81 @@ export function buildSlices(data: readonly unknown[], category: string, value: s
   }
   return slices
 }
+
+/* ------------------------------------------------------------------ */
+/* Props                                                               */
+/* ------------------------------------------------------------------ */
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> => {
+  if (typeof value !== "object" || value === null || "$$typeof" in value) return false
+  const prototype: unknown = Object.getPrototypeOf(value)
+  return prototype === Object.prototype || prototype === null
+}
+
+/**
+ * Plain objects, arrays and dates by value; everything else, such as functions
+ * and React elements (which can be cyclic), by identity.
+ */
+function isSame(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (Array.isArray(a)) {
+    return Array.isArray(b) && a.length === b.length && a.every((item, index) => isSame(item, b[index]))
+  }
+  if (a instanceof Date) return b instanceof Date && Object.is(a.getTime(), b.getTime())
+  if (!isPlainObject(a) || !isPlainObject(b)) return false
+  const keys = Object.keys(a)
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => Object.hasOwn(b, key) && isSame(a[key], b[key]))
+  )
+}
+
+/** Compared by identity whatever they hold: rows can be many, and a ref object is itself. */
+const BY_IDENTITY = new Set(["data", "ref"])
+
+/**
+ * Whether a chart with these props would draw the same. Options that are
+ * usually written inline, such as `series` and `referenceLines`, are compared by value.
+ */
+export function sameChartProps(a: object, b: object): boolean {
+  const [before, after] = [a as Record<string, unknown>, b as Record<string, unknown>]
+  const keys = Object.keys(before)
+  return (
+    keys.length === Object.keys(after).length &&
+    keys.every(
+      (key) =>
+        Object.hasOwn(after, key) &&
+        (BY_IDENTITY.has(key) ? Object.is(before[key], after[key]) : isSame(before[key], after[key]))
+    )
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Fonts                                                               */
+/* ------------------------------------------------------------------ */
+
+const familyName = (name: string) => name.trim().replace(/^(["'])(.*)\1$/, "$2").toLowerCase()
+
+/**
+ * Whether text in the CSS `font-family` list may be drawn with one of these
+ * font faces: the family is in the list, and the face has one of the text's
+ * characters. Large families are split into faces by `unicode-range`.
+ */
+export function usesFontFace(
+  fontFamily: string,
+  text: string,
+  faces: readonly Pick<FontFace, "family" | "unicodeRange">[]
+): boolean {
+  const families = new Set(fontFamily.match(/"[^"]*"|'[^']*'|[^,]+/g)?.map(familyName))
+  return faces.some((face) => {
+    if (!families.has(familyName(face.family))) return false
+    const ranges = [...face.unicodeRange.matchAll(/U\+([\da-f]+)(?:-([\da-f]+))?/gi)].map(
+      ([, from = "", to = from]) => [parseInt(from, 16), parseInt(to, 16)] as const
+    )
+    if (!ranges.length) return true
+    return [...text].some((character) => {
+      const code = character.codePointAt(0)!
+      return ranges.some(([from, to]) => code >= from && code <= to)
+    })
+  })
+}

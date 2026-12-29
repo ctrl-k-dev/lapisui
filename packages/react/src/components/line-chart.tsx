@@ -3,7 +3,7 @@
 import * as React from "react"
 import { Line, LineChart as RechartsLineChart } from "recharts"
 
-import { ChartFrame, useCartesianChart } from "../lib/chart/frame"
+import { ChartFrame, memoChart, useCartesianChart } from "../lib/chart/frame"
 import {
   ChartAxes,
   ChartKey,
@@ -46,7 +46,10 @@ const DASH_ICONS = DASHES.map((dash) => {
 })
 
 /** Shows change over time or another ordered category. Pass rows (or a promise) and the names of the columns. */
-function LineChart<T extends object, C extends ChartCategoryKey<T> = ChartCategoryKey<T>>({
+const LineChart = /* @__PURE__ */ memoChart(function LineChart<
+  T extends object,
+  C extends ChartCategoryKey<T> = ChartCategoryKey<T>,
+>({
   curve = "smooth",
   markers,
   ...props
@@ -107,7 +110,7 @@ function LineChart<T extends object, C extends ChartCategoryKey<T> = ChartCatego
       </ChartPlot>
     </ChartFrame>
   )
-}
+})
 
 export { LineChart }
 export type { LineChartProps }

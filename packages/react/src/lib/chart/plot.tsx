@@ -27,7 +27,7 @@ import {
   type TooltipContentProps,
 } from "recharts"
 
-import type { ChartRow, ResolvedReferenceLine } from "./data"
+import { usesFontFace, type ChartRow, type ResolvedReferenceLine } from "./data"
 import { useChartId } from "./frame"
 import type { ChartLegendPosition } from "./types"
 
@@ -260,16 +260,30 @@ function MarkerGlyph({ shape, color }: { shape: ChartMarkerShape; color: string 
 /* Axes                                                                */
 /* ------------------------------------------------------------------ */
 
-/** Counts finished font loads, so text measured in a fallback font can be measured again. */
-function useFontLoads() {
+/**
+ * Counts loads of the font that the value axis labels use, so labels measured
+ * in a fallback font can be measured again. Other fonts don't count: the first
+ * tooltip on a page loads the monospace font, and measuring is slow. `marker`
+ * goes on an element in the plot.
+ */
+function useAxisFontLoads(marker: React.RefObject<SVGElement | null>) {
   const [loads, setLoads] = React.useState(0)
   React.useLayoutEffect(() => {
     const fonts = document.fonts as FontFaceSet | undefined // not in jsdom
     if (!fonts) return
-    const onLoad = () => setLoads((count) => count + 1)
+    // `fontfaces` leaves out fonts that failed, so it can be empty.
+    const onLoad = ({ fontfaces }: FontFaceSetLoadEvent) => {
+      if (!fontfaces.length) return
+      const labels = marker.current?.ownerSVGElement?.querySelectorAll(".recharts-yAxis-tick-labels text")
+      if (!labels?.length) return
+      const text = Array.from(labels, (label) => label.textContent).join("")
+      if (usesFontFace(getComputedStyle(labels[0]!).fontFamily, text, fontfaces)) {
+        setLoads((count) => count + 1)
+      }
+    }
     fonts.addEventListener("loadingdone", onLoad)
     return () => fonts.removeEventListener("loadingdone", onLoad)
-  }, [])
+  }, [marker])
   return loads
 }
 
@@ -294,12 +308,14 @@ export function ChartAxes({
 }) {
   // Recharts measures an "auto" width again when the ticks change, but not when
   // a web font arrives. Its wider labels would be cut off, so a new key does it.
-  const fontLoads = useFontLoads()
+  const marker = React.useRef<SVGGElement>(null)
+  const fontLoads = useAxisFontLoads(marker)
   const bare = { tickLine: false, axisLine: false } as const
   // Round steps (0, 500, 1,000), which stay exact in compact notation.
   const value = { ...bare, type: "number", niceTicks: "snap125", tickCount: 6, tickFormatter: formatValue } as const
   return horizontal ? (
     <>
+      <g ref={marker} />
       <CartesianGrid horizontal={false} />
       <YAxis
         key={fontLoads}
@@ -313,6 +329,7 @@ export function ChartAxes({
     </>
   ) : (
     <>
+      <g ref={marker} />
       <CartesianGrid vertical={false} />
       <XAxis
         {...bare}

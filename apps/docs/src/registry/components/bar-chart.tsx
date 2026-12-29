@@ -64,6 +64,7 @@ export const barChartDoc = defineComponent({
     "In a right-to-left page, set `dir=\"rtl\"` and wrap the app in `<DirectionProvider direction=\"rtl\">`, so a legend at `start` is on the right.",
     "For live data, keep the rows in state and pass a new array for each update. The app owns the subscription and how many rows to keep. An array changed in place is not redrawn.",
     "Mark a target, a limit or an event with `referenceLines`: `{ value, label }` for a line across the value axis, `{ category, label }` for one at a category. A value outside the data extends the axis.",
+    "A chart redraws only when its props change. `series`, `referenceLines` and other plain options can be written inline. An inline formatter function redraws the chart on every render of the parent: keep it stable with `useCallback`, or use React Compiler.",
     "For a chart that none of the four can draw, such as a radar chart, use a chart library directly: color it with `--chart-1` to `--chart-5`, and give it a name and a data table.",
   ],
   anatomy: [

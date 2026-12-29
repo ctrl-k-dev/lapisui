@@ -9,6 +9,8 @@
 export const SURFACE = ".recharts-surface";
 /** The box of a bar, line or area chart that the axes frame. */
 export const PLOT_AREA = ".recharts-cartesian-grid";
-export const Y_AXIS_LABELS = ".recharts-yAxis-tick-labels text";
+/** All labels of a value axis. The element is replaced when the axis is measured again. */
+export const Y_AXIS = ".recharts-yAxis-tick-labels";
+export const Y_AXIS_LABELS = `${Y_AXIS} text`;
 export const PIE = ".recharts-pie";
 export const SLICE = ".recharts-pie-sector";

@@ -9,7 +9,7 @@ import {
 } from "recharts"
 
 import type { ChartRow } from "../lib/chart/data"
-import { ChartFrame, useCartesianChart } from "../lib/chart/frame"
+import { ChartFrame, memoChart, useCartesianChart } from "../lib/chart/frame"
 import {
   ChartAxes,
   ChartKey,
@@ -43,7 +43,10 @@ const nothing = () => <g />
 const rectangle = (props: RectangleProps) => <Rectangle {...props} />
 
 /** Compares amounts across categories. Pass rows (or a promise) and the names of the columns. */
-function BarChart<T extends object, C extends ChartCategoryKey<T> = ChartCategoryKey<T>>({
+const BarChart = /* @__PURE__ */ memoChart(function BarChart<
+  T extends object,
+  C extends ChartCategoryKey<T> = ChartCategoryKey<T>,
+>({
   orientation = "vertical",
   stacked = false,
   valueLabels = false,
@@ -150,7 +153,7 @@ function BarChart<T extends object, C extends ChartCategoryKey<T> = ChartCategor
       </ChartPlot>
     </ChartFrame>
   )
-}
+})
 
 export { BarChart }
 export type { BarChartProps }
