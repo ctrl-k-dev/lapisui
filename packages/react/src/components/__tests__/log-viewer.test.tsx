@@ -23,6 +23,18 @@ const fakeContext = {
   clearRect: () => {},
   fillRect: () => {},
 }
+// Parts of the viewer load on first use. Load them up front, so that a test
+// waiting for one waits for a render and not for Vite to transform the module,
+// which takes over a second on a busy machine.
+beforeAll(async () => {
+  await Promise.all([
+    import("@ctrl-k/lapis-react/lib/log-json"),
+    import("@ctrl-k/lapis-react/lib/log-viewer-problems"),
+    import("@ctrl-k/lapis-react/lib/log-viewer-shortcuts"),
+    import("@ctrl-k/lapis-react/lib/log-wrap-word"),
+  ])
+})
+
 const widthDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth")
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, "clientWidth", {
