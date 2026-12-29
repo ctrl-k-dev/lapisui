@@ -12,7 +12,7 @@ import {
   sameChartProps,
   toValue,
   usesFontFace,
-} from "../chart-data";
+} from "../data";
 
 describe("humanizeKey", () => {
   it.each([
@@ -171,10 +171,18 @@ describe("sameChartProps", () => {
     expect(sameChartProps({ series: ["a"] }, { series: { 0: "a" } })).toBe(false);
   });
 
-  it("compares rows, children, refs and anything that is not plain by identity", () => {
+  it("compares reference lines by value, and dates by time", () => {
+    const at = (time: number, label = "Launch") => ({ referenceLines: [{ category: new Date(time), label }] });
+    expect(sameChartProps(at(1), at(1))).toBe(true);
+    expect(sameChartProps(at(1), at(2))).toBe(false);
+    expect(sameChartProps(at(1), at(1, "Release"))).toBe(false);
+    expect(sameChartProps(at(1), { referenceLines: [{ category: {}, label: "Launch" }] })).toBe(false);
+    expect(sameChartProps(at(1), { referenceLines: [{ category: 1, label: "Launch" }] })).toBe(false);
+  });
+
+  it("compares rows, refs and anything that is not plain by identity", () => {
     const row = { x: "a" };
     expect(sameChartProps({ data: [row] }, { data: [row] })).toBe(false);
-    expect(sameChartProps({ children: [row] }, { children: [row] })).toBe(false);
     expect(sameChartProps({ ref: { current: null } }, { ref: { current: null } })).toBe(false);
     expect(sameChartProps({ locale: new Intl.Locale("en") }, { locale: new Intl.Locale("de") })).toBe(false);
     expect(sameChartProps({ f: () => 1 }, { f: () => 1 })).toBe(false);

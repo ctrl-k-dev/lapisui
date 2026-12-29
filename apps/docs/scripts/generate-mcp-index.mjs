@@ -166,14 +166,17 @@ for (const rule of RULES) {
 // Type-only exports (props, form APIs…), so `import { type ButtonProps }` isn't reported as unknown.
 const reactSrc = url("../../../packages/react/src/")
 const typeExports = new Set()
+const typeFiles = ["index.ts"]
 for (const dir of ["components", "lib", "hooks"]) {
   for (const file of await readdir(`${reactSrc}${dir}`)) {
-    if (!/\.tsx?$/.test(file) || file.includes(".test.")) continue
-    const source = await readFile(`${reactSrc}${dir}/${file}`, "utf8")
-    for (const m of source.matchAll(/export\s+(?:declare\s+)?(?:interface|type)\s+([A-Z]\w*)/g)) typeExports.add(m[1])
-    for (const m of source.matchAll(/export\s+type\s*\{([^}]*)\}/g))
-      for (const name of m[1].split(",")) if (name.trim()) typeExports.add(name.trim().split(/\s+as\s+/).pop())
+    if (/\.tsx?$/.test(file) && !file.includes(".test.")) typeFiles.push(`${dir}/${file}`)
   }
+}
+for (const file of typeFiles) {
+  const source = await readFile(`${reactSrc}${file}`, "utf8")
+  for (const m of source.matchAll(/export\s+(?:declare\s+)?(?:interface|type)\s+([A-Z]\w*)/g)) typeExports.add(m[1])
+  for (const m of source.matchAll(/export\s+type\s*\{([^}]*)\}/g))
+    for (const name of m[1].split(",")) if (name.trim()) typeExports.add(name.trim().split(/\s+as\s+/).pop())
 }
 
 const lapisPkg = JSON.parse(await readFile(url("../../../packages/lapis/package.json"), "utf8"))

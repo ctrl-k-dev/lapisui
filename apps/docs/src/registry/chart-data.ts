@@ -2,8 +2,7 @@
  * Sample rows shared by the Chart page and the bar, line, area and donut chart
  * pages. Static, so previews are deterministic.
  */
-import type { ChartData } from "@ctrl-k/lapis-react/lib/chart-data"
-import type { ChartLegendPosition } from "@ctrl-k/lapis-react/lib/chart-frame"
+import type { ChartData, ChartLegendPosition } from "@ctrl-k/lapis-react"
 
 export const VISITORS = [
   { month: "Jan", new: 1240, returning: 860 },
@@ -100,7 +99,7 @@ export function legendProp(value: (typeof LEGEND_OPTIONS)[number], defaultValue:
   return prop === false ? { __expr: "false" } : prop
 }
 
-/** The `legend` control value as a Recharts-free prop value for rendering. */
+/** The `legend` control value as the prop, for rendering. */
 export function legendValue(value: (typeof LEGEND_OPTIONS)[number]) {
   return value === "none" ? false : value
 }

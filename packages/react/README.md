@@ -8,7 +8,7 @@ React components for Lapis, built on Base UI and styled with Tailwind CSS v4.
 pnpm add @ctrl-k/lapis-react react react-dom tailwindcss
 ```
 
-`react`, `react-dom` and `tailwindcss` are peer dependencies. Everything else (`@base-ui/react`, `lucide-react`, `cmdk`, `recharts`, `class-variance-authority`) is a regular dependency, so your package manager installs and dedupes it for you.
+`react`, `react-dom` and `tailwindcss` are peer dependencies. Everything else (`@base-ui/react`, `lucide-react`, `cmdk`, `class-variance-authority` and others) is a regular dependency, so your package manager installs and dedupes it for you.
 
 ## CSS setup
 
@@ -59,7 +59,9 @@ import { Button } from "@ctrl-k/lapis-react/button"
 import { cn } from "@ctrl-k/lapis-react/lib/utils"
 ```
 
-The barrel is tree-shakeable, so prefer it. `dist/` mirrors `src/` one ES module per file, every dependency is external, and the package declares `"sideEffects": ["**/*.css"]`. Importing `Button` from the barrel does not pull in `cmdk`, `recharts` or the dialog code. Subpaths give the same bundle; they only skip parsing the barrel, which can help dev servers that don't pre-bundle.
+`lib/chart/*` is private: import the charts and their types from the barrel or `components/*`.
+
+The barrel is tree-shakeable, so prefer it. `dist/` mirrors `src/` one ES module per file, every dependency is external, and the package declares `"sideEffects": ["**/*.css"]`. Importing `Button` from the barrel does not pull in `cmdk`, the charts or the dialog code. Subpaths give the same bundle; they only skip parsing the barrel, which can help dev servers that don't pre-bundle.
 
 Measured with `pnpm --filter @ctrl-k/lapis-react size` (a consumer bundle of `Button`, minified, React external):
 

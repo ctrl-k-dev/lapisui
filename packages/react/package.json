@@ -23,6 +23,7 @@
     },
     "./globals.css": "./src/styles/globals.css",
     "./package.json": "./package.json",
+    "./lib/chart/*": null,
     "./lib/*": {
       "types": "./dist/lib/*.d.ts",
       "import": "./dist/lib/*.js"

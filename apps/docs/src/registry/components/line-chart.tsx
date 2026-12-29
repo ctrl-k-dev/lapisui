@@ -1,5 +1,3 @@
-import { ReferenceLine } from "recharts"
-
 import { LineChart } from "@ctrl-k/lapis-react/components/line-chart"
 
 import {
@@ -26,7 +24,7 @@ export const lineChartDoc = defineComponent({
   name: "Line chart",
   description: "Shows change over time or another ordered category. Give it rows and the names of the columns.",
   category: "Data display",
-  tags: ["chart", "line", "graph", "trend", "time series", "data visualization", "dataviz", "promise", "live", "recharts"],
+  tags: ["chart", "line", "graph", "trend", "time series", "data visualization", "dataviz", "promise", "live"],
   importPath: "@ctrl-k/lapis",
   subpath: "line-chart",
   imports: ["LineChart"],
@@ -37,12 +35,13 @@ export const lineChartDoc = defineComponent({
     "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
     "Use `valueFormat` for units. It formats the tooltip, the labels and the table, and the axis in compact notation.",
     "`category` is treated as evenly spaced labels. Dates that are far apart are drawn as evenly as dates that are close.",
-    "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows, so position them by category and value.",
-    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself.",
-    "An inline formatter function or child redraws the chart on every render of the parent. Keep it stable with `useCallback` or `useMemo`, or use React Compiler.",
+    "Mark a target, a limit or an event with `referenceLines`: `{ value, label }` for a line across the value axis, `{ category, label }` for one at a category. A value outside the data extends the axis.",
+    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`.",
+    "An inline formatter function redraws the chart on every render of the parent. Keep it stable with `useCallback`, or use React Compiler.",
+    "For a chart that none of the four can draw, such as a radar chart, use a chart library directly: color it with `--chart-1` to `--chart-5`, and give it a name and a data table.",
   ],
   anatomy: [
-    { name: "LineChart", description: "A `<figure>` with the title, description, legend and a hidden data table around a Recharts line chart. It is one component: there are no parts to compose." },
+    { name: "LineChart", description: "A `<figure>` with the title, description, legend and a hidden data table around the plot. It is one component: there are no parts to compose." },
   ],
   scenarios: [
     defineScenario({
@@ -98,13 +97,13 @@ export const lineChartDoc = defineComponent({
     defineScenario({
       id: "reference-line",
       name: "Reference line",
-      description: "A Recharts ReferenceLine passed as a child, to mark a threshold on the value axis.",
+      description: "referenceLines marks a threshold on the value axis.",
       controls: [
         control.range("target", "Alert at (ms)", 350, {
           min: 200,
           max: 400,
           step: 10,
-          description: "Not a prop: `y` of the `ReferenceLine`, in the units of the value axis.",
+          description: "Not a prop: `value` in `referenceLines`, in the units of the value axis.",
           propType: "—",
         }),
       ],
@@ -112,39 +111,28 @@ export const lineChartDoc = defineComponent({
         <div className="w-full max-w-xl">
           <LineChart
             title={TITLE}
-            description="The gray line marks the alert threshold."
+            description={`The gray line marks the alert threshold of ${p.target} ms.`}
             data={LATENCY}
             category="day"
             series={SERIES}
             valueFormat={MILLISECONDS}
-          >
-            <ReferenceLine y={p.target} stroke="var(--muted-foreground)" strokeWidth={1.5} label={{ value: `Alert at ${p.target} ms`, position: "insideTopRight", fill: "var(--muted-foreground)", fontSize: 12 }} />
-          </LineChart>
+            referenceLines={[{ value: p.target, label: "Alert threshold" }]}
+          />
         </div>
       ),
       code: (p) =>
         [
           dataCode("latency", LATENCY),
           "",
-          jsx(
-            "LineChart",
-            {
-              title: TITLE,
-              description: "The gray line marks the alert threshold.",
-              data: expr("latency"),
-              category: "day",
-              series: expr(SERIES_CODE),
-              valueFormat: expr(VALUE_FORMAT_CODE),
-            },
-            [
-              jsx("ReferenceLine", {
-                y: p.target,
-                stroke: "var(--muted-foreground)",
-                strokeWidth: expr("1.5"),
-                label: expr(`{ value: "Alert at ${p.target} ms", position: "insideTopRight", fill: "var(--muted-foreground)", fontSize: 12 }`),
-              }),
-            ]
-          ),
+          jsx("LineChart", {
+            title: TITLE,
+            description: `The gray line marks the alert threshold of ${p.target} ms.`,
+            data: expr("latency"),
+            category: "day",
+            series: expr(SERIES_CODE),
+            valueFormat: expr(VALUE_FORMAT_CODE),
+            referenceLines: expr(`[{ value: ${p.target}, label: "Alert threshold" }]`),
+          }),
         ].join("\n"),
     }),
   ],
@@ -152,7 +140,7 @@ export const lineChartDoc = defineComponent({
     keyboard: SHARED_KEYBOARD,
     aria: [
       ...SHARED_ARIA,
-      "Children such as a `ReferenceLine` are drawn in the SVG and are not in the table. State what they mean in `description`.",
+      "Reference lines are listed before the table, each with its label and its value or category. Set `labels.referenceLines` to translate the heading.",
     ],
     notes: [
       "WCAG 1.1.1 Non-text Content: the hidden table gives the same rows as text. You still write the takeaway in `description`.",

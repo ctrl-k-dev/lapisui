@@ -20,7 +20,7 @@ describe("resolveSpecifier", () => {
     expect(resolveSpecifier("react")).toBe("react")
     expect(resolveSpecifier("react/jsx-runtime")).toBe("react/jsx-runtime")
     expect(resolveSpecifier("lucide-react")).toBe("lucide-react")
-    expect(resolveSpecifier("recharts")).toBe("recharts")
+    expect(resolveSpecifier("zod")).toBe("zod")
     expect(resolveSpecifier("@tanstack/react-form")).toBe("@tanstack/react-form")
     expect(resolveSpecifier("@ctrl-k/lapis/globals.css")).toBe("ignore")
     expect(resolveSpecifier("lodash")).toBeNull()
@@ -35,8 +35,8 @@ describe("rewriteModule", () => {
       'import React, { useState } from "react"',
       'import * as Icons from "lucide-react"',
       "import {",
-      "  BarChart,",
-      '} from "recharts"',
+      "  z,",
+      '} from "zod"',
       'import "@ctrl-k/lapis/globals.css"',
       "export default function App() {",
       "  return null",
@@ -56,9 +56,9 @@ describe("rewriteModule", () => {
       ["@ctrl-k/lapis", 1],
       ["react", 2],
       ["lucide-react", 3],
-      ["recharts", 4],
+      ["zod", 4],
     ])
-    expect(imports[4]!.names).toEqual(["BarChart"])
+    expect(imports[4]!.names).toEqual(["z"])
   })
 
   it("handles default expressions and named exports", () => {

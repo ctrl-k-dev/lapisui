@@ -36,8 +36,8 @@
     {
       // The library defines the components, so restyling rules are off inside it.
       // Components may tune token opacity per theme (dark:bg-input/30).
-      // chart-frame is the shared body of the bar, line, area and donut chart components.
-      "files": ["packages/react/src/components/**", "packages/react/src/lib/chart-frame.tsx"],
+      // lib/chart is the shared, private body of the bar, line, area and donut chart components.
+      "files": ["packages/react/src/components/**", "packages/react/src/lib/chart/**"],
       "rules": {
         "shadcn/no-restyle": "off",
         "shadcn/no-arbitrary-values": "off",
@@ -47,10 +47,28 @@
       }
     },
     {
-      // Upstream shadcn chart: series colors are runtime config, injected as CSS variables.
+      // Chart plot: series colors are runtime config, set as CSS variables.
       // Resizable: clears the inline height/width react-resizable-panels sets, so classes size the group.
-      "files": ["packages/react/src/components/chart.tsx", "packages/react/src/components/resizable.tsx"],
+      "files": ["packages/react/src/lib/chart/plot.tsx", "packages/react/src/components/resizable.tsx"],
       "rules": { "shadcn/no-inline-styles": "off" }
+    },
+    {
+      // Recharts is a private detail of the charts, so that it can be replaced (docs/design/charts.md).
+      "files": ["packages/react/src/**", "apps/docs/src/**"],
+      "excludeFiles": [
+        "packages/react/src/lib/chart/plot.tsx",
+        "packages/react/src/components/{bar,line,area,donut}-chart.tsx"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              { "regex": "^recharts(/|$)", "message": "Only lib/chart/plot.tsx and the four chart components may import Recharts." }
+            ]
+          }
+        ]
+      }
     },
     {
       // Registry entries export metadata next to demos; HMR full-reloads them, which is fine.

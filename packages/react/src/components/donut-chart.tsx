@@ -12,36 +12,32 @@ import {
 } from "recharts"
 
 import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  chartPattern,
-  type ChartConfig,
-} from "@ctrl-k/lapis-react/components/chart"
-import {
   MAX_COLORS,
   MAX_TABLE_ROWS,
   buildSlices,
   humanizeKey,
   toValue,
-  type ChartCategoryKey,
   type ChartValueFormatters,
-  type ChartValueKey,
-} from "@ctrl-k/lapis-react/lib/chart-data"
+} from "../lib/chart/data"
+import { ChartFrame, memoChart, useChartBase, useChartWarning } from "../lib/chart/frame"
 import {
-  ChartFrame,
   ChartKey,
-  memoChart,
-  useChartBase,
-  useChartWarning,
-  type ChartBaseProps,
-  type ChartLabels,
-  type ChartLegendPosition,
-} from "@ctrl-k/lapis-react/lib/chart-frame"
+  ChartPlot,
+  ChartSliceTooltip,
+  chartPattern,
+  type ChartConfig,
+} from "../lib/chart/plot"
+import type {
+  ChartBaseProps,
+  ChartCategoryKey,
+  ChartLabels,
+  ChartLegendPosition,
+  ChartValueKey,
+} from "../lib/chart/types"
 
 /** The chart's own words, for translation. */
 interface DonutChartLabels extends ChartLabels {
-  /** The slice that sums the rows past the four largest. Drawn as SVG text. @default "Other" */
+  /** The slice that sums the rows past the four largest. @default "Other" */
   other?: string
 }
 
@@ -57,10 +53,9 @@ type DonutChartProps<T extends object, C extends ChartCategoryKey<T> = ChartCate
   sliceLabels?: boolean
   /**
    * Caption under the sum in the center of a donut; `false` hides both.
-   * Drawn as SVG text, so pass text rather than elements.
    * @default the `value` key in sentence case
    */
-  total?: React.ReactNode
+  total?: string | false
   /** Fill each slice with a texture as well as a color. @default false */
   patterns?: boolean
   /** Texts to translate. */
@@ -137,11 +132,9 @@ const DonutChart = /* @__PURE__ */ memoChart(function DonutChart<
 
   return (
     <ChartFrame slot="donut-chart" {...base.frame} state={state} table={table}>
-      <ChartContainer config={config} patterns={patterns} className={base.plotClassName}>
+      <ChartPlot config={config} patterns={patterns} className={base.plotClassName}>
         <PieChart {...base.name}>
-          <ChartTooltip
-            content={<ChartTooltipContent nameKey="id" hideLabel valueFormatter={format.value} />}
-          />
+          <ChartSliceTooltip formatValue={format.value} />
           <DonutPlot
             slices={drawn}
             donut={variant === "donut"}
@@ -151,7 +144,7 @@ const DonutChart = /* @__PURE__ */ memoChart(function DonutChart<
             format={format}
           />
         </PieChart>
-      </ChartContainer>
+      </ChartPlot>
     </ChartFrame>
   )
 })
@@ -188,7 +181,7 @@ function DonutPlot({
   donut: boolean
   sliceLabels: boolean
   legend: ChartLegendPosition
-  total: React.ReactNode
+  total: string | undefined
   format: ChartValueFormatters
 }) {
   const width = (useChartWidth() ?? 0) - (legend === "start" || legend === "end" ? SIDE_LEGEND : 0)
@@ -248,10 +241,10 @@ function DonutPlot({
       )}
       <ChartKey
         position={legend}
-        nameKey="id"
-        valueKey={wantsLabels ? "value" : undefined}
-        valueFormatter={(value) =>
-          sliceLabels && value / sum >= MIN_LABELED_SHARE ? null : format.value(value)
+        formatValue={
+          wantsLabels
+            ? (value) => (sliceLabels && value / sum >= MIN_LABELED_SHARE ? null : format.value(value))
+            : undefined
         }
       />
     </>
@@ -308,7 +301,7 @@ function DonutTotal({
   /** Radius of the hole, from half the plot's shorter side. */
   hole: (plotHalf: number) => number
   sum: number
-  caption: React.ReactNode
+  caption: string
   format: ChartValueFormatters
 }) {
   const plot = usePlotArea()

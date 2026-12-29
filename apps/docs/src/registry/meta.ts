@@ -109,8 +109,7 @@ export const registryMeta: ComponentMeta[] = [
       "data visualization",
       "dataviz",
       "promise",
-      "live",
-      "recharts"
+      "live"
     ]
   },
   {
@@ -175,8 +174,7 @@ export const registryMeta: ComponentMeta[] = [
       "stacked",
       "horizontal",
       "promise",
-      "live",
-      "recharts"
+      "live"
     ]
   },
   {
@@ -251,7 +249,7 @@ export const registryMeta: ComponentMeta[] = [
   {
     "slug": "chart",
     "name": "Chart",
-    "description": "Start here to pick a bar, line, area or donut chart. Also has the parts for a chart none of the four can draw.",
+    "description": "Start here to pick a bar, line, area or donut chart.",
     "category": "Data display",
     "tags": [
       "chart",
@@ -259,10 +257,10 @@ export const registryMeta: ComponentMeta[] = [
       "plot",
       "data visualization",
       "dataviz",
-      "recharts",
-      "custom",
-      "combo",
-      "radar"
+      "bar",
+      "line",
+      "area",
+      "donut"
     ]
   },
   {
@@ -401,8 +399,7 @@ export const registryMeta: ComponentMeta[] = [
       "data visualization",
       "dataviz",
       "promise",
-      "live",
-      "recharts"
+      "live"
     ]
   },
   {
@@ -533,8 +530,7 @@ export const registryMeta: ComponentMeta[] = [
       "data visualization",
       "dataviz",
       "promise",
-      "live",
-      "recharts"
+      "live"
     ]
   },
   {

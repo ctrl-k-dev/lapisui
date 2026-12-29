@@ -12,7 +12,7 @@
  *   }
  *
  * Imports come from the entry's `imports`, plus anything the snippet uses that
- * is recognisably from React, lucide-react or recharts. Kept free of heavy
+ * is recognisably from React, lucide-react or Lapis. Kept free of heavy
  * dependencies: it runs on the detail page.
  */
 
@@ -32,49 +32,6 @@ const REACT_HOOKS = [
   "startTransition",
   "Fragment",
 ]
-
-const RECHARTS = [
-  "Area",
-  "AreaChart",
-  "Bar",
-  "BarChart",
-  "Brush",
-  "CartesianGrid",
-  "Cell",
-  "ComposedChart",
-  "Label",
-  "LabelList",
-  "Legend",
-  "Line",
-  "LineChart",
-  "Pie",
-  "PieChart",
-  "PolarAngleAxis",
-  "PolarGrid",
-  "PolarRadiusAxis",
-  "Radar",
-  "RadarChart",
-  "RadialBar",
-  "RadialBarChart",
-  "ReferenceArea",
-  "ReferenceLine",
-  "ResponsiveContainer",
-  "Scatter",
-  "ScatterChart",
-  "Sector",
-  "Tooltip",
-  "XAxis",
-  "YAxis",
-  "ZAxis",
-]
-/**
- * Lapis charts that share a name with a Recharts chart. Inside `ChartContainer`
- * (or `ResponsiveContainer`) the name is Recharts'; on its own it is Lapis'.
- */
-const LAPIS_CHARTS = ["BarChart", "LineChart", "AreaChart"]
-/** Recharts names that Lapis exports too. Next to a Lapis chart alone they are Lapis'. */
-const SHARED_NAMES = ["Label", "Tooltip"]
-const RECHARTS_TYPES = ["PieLabelRenderProps", "TooltipProps", "LegendProps"]
 
 /** Lowercase Lapis exports a snippet may use without listing them in `imports`. */
 const LAPIS_VALUES = ["toast", "cn", "useForm", "buttonVariants"]
@@ -132,8 +89,6 @@ export function inferImports(code: string, entryImports: readonly string[]): Imp
   const lapisTypes = new Set<string>()
   const react = new Set<string>()
   const icons = new Set<string>()
-  const charts = new Set<string>()
-  const chartTypes = new Set<string>()
 
   for (const raw of entryImports) {
     const isType = raw.startsWith("type ")
@@ -144,21 +99,9 @@ export function inferImports(code: string, entryImports: readonly string[]): Imp
   }
   for (const name of LAPIS_VALUES) if (need(name)) lapis.add(name)
   for (const name of REACT_HOOKS) if (need(name)) react.add(name)
-  for (const name of RECHARTS_TYPES) if (need(name)) chartTypes.add(name)
-  // `Label`, `Tooltip` and `Legend` exist in both: recharts only inside a recharts chart.
-  // `BarChart`, `LineChart` and `AreaChart` too: see LAPIS_CHARTS.
-  const composed = tags.has("ChartContainer") || tags.has("ResponsiveContainer")
-  const isLapisChart = (name: string) => !composed && LAPIS_CHARTS.includes(name)
-  const usesRecharts = [...tags].some((tag) => tag.endsWith("Chart") && RECHARTS.includes(tag) && !isLapisChart(tag))
-  // Elements passed to a Lapis chart as children (a `ReferenceLine`) come from recharts too.
-  const usesLapisChart = [...tags].some(isLapisChart)
-  const fromRecharts = (name: string) =>
-    RECHARTS.includes(name) && tags.has(name) && (usesRecharts || (usesLapisChart && !SHARED_NAMES.includes(name)))
   for (const name of used) {
     if (own.has(name) || lapis.has(name) || name === "React") continue
     if (/^[A-Z][A-Za-z0-9]*Icon$/.test(name)) icons.add(name)
-    else if (isLapisChart(name) && tags.has(name)) lapis.add(name)
-    else if (fromRecharts(name)) charts.add(name)
     else if (/^[A-Z]/.test(name) && tags.has(name)) lapis.add(name)
   }
 
@@ -166,12 +109,6 @@ export function inferImports(code: string, entryImports: readonly string[]): Imp
   if (need("React")) lines.push({ specifier: "react", names: [], namespace: "React" })
   if (react.size) lines.push({ specifier: "react", names: [...react].sort() })
   if (icons.size) lines.push({ specifier: "lucide-react", names: [...icons].sort() })
-  if (charts.size || chartTypes.size) {
-    lines.push({
-      specifier: "recharts",
-      names: [...[...charts].sort(), ...[...chartTypes].sort().map((n) => `type ${n}`)],
-    })
-  }
   if (lapis.size || lapisTypes.size) {
     lines.push({
       specifier: "@ctrl-k/lapis",

@@ -268,10 +268,6 @@
     "scenarioId": "cvd-safe"
   },
   {
-    "slug": "chart",
-    "scenarioId": "custom"
-  },
-  {
     "slug": "chat-message",
     "scenarioId": "default"
   },

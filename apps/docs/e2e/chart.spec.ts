@@ -2,10 +2,11 @@ import lz from "lz-string";
 
 import { expect, test, type Page } from "./fixtures";
 import { gotoReady } from "./helpers";
+import { PIE, PLOT_AREA, SLICE, SURFACE, Y_AXIS, Y_AXIS_LABELS } from "./lib/chart-dom";
 
 type Frame = NonNullable<ReturnType<Page["frame"]>>;
 
-// Recharts sizes the value axis from its labels. The labels must still fit
+// The chart sizes the value axis from its labels. The labels must still fit
 // after the web font replaces the fallback they were first measured in.
 for (const scenario of ["line-chart/default", "area-chart/default", "bar-chart/horizontal"]) {
   test(`axis labels fit when fonts load late: ${scenario}`, async ({ page }) => {
@@ -26,7 +27,7 @@ for (const scenario of ["line-chart/default", "area-chart/default", "bar-chart/h
       });
     });
 
-    const labels = page.locator(".recharts-yAxis-tick-labels text");
+    const labels = page.locator(Y_AXIS_LABELS);
     const widest = () =>
       labels.evaluateAll((all) => Math.max(...all.map((label) => label.getBoundingClientRect().width)));
     await page.goto(`/preview/${scenario}?theme=light`);
@@ -37,14 +38,13 @@ for (const scenario of ["line-chart/default", "area-chart/default", "bar-chart/h
     await expect.poll(widest).toBeGreaterThan(fallback + 1);
     await expect
       .poll(() =>
-        page.evaluate(() => {
-          const left = document.querySelector(".recharts-surface")!.getBoundingClientRect().left;
-          return Math.min(
-            ...[...document.querySelectorAll(".recharts-yAxis-tick-labels text")].map(
-              (label) => label.getBoundingClientRect().left - left,
-            ),
-          );
-        }),
+        page.evaluate(
+          ([surface, labels]) => {
+            const left = document.querySelector(surface)!.getBoundingClientRect().left;
+            return Math.min(...[...document.querySelectorAll(labels)].map((label) => label.getBoundingClientRect().left - left));
+          },
+          [SURFACE, Y_AXIS_LABELS] as const,
+        ),
       )
       .toBeGreaterThanOrEqual(-0.5);
   });
@@ -53,12 +53,13 @@ for (const scenario of ["line-chart/default", "area-chart/default", "bar-chart/h
 test("axis labels stay beside the plot in a right-to-left page", async ({ page }) => {
   await gotoReady(page, "/preview/line-chart/default?theme=light");
   await page.evaluate(() => (document.documentElement.dir = "rtl"));
-  const { labels, plot } = await page.evaluate(() => ({
-    labels: Math.max(
-      ...[...document.querySelectorAll(".recharts-yAxis-tick-labels text")].map((label) => label.getBoundingClientRect().right),
-    ),
-    plot: document.querySelector(".recharts-cartesian-grid")!.getBoundingClientRect().left,
-  }));
+  const { labels, plot } = await page.evaluate(
+    ([labels, plot]) => ({
+      labels: Math.max(...[...document.querySelectorAll(labels)].map((label) => label.getBoundingClientRect().right)),
+      plot: document.querySelector(plot)!.getBoundingClientRect().left,
+    }),
+    [Y_AXIS_LABELS, PLOT_AREA] as const,
+  );
   expect(labels).toBeLessThan(plot);
 });
 
@@ -140,7 +141,7 @@ test("the first tooltip leaves every chart's axis alone", async ({ page }) => {
     await route.continue();
   });
   const { frame } = await openLive(page, THREE);
-  const axes = frame.locator(".recharts-yAxis-tick-labels");
+  const axes = frame.locator(Y_AXIS);
   await expect(axes).toHaveCount(3);
   const mono = () =>
     frame.evaluate(() =>
@@ -150,7 +151,7 @@ test("the first tooltip leaves every chart's axis alone", async ({ page }) => {
   const before = await axes.elementHandles();
 
   await frame.getByRole("application", { name: "Bars" }).hover();
-  await expect(frame.locator(".recharts-tooltip-wrapper").first()).toBeVisible();
+  await expect(frame.locator("[data-slot=chart-tooltip]")).toBeVisible();
   await expect.poll(mono).toContain("loading");
   release();
   await expect.poll(mono).toContain("loaded");
@@ -160,15 +161,15 @@ test("the first tooltip leaves every chart's axis alone", async ({ page }) => {
 
 /** Room left of the widest value axis label, and between the labels and the plot. */
 const axisRoom = (frame: Frame) =>
-  frame.evaluate(() => {
+  frame.evaluate(([surface, plotArea, axisLabels]) => {
     const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
-    const labels = [...document.querySelectorAll(".recharts-yAxis-tick-labels text")].map((label) => label.getBoundingClientRect());
+    const labels = [...document.querySelectorAll(axisLabels)].map((label) => label.getBoundingClientRect());
     return {
       width: Math.max(...labels.map((label) => label.width)),
-      outside: Math.min(...labels.map((label) => label.left)) - box(".recharts-surface").left,
-      inside: box(".recharts-cartesian-grid").left - Math.max(...labels.map((label) => label.right)),
+      outside: Math.min(...labels.map((label) => label.left)) - box(surface).left,
+      inside: box(plotArea).left - Math.max(...labels.map((label) => label.right)),
     };
-  });
+  }, [SURFACE, PLOT_AREA, Y_AXIS_LABELS] as const);
 
 test.describe("live updates", () => {
   test("the axis grows and shrinks with its labels", async ({ page }) => {
@@ -193,12 +194,12 @@ test.describe("live updates", () => {
 
   test("an open tooltip shows the row that is under the pointer after a window slides", async ({ page }) => {
     const { frame, update } = await openLive(page);
-    const tooltip = frame.locator(".recharts-tooltip-wrapper");
+    const tooltip = frame.locator("[data-slot=chart-tooltip]");
     for (const chart of ["BarChart", "LineChart", "AreaChart", "DonutChart"]) {
       const props = { chart, series: ["v"], value: "v" };
       await update({ ...props, data: live([10, 20, 30, 40, 50]) });
       // The third of five rows is in the middle; the third slice is at the top of the ring.
-      const box = (await frame.locator(chart === "DonutChart" ? ".recharts-pie" : ".recharts-cartesian-grid").boundingBox())!;
+      const box = (await frame.locator(chart === "DonutChart" ? PIE : PLOT_AREA).boundingBox())!;
       const x = box.x + box.width / 2;
       const y = box.y + box.height * (chart === "DonutChart" ? 0.1 : 0.5);
       await page.mouse.move(x - 2, y);
@@ -236,7 +237,7 @@ test.describe("live updates", () => {
       for (const count of [1, 5, 30, 31, 30, 0, 5]) {
         await update({ ...props, data: live(Array.from({ length: count }, (_, i) => i + 1), count) });
         if (chart === "LineChart") {
-          await expect(frame.locator(".recharts-surface [data-marker]")).toHaveCount(count > 30 ? 0 : count * 2);
+          await expect(frame.locator(`${SURFACE} [data-marker]`)).toHaveCount(count > 30 ? 0 : count * 2);
         }
       }
       await expect(outside).toBeFocused();
@@ -270,16 +271,49 @@ test.describe("live updates", () => {
 });
 
 /* ------------------------------------------------------------------ */
+/* Reference lines                                                      */
+/* ------------------------------------------------------------------ */
+
+test("reference lines and their labels stay inside the plot at any width", async ({ page }) => {
+  const { frame, update } = await openLive(page);
+  const data = live([10, 20, 30, 40, 50]);
+  const label = "Goal for the whole of next year";
+  const inside = () =>
+    frame.evaluate((surface) => {
+      const plot = document.querySelector(surface)!.getBoundingClientRect();
+      const parts = [...document.querySelectorAll("[data-slot=chart-reference-line], [data-slot=chart-reference-label]")];
+      return parts.map((part) => {
+        const box = part.getBoundingClientRect();
+        return box.left >= plot.left - 1 && box.right <= plot.right + 1 && box.top >= plot.top - 1 && box.bottom <= plot.bottom + 1;
+      });
+    }, SURFACE);
+  const charts = [
+    { chart: "LineChart" },
+    { chart: "AreaChart" },
+    { chart: "BarChart", stacked: true },
+    { chart: "BarChart", orientation: "horizontal", valueLabels: true },
+  ];
+  for (const props of charts) {
+    for (const width of [240, 460]) {
+      for (const line of [{ value: 0 }, { value: 90 }, { value: -30 }, { category: "t0" }, { category: "t4" }]) {
+        await update({ ...props, width, series: ["v"], data, referenceLines: [{ ...line, label }] });
+        await expect.poll(async () => ({ props, width, line, inside: await inside() })).toEqual({ props, width, line, inside: [true, true] });
+      }
+    }
+  }
+});
+
+/* ------------------------------------------------------------------ */
 /* Pies                                                                 */
 /* ------------------------------------------------------------------ */
 
 /** The texts a reader sees in the chart, and those of the plot that its edges cut off. */
 const visibleTexts = (frame: Pick<Frame, "evaluate">) =>
-  frame.evaluate(() => {
-    const plot = document.querySelector(".recharts-surface")!.getBoundingClientRect();
+  frame.evaluate((surface) => {
+    const plot = document.querySelector(surface)!.getBoundingClientRect();
     const shown = (element: Element) => element.getBoundingClientRect().width > 0;
-    const labels = [...document.querySelectorAll(".recharts-surface text")].filter(shown);
-    const legend = [...document.querySelectorAll<HTMLElement>(".recharts-legend-wrapper [class*=items-center]")].filter(shown);
+    const labels = [...document.querySelectorAll(`${surface} text`)].filter(shown);
+    const legend = [...document.querySelectorAll<HTMLElement>("[data-slot=chart-legend-item]")].filter(shown);
     return {
       texts: [...labels.map((label) => label.textContent), ...legend.map((item) => item.innerText)].join("\n"),
       cut: labels
@@ -289,7 +323,7 @@ const visibleTexts = (frame: Pick<Frame, "evaluate">) =>
         })
         .map((label) => label.textContent),
     };
-  });
+  }, SURFACE);
 
 // WCAG 1.4.10: no name or value may be lost in a narrow chart.
 test("donut chart: every slice's name and value are in a label or the legend at any width", async ({ page }) => {
@@ -324,8 +358,8 @@ test("donut chart: every slice's name and value are in a label or the legend at 
 for (const path of ["donut-chart/default", "chart/cvd-safe"]) {
   test(`${path}: the pointer can move onto the tooltip`, async ({ page }) => {
     await gotoReady(page, `/preview/${path}?theme=light`);
-    const tooltip = page.locator(".recharts-tooltip-wrapper");
-    const slices = page.locator(".recharts-pie-sector");
+    const tooltip = page.locator("[data-slot=chart-tooltip]");
+    const slices = page.locator(SLICE);
     /** The point of a slice that is nearest to its middle. */
     const middle = (index: number) =>
       slices.nth(index).evaluate((slice) => {
@@ -341,7 +375,7 @@ for (const path of ["donut-chart/default", "chart/cvd-safe"]) {
         const distance = (point: { x: number; y: number }) => Math.hypot(point.x - x, point.y - y);
         return points.reduce((best, point) => (distance(point) < distance(best) ? point : best));
       });
-    const names = await page.locator(".recharts-legend-wrapper").innerText().then((text) => text.match(/[A-Z][a-z]+/g)!);
+    const names = await page.locator("[data-slot=chart-legend]").innerText().then((text) => text.match(/[A-Z][a-z]+/g)!);
     expect(names).toHaveLength(5);
 
     for (const [index, name] of names.entries()) {
@@ -383,7 +417,7 @@ for (const path of ["donut-chart/default", "chart/cvd-safe"]) {
       await page.mouse.move(x, y, { steps: 3 });
       await expect(tooltip).toContainText(name);
     }
-    const pie = (await page.locator(".recharts-pie").boundingBox())!;
+    const pie = (await page.locator(PIE).boundingBox())!;
     for (let sweep = 0; sweep < 6; sweep++) {
       await page.mouse.move(pie.x + (sweep % 2 ? 0 : pie.width), pie.y + (pie.height * sweep) / 6, { steps: 5 });
     }
@@ -396,9 +430,9 @@ test("a tooltip the pointer is on still closes when its slice is gone", async ({
   const { frame, update } = await openLive(page);
   const rows = (...values: number[]) => values.map((v, i) => ({ t: `Row ${i + 1}`, v }));
   await update({ chart: "DonutChart", value: "v", data: rows(30, 20, 40) });
-  const tooltip = frame.locator(".recharts-tooltip-wrapper");
+  const tooltip = frame.locator("[data-slot=chart-tooltip]");
   const offset = (await page.getByTestId("playground-iframe").boundingBox())!;
-  const point = await frame.locator(".recharts-pie-sector").nth(2).evaluate((slice) => {
+  const point = await frame.locator(SLICE).nth(2).evaluate((slice) => {
     const { left, top, right, bottom } = slice.getBoundingClientRect();
     for (let y = (top + bottom) / 2; y < bottom; y += 2) {
       for (let x = left; x < right; x += 2) if (slice.contains(document.elementFromPoint(x + 6, y))) return { x: x + 6, y };

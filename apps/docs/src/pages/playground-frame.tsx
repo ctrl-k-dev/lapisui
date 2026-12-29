@@ -43,7 +43,7 @@ type OutgoingMessage = {
 
 let runtimePromise: Promise<Runtime> | null = null
 /**
- * Sucrase + linker, the module scope (barrel, icons, recharts, TanStack Form,
+ * Sucrase + linker, the module scope (barrel, icons, TanStack Form,
  * zod) and the providers: three lazy chunks, fetched in parallel, never part
  * of the docs' main chunk.
  */

@@ -18,7 +18,6 @@ export const SCOPE_KEYS = [
   "react",
   "react/jsx-runtime",
   "lucide-react",
-  "recharts",
   "@tanstack/react-form",
   "zod",
 ] as const
@@ -30,7 +29,6 @@ export const SUPPORTED_PACKAGES = [
   "@ctrl-k/lapis/<component>",
   "react",
   "lucide-react",
-  "recharts",
   "@tanstack/react-form",
   "zod",
 ]
