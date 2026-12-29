@@ -8,6 +8,9 @@
  *   rows) gets exact columns once it is decoded (`setColumns`).
  * - `word`: exact rows from Pretext where known (`setWordRows`), else the
  *   `char` estimate.
+ *
+ * Under CSS word spacing (WCAG 1.4.12) both modes use rows read from the DOM
+ * for the lines on screen, also through `setWordRows`.
  */
 import { charRows } from "@ctrl-k/lapis-react/lib/log-wrap";
 
@@ -28,7 +31,7 @@ export class LogHeights {
   columnsPerRow = 80;
   /** Exact display columns of decoded lines whose index count is not exact. */
   readonly columns = new Map<number, number>();
-  /** Exact word-wrap rows by line, for the current width. */
+  /** Exact rows by line, for the current width: word wrap, or any wrap under CSS word spacing. */
   readonly wordRows = new Map<number, number>();
   /** Lines expanded past `maxRenderedLineLength` in `off` mode. */
   readonly expanded = new Set<number>();
@@ -45,14 +48,9 @@ export class LogHeights {
   /** Visual rows of a line. */
   rows(line: number): number {
     if (this.wrap === "off") {
-      return this.expanded.has(line) ? charRows(this.columnsOf(line), this.columnsPerRow) : 1;
-    }
-    if (this.fixedRows?.(line)) return 1;
-    if (this.wrap === "word") {
-      const exact = this.wordRows.get(line);
-      if (exact !== undefined) return exact;
-    }
-    return charRows(this.columnsOf(line), this.columnsPerRow);
+      if (!this.expanded.has(line)) return 1;
+    } else if (this.fixedRows?.(line)) return 1;
+    return this.wordRows.get(line) ?? charRows(this.columnsOf(line), this.columnsPerRow);
   }
 
   /** Height in px of the row at a view position. */
@@ -75,7 +73,7 @@ export class LogHeights {
     return this.rows(line) !== before;
   }
 
-  /** Records exact word-wrap rows. Returns true if the height changed. */
+  /** Records exact rows (word wrap or word spacing). Returns true if the height changed. */
   setWordRows(line: number, rows: number): boolean {
     const before = this.rows(line);
     this.wordRows.set(line, rows);

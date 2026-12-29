@@ -8,7 +8,7 @@
 
 /** The part of `@chenglou/pretext` we use. Typed locally so it is never imported statically. */
 export interface PretextModule {
-  prepare(text: string, font: string, options?: { whiteSpace?: "normal" | "pre-wrap" }): unknown;
+  prepare(text: string, font: string, options?: { whiteSpace?: "normal" | "pre-wrap"; letterSpacing?: number }): unknown;
   layout(prepared: unknown, maxWidth: number, lineHeight: number): { height: number; lineCount: number };
   clearCache(): void;
   setLocale(locale?: string): void;
@@ -27,6 +27,8 @@ export interface WordWrapperOptions {
   font: string;
   /** Row height in px. */
   lineHeight: number;
+  /** CSS letter spacing in px. Default 0. */
+  letterSpacing?: number;
   /** Prepared texts kept. Default 20,000. */
   cacheSize?: number;
 }
@@ -50,7 +52,7 @@ export interface WordWrapper {
  * prepared texts. Pass the module from {@link loadPretext} (or a fake in tests).
  */
 export function createWordWrapper(options: WordWrapperOptions, pretext: PretextModule): WordWrapper {
-  const { font, lineHeight, cacheSize = 20_000 } = options;
+  const { font, lineHeight, letterSpacing = 0, cacheSize = 20_000 } = options;
   const cache = new Map<number, { text: string; prepared: unknown }>();
   return {
     rows(key, text, widthPx) {
@@ -58,7 +60,7 @@ export function createWordWrapper(options: WordWrapperOptions, pretext: PretextM
       if (entry && entry.text === text) {
         cache.delete(key);
       } else {
-        entry = { text, prepared: pretext.prepare(text, font, { whiteSpace: "pre-wrap" }) };
+        entry = { text, prepared: pretext.prepare(text, font, { whiteSpace: "pre-wrap", letterSpacing }) };
         cache.delete(key);
         if (cache.size >= cacheSize) {
           const oldest = cache.keys().next().value;

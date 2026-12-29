@@ -8326,8 +8326,10 @@
     "notes": [
      "WCAG 2.1.1 Keyboard and 2.1.4 Character Key Shortcuts: single-letter keys (`j`, `k`, `n`, `]`, `f`, `z`, …) only work while the log itself has focus, never in an input or with a modifier held. `keyboardShortcuts={false}` turns them off and `keymap` remaps them. The arrows, Page Up/Down, Home and End always work.",
      "Tab leaves the log: there is no focus trap. Escape in search closes it and returns focus to the log on the same line.",
-     "WCAG 1.4.1 Use of Color: error and warning rows have an icon as well as a coloured bar, also when the level comes from `parseLine`, the current search match has an outline as well as a fill, and each problem kind has its own icon shape. ANSI colours map to tokens that reach 4.5:1 on the log background in both themes.",
-     "WCAG 1.4.4 Resize Text and 1.4.10 Reflow: row heights are in `rem` and recomputed when the font size changes. Under 480 px the viewer wraps by character and hides the time column, so nothing scrolls in two directions at 320 px. Users can still turn wrap off.",
+     "WCAG 1.4.1 Use of Color: error and warning rows have an icon as well as a coloured bar, also when the level comes from `parseLine`, the current search match has an outline as well as a fill, and each problem kind has its own icon shape. ANSI colours map to tokens that reach 4.5:1 on the log background and on the error, warning, active and selected row tints in both themes. Text on an ANSI background takes the log background colour, which reaches 4.5:1 on every fill, so its own text colour is dropped; coloured dim text is not faded. `ansi=\"raw\"` keeps the exact colours and makes contrast your job.",
+     "WCAG 1.4.11 Non-text Contrast: the active row has a bar beside the level bar and a selected row has one beside its text, both at least 3:1 and both shown when a row is active and selected. The active option in the problems list has the same bar.",
+     "WCAG 1.4.4 Resize Text and 1.4.10 Reflow: row heights are in `rem` and recomputed when the font size changes. Under 480 px the viewer wraps by character and hides the time column, so nothing scrolls in two directions at 320 px. Users can still turn wrap off. The toolbar controls wrap onto more rows.",
+     "WCAG 1.4.12 Text Spacing: row heights and column widths follow letter and word spacing set in CSS, also when it changes later, so lines do not overlap and cells are not cut.",
      "WCAG 2.5.8 Target Size: toolbar and search controls are at least 24 by 24 px.",
      "WCAG 2.3.3 Animation from Interactions: with reduced motion all programmatic scrolling is instant.",
      "Forced colors (Windows High Contrast): matches use `Mark`, the active row and focus use `Highlight` or `CanvasText`, and ANSI colours give way to system colours.",
@@ -16558,7 +16560,7 @@
    {
     "name": "log-ansi-red",
     "group": "color",
-    "light": "oklch(0.505 0.213 27.518)",
+    "light": "oklch(0.444 0.177 26.899)",
     "dark": "oklch(0.704 0.191 22.216)",
     "cssVar": "--log-ansi-red",
     "utilities": [
@@ -16570,7 +16572,7 @@
    {
     "name": "log-ansi-green",
     "group": "color",
-    "light": "oklch(0.448 0.119 151.328)",
+    "light": "oklch(0.393 0.095 152.535)",
     "dark": "oklch(0.723 0.219 149.579)",
     "cssVar": "--log-ansi-green",
     "utilities": [
@@ -16654,7 +16656,7 @@
    {
     "name": "log-ansi-bright-red",
     "group": "color",
-    "light": "oklch(0.577 0.245 27.325)",
+    "light": "oklch(0.505 0.213 27.518)",
     "dark": "oklch(0.808 0.114 19.571)",
     "cssVar": "--log-ansi-bright-red",
     "utilities": [
@@ -16666,7 +16668,7 @@
    {
     "name": "log-ansi-bright-green",
     "group": "color",
-    "light": "oklch(0.527 0.154 150.069)",
+    "light": "oklch(0.448 0.119 151.328)",
     "dark": "oklch(0.792 0.209 151.711)",
     "cssVar": "--log-ansi-bright-green",
     "utilities": [
