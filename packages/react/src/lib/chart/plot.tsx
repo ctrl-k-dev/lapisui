@@ -721,6 +721,28 @@ function useTooltipAnimation() {
   return active && settled ? "auto" : false
 }
 
+/** Narrower than this, a name beside a value would be mostly line breaks. */
+const MIN_TOOLTIP_ROOM = 256
+
+/**
+ * Keeps the tooltip in the chart. Recharts starts one that is wider than the
+ * plot at the plot's left edge, so there is room from there to the right edge
+ * of the chart. Where that is too little, the content may be wider than its
+ * box, and sticks out of it to the left.
+ */
+function useTooltipRoom() {
+  const chart = useChartWidth()
+  const plot = usePlotArea()
+  if (!chart || !plot) return {}
+  // Recharts hides a box without a width.
+  const room = Math.max(1, chart - plot.x)
+  return {
+    maxWidth: Math.max(room, Math.min(chart, MIN_TOOLTIP_ROOM)),
+    // Not "end", which is on the left in a right-to-left page.
+    wrapperStyle: { display: "flex", justifyContent: "right", maxWidth: room },
+  }
+}
+
 /** The tooltip for charts with axes. Its heading is the hovered row's category. */
 export function ChartRowTooltip({
   formatValue,
@@ -734,13 +756,16 @@ export function ChartRowTooltip({
   /** `false` hides the hover cursor. */
   cursor?: false
 }) {
+  const { maxWidth, wrapperStyle } = useTooltipRoom()
   return (
     <Tooltip
       cursor={cursor}
+      wrapperStyle={wrapperStyle}
       isAnimationActive={useTooltipAnimation()}
       content={
         <TooltipContent
           indicator={indicator}
+          maxWidth={maxWidth}
           formatValue={formatValue}
           heading={(row) => formatCategory(row?.raw)}
         />
@@ -753,13 +778,14 @@ export function ChartRowTooltip({
 export function ChartSliceTooltip({ formatValue }: { formatValue: (value: number) => string }) {
   const anchor = React.useRef<SVGGElement>(null)
   const hoverable = useHoverablePieTooltip(anchor)
+  const { maxWidth, wrapperStyle } = useTooltipRoom()
   return (
     <>
       <g ref={anchor} />
       <Tooltip
         isAnimationActive={useTooltipAnimation()}
-        wrapperStyle={hoverable ? { pointerEvents: "auto" } : undefined}
-        content={<TooltipContent indicator="dot" formatValue={formatValue} />}
+        wrapperStyle={hoverable ? { ...wrapperStyle, pointerEvents: "auto" } : wrapperStyle}
+        content={<TooltipContent indicator="dot" maxWidth={maxWidth} formatValue={formatValue} />}
       />
     </>
   )
@@ -770,26 +796,33 @@ function TooltipContent({
   active,
   payload,
   indicator,
+  maxWidth,
   formatValue,
   heading,
 }: Partial<Pick<TooltipContentProps, "active" | "payload">> & {
   indicator: "dot" | "line"
+  maxWidth?: number
   formatValue: (value: number) => string
   heading?: (row: ChartRow | undefined) => string
 }) {
   const { config } = React.useContext(ChartContext)
   if (!active || !payload?.length) return null
 
-  const title = heading && (
-    <div className="font-medium">{heading(payload[0]?.payload as ChartRow | undefined)}</div>
-  )
   // One line needs no row for its heading.
   const nested = payload.length === 1 && indicator === "line"
+  // As high as `leading-none` on one line, with more space between several.
+  const wrapping = "-my-0.5 leading-4 wrap-anywhere"
+  const title = heading && (
+    <div className={cn("font-medium wrap-anywhere", nested && wrapping)}>
+      {heading(payload[0]?.payload as ChartRow | undefined)}
+    </div>
+  )
 
   return (
     <div
       data-slot="chart-tooltip"
-      className="grid min-w-32 items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl"
+      style={{ maxWidth }}
+      className="grid min-w-32 shrink-0 items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl"
     >
       {!nested && title}
       <div className="grid gap-1.5">
@@ -822,10 +855,14 @@ function TooltipContent({
                 >
                   <div className="grid gap-1.5">
                     {nested && title}
-                    <span className="text-muted-foreground">{label}</span>
+                    <span className={cn("text-muted-foreground", wrapping)}>{label}</span>
                   </div>
                   {typeof item.value === "number" && (
-                    <span className="font-mono font-medium text-foreground tabular-nums">
+                    // The name gives way first. Only a value that would leave it no room wraps.
+                    <span
+                      style={{ maxWidth: maxWidth && maxWidth * 0.6 }}
+                      className="shrink-0 text-end font-mono font-medium wrap-anywhere text-foreground tabular-nums"
+                    >
                       {formatValue(item.value)}
                     </span>
                   )}
