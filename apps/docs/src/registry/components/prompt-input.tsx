@@ -124,13 +124,14 @@ interface AttachmentsProps {
 function AttachmentsDemo({ uploadState, showModes }: AttachmentsProps) {
   const [files, setFiles] = useState(["q3-report.pdf", "dashboard.png"])
   const [sent, setSent] = useState<string | null>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
   return (
     <div className="flex w-full max-w-xl flex-col gap-2">
       <PromptInput aria-label="Chat composer" onSubmit={(text) => setSent(text)}>
         {files.length > 0 && (
           <PromptInputHeader>
             <AttachmentGroup role="group" aria-label="Attachments">
-              {files.map((file) => {
+              {files.map((file, index) => {
                 const isImage = file.endsWith(".png")
                 const state = isImage ? uploadState : "done"
                 return (
@@ -143,7 +144,12 @@ function AttachmentsDemo({ uploadState, showModes }: AttachmentsProps) {
                     <AttachmentActions>
                       <AttachmentAction
                         aria-label={`Remove ${file}`}
-                        onClick={() => setFiles((all) => all.filter((f) => f !== file))}
+                        onClick={(event) => {
+                          // This button unmounts: focus the next remove button, or the textarea after the last one.
+                          const buttons = event.currentTarget.closest("[role=group]")?.querySelectorAll("button")
+                          ;(buttons?.[index + 1] ?? buttons?.[index - 1] ?? textareaRef.current)?.focus()
+                          setFiles((all) => all.filter((f) => f !== file))
+                        }}
                       >
                         <XIcon />
                       </AttachmentAction>
@@ -154,7 +160,7 @@ function AttachmentsDemo({ uploadState, showModes }: AttachmentsProps) {
             </AttachmentGroup>
           </PromptInputHeader>
         )}
-        <PromptInputTextarea placeholder="Ask about your files" />
+        <PromptInputTextarea ref={textareaRef} placeholder="Ask about your files" />
         <PromptInputFooter>
           <PromptInputTools>
             <PromptInputAttachButton
@@ -197,11 +203,12 @@ function attachmentsCode({ uploadState, showModes }: AttachmentsProps) {
     : ""
   return `// files: { name: string; state: "done" | "uploading" | "error"; detail: string }[]
 // e.g. { name: "dashboard.png", state: ${JSON.stringify(uploadState)}, detail: ${JSON.stringify(UPLOAD_TEXT[uploadState])} }
+// textareaRef: useRef<HTMLTextAreaElement>(null)
 <PromptInput aria-label="Chat composer" onSubmit={(text) => sendMessage(text, files)}>
   {files.length > 0 && (
     <PromptInputHeader>
       <AttachmentGroup role="group" aria-label="Attachments">
-        {files.map((file) => (
+        {files.map((file, index) => (
           <Attachment key={file.name} size="sm" state={file.state}>
             <AttachmentMedia>
               <FileTextIcon aria-hidden="true" />
@@ -212,7 +219,15 @@ function attachmentsCode({ uploadState, showModes }: AttachmentsProps) {
               <AttachmentDescription>{file.detail}</AttachmentDescription>
             </AttachmentContent>
             <AttachmentActions>
-              <AttachmentAction aria-label={\`Remove \${file.name}\`} onClick={() => removeFile(file.name)}>
+              <AttachmentAction
+                aria-label={\`Remove \${file.name}\`}
+                onClick={(event) => {
+                  // This button unmounts: focus the next remove button, or the textarea after the last one.
+                  const buttons = event.currentTarget.closest("[role=group]")?.querySelectorAll("button")
+                  ;(buttons?.[index + 1] ?? buttons?.[index - 1] ?? textareaRef.current)?.focus()
+                  removeFile(file.name)
+                }}
+              >
                 <XIcon />
               </AttachmentAction>
             </AttachmentActions>
@@ -221,7 +236,7 @@ function attachmentsCode({ uploadState, showModes }: AttachmentsProps) {
       </AttachmentGroup>
     </PromptInputHeader>
   )}
-  <PromptInputTextarea placeholder="Ask about your files" />
+  <PromptInputTextarea ref={textareaRef} placeholder="Ask about your files" />
   <PromptInputFooter>
     <PromptInputTools>
       <PromptInputAttachButton onFiles={addFiles} />${modes}
@@ -468,7 +483,7 @@ export const promptInputDoc = defineComponent({
       "WCAG 2.1.1 Keyboard: every action (send, stop, attach, choose a suggestion) is a button; Enter to send is only a shortcut.",
       "WCAG 2.2.2 Pause, Stop, Hide: Stop is visible and focusable for the whole time a response is streaming.",
       "WCAG 3.3.2 Labels or Instructions: the textarea has a name, and the Enter / Shift+Enter behaviour is described with `PromptInputHint`.",
-      "WCAG 2.4.3 Focus Order: Send and Stop swap in place, and focus remains in the composer after sending.",
+      "WCAG 2.4.3 Focus Order: Send and Stop swap in place, and focus remains in the composer after sending. Removing an attachment removes its button, so move focus to the next remove button, or to the textarea after the last one.",
       "WCAG 4.1.3 Status Messages: announce the response's start and end with `ChatStatus`, not from the composer. Keep the draft when a request fails.",
       "Name remove buttons after their file (\"Remove q3-report.pdf\") and write upload state as text; the attachment shimmer is visual only.",
     ],

@@ -158,8 +158,11 @@ test.describe("example interactions", () => {
     await expect(page.getByText("1–4 of 4 orders")).toBeVisible();
     await expect(table.getByText("Fulfilled")).toHaveCount(0);
 
+    // The live region outlives the table, so the empty result is announced.
+    const count = await page.locator("[aria-live=polite]", { hasText: "of 4 orders" }).elementHandle();
     await page.getByRole("tab", { name: "Refunded" }).click();
     await expect(page.getByText("No refunded orders")).toBeVisible();
+    expect(await count!.evaluate((el) => el.isConnected && el.textContent)).toBe("0 refunded orders");
     await expect(table).toHaveCount(0);
 
     await page.getByRole("switch", { name: "Loading state" }).click();
@@ -255,6 +258,26 @@ test.describe("example interactions", () => {
     await expect(page.getByText("Your workspace is ready")).toBeVisible();
   });
 
+  test("auth: a wrong password submitted with Enter keeps the error and focuses it", async ({ page }) => {
+    await gotoExample(page, "auth");
+    const password = page.getByLabel("Password", { exact: true });
+    await password.fill("hunter2");
+    await password.press("Enter");
+    const summary = page.getByRole("alert").filter({ hasText: "Couldn't sign you in" });
+    await expect(summary).toBeFocused();
+    await expect(summary).toContainText("That email and password don't match.");
+  });
+
+  test("auth: the submit button keeps focus while submitting", async ({ page }) => {
+    await gotoExample(page, "auth");
+    await page.getByLabel("Password", { exact: true }).fill("correct-horse");
+    await page.getByRole("button", { name: "Sign in", exact: true }).press("Enter");
+    await expect(page.getByRole("button", { name: "Signing in…" })).toBeFocused();
+    await expect(page.getByRole("status").filter({ hasText: "Signing in…" })).toBeAttached();
+    await expect(page.getByText("Welcome back, Olivia.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeFocused();
+  });
+
   test("auth: validation, server error, success and the other cards", async ({ page }) => {
     await gotoExample(page, "auth");
     const submit = page.getByRole("button", { name: "Sign in", exact: true });
@@ -281,6 +304,30 @@ test.describe("example interactions", () => {
     await page.getByRole("button", { name: "Forgot your password?" }).click();
     await page.getByRole("textbox", { name: "Email" }).fill("olivia@northwind.shop");
     await page.getByRole("button", { name: "Send reset link" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Check your email" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Check your email" })).toBeFocused();
+  });
+
+  test("section titles are headings", async ({ page }) => {
+    const h2 = page.getByRole("heading", { level: 2 });
+    await gotoExample(page, "dashboard");
+    await expect(h2).toHaveText(["Revenue by channel", "Weekly active customers", "Recent orders"]);
+    await gotoExample(page, "settings");
+    for (const [tab, titles] of [
+      ["Profile", ["Profile", "Danger zone"]],
+      ["Notifications", ["Notifications"]],
+      ["Billing", ["Team plan", "Invoices"]],
+      ["Team", ["Team"]],
+    ] as const) {
+      await page.getByRole("tab", { name: tab }).click();
+      await expect(h2).toHaveText([...titles]);
+    }
+    await page.goto("/foundations/colors");
+    await expect(page.getByRole("heading", { level: 4 })).toHaveText(["Light theme", "Dark theme"]);
+  });
+
+  test("auth: links inside a sentence are underlined", async ({ page }) => {
+    await gotoExample(page, "auth");
+    const link = page.getByRole("button", { name: "Create an account" }).locator("span");
+    await expect(link).toHaveCSS("text-decoration-line", "underline");
   });
 });

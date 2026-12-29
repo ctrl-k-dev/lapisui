@@ -492,6 +492,7 @@ export const questionnaireDoc = defineComponent({
     ],
     aria: [
       "Each step is a `section` with an `h3`; on Back, Continue and Change, focus moves to that heading (`tabIndex=-1`) so screen readers announce the new question. Focus doesn't move on first load.",
+      "While submitting, the submit button is `aria-disabled` and keeps focus, and `pendingLabel` is announced in a `role=\"status\"` region. After a successful submit, focus moves to the container of the `success` content.",
       "The form is labelled by the current heading. Progress is a `progressbar` named \"Questionnaire progress\" with `aria-valuetext` \"Step 2 of 4\".",
       "Continue validates the step's fields and moves focus to the first invalid control; errors are linked with `aria-describedby` by the Lapis field components.",
       "Change buttons read \"Change Invoice number\" (visually hidden question text), following GOV.UK's check-answers pattern.",

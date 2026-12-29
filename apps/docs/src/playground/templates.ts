@@ -108,7 +108,7 @@ export default function App() {
         </CardAction>
       </CardHeader>
       <CardContent>
-        <ChartContainer config={chartConfig} className="h-56 w-full">
+        <ChartContainer config={chartConfig} aria-label="Revenue by month, first half of 2026" className="h-56 w-full">
           <BarChart data={data} accessibilityLayer>
             <CartesianGrid vertical={false} />
             <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
@@ -169,7 +169,7 @@ export default function App() {
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="name">Name</FieldLabel>
-                <Input id="name" name="name" defaultValue={name} required />
+                <Input id="name" name="name" autoComplete="name" defaultValue={name} required />
               </Field>
             </FieldGroup>
             <DialogFooter>

@@ -114,7 +114,7 @@ function Specimens() {
         <div className="grid items-end gap-4 sm:grid-cols-[1fr_1fr_auto]">
           <Field>
             <FieldLabel htmlFor={emailId}>Work email</FieldLabel>
-            <Input id={emailId} type="email" placeholder="you@company.com" />
+            <Input id={emailId} type="email" autoComplete="email" placeholder="you@company.com" />
           </Field>
           <Progress value={64}>
             <ProgressLabel>Uploading assets</ProgressLabel>
@@ -200,8 +200,8 @@ export function HomePage() {
             Live specimens
           </h2>
           <p className="text-sm text-muted-foreground">
-            Real components, not screenshots. Toggle the theme (or press{" "}
-            <Kbd>D</Kbd>) to see dark mode.
+            Real components, not screenshots. Change the theme in the header to see
+            dark mode.
           </p>
         </div>
         <Specimens />

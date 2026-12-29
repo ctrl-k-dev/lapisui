@@ -125,12 +125,12 @@ function useFieldIds(name: string) {
 type AnyFieldApi = ReturnType<typeof useFieldContext<unknown>>
 
 /**
- * TanStack Form drops a field's submit errors on the next blur or change
- * whenever no blur/change validator fails, so with only an `onSubmit` schema an
- * error vanished as soon as focus left the (still invalid) field. After the
- * first submit attempt, re-run the synchronous submit validators instead, so a
- * submit error stays until the value is valid ("revalidate after submit").
- * Async submit validators (server checks) are not re-run.
+ * TanStack Form drops a field's submit errors on the next change whenever no
+ * change validator fails, so with only an `onSubmit` schema an error vanished
+ * while the value was still invalid. After the first submit attempt, re-run the
+ * synchronous submit validators instead, so a submit error stays until the
+ * value is valid ("revalidate after submit"). Async submit validators (server
+ * checks) are not re-run, so their errors clear on change.
  */
 function revalidateAfterSubmit(field: AnyFieldApi) {
   const form = field.form
@@ -142,8 +142,32 @@ function revalidateAfterSubmit(field: AnyFieldApi) {
 }
 
 /**
- * `handleChange`/`handleBlur` for the field in context that keep submit errors
- * until the value is valid (see `revalidateAfterSubmit`). Use them instead of
+ * Runs the field's blur handling but keeps its and the form's submit errors.
+ * TanStack Form clears those on blur too, although no value changed: a server
+ * error vanished as soon as focus moved from the input to the error summary.
+ */
+function blurKeepingSubmitErrors(field: AnyFieldApi) {
+  const { form } = field
+  const formError = form.state.errorMap.onSubmit
+  // `field.state` is the last render's snapshot, so read the store.
+  const { errorMap, errorSourceMap } = field.store.state.meta
+  field.handleBlur()
+  if (formError && !form.state.errorMap.onSubmit) {
+    form.baseStore.setState((prev) => ({ ...prev, errorMap: { ...prev.errorMap, onSubmit: formError } }))
+  }
+  if (errorMap.onSubmit && !field.store.state.meta.errorMap.onSubmit) {
+    field.setMeta((prev) => ({
+      ...prev,
+      errorMap: { ...prev.errorMap, onSubmit: errorMap.onSubmit },
+      errorSourceMap: { ...prev.errorSourceMap, onSubmit: errorSourceMap.onSubmit },
+    }))
+  }
+}
+
+/**
+ * `handleChange`/`handleBlur` for the field in context that keep submit errors:
+ * sync ones until the value is valid (see `revalidateAfterSubmit`), async ones
+ * until the next change or submit. Use them instead of
  * `field.handleChange`/`field.handleBlur` in custom bound fields.
  */
 function useFieldHandlers<TValue>() {
@@ -153,10 +177,7 @@ function useFieldHandlers<TValue>() {
       field.handleChange(value)
       revalidateAfterSubmit(field as AnyFieldApi)
     },
-    handleBlur: () => {
-      field.handleBlur()
-      revalidateAfterSubmit(field as AnyFieldApi)
-    },
+    handleBlur: () => blurKeepingSubmitErrors(field as AnyFieldApi),
   }
 }
 
@@ -551,6 +572,7 @@ function Form({ children, focusOnInvalid = true, groupClassName, ...props }: For
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     event.stopPropagation()
+    if (form.state.isSubmitting) return
     const element = event.currentTarget
     await form.handleSubmit()
     if (focusOnInvalid && !form.state.isValid) {
@@ -566,7 +588,10 @@ function Form({ children, focusOnInvalid = true, groupClassName, ...props }: For
 }
 
 type SubmitButtonProps = Omit<ComponentProps<typeof Button>, "type"> & {
-  /** Label while `isSubmitting`. Defaults to `children`. */
+  /**
+   * Label while `isSubmitting`, also announced in a `role="status"` region.
+   * Without it the button keeps `children` and "Submitting…" is announced.
+   */
   pendingLabel?: ReactNode
   /**
    * Disable while the form is invalid (`!canSubmit`). Off by default: a
@@ -577,27 +602,46 @@ type SubmitButtonProps = Omit<ComponentProps<typeof Button>, "type"> & {
   invalidHint?: ReactNode
 }
 
-/** Submit button: shows a `Spinner` and disables itself while submitting. */
+/**
+ * Submit button: shows a `Spinner` and blocks further submits while submitting.
+ * It uses `aria-disabled` for that, since native `disabled` would drop focus.
+ */
 function SubmitButton({
   children,
   pendingLabel,
   disableWhenInvalid = false,
   invalidHint = "Complete the required fields to continue.",
   disabled,
+  className,
+  onClick,
   ...props
 }: SubmitButtonProps) {
   const form = useFormContext()
-  const canSubmit = useStore(form.store, (s) => s.canSubmit)
+  // A form-level submit error alone (e.g. "server unreachable") must not block a retry.
+  const canSubmit = useStore(
+    form.store,
+    (s) => s.canSubmit || (s.isFieldsValid && s.errors.length === 1 && !!s.errorMap.onSubmit)
+  )
   const isSubmitting = useStore(form.store, (s) => s.isSubmitting)
   const hintId = `${useId()}-hint`
   const blocked = disableWhenInvalid && !canSubmit && !isSubmitting
   return (
     <>
+      <span role="status" data-slot="submit-status" className="sr-only">
+        {isSubmitting && (pendingLabel ?? "Submitting…")}
+      </span>
       <Button
         type="submit"
         data-slot="submit-button"
-        disabled={disabled || isSubmitting || blocked}
+        disabled={disabled || blocked}
+        aria-disabled={isSubmitting || undefined}
         aria-describedby={blocked ? hintId : undefined}
+        className={cn("aria-disabled:opacity-60", className)}
+        onClick={(event) => {
+          // Also covers Enter in a field, which clicks the submit button.
+          if (form.state.isSubmitting) event.preventDefault()
+          else onClick?.(event)
+        }}
         {...props}
       >
         {isSubmitting && <Spinner data-icon="inline-start" aria-hidden="true" role="presentation" aria-label={undefined} />}

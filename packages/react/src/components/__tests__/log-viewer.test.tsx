@@ -60,6 +60,7 @@ const grid = () => screen.getByRole("grid")
 const rows = () => within(grid()).queryAllByRole("row").filter((r) => r.hasAttribute("data-line"))
 const row = (n: number) => grid().querySelector<HTMLElement>(`[data-line="${n}"]`)
 const status = () => document.querySelector('[data-slot="log-viewer-announcer"]')!
+const alert = () => document.querySelector('[data-slot="log-viewer-alert"]')!
 const rowHeight = (n: number) => row(n)?.style.getPropertyValue("--log-h")
 
 const BUILD = [
@@ -147,6 +148,34 @@ describe("LogViewer: rendering", () => {
     expect(icon(6)).toContain("lucide-circle-x")
     expect(icon(3)).toContain("lucide-triangle-alert")
     expect(icon(1)).toBeUndefined()
+  })
+
+  it("puts the level's icon on error and warning rows without a marker", async () => {
+    const store = await storeWith("E one\nW two\nI three\nF four")
+    const levels = { E: "error", W: "warn", I: "info", F: "fatal" } as const
+    render(
+      <LogViewer
+        store={store}
+        defaultFollow={false}
+        parseLine={(text) => ({ level: levels[text[0] as keyof typeof levels], message: text.slice(2) })}
+      />,
+    )
+    await waitFor(() => expect(rows()).toHaveLength(4))
+    const icon = (n: number) => row(n)!.querySelector('[data-slot="log-viewer-gutter"] svg')?.getAttribute("class")
+    expect(row(1)).not.toHaveAttribute("data-marker")
+    expect(icon(1)).toContain("lucide-circle-x")
+    expect(icon(2)).toContain("lucide-triangle-alert")
+    expect(icon(3)).toBeUndefined()
+    expect(icon(4)).toContain("lucide-circle-x")
+  })
+
+  it("leaves continuation lines under their entry's icon", async () => {
+    const store = await storeWith("ERROR boom\n    at run (a.ts:1)\nINFO ok")
+    render(<LogViewer store={store} defaultFollow={false} />)
+    await waitFor(() => expect(rows()).toHaveLength(3))
+    expect(row(2)).toHaveAttribute("data-level", "error")
+    expect(row(1)!.querySelector("svg")).not.toBeNull()
+    expect(row(2)!.querySelector("svg")).toBeNull()
   })
 })
 
@@ -349,6 +378,24 @@ describe("LogViewer: search", () => {
     expect(document.activeElement).toBe(grid())
   })
 
+  it("announces what the matching-lines filter and its context leave", async () => {
+    const store = await storeWith("aa\nbb\ncc\nbb\nee")
+    const ref = React.createRef<LogViewerHandle>()
+    render(<LogViewer ref={ref} store={store} defaultFollow={false} />)
+    await waitFor(() => expect(rows()).toHaveLength(5))
+    act(() => ref.current!.search("bb"))
+    await waitFor(() => expect(status()).toHaveTextContent("2 matches"))
+    fireEvent.click(await screen.findByRole("button", { name: "Show only matching lines" }))
+    await waitFor(() => expect(status()).toHaveTextContent(/^2 lines shown, 0 context lines$/))
+    fireEvent.click(screen.getByRole("button", { name: "More context lines" }))
+    await waitFor(() => expect(status()).toHaveTextContent(/^5 lines shown, 1 context line$/))
+    // Nothing matches a new query: its own announcement says so.
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "zz" } })
+    await waitFor(() => expect(status()).toHaveTextContent("No matches"))
+    fireEvent.click(screen.getByRole("button", { name: "Fewer context lines" }))
+    await waitFor(() => expect(status()).toHaveTextContent("No lines match the filter"))
+  })
+
   it("opens with Ctrl/⌘F inside the viewer, and lets ⌘F in the input fall through", async () => {
     const store = await storeWith(LOG)
     render(<LogViewer store={store} defaultFollow={false} />)
@@ -387,6 +434,35 @@ describe("LogViewer: level filter and problems", () => {
     await waitFor(() => expect(grid()).toHaveAttribute("aria-rowcount", "2"))
     expect(row(3)).not.toBeNull()
     expect(row(6)).not.toBeNull()
+  })
+
+  it("announces the lines a level filter leaves, once, and not for lines that stream in", async () => {
+    const store = createLogStore()
+    stores.push(store)
+    store.append(`${BUILD}\n`)
+    await logViewerIdle(store)
+    render(<LogViewer store={store} />)
+    await waitFor(() => expect(rows()).toHaveLength(8))
+    expect(status()).toHaveTextContent("")
+    fireEvent.click(screen.getByRole("button", { name: /^Debug/ }))
+    await waitFor(() => expect(status()).toHaveTextContent(/^7 lines shown$/))
+    act(() => store.append("INFO more\n"))
+    await logViewerIdle(store)
+    await waitFor(() => expect(grid()).toHaveAttribute("aria-rowcount", "8"))
+    expect(status()).toHaveTextContent(/^7 lines shown$/)
+    fireEvent.click(screen.getByRole("button", { name: /^Debug/ }))
+    await waitFor(() => expect(status()).toHaveTextContent(/^9 lines shown$/))
+  })
+
+  it("announces an empty filter result, and takes a translated message", async () => {
+    const store = await storeWith("INFO a\nINFO b")
+    const { rerender } = render(<LogViewer store={store} defaultFollow={false} />)
+    await waitFor(() => expect(rows()).toHaveLength(2))
+    fireEvent.click(screen.getByRole("button", { name: /^Info/ }))
+    await waitFor(() => expect(status()).toHaveTextContent("No lines match the filter"))
+    rerender(<LogViewer store={store} defaultFollow={false} filterStatusLabel={(n) => `${n} Zeilen`} />)
+    fireEvent.click(screen.getByRole("button", { name: /^Info/ }))
+    await waitFor(() => expect(status()).toHaveTextContent(/^2 Zeilen$/))
   })
 
   it("lists problems in a popover and jumps to one", async () => {
@@ -454,6 +530,19 @@ describe("LogViewer: follow", () => {
     fireEvent.click(pill)
     expect(onFollow).toHaveBeenLastCalledWith(true)
     await waitFor(() => expect(screen.queryByRole("button", { name: /^\d+ new lines?$/ })).toBeNull())
+  })
+
+  it("announces when a key pauses or resumes follow on a live log", async () => {
+    const store = createLogStore()
+    stores.push(store)
+    store.append("a\nb\nc\n")
+    await logViewerIdle(store)
+    render(<LogViewer store={store} defaultActiveLine={3} />)
+    await waitFor(() => expect(rows()).toHaveLength(3))
+    fireEvent.keyDown(grid(), { key: "ArrowUp" })
+    await waitFor(() => expect(status()).toHaveTextContent(/^Follow paused$/))
+    fireEvent.keyDown(grid(), { key: "End" })
+    await waitFor(() => expect(status()).toHaveTextContent(/^Following new lines$/))
   })
 
   it("shows the follow state only while lines can still arrive", async () => {
@@ -619,6 +708,9 @@ describe("LogViewer: JSON grid", () => {
     fireEvent.keyDown(g, { key: "ArrowRight" })
     await waitFor(() => expect(g.getAttribute("aria-activedescendant")).toBe(`${row(1)!.id}-c2`))
     expect(document.getElementById(g.getAttribute("aria-activedescendant")!)).toHaveTextContent("GET")
+    // The next line isn't JSON, so it has no cells: the row is active instead.
+    fireEvent.keyDown(g, { key: "ArrowDown" })
+    await waitFor(() => expect(g.getAttribute("aria-activedescendant")).toBe(row(2)!.id))
   })
 
   it("shows structured lines as message plus fields without columns", async () => {
@@ -680,6 +772,44 @@ describe("LogViewer: composition and props", () => {
     act(() => store.search("(", { regex: true }))
     await logViewerIdle(store)
     await waitFor(() => expect(onError).toHaveBeenCalled())
+    // Search announces an invalid regex itself, politely.
+    expect(alert()).toHaveTextContent("")
+  })
+
+  it("announces a stream failure assertively", async () => {
+    const store = createLogStore()
+    stores.push(store)
+    render(<LogViewer store={store} />)
+    expect(alert()).toHaveAttribute("role", "alert")
+    expect(alert()).toHaveTextContent("")
+    store.load(
+      (async function* () {
+        yield "a\n"
+        throw new Error("Connection lost")
+      })(),
+    )
+    await waitFor(() => expect(alert()).toHaveTextContent("Connection lost"))
+  })
+
+  it("returns focus to the grid when a focused line action goes away", async () => {
+    const store = await storeWith(BUILD)
+    render(
+      <LogViewer
+        store={store}
+        defaultFollow={false}
+        defaultActiveLine={2}
+        lineActions={(line) => <button type="button">Open {line}</button>}
+      />,
+    )
+    await waitFor(() => expect(rows()).toHaveLength(8))
+    const button = screen.getByRole("button", { name: "Open 2" })
+    // The button sits in a cell of a row that carries the active row's index.
+    expect(button.closest('[role="gridcell"]')!.parentElement).toHaveAttribute("aria-rowindex", "2")
+    button.focus()
+    // Line 2 is the only debug line: filtering it out removes the button.
+    fireEvent.click(screen.getByRole("button", { name: /^Debug/ }))
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Open 2" })).toBeNull())
+    expect(grid()).toHaveFocus()
   })
 })
 
