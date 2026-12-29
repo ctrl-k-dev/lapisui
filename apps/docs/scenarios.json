@@ -157,6 +157,10 @@
   },
   {
     "slug": "bar-chart",
+    "scenarioId": "long-names"
+  },
+  {
+    "slug": "bar-chart",
     "scenarioId": "promise"
   },
   {

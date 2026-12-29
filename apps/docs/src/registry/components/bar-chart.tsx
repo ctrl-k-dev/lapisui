@@ -10,6 +10,7 @@ import {
   PROMISE_STATES,
   SHARED_ARIA,
   SHARED_KEYBOARD,
+  UPLOAD_FAILURES,
   VISITORS,
   dataCode,
   legendProp,
@@ -54,7 +55,7 @@ export const barChartDoc = defineComponent({
     "Pass `data`, the `category` column and the `series` columns to draw. A series is a key, or `{ key, label, tone }` when it needs a label or a fixed color. Labels default to the key in sentence case.",
     "Colors follow the series in order, from `--chart-1` to `--chart-5`. Pin `tone` when a filter can remove a series, so the others keep their colors. With more than five series the extra ones are gray: group them or split the chart.",
     "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
-    "Use `orientation=\"horizontal\"` for long category names or a ranking. Names past 24 characters are shortened on the axis; the tooltip and the table have them in full.",
+    "Use `orientation=\"horizontal\"` for long category names or a ranking. Names wrap beside the bars, on up to a third of the chart's width. A name that still doesn't fit loses its middle; the tooltip and the table have it in full.",
     "Use `stacked` to show a total split into parts. Use `valueLabels` to write each bar's value, or the total of each stack, and leave it off when the axis is enough.",
     "Turn on `patterns` when the chart is printed in grayscale or read by people who can't tell the colors apart.",
     "To draw from a request, pass a promise for the rows as `data`. The chart draws the loading, error and empty states at the same size, so the page doesn't jump. A new promise keeps the last rows on screen until it settles.",
@@ -154,6 +155,37 @@ export const barChartDoc = defineComponent({
             series: expr(`[{ key: "repos", label: "Repositories" }]`),
             orientation: "horizontal",
             valueLabels: p.valueLabels,
+          }),
+        ].join("\n"),
+    }),
+    defineScenario({
+      id: "long-names",
+      name: "Long names",
+      description: "Names wrap beside the bars and take at most a third of the chart. One that still doesn't fit loses its middle, so names that start the same stay different.",
+      controls: [],
+      render: () => (
+        <div className="w-full max-w-xl">
+          <BarChart
+            title="Why uploads failed"
+            description="File size and file type caused 315 of the 504 failed uploads."
+            data={UPLOAD_FAILURES}
+            category="reason"
+            series={["uploads"]}
+            orientation="horizontal"
+          />
+        </div>
+      ),
+      code: () =>
+        [
+          dataCode("failures", UPLOAD_FAILURES),
+          "",
+          jsx("BarChart", {
+            title: "Why uploads failed",
+            description: "File size and file type caused 315 of the 504 failed uploads.",
+            data: expr("failures"),
+            category: "reason",
+            series: expr(`["uploads"]`),
+            orientation: "horizontal",
           }),
         ].join("\n"),
     }),

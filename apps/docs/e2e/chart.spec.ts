@@ -8,7 +8,7 @@ type Frame = NonNullable<ReturnType<Page["frame"]>>;
 
 // The chart sizes the value axis from its labels. The labels must still fit
 // after the web font replaces the fallback they were first measured in.
-for (const scenario of ["line-chart/default", "area-chart/default", "bar-chart/horizontal"]) {
+for (const scenario of ["line-chart/default", "area-chart/default", "bar-chart/horizontal", "bar-chart/long-names"]) {
   test(`axis labels fit when fonts load late: ${scenario}`, async ({ page }) => {
     let release = () => {};
     const released = new Promise<void>((resolve) => (release = resolve));
@@ -268,6 +268,60 @@ test.describe("live updates", () => {
     expect(painted.chart).toBeGreaterThan(0);
     expect(painted.skeleton).toBe(0);
   });
+});
+
+/* ------------------------------------------------------------------ */
+/* Long names beside horizontal bars                                    */
+/* ------------------------------------------------------------------ */
+
+/** The names from the top, whether any touches another one or leaves the chart, and the plot's share of the width. */
+const sideNames = (page: Pick<Frame, "evaluate">) =>
+  page.evaluate(([surface, plotArea, axisLabels]) => {
+    const chart = document.querySelector(surface)!.getBoundingClientRect();
+    const plot = document.querySelector(plotArea)!.getBoundingClientRect();
+    const labels = [...document.querySelectorAll(axisLabels)];
+    const boxes = labels.map((label) => label.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+    return {
+      count: labels.length,
+      overlap: boxes.some((box, index) => index > 0 && box.top < boxes[index - 1]!.bottom - 0.5),
+      outside: boxes.some((box) => box.left < chart.left - 0.5 || box.right > plot.left || box.top < chart.top || box.bottom > chart.bottom),
+      bars: plot.width / chart.width,
+    };
+  }, [SURFACE, PLOT_AREA, Y_AXIS_LABELS] as const);
+
+test("long names leave room for the bars on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await gotoReady(page, "/preview/bar-chart/long-names?theme=light");
+  await expect.poll(() => sideNames(page)).toMatchObject({ count: 6, overlap: false, outside: false });
+  expect((await sideNames(page)).bars).toBeGreaterThan(0.4);
+});
+
+// How many lines a name gets depends on the height of the plot, which depends
+// on the legend. They must settle, at any width.
+test("long names fit with a legend on any side", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const { frame, update } = await openLive(page);
+  const ends = ["too large", "too old", "type not allowed", "name too long", "already there", "is empty"];
+  const data = ends.map((end, v) => ({ t: `Upload rejected by the server, file ${end}`, v: v + 1, w: 3 }));
+  for (const legend of ["top", "bottom", "start", "end"]) {
+    for (const width of [358, 576, 358]) {
+      await update({ chart: "BarChart", orientation: "horizontal", series: ["v", "w"], data, legend, width });
+      await expect
+        .poll(async () => ({ legend, width, ...(await sideNames(frame)) }))
+        .toMatchObject({ legend, width, count: 6, overlap: false, outside: false });
+      const changes = await frame.evaluate(async (surface) => {
+        let count = 0;
+        const observer = new MutationObserver((records) => (count += records.length));
+        observer.observe(document.querySelector(surface)!, { subtree: true, childList: true, characterData: true, attributes: true });
+        for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame);
+        observer.disconnect();
+        return count;
+      }, SURFACE);
+      expect(changes).toBe(0);
+    }
+  }
+  expect(errors).toEqual([]);
 });
 
 /* ------------------------------------------------------------------ */

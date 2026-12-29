@@ -284,6 +284,7 @@ export function useCartesianChart<T, C extends ChartCategoryKey<T>>(
     legend: base.legend ?? (series.length > 1 ? ("bottom" as const) : false),
     /** Props of `ChartAxes`. */
     axes: {
+      rowCount: rows.length,
       valueTicks,
       hasValues: extent.hasValues,
       formatTick: (tick: string | number) =>

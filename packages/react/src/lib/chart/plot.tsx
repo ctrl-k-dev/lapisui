@@ -20,15 +20,18 @@ import {
   XAxis,
   YAxis,
   ZIndexLayer,
+  useChartWidth,
   useIsTooltipActive,
   usePlotArea,
   type CartesianViewBox,
   type LegendPayload,
   type TooltipContentProps,
+  type YAxisTickContentProps,
 } from "recharts"
 
 import { usesFontFace, type ChartRow, type ResolvedReferenceLine } from "./data"
 import { useChartId } from "./frame"
+import { fitName } from "./names"
 import type { ChartLegendPosition } from "./types"
 
 const INITIAL_DIMENSION = { width: 320, height: 200 } as const
@@ -290,14 +293,57 @@ function useAxisFontLoads(marker: React.RefObject<SVGElement | null>) {
 /** Recharts wraps text at spaces to fit a bar or tick; no-break spaces keep it on one line. */
 export const unbroken = (text: string) => text.replace(/\s/g, "\u00a0")
 
-/** Horizontal bars put category names beside the plot, where a long one would push it off the chart. */
-const MAX_SIDE_LABEL = 24
-const shorten = (text: string) =>
-  text.length > MAX_SIDE_LABEL ? `${text.slice(0, MAX_SIDE_LABEL - 1).trimEnd()}…` : text
+/** Of the chart's width. Names take at most this much, so the bars keep about half beside their labels. */
+const MAX_NAME_SHARE = 1 / 3
+const MAX_NAME_LINES = 3
+/** Lines are closer to each other than to the next name, so it is clear where a name ends. */
+const NAME_LINE_HEIGHT = 14
+const NAME_LINE_ROOM = 15
+
+/** The category names beside horizontal bars, each centered on its row. */
+function SideNames({ rowCount, formatTick }: { rowCount: number; formatTick: (tick: string | number) => string }) {
+  // Not the plot's size: that depends on this axis.
+  const chartWidth = useChartWidth() ?? INITIAL_DIMENSION.width
+  return (
+    <YAxis
+      tickLine={false}
+      axisLine={false}
+      type="category"
+      dataKey="category"
+      width="auto"
+      // Recharts leaves out names that have no room for one line.
+      tickFormatter={(tick: string | number) => unbroken(formatTick(tick))}
+      // A new function for a new width, so that Recharts measures the names again.
+      tick={({ x, y, height, payload, className, textAnchor, fill }: YAxisTickContentProps) => {
+        // `height` is the plot's.
+        const room = Math.floor(Number(height) / rowCount / NAME_LINE_ROOM)
+        const lines = fitName(
+          formatTick(payload.value as string | number),
+          chartWidth * MAX_NAME_SHARE,
+          Math.min(MAX_NAME_LINES, Math.max(1, room))
+        )
+        const top = Number(y) - ((lines.length - 1) / 2) * NAME_LINE_HEIGHT
+        return (
+          <text className={className} textAnchor={textAnchor} fill={fill}>
+            {lines.map((line, index) => (
+              // oxlint-disable-next-line react/no-array-index-key
+              <tspan key={index} x={x} y={top + index * NAME_LINE_HEIGHT} dy="0.355em">
+                {line.trimEnd()}
+                {/* Between words for screen readers, without moving the line. */}
+                {line.endsWith(" ") && <tspan fontSize={0}> </tspan>}
+              </tspan>
+            ))}
+          </text>
+        )
+      }}
+    />
+  )
+}
 
 /** Grid lines across the value axis, and two bare axes. */
 export function ChartAxes({
   horizontal = false,
+  rowCount,
   valueTicks,
   hasValues,
   roomBelow = 0,
@@ -306,6 +352,7 @@ export function ChartAxes({
 }: {
   /** Categories on the Y axis. */
   horizontal?: boolean
+  rowCount: number
   /** Ticks of the value axis. The first and last are its ends. */
   valueTicks: readonly number[]
   /** Whether the rows have any number to draw. */
@@ -340,14 +387,7 @@ export function ChartAxes({
     <>
       <g ref={marker} />
       <CartesianGrid horizontal={false} verticalCoordinatesGenerator={({ xAxis }) => linesOn(xAxis)} />
-      <YAxis
-        key={fontLoads}
-        {...bare}
-        type="category"
-        dataKey="category"
-        width="auto"
-        tickFormatter={(tick: string | number) => shorten(formatTick(tick)).replace(/\s/g, " ")}
-      />
+      <SideNames key={fontLoads} rowCount={rowCount} formatTick={formatTick} />
       <XAxis
         {...value}
         padding={{ left: roomBelow }}

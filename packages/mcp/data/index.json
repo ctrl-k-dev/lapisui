@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-29T06:46:17.146Z",
+ "generatedAt": "2026-12-29T06:46:40.797Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.10.0"
@@ -2905,7 +2905,7 @@
     "Pass `data`, the `category` column and the `series` columns to draw. A series is a key, or `{ key, label, tone }` when it needs a label or a fixed color. Labels default to the key in sentence case.",
     "Colors follow the series in order, from `--chart-1` to `--chart-5`. Pin `tone` when a filter can remove a series, so the others keep their colors. With more than five series the extra ones are gray: group them or split the chart.",
     "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
-    "Use `orientation=\"horizontal\"` for long category names or a ranking. Names past 24 characters are shortened on the axis; the tooltip and the table have them in full.",
+    "Use `orientation=\"horizontal\"` for long category names or a ranking. Names wrap beside the bars, on up to a third of the chart's width. A name that still doesn't fit loses its middle; the tooltip and the table have it in full.",
     "Use `stacked` to show a total split into parts. Use `valueLabels` to write each bar's value, or the total of each stack, and leave it off when the axis is enough.",
     "Turn on `patterns` when the chart is printed in grayscale or read by people who can't tell the colors apart.",
     "To draw from a request, pass a promise for the rows as `data`. The chart draws the loading, error and empty states at the same size, so the page doesn't jump. A new promise keeps the last rows on screen until it settles.",
@@ -3048,6 +3048,13 @@
       }
      ],
      "code": "import { BarChart } from \"@ctrl-k/lapis\"\n\nconst languages = [\n  {language: \"TypeScript\", repos: 412},\n  {language: \"Python\", repos: 318},\n  {language: \"Go\", repos: 196},\n  {language: \"Rust\", repos: 141},\n  {language: \"Java\", repos: 87},\n  {language: \"Ruby\", repos: 42},\n]\n\n<BarChart\n  title=\"Repositories by primary language\"\n  description=\"TypeScript leads with 412 repositories, then Python with 318.\"\n  data={languages}\n  category=\"language\"\n  series={[{ key: \"repos\", label: \"Repositories\" }]}\n  orientation=\"horizontal\"\n  valueLabels\n/>"
+    },
+    {
+     "id": "long-names",
+     "name": "Long names",
+     "description": "Names wrap beside the bars and take at most a third of the chart. One that still doesn't fit loses its middle, so names that start the same stay different.",
+     "controls": [],
+     "code": "import { BarChart } from \"@ctrl-k/lapis\"\n\nconst failures = [\n  {reason: \"Upload rejected,  file too large\", uploads: 184},\n  {reason: \"Upload rejected,  file type not allowed\", uploads: 131},\n  {reason: \"Connection lost before the upload finished\", uploads: 96},\n  {reason: \"Storage quota reached\", uploads: 58},\n  {reason: \"Virus scan timed out\", uploads: 23},\n  {reason: \"Cancelled\", uploads: 12},\n]\n\n<BarChart\n  title=\"Why uploads failed\"\n  description=\"File size and file type caused 315 of the 504 failed uploads.\"\n  data={failures}\n  category=\"reason\"\n  series={[\"uploads\"]}\n  orientation=\"horizontal\"\n/>"
     },
     {
      "id": "promise",

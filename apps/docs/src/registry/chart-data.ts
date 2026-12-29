@@ -41,6 +41,15 @@ export const LANGUAGES = [
   { language: "Ruby", repos: 42 },
 ]
 
+export const UPLOAD_FAILURES = [
+  { reason: "Upload rejected, file too large", uploads: 184 },
+  { reason: "Upload rejected, file type not allowed", uploads: 131 },
+  { reason: "Connection lost before the upload finished", uploads: 96 },
+  { reason: "Storage quota reached", uploads: 58 },
+  { reason: "Virus scan timed out", uploads: 23 },
+  { reason: "Cancelled", uploads: 12 },
+]
+
 export const BROWSERS = [
   { browser: "Chrome", visitors: 4620 },
   { browser: "Safari", visitors: 2310 },
