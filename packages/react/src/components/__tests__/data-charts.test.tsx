@@ -24,6 +24,7 @@ import {
   sliceFills,
   slices,
   surface,
+  tickLines,
   ticks,
   tooltipBox,
 } from "./chart-dom";
@@ -754,6 +755,47 @@ describe("BarChart", () => {
     expect(gridLines(container, "horizontal")).toEqual([]);
     expect(gridLines(container, "vertical").length).toBeGreaterThan(0);
     expect(ticks(container, "y")).toEqual(["Jan", "Feb", "Mar"]);
+  });
+
+  describe("long names beside horizontal bars", () => {
+    // The chart is 600px wide here, so a line has 200px, and about 260px high.
+    const chart = (names: string[]) => (
+      <BarChart title="T" data={names.map((name, v) => ({ name, v }))} category="name" series={["v"]} orientation="horizontal" />
+    );
+    const cause = (end: string) => `Upload rejected by the server because the file ${end}`;
+    const rowHeaders = () => screen.getAllByRole("rowheader").map((header) => header.textContent);
+
+    it("wraps a name that fits on a few lines", () => {
+      const names = [cause("is too large"), "Cancelled"];
+      const { container } = render(chart(names));
+      expect(tickLines(container, "y")).toEqual([
+        ["Upload rejected by the server", "because the file is too large"],
+        ["Cancelled"],
+      ]);
+      // For screen readers, the lines read as one text.
+      expect(ticks(container, "y")).toEqual(names);
+    });
+
+    it("cuts the middle of a name that doesn't fit, so similar ones stay different", () => {
+      const others = Array.from({ length: 8 }, (_, i) => `Reason ${i}`);
+      const names = [cause("is too large"), cause("is too old"), ...others];
+      const { container } = render(chart(names));
+      const [large, old, ...rest] = ticks(container, "y");
+      expect(large).toMatch(/^Upload .*….*too large$/);
+      expect(old).toMatch(/^Upload .*….*too old$/);
+      expect(rest).toEqual(others);
+      expect(rowHeaders()).toEqual(names);
+    });
+
+    it("leaves names out when there are many rows, and draws the rest on one line", () => {
+      const names = Array.from({ length: 40 }, (_, i) => cause(`is number ${i}`));
+      const { container } = render(chart(names));
+      const lines = tickLines(container, "y");
+      expect(lines.length).toBeGreaterThan(5);
+      expect(lines.length).toBeLessThan(25);
+      expect(lines.every((tick) => tick.length === 1)).toBe(true);
+      expect(rowHeaders()).toEqual(names);
+    });
   });
 
   it("labels every bar, or the total of every stack", () => {

@@ -28,6 +28,12 @@ export const surface = (root: Element) => root.querySelector(".recharts-surface"
 export const ticks = (root: Element, axis: "x" | "y") =>
   all(root, `.recharts-${axis}Axis-tick-labels .recharts-cartesian-axis-tick-value`).map((tick) => tick.textContent);
 
+/** The same, with the lines of each label apart. */
+export const tickLines = (root: Element, axis: "x" | "y") =>
+  all(root, `.recharts-${axis}Axis-tick-labels .recharts-cartesian-axis-tick-value`).map((tick) =>
+    all(tick, ":scope > tspan").map((line) => line.textContent!.trimEnd())
+  );
+
 export const gridLines = (root: Element, direction: "horizontal" | "vertical") =>
   all(root, `.recharts-cartesian-grid-${direction} line`);
 
