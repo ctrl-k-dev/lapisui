@@ -146,6 +146,7 @@ export interface ChartBaseProps<T, C extends ChartCategoryKey<T>>
   /**
    * Size of the plot. Loading, empty and error states use it too, so nothing jumps.
    * By default a chart with horizontal bars is higher when its rows need it.
+   * A legend of long names can make any chart higher.
    * @default "h-64 w-full"
    */
   chartClassName?: string

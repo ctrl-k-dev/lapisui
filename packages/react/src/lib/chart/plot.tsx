@@ -51,9 +51,18 @@ export type ChartConfig = Record<
   }
 >
 
-const ChartContext = React.createContext<{ config: ChartConfig; patterns: boolean }>({
+type LegendSize = { width: number; height: number; besidePlot: boolean }
+
+const ChartContext = React.createContext<{
+  config: ChartConfig
+  patterns: boolean
+  /** The legend as drawn, once it is at the chart's real width. */
+  legendSize?: LegendSize
+  setLegendSize: React.Dispatch<React.SetStateAction<LegendSize | undefined>>
+}>({
   config: {},
   patterns: false,
+  setLegendSize: () => {},
 })
 
 /** Recharts' key for the same move, in a chart whose rows run down. */
@@ -111,7 +120,13 @@ export function ChartPlot({
 }) {
   const chartId = useChartId()
   const rowKeys = useRowKeys(horizontal)
+  const [legendSize, setLegendSize] = React.useState<LegendSize>()
   const variables: Record<`--${string}`, string> = {}
+  if (legendSize) {
+    const { height, besidePlot } = legendSize
+    variables["--legend-height"] = `${height}px`
+    variables["--legend-room"] = `${besidePlot ? height : height / MAX_LEGEND_SHARE}px`
+  }
   if (height) variables["--plot-height"] = height
   for (const [id, { color }] of Object.entries(config)) {
     variables[`--color-${id}`] = color
@@ -119,13 +134,13 @@ export function ChartPlot({
   }
 
   return (
-    <ChartContext.Provider value={{ config, patterns }}>
+    <ChartContext.Provider value={{ config, patterns, legendSize, setLegendSize }}>
       <div
         data-slot="chart"
         {...rowKeys}
         style={variables}
         className={cn(
-          "flex justify-center text-xs [&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-layer]:outline-hidden [&_.recharts-sector]:outline-hidden [&_.recharts-surface]:outline-hidden [&_.recharts-tooltip-wrapper]:before:absolute [&_.recharts-tooltip-wrapper]:before:inset-0 [&_.recharts-tooltip-wrapper]:before:-z-1 [&_.recharts-tooltip-wrapper-bottom]:before:-top-2.5 [&_.recharts-tooltip-wrapper-left]:before:-right-2.5 [&_.recharts-tooltip-wrapper-right]:before:-left-2.5 [&_.recharts-tooltip-wrapper-top]:before:-bottom-2.5 [&_:is(.recharts-surface,.recharts-layer):focus-visible]:outline-2 [&_:is(.recharts-surface,.recharts-layer):focus-visible]:outline-ring [&_:is(.recharts-surface,.recharts-layer):focus-visible]:outline-solid",
+          "flex min-h-(--legend-room) justify-center text-xs [&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-layer]:outline-hidden [&_.recharts-sector]:outline-hidden [&_.recharts-surface]:outline-hidden [&_.recharts-tooltip-wrapper]:before:absolute [&_.recharts-tooltip-wrapper]:before:inset-0 [&_.recharts-tooltip-wrapper]:before:-z-1 [&_.recharts-tooltip-wrapper-bottom]:before:-top-2.5 [&_.recharts-tooltip-wrapper-left]:before:-right-2.5 [&_.recharts-tooltip-wrapper-right]:before:-left-2.5 [&_.recharts-tooltip-wrapper-top]:before:-bottom-2.5 [&_:is(.recharts-surface,.recharts-layer):focus-visible]:outline-2 [&_:is(.recharts-surface,.recharts-layer):focus-visible]:outline-ring [&_:is(.recharts-surface,.recharts-layer):focus-visible]:outline-solid",
           // The plot is drawn left to right; in a right-to-left page SVG text would
           // otherwise grow the other way from its anchor, over the plot.
           "[&_.recharts-surface]:[direction:ltr]",
@@ -345,8 +360,8 @@ const NAME_LINE_ROOM = 15
 
 /** The x axis and the margins above and below the plot. */
 const PLOT_SURROUNDINGS = 43
-/** A legend above or below the plot, on one line. */
-const LEGEND_ROOM = 28
+/** A legend above or below the plot, on one line. `ChartPlot` sets the variable to its real height. */
+const LEGEND_ROOM = "var(--legend-height, 28px)"
 /** Enough for a name on one line, and for a bar that is easy to see and to point at. */
 const ROW_ROOM = 24
 
@@ -357,8 +372,8 @@ const ROW_ROOM = 24
  */
 export function heightForRows(rowCount: number, bars: number, barRoom: number, legend: ChartLegendPosition) {
   const rows = rowCount * Math.max(ROW_ROOM, bars * barRoom)
-  const legendRoom = legend === "top" || legend === "bottom" ? LEGEND_ROOM : 0
-  return `max(calc(var(--spacing) * 64), ${rows + PLOT_SURROUNDINGS + legendRoom}px)`
+  const legendRoom = legend === "top" || legend === "bottom" ? LEGEND_ROOM : "0px"
+  return `max(calc(var(--spacing) * 64), ${rows + PLOT_SURROUNDINGS}px + ${legendRoom})`
 }
 
 /** The category names beside horizontal bars, each centered on its row. */
@@ -947,6 +962,15 @@ const LEGEND_LAYOUT = {
   end: { layout: "vertical", verticalAlign: "middle" },
 } as const
 
+/** Of the chart's height, for a legend above or below the plot. A higher one makes the chart higher. */
+const MAX_LEGEND_SHARE = 1 / 2
+/** `max-w-36`, the widest a legend beside the plot gets. */
+const SIDE_LEGEND_WIDTH = 144
+/** Padding, swatch and gap. */
+const SIDE_LEGEND_SPACING = 30
+/** Of a narrow chart's width, for a legend beside the plot with a name that wraps anyway. */
+const MAX_SIDE_LEGEND_SHARE = 0.4
+
 /** The legend at one of its four positions, in series order. */
 export function ChartKey({
   position,
@@ -957,6 +981,12 @@ export function ChartKey({
   formatValue?: (value: number) => string | null
 }) {
   const rtl = useDirection() === "rtl"
+  const { legendSize } = React.useContext(ChartContext)
+  // Recharts measures the legend when its items change, but not when they wrap
+  // onto more lines in a narrower chart, and the plot would be under them. A new
+  // sorter, which keeps the order, makes it measure again.
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
+  const keepOrder = React.useMemo(() => () => 0, [legendSize])
   if (!position) return null
   const side = position === "start" || position === "end"
   // Recharts only knows physical sides.
@@ -965,55 +995,99 @@ export function ChartKey({
     <Legend
       {...LEGEND_LAYOUT[position]}
       align={align}
-      itemSorter={null}
+      itemSorter={keepOrder}
       content={<LegendContent position={position} formatValue={formatValue} />}
     />
   )
 }
 
 const LEGEND_CLASS = {
-  top: "flex-wrap items-center justify-center gap-x-4 gap-y-1 pb-3",
-  bottom: "flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-3",
-  start: "max-w-36 flex-col items-start gap-2 pe-4",
-  end: "max-w-36 flex-col items-start gap-2 ps-4",
+  top: "flex-wrap justify-center gap-x-4 gap-y-1 pb-3",
+  bottom: "flex-wrap justify-center gap-x-4 gap-y-1 pt-3",
+  start: "max-w-36 flex-col gap-2 pe-4",
+  end: "max-w-36 flex-col gap-2 ps-4",
 } as const
 
-/** Recharts clones this with the payload. Each item's `value` is its series or slice id. */
-function LegendContent({
-  position,
-  formatValue,
-  payload,
-}: {
+type LegendContentProps = {
   position: Exclude<ChartLegendPosition, false>
   formatValue?: (value: number) => string | null
   payload?: readonly LegendPayload[]
-}) {
-  const { config } = React.useContext(ChartContext)
-  if (!payload?.length) return null
+}
+
+/** Recharts clones this with the payload. Each item's `value` is its series or slice id. */
+function LegendContent({ payload, ...props }: LegendContentProps) {
+  return payload?.length ? <LegendItems {...props} payload={payload} /> : null
+}
+
+function LegendItems({ position, formatValue, payload }: LegendContentProps & { payload: readonly LegendPayload[] }) {
+  const { config, setLegendSize } = React.useContext(ChartContext)
+  const chartWidth = useChartWidth() ?? INITIAL_DIMENSION.width
+  const ref = React.useRef<HTMLDivElement>(null)
+  const besidePlot = position === "start" || position === "end"
+  const items = payload.filter((item) => item.type !== "none")
+
+  // The size depends on the names and the chart's width, never on its height or
+  // on the plot, so giving the chart more height for it can't start a loop.
+  React.useLayoutEffect(() => {
+    const legend = ref.current
+    const container = legend?.closest(".recharts-responsive-container")
+    if (!legend || !container) return
+    const measure = () => {
+      // Recharts first draws in a made-up size. The chart must not jump to fit that.
+      if (Math.abs(container.clientWidth - chartWidth) > 1) return
+      const { offsetWidth: width, offsetHeight: height } = legend
+      setLegendSize((last) =>
+        last?.width === width && last.height === height && last.besidePlot === besidePlot
+          ? last
+          : { width, height, besidePlot }
+      )
+    }
+    measure()
+    if (typeof ResizeObserver === "undefined") return
+    // For new names, and fonts that load late.
+    const observer = new ResizeObserver(measure)
+    observer.observe(legend)
+    return () => observer.disconnect()
+  }, [chartWidth, besidePlot, setLegendSize])
+  React.useLayoutEffect(() => () => setLegendSize(undefined), [setLegendSize])
+
+  // Names that fit keep their one line, however narrow the chart is.
+  const wraps =
+    besidePlot &&
+    items.some(({ value }) => {
+      const label = config[String(value)]?.label
+      return typeof label === "string" && textWidth(label) > SIDE_LEGEND_WIDTH - SIDE_LEGEND_SPACING
+    })
+
   return (
-    <div data-slot="chart-legend" className={cn("flex", LEGEND_CLASS[position])}>
-      {payload
-        .filter((item) => item.type !== "none")
-        .map((item) => {
-          const id = String(item.value)
-          // Only a pie has a row per item.
-          const value = formatValue?.((item.payload as { value: number }).value)
-          return (
-            <div
-              key={id}
-              data-slot="chart-legend-item"
-              className="flex items-center gap-1.5 [&>svg]:h-3 [&>svg]:w-3 [&>svg]:text-muted-foreground"
-            >
+    <div
+      ref={ref}
+      data-slot="chart-legend"
+      style={wraps ? { maxWidth: Math.min(SIDE_LEGEND_WIDTH, chartWidth * MAX_SIDE_LEGEND_SHARE) } : undefined}
+      className={cn("flex items-start", LEGEND_CLASS[position])}
+    >
+      {items.map((item) => {
+        const id = String(item.value)
+        // Only a pie has a row per item.
+        const value = formatValue?.((item.payload as { value: number }).value)
+        return (
+          <div key={id} data-slot="chart-legend-item" className="flex gap-1.5">
+            {/* As high as a line, so it stays beside the first one. */}
+            <div className="flex h-lh shrink-0 items-center [&>svg]:h-3 [&>svg]:w-3 [&>svg]:text-muted-foreground">
               <LegendSwatch id={id} />
-              {config[id]?.label}
+            </div>
+            {/* The value follows the last word, or goes below it in one piece. */}
+            <div className="min-w-0 wrap-anywhere">
+              <span className={cn(value != null && "me-1.5")}>{config[id]?.label}</span>
               {value != null && (
-                <span data-slot="chart-legend-value" className="font-medium tabular-nums">
+                <span data-slot="chart-legend-value" className="inline-block max-w-full font-medium tabular-nums">
                   {value}
                 </span>
               )}
             </div>
-          )
-        })}
+          </div>
+        )
+      })}
     </div>
   )
 }
