@@ -44,7 +44,7 @@ export interface TokenizeOptions {
 export interface RenderRun {
   text: string;
   className?: string;
-  /** Categorical tone; render with `data-tone` and `text-tone`. */
+  /** Categorical tone; render with `data-tone` and `text-log-tone`. */
   tone?: 1 | 2 | 3 | 4 | 5;
   /** Exact colours, only in `ansi="raw"` mode. */
   style?: { color?: string; backgroundColor?: string };
@@ -121,14 +121,17 @@ function ansiStyle(run: AnsiRun, mode: AnsiMode): Style | undefined {
       if (back) style.backgroundColor = back;
     }
   } else {
-    if (fg) cls = FG[snapAnsiColor(fg)];
-    else if (inverse) cls = "text-log-background";
+    // Text on a fill is always the log background colour: every ANSI colour
+    // reaches 4.5:1 against it as text, so it does as a fill too. The
+    // sequence's own text colour would not (red on black, white on white).
+    if (bg) cls = `text-log-background ${BG[snapAnsiColor(bg)]}`;
+    else if (inverse) cls = "text-log-background bg-log-foreground";
+    // Coloured dim text keeps its full colour: the tokens have no contrast to spare.
+    else if (fg) cls = FG[snapAnsiColor(fg)];
     else if (f & ANSI_DIM) cls = "text-log-muted";
-    if (bg) cls = join(cls, BG[snapAnsiColor(bg)]) ?? "";
-    else if (inverse) cls = join(cls, "bg-log-foreground") ?? "";
   }
   if (f & ANSI_BOLD) cls = join(cls, "font-semibold") ?? "";
-  if (f & ANSI_DIM && (fg || mode === "raw")) cls = join(cls, "opacity-75") ?? "";
+  if (f & ANSI_DIM && mode === "raw") cls = join(cls, "opacity-75") ?? "";
   if (f & ANSI_ITALIC) cls = join(cls, "italic") ?? "";
   if (f & ANSI_UNDERLINE) cls = join(cls, "underline") ?? "";
   return { className: cls || undefined, style };

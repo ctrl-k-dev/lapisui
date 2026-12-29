@@ -139,7 +139,8 @@ test("1M lines: ingest, keyboard scrolling, jump and search without long tasks",
 /**
  * Predicted height against rendered height. Each row's box is sized from the
  * engine's prediction (`--log-h`), and its text must lay out to exactly that
- * height: if the text is taller or shorter, wrapping and the prediction disagree.
+ * height: if the text is taller, wrapping and the prediction disagree. The text
+ * box is stretched to its row, so the text itself is measured, through a range.
  */
 async function heightMismatches(page: Page) {
   return page.evaluate(() => {
@@ -150,9 +151,11 @@ async function heightMismatches(page: Page) {
       if (!text) continue;
       const predicted = parseFloat(row.style.getPropertyValue("--log-h"));
       const rowH = row.getBoundingClientRect().height;
-      const textH = text.getBoundingClientRect().height;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const textH = range.getBoundingClientRect().height;
       checked++;
-      if (Math.abs(rowH - predicted) > 0.5 || Math.abs(textH - predicted) > 0.5) {
+      if (Math.abs(rowH - predicted) > 0.5 || textH - predicted > 0.5) {
         out.push({ line: Number(row.dataset.line), predicted, row: rowH, text: textH });
       }
     }
