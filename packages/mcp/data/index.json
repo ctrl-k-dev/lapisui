@@ -1999,7 +1999,8 @@
     "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
     "Turn on `patterns` when the chart is printed in grayscale or read by people who can't tell the colors apart.",
     "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows, so position them by category and value.",
-    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself."
+    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself.",
+    "An inline formatter function or child redraws the chart on every render of the parent. Keep it stable with `useCallback` or `useMemo`, or use React Compiler."
    ],
    "anatomy": [
     {
@@ -2929,6 +2930,7 @@
     "With TanStack Query, pass `data={query.data}`. While it is `undefined` the chart shows its skeleton, and each refetch redraws it. It can't tell the chart about an error, so check `query.isError` yourself.",
     "In a right-to-left page, set `dir=\"rtl\"` and wrap the app in `<DirectionProvider direction=\"rtl\">`, so a legend at `start` is on the right.",
     "For live data, keep the rows in state and pass a new array for each update. The app owns the subscription and how many rows to keep. An array changed in place is not redrawn.",
+    "A chart redraws only when its props change. `series` and other plain options can be written inline. An inline formatter function or child redraws the chart on every render of the parent: keep it stable with `useCallback` or `useMemo`, or use React Compiler.",
     "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows: position them by category and value. For any other chart, compose `Chart` yourself."
    ],
    "anatomy": [
@@ -6529,7 +6531,8 @@
     "Slices are named and valued next to them by default. Slices under 3% are named by the legend instead, unless the legend is off.",
     "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
     "Turn on `patterns` when the chart is printed in grayscale or read by people who can't tell the colors apart.",
-    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself."
+    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself.",
+    "An inline formatter function redraws the chart on every render of the parent. Keep it stable with `useCallback`, or use React Compiler."
    ],
    "anatomy": [
     {
@@ -8578,7 +8581,8 @@
     "Use `valueFormat` for units. It formats the tooltip, the labels and the table, and the axis in compact notation.",
     "`category` is treated as evenly spaced labels. Dates that are far apart are drawn as evenly as dates that are close.",
     "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows, so position them by category and value.",
-    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself."
+    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself.",
+    "An inline formatter function or child redraws the chart on every render of the parent. Keep it stable with `useCallback` or `useMemo`, or use React Compiler."
    ],
    "anatomy": [
     {

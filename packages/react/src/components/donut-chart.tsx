@@ -31,6 +31,7 @@ import {
 import {
   ChartFrame,
   ChartKey,
+  memoChart,
   useChartBase,
   useChartWarning,
   type ChartBaseProps,
@@ -72,7 +73,10 @@ type Slice = { id: string; name: string; value: number; fill: string }
  * Shows the parts of a whole, in at most five slices. Pass rows (or a promise),
  * the column that names each slice and the one that sizes it.
  */
-function DonutChart<T extends object, C extends ChartCategoryKey<T> = ChartCategoryKey<T>>({
+const DonutChart = /* @__PURE__ */ memoChart(function DonutChart<
+  T extends object,
+  C extends ChartCategoryKey<T> = ChartCategoryKey<T>,
+>({
   value,
   variant = "donut",
   sliceLabels = true,
@@ -151,7 +155,7 @@ function DonutChart<T extends object, C extends ChartCategoryKey<T> = ChartCateg
       </ChartContainer>
     </ChartFrame>
   )
-}
+})
 
 /** Average width of a 12px character, enough to keep text inside the plot. */
 const CHARACTER = 6.5
