@@ -247,6 +247,7 @@ export const tabsDoc = defineComponent({
     notes: [
       "WCAG 2.1.1 Keyboard: the tab list is a single Tab stop. Arrow keys move between tabs, which saves keyboard users from tabbing through every trigger.",
       "WCAG 3.2.1 On Focus: `activateOnFocus` is off by default, so moving focus never swaps content by itself. Turn it on only when panels render instantly (no data fetching).",
+      "WCAG 2.4.7 Focus Visible: the active panel is a Tab stop and shows a focus ring. Leave about 3px around it, or an `overflow-hidden` parent clips the ring.",
       "WCAG 1.4.11 Non-text Contrast: in the `line` variant the active tab is shown by a 2px bar in `--foreground` as well as text colour, so selection is not conveyed by colour alone.",
       "WCAG 4.1.2 Name, Role, Value: icon-only triggers must have an `aria-label`; the icon itself is decorative.",
       "WCAG 1.4.10 Reflow: below the `sm` breakpoint (640px) a horizontal list that doesn't fit wraps its tabs onto more rows, so none are cut off at 320px or 400% zoom. To scroll one row instead, add `max-sm:flex-nowrap` and put the list in an `overflow-x-auto` container.",

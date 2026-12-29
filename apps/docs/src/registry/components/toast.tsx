@@ -271,6 +271,7 @@ export const toastDoc = defineComponent({
     notes: [
       "WCAG 2.2.1 Timing Adjustable: errors and toasts with an action have no time limit by default. Other toasts close after 5s, so only use them for information the user can also find on the page. Timers pause on hover, on focus (F6) and when the window loses focus, but pausing alone doesn't satisfy this criterion. Setting a `timeout` on an error or an action brings the time limit back.",
       "WCAG 4.1.3 Status Messages: toasts are announced through the polite live region without moving focus. Don't put the only copy of important information in a toast.",
+      "WCAG 2.4.7 Focus Visible: after F6, every toast in the region shows the focus ring; Tab then moves the ring to one toast.",
       "WCAG 2.1.1 Keyboard: actions inside toasts are reachable with F6 then Tab. Make sure the same action is available elsewhere, since a user may close the toast first.",
       "WCAG 2.2.1 Timing Adjustable: `toast.promise` and `type: \"loading\"` toasts don't auto-dismiss while loading; a success update then starts the normal timer, and an error stays open.",
       "WCAG 2.3.3 Animation from Interactions: toasts slide and scale in. Consider reducing transforms under `prefers-reduced-motion`.",

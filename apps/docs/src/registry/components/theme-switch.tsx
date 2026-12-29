@@ -51,7 +51,7 @@ export const themeSwitchDoc = defineComponent({
     ],
     notes: [
       "WCAG 4.1.2 Name, Role, Value: every option has a name in either mode.",
-      "WCAG 1.4.11 Non-text Contrast: the outline variant keeps pressed and unpressed options distinguishable.",
+      "WCAG 1.4.11 Non-text Contrast: the pressed option has a 1px `foreground` outline (3:1 or more) on top of its fill.",
       "WCAG 2.5.8 Target Size: options are 32px; on coarse pointers keep enough space around the group.",
     ],
   },

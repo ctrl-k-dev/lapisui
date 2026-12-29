@@ -94,6 +94,9 @@ function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
       data-slot="toast-viewport"
       className={cn(
         "pointer-events-none fixed inset-x-4 bottom-4 z-toast mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full",
+        // F6 focuses the viewport, which has no height of its own (toasts are
+        // absolutely positioned), so its focus ring is drawn on the toasts.
+        "focus-visible:*:data-[slot=toast]:border-ring focus-visible:*:data-[slot=toast]:ring-[3px] focus-visible:*:data-[slot=toast]:ring-ring/75",
         className
       )}
       {...props}

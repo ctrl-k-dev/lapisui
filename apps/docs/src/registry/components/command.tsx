@@ -434,6 +434,7 @@ export const commandDoc = defineComponent({
     ],
     notes: [
       "WCAG 2.1.1 Keyboard: the whole menu works from the input without moving DOM focus, so keep focus in the input.",
+      "WCAG 2.4.7 Focus Visible: the highlighted item has a 1px inset ring in `ring` on top of its fill, which alone is about 1.1:1. Keep the ring if you restyle items.",
       "WCAG 4.1.3 Status Messages: CommandEmpty is announced when a search matches nothing. The number of results isn't; add your own live region if it matters.",
       "WCAG 1.3.1 Info and Relationships: shortcuts are plain text. Don't rely on them as the only way to run a command.",
       "Icons in items are decorative; the item's text gives it its accessible name.",

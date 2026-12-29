@@ -6,8 +6,11 @@ import { cn } from "cn"
 
 import type { Tone } from "@ctrl-k/lapis-react/lib/tone"
 
+// Pressed: the fill alone is about 1.1:1, so a 1px outline in the foreground
+// color carries the state. An outline, not a border: it covers the `outline`
+// variant's border and closes the box in joined groups. A toned fill is enough.
 const toggleVariants = cva(
-  "group/toggle inline-flex items-center justify-center gap-1 rounded-lg text-sm font-medium whitespace-nowrap transition-all outline-none hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/75 disabled:pointer-events-none disabled:opacity-60 aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-pressed:bg-muted data-[state=on]:bg-muted dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 toned:hover:bg-tone/10 toned:aria-pressed:bg-tone toned:aria-pressed:text-tone-foreground toned:aria-pressed:hover:bg-tone toned:aria-pressed:hover:text-tone-foreground",
+  "group/toggle inline-flex items-center justify-center gap-1 rounded-lg text-sm font-medium whitespace-nowrap transition-all -outline-offset-1 outline-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/75 disabled:pointer-events-none disabled:opacity-60 aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-pressed:bg-muted aria-pressed:outline-1 aria-pressed:outline-solid data-[state=on]:bg-muted dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 toned:hover:bg-tone/10 toned:aria-pressed:bg-tone toned:aria-pressed:text-tone-foreground toned:aria-pressed:outline-none toned:aria-pressed:hover:bg-tone toned:aria-pressed:hover:text-tone-foreground",
   {
     variants: {
       variant: {
