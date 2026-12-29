@@ -31,7 +31,8 @@
   "scripts": {
     "generate": "node scripts/generate-entries.mjs",
     "build": "node scripts/generate-entries.mjs && vite build && tsc -p tsconfig.build.json",
-    "typecheck": "node scripts/generate-entries.mjs && tsc -p tsconfig.json"
+    "typecheck": "node scripts/generate-entries.mjs && tsc -p tsconfig.json",
+    "size:next": "node scripts/next-check.mjs"
   },
   "dependencies": {
     "@ctrl-k/lapis-fonts": "workspace:*",

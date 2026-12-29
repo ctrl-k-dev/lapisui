@@ -27,6 +27,18 @@ jobs:
         run: pnpm lint
       - run: pnpm test:unit
 
+  # What a Button costs in a Next.js app, with webpack and with Turbopack. The
+  # script stops a build that hangs, and prints how far it got.
+  next-size:
+    name: Next.js bundle size
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: pnpm --filter "@ctrl-k/lapis..." build
+      - run: pnpm --filter @ctrl-k/lapis size:next
+
   # Docs e2e without screenshots (axe, contrast, mobile audits, smoke): ~2,200
   # tests, sharded so each shard stays well inside its timeout. Screenshots
   # run in visual.yml inside the Playwright Linux container.
