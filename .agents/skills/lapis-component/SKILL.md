@@ -63,6 +63,7 @@ Repo conventions (see `apps/docs/src/pages/guides/contributing.tsx` and the last
 ## Phase 5: Prove it
 
 - **Unit tests** (`packages/react/src/components/__tests__/<name>.test.tsx`, Vitest + jsdom): roles and names, keyboard, controlled/uncontrolled, edge cases, and an axe check (`__tests__/axe.ts`). Pure libs get their own tests (fuzz against a reference implementation where one exists).
+- **Disabled state:** a component that takes `disabled` needs an entry in `apps/docs/e2e/lib/disabled-cases.ts`, or a reason why not (`pnpm typecheck` fails without one). `disabled-look.spec.ts` then checks in a browser that it is dimmed to 60% once, skipped by Tab, announced and can't be clicked, by its own prop and in a disabled `FieldSet`. A dimmed wrapper resets what is inside it with `nested-dimmed:opacity-100`.
 - **Docs registry** `apps/docs/src/registry/components/<name>.tsx` (`defineComponent`, scenarios, controls, `a11y: { keyboard, aria, notes }`). Every scenario becomes `/preview/<slug>/<scenario>` and is picked up by the e2e screenshot, axe, contrast and mobile suites automatically. Large demo data is generated in the browser from a seed, never committed.
 - **Bundle budget** case in `packages/react/scripts/bundle-check.mjs` (measured + 20%), plus `forbidden` entries for lazy dependencies.
 - **Performance e2e** for data-heavy components: Playwright + `PerformanceObserver("longtask")` on generated fixtures, in chromium and firefox.

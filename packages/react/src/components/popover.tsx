@@ -4,14 +4,15 @@ import * as React from "react"
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 import { cn } from "cn"
 
+import { useBareTrigger } from "@ctrl-k/lapis-react/lib/bare-trigger"
 import { OutsideFieldSet } from "@ctrl-k/lapis-react/lib/outside-fieldset"
 
 function Popover({ ...props }: PopoverPrimitive.Root.Props) {
   return <PopoverPrimitive.Root data-slot="popover" {...props} />
 }
 
-function PopoverTrigger({ ...props }: PopoverPrimitive.Trigger.Props) {
-  return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />
+function PopoverTrigger(props: PopoverPrimitive.Trigger.Props) {
+  return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...useBareTrigger(props)} />
 }
 
 function PopoverContent({

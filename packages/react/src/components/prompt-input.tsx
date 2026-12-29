@@ -334,9 +334,9 @@ function PromptInputSubmit({
         variant="default"
         aria-label={stopLabel}
         aria-disabled={canStop ? undefined : true}
-        className={cn("rounded-full aria-disabled:opacity-60", className)}
+        className={cn("rounded-full", className)}
         onClick={(event) => {
-          onClick?.(event)
+          if (canStop) onClick?.(event)
           // Stopping re-renders this button as type="submit" before the click's
           // default action runs, which would resubmit the draft. Cancel it.
           event.preventDefault()
@@ -358,10 +358,10 @@ function PromptInputSubmit({
       variant="default"
       aria-label={sendLabel}
       aria-disabled={blocked || undefined}
-      className={cn("rounded-full aria-disabled:opacity-60", className)}
+      className={cn("rounded-full", className)}
       onClick={(event) => {
-        onClick?.(event)
         if (blocked) event.preventDefault()
+        else onClick?.(event)
       }}
       {...props}
     >

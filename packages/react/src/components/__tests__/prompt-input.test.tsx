@@ -81,6 +81,25 @@ describe("PromptInput", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it("a blocked Send or Stop doesn't call onClick", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    const ui = (props: React.ComponentProps<typeof PromptInput>) => (
+      <PromptInput {...props}>
+        <PromptInputTextarea />
+        <PromptInputSubmit onClick={onClick} />
+      </PromptInput>
+    );
+    const { rerender } = render(ui({}));
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    rerender(ui({ status: "streaming" }));
+    await user.click(screen.getByRole("button", { name: "Stop generating" }));
+    expect(onClick).not.toHaveBeenCalled();
+    rerender(ui({ status: "streaming", onStop: () => {} }));
+    await user.click(screen.getByRole("button", { name: "Stop generating" }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
   it("while pending, swaps Send for a focusable Stop and ignores Enter", async () => {
     const user = userEvent.setup();
     const onStop = vi.fn();

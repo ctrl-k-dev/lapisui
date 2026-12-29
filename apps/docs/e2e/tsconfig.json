@@ -2,7 +2,11 @@
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
     "types": ["node"],
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    "paths": {
+      "@ctrl-k/lapis": ["../../../packages/react/src/index.ts"],
+      "@ctrl-k/lapis-react/*": ["../../../packages/react/src/*"]
+    }
   },
   "include": ["./**/*.ts", "../playwright.config.ts"]
 }

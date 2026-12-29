@@ -135,6 +135,12 @@ export function ContributingPage() {
                 Add a Vitest file under <InlineCode>packages/react/src/components/__tests__</InlineCode>{" "}
                 covering role and name, keyboard activation, disabled state and an axe check.
               </p>
+              <p>
+                If the component takes <InlineCode>disabled</InlineCode>, add it to{" "}
+                <InlineCode>apps/docs/e2e/lib/disabled-cases.ts</InlineCode>:{" "}
+                <InlineCode>pnpm typecheck</InlineCode> fails until it is there. A browser test then checks
+                that a disabled one is dimmed once, skipped by Tab, announced and can't be clicked.
+              </p>
             </Prose>
           </Step>
           <Step index={5} title="Regenerate baselines and run the suites">

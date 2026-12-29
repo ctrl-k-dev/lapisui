@@ -447,7 +447,7 @@ export const fieldDoc = defineComponent({
       "FieldError has `role=\"alert\"`, so the message is announced when it appears.",
       "FieldSet renders a native `<fieldset>` and FieldLegend a `<legend>`, so the group name is announced on entering it.",
       "`disabled` on FieldSet disables every control inside, as if each had its own `disabled`: they leave the tab order, are announced as unavailable and aren't submitted. `disabled={false}` on a control or a nested FieldSet doesn't undo it.",
-      "As in HTML, a disabled FieldSet spares the controls in its FieldLegend, plain links, and what opens in a popup, such as a Dialog. A native button is out of reach even with `focusableWhenDisabled`. A popup trigger that is neither a `<button>` nor a Button needs its own `disabled`.",
+      "As in HTML, a disabled FieldSet spares the controls in its FieldLegend, plain links, and what opens in a popup, such as a Dialog. A native button is out of reach even with `focusableWhenDisabled`.",
       "FieldTitle is a styled `<div>`, not a label: reference it with `aria-labelledby` from controls such as ToggleGroup or Slider.",
       "FieldDescription is not linked automatically. Add `aria-describedby` on the control pointing to the description's `id` so it's read with the field.",
     ],

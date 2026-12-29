@@ -12,6 +12,7 @@ const ToggleGroupContext = React.createContext<
   VariantProps<typeof toggleVariants> & {
     spacing?: number
     orientation?: "horizontal" | "vertical"
+    disabled?: boolean
   }
 >({
   size: "default",
@@ -34,7 +35,7 @@ function ToggleGroup({
     spacing?: number
     orientation?: "horizontal" | "vertical"
   }) {
-  const fieldSetDisabled = useFieldSetDisabled()
+  const groupDisabled = useFieldSetDisabled() || disabled
   return (
     <ToggleGroupPrimitive
       data-slot="toggle-group"
@@ -43,7 +44,7 @@ function ToggleGroup({
       data-spacing={spacing}
       data-orientation={orientation}
       orientation={orientation}
-      disabled={fieldSetDisabled || disabled}
+      disabled={groupDisabled}
       style={{ "--gap": spacing } as React.CSSProperties}
       className={cn(
         "group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] rounded-lg data-[size=sm]:rounded-[calc(min(var(--radius)*0.8,10px)*var(--radius-scale))] data-vertical:flex-col data-vertical:items-stretch",
@@ -52,7 +53,7 @@ function ToggleGroup({
       {...props}
     >
       <ToggleGroupContext.Provider
-        value={{ variant, size, spacing, orientation }}
+        value={{ variant, size, spacing, orientation, disabled: groupDisabled }}
       >
         {children}
       </ToggleGroupContext.Provider>
@@ -92,7 +93,7 @@ function ToggleGroupItem({
       )}
       // Base UI leaves the group's tab stop on an item. Only one that is not a
       // <button> can still take focus there.
-      {...(fieldSetDisabled && { tabIndex: -1 })}
+      {...((fieldSetDisabled || context.disabled || props.disabled) && { tabIndex: -1 })}
       {...props}
     >
       {children}

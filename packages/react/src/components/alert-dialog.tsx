@@ -5,16 +5,15 @@ import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog
 import { cn } from "cn"
 
 import { Button } from "@ctrl-k/lapis-react/components/button"
+import { useBareTrigger } from "@ctrl-k/lapis-react/lib/bare-trigger"
 import { OutsideFieldSet } from "@ctrl-k/lapis-react/lib/outside-fieldset"
 
 function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
   return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
 }
 
-function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {
-  return (
-    <AlertDialogPrimitive.Trigger data-slot="alert-dialog-trigger" {...props} />
-  )
+function AlertDialogTrigger(props: AlertDialogPrimitive.Trigger.Props) {
+  return <AlertDialogPrimitive.Trigger data-slot="alert-dialog-trigger" {...useBareTrigger(props)} />
 }
 
 function AlertDialogPortal({ children, ...props }: AlertDialogPrimitive.Portal.Props) {
@@ -156,7 +155,7 @@ function AlertDialogAction({
   return (
     <Button
       data-slot="alert-dialog-action"
-      className={cn("aria-disabled:opacity-60", className)}
+      className={cn(className)}
       {...props}
     />
   )
