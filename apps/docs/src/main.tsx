@@ -5,7 +5,6 @@ import { RouterProvider } from "react-router/dom"
 import "@ctrl-k/lapis/globals.css"
 import "@/styles/code.css"
 import { Toaster } from "@ctrl-k/lapis-react/components/toast"
-import { TooltipProvider } from "@ctrl-k/lapis-react/components/tooltip"
 import { ThemeProvider } from "@/components/theme-provider"
 import { isPreviewPath, previewThemeFromSearch } from "@/lib/preview-theme"
 import { PlaygroundFrame } from "@/pages/playground-frame"
@@ -26,11 +25,9 @@ if (window.location.pathname === FRAME_PATH) {
   root.render(
     <StrictMode>
       <ThemeProvider forcedTheme={forcedTheme}>
-        <TooltipProvider>
-          <Toaster>
-            <RouterProvider router={router} />
-          </Toaster>
-        </TooltipProvider>
+        <Toaster>
+          <RouterProvider router={router} />
+        </Toaster>
       </ThemeProvider>
     </StrictMode>
   )

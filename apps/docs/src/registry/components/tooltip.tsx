@@ -49,13 +49,12 @@ export const tooltipDoc = defineComponent({
     "Never put interactive content (links, buttons) or essential information in a tooltip. Touch users can't open it; use a Popover or inline text instead.",
     "Attach the tooltip to a focusable element with `TooltipTrigger render={<Button … />}`, so keyboard users can open it too.",
     "The tooltip doesn't name the trigger. Icon-only buttons still need their own `aria-label`, usually with the same text as the tooltip.",
-    "A `TooltipProvider` (with `delay={0}`) is mounted at the app root, so moving between neighbouring triggers opens tooltips instantly. Override per trigger with `delay`.",
+    "Tooltips open as soon as the pointer enters the trigger and close as soon as it leaves. The timing is fixed and there is nothing to set up.",
     "Don't add tooltips to disabled buttons: disabled elements don't receive hover or focus. Explain why the action is unavailable in nearby text instead.",
   ],
   anatomy: [
-    { name: "TooltipProvider", description: "Shares open/close delays between tooltips. Already mounted at the app root." },
     { name: "Tooltip", description: "Root. Holds open state (`open`, `defaultOpen`, `onOpenChange`, `disabled`)." },
-    { name: "TooltipTrigger", description: "The element that opens the tooltip. Use `render` to attach it to a Button. Takes `delay` and `closeDelay`." },
+    { name: "TooltipTrigger", description: "The element that opens the tooltip. Use `render` to attach it to a Button." },
     { name: "TooltipContent", description: "Portalled popup with an arrow. Positioned with `side`, `align`, `sideOffset` and `alignOffset`." },
   ],
   scenarios: [
@@ -202,60 +201,6 @@ export const tooltipDoc = defineComponent({
           ]),
         ]),
     }),
-    defineScenario({
-      id: "delay",
-      name: "Custom delay",
-      description: "Per-trigger open and close delays, overriding the provider.",
-      controls: [
-        control.number("delay", "Delay", 600, {
-          min: 0,
-          max: 2000,
-          step: 100,
-          description:
-            "Set on `TooltipTrigger`. Milliseconds to wait on hover before opening. Overrides the provider's `delay` (0 in this app); keyboard focus still opens immediately.",
-        }),
-        control.number("closeDelay", "Close delay", 0, {
-          min: 0,
-          max: 2000,
-          step: 100,
-          description: "Set on `TooltipTrigger`. Milliseconds to wait before closing after the pointer leaves.",
-        }),
-        control.boolean("disabled", "Disabled", false, {
-          description: "Set on `Tooltip`. Prevents the tooltip from opening without changing the trigger.",
-        }),
-      ],
-      render: (p) => (
-        <Tooltip key={`${p.delay}-${p.closeDelay}`} disabled={p.disabled}>
-          <TooltipTrigger
-            delay={p.delay}
-            closeDelay={p.closeDelay}
-            aria-describedby="delay-hint"
-            render={<Button variant="outline" />}
-          >
-            Hover and wait
-          </TooltipTrigger>
-          <span id="delay-hint" className="sr-only">
-            Opens after {p.delay}ms
-          </span>
-          <TooltipContent>Opens after {p.delay}ms</TooltipContent>
-        </Tooltip>
-      ),
-      code: (p) =>
-        jsx("Tooltip", { disabled: p.disabled }, [
-          jsx(
-            "TooltipTrigger",
-            {
-              delay: p.delay,
-              closeDelay: nd(p.closeDelay, 0),
-              "aria-describedby": "delay-hint",
-              render: expr(`<Button variant="outline" />`),
-            },
-            "Hover and wait"
-          ),
-          jsx("span", { id: "delay-hint", className: "sr-only" }, `Opens after ${p.delay}ms`),
-          `<TooltipContent>Opens after ${p.delay}ms</TooltipContent>`,
-        ]),
-    }),
   ],
   a11y: {
     keyboard: [
@@ -275,7 +220,6 @@ export const tooltipDoc = defineComponent({
       "Touch: Base UI tooltips open on hover and keyboard focus only; a tap activates the trigger without showing the tooltip. Whatever the tooltip says must also be in the trigger's `aria-label` or visible text, so touch and screen-reader users get it too.",
       "WCAG 1.4.3 Contrast: the tooltip uses `--foreground` on `--background` (inverted), which meets 4.5:1 in both themes.",
       "WCAG 2.5.3 Label in Name: keep an icon button's `aria-label` the same as its tooltip text so voice-control users can say what they see.",
-      "Keep `delay` short (or 0) for toolbars where users scan many icons, and longer for standalone triggers so tooltips don't flash during normal pointer movement.",
     ],
   },
 })

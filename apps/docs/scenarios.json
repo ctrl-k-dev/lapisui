@@ -990,9 +990,5 @@
   {
     "slug": "tooltip",
     "scenarioId": "with-kbd"
-  },
-  {
-    "slug": "tooltip",
-    "scenarioId": "delay"
   }
 ]
