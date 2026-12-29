@@ -36,8 +36,19 @@ export type ChartSeries<T> =
  */
 export type ChartData<T> = readonly T[] | PromiseLike<readonly T[]>
 
-/** `Intl.NumberFormat` options, or a function that formats one value. */
-export type ChartValueFormat = Intl.NumberFormatOptions | ((value: number) => string)
+/**
+ * Values that are durations, written in their two largest units in the chart's
+ * locale: 9,828 seconds are "2h 44m". The axis has steps of 15 minutes, 6 hours
+ * or a day, rather than round numbers.
+ */
+export interface ChartDurationFormat {
+  style: "duration"
+  /** The unit of the values in the rows. The chart picks the units it writes. */
+  unit: "millisecond" | "second" | "minute" | "hour" | "day"
+}
+
+/** `Intl.NumberFormat` options, a duration, or a function that formats one value. */
+export type ChartValueFormat = Intl.NumberFormatOptions | ChartDurationFormat | ((value: number) => string)
 
 /** Where the legend goes; `false` for none. `start` and `end` follow the text direction set by `DirectionProvider`. */
 export type ChartLegendPosition = "top" | "bottom" | "start" | "end" | false
@@ -119,12 +130,14 @@ export interface ChartBaseProps<T, C extends ChartCategoryKey<T>>
   /**
    * Format of the values in the tooltip, labels and table. The axis uses it
    * too: in compact notation for options, unchanged for a function.
+   * `{ style: "duration", unit: "second" }` writes seconds as "2h 44m", and
+   * gives the axis steps of time.
    * @default the locale's number format
    */
   valueFormat?: ChartValueFormat
   /** Format of the category in the axis, tooltip, legend and table. @default String */
   categoryFormat?: (value: T[C]) => string
-  /** Locale for `valueFormat` options. @default the runtime's locale */
+  /** Locale for `valueFormat` options and durations. @default the runtime's locale */
   locale?: Intl.LocalesArgument
   /** Texts to translate. */
   labels?: ChartLabels

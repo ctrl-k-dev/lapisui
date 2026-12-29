@@ -51,6 +51,7 @@ export * from "./components/area-chart";
 export * from "./components/donut-chart";
 export type {
   ChartData,
+  ChartDurationFormat,
   ChartLabels,
   ChartLegendPosition,
   ChartReferenceLine,

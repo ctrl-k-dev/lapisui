@@ -640,6 +640,78 @@ describe("value axis", () => {
   });
 });
 
+describe("durations", () => {
+  const jobs = [
+    { job: "lint", wait: 45, run: 312 },
+    { job: "test", wait: 95, run: 9828 },
+  ];
+  const props = {
+    title: "T",
+    data: jobs,
+    category: "job",
+    series: ["wait", "run"],
+    locale: "en-US",
+    valueFormat: { style: "duration", unit: "second" },
+  } as const;
+  const cells = () => screen.getAllByRole("cell").map((cell) => cell.textContent);
+  const spoken = ["45 seconds", "5 minutes, 12 seconds", "1 minute, 35 seconds", "2 hours, 44 minutes"];
+  const hours = ["0h", "1h", "2h", "3h"];
+
+  it.each<[string, ReactNode, "x" | "y", string[]]>([
+    ["vertical bars", <BarChart key="1" {...props} />, "y", hours],
+    ["horizontal bars", <BarChart key="2" {...props} orientation="horizontal" />, "x", hours],
+    ["lines", <LineChart key="3" {...props} />, "y", hours],
+    ["stacked areas, up to a reference line", <AreaChart key="4" {...props} referenceLines={[{ value: 14400 }]} />, "y", [...hours, "4h"]],
+  ])("takes steps of time on the axis, and spells the values out in the table: %s", (_name, chart, axis, expected) => {
+    const { container } = render(chart);
+    expect(ticks(container, axis)).toEqual(expected);
+    expect(cells()).toEqual(spoken);
+    act(() => screen.getByRole("application").focus());
+    expect(tooltip(container)).toHaveTextContent("Wait45s");
+    expect(tooltip(container)).toHaveTextContent("Run5m 12s");
+  });
+
+  it("spells reference lines out in their list", () => {
+    render(<LineChart {...props} referenceLines={[{ value: 5400, label: "Limit" }, { value: -30 }]} />);
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Limit: 1 hour, 30 minutes",
+      "-30 seconds",
+    ]);
+  });
+
+  it("labels bars on one line, with room for the label", () => {
+    const { container } = render(<BarChart {...props} orientation="horizontal" valueLabels />);
+    expect(barLabels(container)).toEqual(["45s", "1m\u00a035s", "5m\u00a012s", "2h\u00a044m"]);
+    const plotEnd = Math.max(...gridLines(container, "vertical").map((l) => Number(l.getAttribute("x1"))));
+    expect(600 - plotEnd).toBeGreaterThan("2h 44m".length * 6);
+  });
+
+  it("writes slices and the total of a donut", () => {
+    const { container } = render(
+      <DonutChart title="T" data={jobs} category="job" value="run" locale="en-US" valueFormat={{ style: "duration", unit: "second" }} />
+    );
+    expect(marks(container, "[data-slot=chart-slice-label]").map((label) => label.textContent)).toEqual(["lint5m 12s", "test2h 44m"]);
+    expect(container.querySelector("[data-slot=chart-total]")).toHaveTextContent("2h 49mRun");
+    expect(cells()).toEqual(["5 minutes, 12 seconds", "2 hours, 44 minutes"]);
+    fireEvent.mouseOver(slices(container)[1]!);
+    expect(tooltip(container)).toHaveTextContent("test2h 44m");
+  });
+
+  it("follows a new unit, and skips an equal format", () => {
+    const categoryFormat = vi.fn(String);
+    const inline = (unit: "second" | "minute") => (
+      <LineChart {...props} categoryFormat={categoryFormat} valueFormat={{ style: "duration", unit }} />
+    );
+    const { container, rerender } = render(inline("second"));
+    categoryFormat.mockClear();
+    rerender(inline("second"));
+    expect(categoryFormat).not.toHaveBeenCalled();
+    rerender(inline("minute"));
+    expect(ticks(container, "y")).toEqual(["0d", "2d", "4d", "6d", "8d"]);
+    expect(cells().at(-1)).toBe("6 days, 20 hours");
+  });
+});
+
 describe("reference lines", () => {
   const props = { title: "T", data: rows, category: "month", series: ["new"], locale: "en-US" } as const;
   const listed = () => {
@@ -1024,6 +1096,16 @@ export function TypeTests({ metrics }: { metrics: readonly Metric[] }) {
       <BarChart<Metric> title="T" data={metrics} category="region" series={["search"]} />
       <DonutChart title="T" data={either} category="region" value="api" />
       <AreaChart title="T" data={[{ x: "a", y: 1 }] as const} category="x" series={["y"]} />
+      <LineChart title="T" data={metrics} category="day" series={["api"]} valueFormat={{ style: "duration", unit: "second" }} />
+      <DonutChart title="T" data={metrics} category="region" value="api" valueFormat={{ style: "unit", unit: "millisecond" }} />
+      {/* @ts-expect-error a duration needs its unit */}
+      <LineChart title="T" data={metrics} category="day" series={["api"]} valueFormat={{ style: "duration" }} />
+      {/* @ts-expect-error not a unit of a duration */}
+      <BarChart title="T" data={metrics} category="day" series={["api"]} valueFormat={{ style: "duration", unit: "week" }} />
+      {/* @ts-expect-error a duration has no other options */}
+      <AreaChart title="T" data={metrics} category="day" series={["api"]} valueFormat={{ style: "duration", unit: "second", maximumFractionDigits: 1 }} />
+      {/* @ts-expect-error not a style */}
+      <DonutChart title="T" data={metrics} category="region" value="api" valueFormat={{ style: "time", unit: "second" }} />
       {/* @ts-expect-error unknown category */}
       <LineChart title="T" data={promise} category="nope" series={["api"]} />
       {/* @ts-expect-error unknown series */}

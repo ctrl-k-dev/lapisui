@@ -50,6 +50,14 @@ export const UPLOAD_FAILURES = [
   { reason: "Cancelled", uploads: 12 },
 ]
 
+/** Seconds that each CI job spent in each phase. */
+export const CI_JOBS = [
+  { job: "Lint", queued: 35, building: 190, testing: 25 },
+  { job: "Unit tests", queued: 80, building: 610, testing: 1740 },
+  { job: "Browser tests", queued: 140, building: 960, testing: 7530 },
+  { job: "Package", queued: 55, building: 3600, testing: 420 },
+]
+
 export const BROWSERS = [
   { browser: "Chrome", visitors: 4620 },
   { browser: "Safari", visitors: 2310 },

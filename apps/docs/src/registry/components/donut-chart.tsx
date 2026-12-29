@@ -30,6 +30,7 @@ export const donutChartDoc = defineComponent({
     "`variant=\"donut\"` shows the sum in the center, with a caption from `total` (by default the `value` key in sentence case; `total={false}` hides both). `variant=\"pie\"` fills the center and has no total.",
     "Slices are named and valued next to them by default. Slices under 3% have their name and value in the legend instead, and so do all slices when the chart is too narrow for the values. Without a legend, every slice keeps its label, and a long name can be cut short.",
     "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
+    "Use `valueFormat` for units. For values that are durations, pass `{ style: \"duration\", unit: \"second\" }` with the unit of the data: they are written as \"2h 44m\".",
     "Turn on `patterns` when the chart is printed in grayscale or read by people who can't tell the colors apart.",
     "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`.",
     "An inline formatter function redraws the chart on every render of the parent. Keep it stable with `useCallback`, or use React Compiler.",

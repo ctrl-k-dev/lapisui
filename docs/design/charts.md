@@ -65,7 +65,7 @@ Charts used to be assembled by hand from Recharts and a set of themed parts. Thr
 | `title` | `ReactNode` | | Shown above the chart and used as its name. In a Card with its own title, pass `aria-label` or `aria-labelledby` instead. A development warning fires when there is no name. |
 | `description` | `ReactNode` | | The takeaway, under the title. |
 | `legend` | `"top" \| "bottom" \| "start" \| "end" \| false` | `"bottom"` with two or more series, else `false` | `start` is on the right in a right-to-left page. |
-| `valueFormat` | `Intl.NumberFormatOptions \| (value: number) => string` | locale number | Tooltip, labels and table. The axis uses the same format, with compact notation (three significant digits) when options are given or by default. |
+| `valueFormat` | `Intl.NumberFormatOptions \| { style: "duration", unit } \| (value: number) => string` | locale number | Tooltip, labels and table. The axis uses the same format, with compact notation (three significant digits) when options are given or by default. See "Durations". |
 | `categoryFormat` | `(value: T[category]) => string` | `String` | Axis, tooltip, legend (donut) and table. |
 | `locale` | `Intl.LocalesArgument` | runtime locale | |
 | `patterns` | `boolean` | `false` | Textured fills. Not on `LineChart`, which uses dashes and markers. |
@@ -80,6 +80,18 @@ Charts used to be assembled by hand from Recharts and a set of themed parts. Thr
 - **Label:** the key in sentence case (`returningUsers` becomes "Returning users") unless given.
 - **Colour:** `tone` 1–5, else the position in the array. It maps to `--chart-N`. Pin `tone` when a filter can remove series, so the others keep their colours. An unpinned series whose position is already pinned by another takes the first free colour.
 - **More than five:** colours are never reused. Extra series are drawn in `--muted-foreground`, with a development warning that says to group them or split the chart.
+
+### Durations
+
+`valueFormat={{ style: "duration", unit: "second" }}` is for values that are lengths of time. `unit` is the unit of the data: `"millisecond"`, `"second"`, `"minute"`, `"hour"` or `"day"`. There are no other options.
+
+- **Text:** at most the two largest units, without a part that is zero: "2h 44m", "1h", "3d 14h". The smaller one is rounded first, so 3,599.7 seconds are "1h". Under a minute there is one unit with three significant digits: "12.4s", "350ms". Days are the largest unit. One sign goes in front.
+- **Axis:** steps of time, see "Value ticks". Zero has the unit of the step: "0h, 6h, 12h, 18h, 1d".
+- **Total of a donut:** one unit, "2.7h", where two don't fit the hole.
+- **Locale:** the units and how they join come from `Intl.NumberFormat` and `Intl.ListFormat`, as `Intl.DurationFormat` is specified. That one is too new to rely on. Text in Arabic or Hebrew script is isolated, because the plot is always left to right and would put the first number last.
+- **Screen readers:** the table and the list of reference lines spell the units out ("2 hours, 44 minutes"), since "2h 44m" is read as letters.
+
+It is a style of its own, rather than what `Intl`'s time units do. A latency chart may want "350 ms" and "1,200 ms" with `{ style: "unit", unit: "millisecond" }`, and charts that have it today shouldn't change.
 
 ### Per chart
 
@@ -165,14 +177,14 @@ useEffect(
 
 ## Mechanism
 
-- **Files:** `components/{bar,line,area,donut}-chart.tsx`, over the private modules in `lib/chart/`: `frame.tsx` (figure, promise and its states, table), `data.ts` (pure: series, formats, extent, reference lines, donut folding), `scale.ts` (pure: ticks of the value axis), `names.ts` (pure: line breaks of names beside horizontal bars), `plot.tsx` (everything drawn with Recharts that the charts share: axes, reference lines, tooltip, legend, patterns, markers) and `types.ts` (the public types).
+- **Files:** `components/{bar,line,area,donut}-chart.tsx`, over the private modules in `lib/chart/`: `frame.tsx` (figure, promise and its states, table), `data.ts` (pure: series, formats, extent, reference lines, donut folding), `scale.ts` (pure: ticks of the value axis), `duration.ts` (pure: durations as text), `names.ts` (pure: line breaks of names beside horizontal bars), `plot.tsx` (everything drawn with Recharts that the charts share: axes, reference lines, tooltip, legend, patterns, markers) and `types.ts` (the public types).
 - **Internal keys:** series and slices are `s0`, `s1`…, and the rows are copied into `{ category, s0, s1… }` for Recharts. The ids name CSS variables, so a column called `p95 (ms)` would break and a category from user data must never get there. Copying the rows, rather than reading the caller's through accessor functions, also keeps Recharts from reading dots in a column name as a path, and from spreading a column called `fill` or `style` into the marks, which it does with every row it draws.
 - **Promises:** the chart calls `then(onOk, onError)` once, in a layout effect, and never chains it, because `then` on a promise from a Server Component returns nothing. The answer is drawn with `flushSync`, so rows that are already there replace the skeleton before the first paint. On the server the skeleton is rendered. `use()` is not used, because an error would then need the caller's error boundary.
 - **Repeated categories:** Recharts looks up the hovered row by its category, so the tooltip would show the first "Mon" for every "Mon". The axis switches to row indexes when values repeat.
 - **Tooltip of a pie:** Recharts closes it when the pointer leaves the slice, so nobody could move onto it (WCAG 1.4.13). `ChartSliceTooltip` makes it part of the slice: it holds back the slice's `mouseout` while the pointer is on the tooltip, and sends it once the pointer leaves the tooltip. An invisible edge covers the 10px between the two. While the pointer is on the tooltip, the slices below it don't react. Touch is unchanged.
 - **Axis width:** Recharts' `width="auto"`, so callers don't measure labels. It is measured again when the ticks change, and when the font of the labels loads.
 - **Names beside horizontal bars:** a name takes the width it needs, up to a third of the chart, and wraps at spaces onto as many lines as its row has room for, three at most. One that still doesn't fit is cut in the middle, because names in a ranking often share their start or their end; the tooltip and table have it in full. Lines break by an estimate of the text's width (`names.ts`), not a measurement, so a server and a browser agree. Recharts then measures the lines as drawn, so an estimate that is off cuts nothing off. The share is of the chart's width, not the plot's, which depends on the names. Where rows have no room for one line, Recharts leaves names out.
-- **Value ticks:** Lapis picks them (`scale.ts`) and gives Recharts the ticks and the domain, with `niceTicks="none"`. The axis includes zero, uses the smallest step of 1, 2, 2.5 or 5 times a power of ten that needs at most five intervals, and ends at the first tick at or past the data on each side. Recharts picks a step and then fills up to a fixed number of ticks, which left up to half of the plot empty. The extent matches the marks: stacked bars sum values above and below zero apart, stacked areas add up in series order, and reference lines count.
+- **Value ticks:** Lapis picks them (`scale.ts`) and gives Recharts the ticks and the domain, with `niceTicks="none"`. The axis includes zero, uses the smallest step of 1, 2, 2.5 or 5 times a power of ten that needs at most five intervals, and ends at the first tick at or past the data on each side. Recharts picks a step and then fills up to a fixed number of ticks, which left up to half of the plot empty. Durations have steps of 1, 2, 5, 10, 15 and 30 seconds or minutes, then 1, 2, 3, 6 and 12 hours. Below a second and from a day they are 1, 2 or 5 times a power of ten. The extent matches the marks: stacked bars sum values above and below zero apart, stacked areas add up in series order, and reference lines count.
 - **Value labels that don't fit:** horizontal bars leave out every second or third tick label, so the rest stay evenly spaced. Every tick keeps its grid line.
 - **Room for value labels:** a bar can end at the end of the axis, so its label is past it. A margin holds the labels above zero, and padding on the axis the ones below, which would otherwise cover the category names.
 - **Direction:** the plot is always drawn left to right, and only the legend and the text around it follow the page. SVG text anchors flip in a right-to-left page, which would put the axis labels over the plot.
@@ -231,7 +243,7 @@ Recharts is a private detail. Apps can't import it through Lapis, and no public 
 
 These can change in any release: exact pixels, which ticks the axes show, the structure of the SVG, class names of the library (`recharts-*`), and the CSS variables inside the plot (`--color-s0`, `--pattern-s0`). Don't style or test against them.
 
-What to rewrite: `lib/chart/plot.tsx` and the four chart components, which are the only files that may import Recharts (a lint rule in `.oxlintrc.json` checks it). `frame.tsx`, `data.ts`, `scale.ts`, `names.ts` and `types.ts` stay. The tests know the library's markup in two places: `packages/react/src/components/__tests__/chart-dom.ts` and `apps/docs/e2e/lib/chart-dom.ts`.
+What to rewrite: `lib/chart/plot.tsx` and the four chart components, which are the only files that may import Recharts (a lint rule in `.oxlintrc.json` checks it). `frame.tsx`, `data.ts`, `scale.ts`, `duration.ts`, `names.ts` and `types.ts` stay. The tests know the library's markup in two places: `packages/react/src/components/__tests__/chart-dom.ts` and `apps/docs/e2e/lib/chart-dom.ts`.
 
 `bundle-check.mjs` keeps it private. It fails when `lib/chart/*` can be imported from the package, or when a public declaration file leads to Recharts.
 

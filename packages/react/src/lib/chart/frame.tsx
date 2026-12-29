@@ -18,6 +18,7 @@ import {
   MAX_TABLE_ROWS,
   buildRows,
   createValueFormatters,
+  durationUnit,
   findExtent,
   findTextColumn,
   formatCategory,
@@ -256,7 +257,9 @@ export function useCartesianChart<T, C extends ChartCategoryKey<T>>(
   const marked = drawn.filter(({ axis }) => axis === "value").map(({ raw }) => raw as number)
   const min = Math.min(extent.min, ...marked)
   const max = Math.max(extent.max, ...marked)
-  const valueTicks = React.useMemo(() => axisTicks(min, max), [min, max])
+  const unit = durationUnit(rest.valueFormat)
+  const valueTicks = React.useMemo(() => axisTicks(min, max, unit), [min, max, unit])
+  const step = valueTicks[1]! - valueTicks[0]!
 
   const table: ChartTableData = {
     headers: [rest.labels?.category ?? humanizeKey(category), ...series.map((item) => item.label)],
@@ -264,12 +267,12 @@ export function useCartesianChart<T, C extends ChartCategoryKey<T>>(
       formatCategory(row.raw),
       ...series.map((item) => {
         const value = row[item.id as "s0"]
-        return value === null || value === undefined ? "" : base.format.value(value)
+        return value === null || value === undefined ? "" : base.format.spoken(value)
       }),
     ]),
     total: rows.length,
     referenceLines: drawn.map(({ axis, raw, label }) => {
-      const at = axis === "value" ? base.format.value(raw as number) : formatCategory(raw)
+      const at = axis === "value" ? base.format.spoken(raw as number) : formatCategory(raw)
       return label ? `${label}: ${at}` : at
     }),
   }
@@ -289,7 +292,7 @@ export function useCartesianChart<T, C extends ChartCategoryKey<T>>(
       hasValues: extent.hasValues,
       formatTick: (tick: string | number) =>
         formatCategory(rawByCategory.has(tick) ? rawByCategory.get(tick) : tick),
-      formatValue: base.format.axis,
+      formatValue: (value: number) => base.format.axis(value, step),
     },
     frame: { ...base.frame, table },
   }

@@ -33,7 +33,7 @@ export const lineChartDoc = defineComponent({
     "Pass `data`, the `category` column and the `series` columns to draw. A series is a key, or `{ key, label, tone }` when it needs a label or a fixed color. Labels default to the key in sentence case.",
     "Lines never rely on color alone. Each series has its own dash and, up to 30 points, its own marker shape. The legend shows the marker, or a piece of the dashed line when there are no markers.",
     "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
-    "Use `valueFormat` for units. It formats the tooltip, the labels and the table, and the axis in compact notation.",
+    "Use `valueFormat` for units. It formats the tooltip, the labels and the table, and the axis in compact notation. Use `{ style: \"duration\", unit: \"second\" }` for durations that range from seconds to days: they are written as \"2h 44m\", and the axis has steps of time.",
     "`category` is treated as evenly spaced labels. Dates that are far apart are drawn as evenly as dates that are close.",
     "Mark a target, a limit or an event with `referenceLines`: `{ value, label }` for a line across the value axis, `{ category, label }` for one at a category. A value outside the data extends the axis.",
     "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`.",
