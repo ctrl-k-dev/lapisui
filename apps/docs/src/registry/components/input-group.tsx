@@ -178,7 +178,7 @@ export const inputGroupDoc = defineComponent({
           propType: "—",
         }),
         control.boolean("disabled", "Disabled", false, {
-          description: "Disables the input; the group dims via `has-disabled`.",
+          description: "Disables the input, which dims the whole group.",
         }),
       ],
       render: (p) => (

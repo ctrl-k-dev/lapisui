@@ -174,7 +174,7 @@ export const labelDoc = defineComponent({
       "WCAG 1.3.1 Info and Relationships / 4.1.2 Name, Role, Value: the `htmlFor`/`id` association lets assistive tech announce the label when the control is focused.",
       "WCAG 2.5.3 Label in Name: if you add an `aria-label` to the control, it must contain the visible label text.",
       "WCAG 2.5.8 Target Size: the label enlarges the click area of small controls like checkboxes. Keep it associated.",
-      "WCAG 1.4.3 Contrast: disabled labels drop to 50% opacity. That's exempt from contrast rules, but don't use disabled styling for content users still need to read.",
+      "WCAG 1.4.3 Contrast: disabled labels drop to 60% opacity. That's exempt from contrast rules, but don't use disabled styling for content users still need to read.",
     ],
   },
 })

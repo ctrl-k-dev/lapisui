@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-29T16:59:40.025Z",
+ "generatedAt": "2026-12-29T17:36:35.017Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.10.0"
@@ -8011,7 +8011,7 @@
      "name": "disabled",
      "type": "boolean",
      "default": "false",
-     "description": "Disables the input; the group dims via `has-disabled`."
+     "description": "Disables the input, which dims the whole group."
     },
     {
      "name": "invalid",
@@ -8070,7 +8070,7 @@
        "label": "Disabled",
        "type": "boolean",
        "default": false,
-       "description": "Disables the input; the group dims via `has-disabled`."
+       "description": "Disables the input, which dims the whole group."
       }
      ],
      "code": "import { SearchIcon } from \"lucide-react\"\nimport { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from \"@ctrl-k/lapis\"\n\n<InputGroup>\n  <InputGroupInput placeholder=\"Search…\" aria-label=\"Search\" />\n  <InputGroupAddon><SearchIcon /></InputGroupAddon>\n  <InputGroupAddon align=\"inline-end\"><InputGroupText>12 results</InputGroupText></InputGroupAddon>\n</InputGroup>"
@@ -8404,7 +8404,7 @@
      "WCAG 1.3.1 Info and Relationships / 4.1.2 Name, Role, Value: the `htmlFor`/`id` association lets assistive tech announce the label when the control is focused.",
      "WCAG 2.5.3 Label in Name: if you add an `aria-label` to the control, it must contain the visible label text.",
      "WCAG 2.5.8 Target Size: the label enlarges the click area of small controls like checkboxes. Keep it associated.",
-     "WCAG 1.4.3 Contrast: disabled labels drop to 50% opacity. That's exempt from contrast rules, but don't use disabled styling for content users still need to read."
+     "WCAG 1.4.3 Contrast: disabled labels drop to 60% opacity. That's exempt from contrast rules, but don't use disabled styling for content users still need to read."
     ]
    },
    "props": [
