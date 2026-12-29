@@ -24,14 +24,14 @@ Three things follow:
 
 - A grammar of graphics, or a prop for every Recharts option.
 - Scatter, radar, combo and dual-axis charts, and sparklines. Compose those with `ChartContainer`.
-- Pivoting long rows (`{ time, service, value }`) into series. See open questions.
+- Pivoting long rows (`{ time, service, value }`) into series, and true time axes. Left out until an app needs them.
 - Fetching, polling and subscriptions. The app owns the request and passes a promise or rows.
 - Brushing, zooming, and toggling series from the legend.
 
 ## Assumptions to confirm
 
-- `data` is an array or a promise for one. A hook that returns rows rather than a promise, such as TanStack Query's `useQuery`, does not get the loading and error states from the chart. Pass its rows once it has them, or pass a promise from `queryClient.fetchQuery(...)` that is kept in state.
-- `start` and `end` follow Base UI's `DirectionProvider`, as the other Lapis components do. `dir="rtl"` alone does not move the legend. Lapis does not export the provider, so the app imports it from `@base-ui/react`.
+- `data` is an array, a promise for one, or `undefined` while there is nothing yet. `undefined` is there for hooks that return rows rather than a promise, such as TanStack Query's `useQuery`.
+- `start` and `end` follow `DirectionProvider`, as the other Lapis components do. `dir="rtl"` alone does not move the legend. Lapis re-exports the provider from Base UI.
 - The names `BarChart`, `LineChart` and `AreaChart` match Recharts exports. That only matters in a file that imports both, where one needs an alias.
 
 ## API
@@ -104,6 +104,7 @@ Three things follow:
 | `data` | Chart |
 |---|---|
 | pending, nothing drawn before | Skeleton at the plot's size, with a `role="status"` label |
+| `undefined` | Skeleton, also after rows |
 | resolved with rows | The chart |
 | no rows | Empty message |
 | rejected, nothing drawn before | Message, and a Retry button if `onRetry` is given |
@@ -111,6 +112,7 @@ Three things follow:
 | the new promise is rejected | The last rows, and the message with Retry below them |
 
 - **Last rows** are what the chart drew last, from a promise or a plain array. An empty array counts: the empty message stays while the next promise is pending. To start again with a skeleton, such as for another project, give the chart a new `key`.
+- **`undefined` is loading.** `data={query.data}` shows the skeleton, then the rows, and redraws on each refetch. It carries no error, so without a check of `query.isError` a failed first request stays a skeleton. It clears the last rows; TanStack's `placeholderData: keepPreviousData` keeps them.
 - **Keep the promise stable.** Hold it in state or `useMemo`, or get it from a loader or a Server Component. `data={fetchRows()}` starts a request on every render of the parent.
 - **Order does not matter.** Only the current promise counts. One that was replaced is ignored, whenever it settles.
 - **Retry.** A promise can't run again, so the caller passes a new one from `onRetry`. Focus moves to the figure, because the button goes away.
@@ -158,7 +160,7 @@ useEffect(
 - **Internal keys:** series and slices are `s0`, `s1`… in the `ChartConfig`, and the rows are copied into `{ category, s0, s1… }` for Recharts. `ChartContainer` writes config keys into a `<style>` element and CSS variable names, so a column called `p95 (ms)` would break and a category from user data must never get there. Copying the rows, rather than reading the caller's through accessor functions, also keeps Recharts from reading dots in a column name as a path, and from spreading a column called `fill` or `style` into the marks, which it does with every row it draws.
 - **Promises:** the chart calls `then(onOk, onError)` once, in a layout effect, and never chains it, because `then` on a promise from a Server Component returns nothing. The answer is drawn with `flushSync`, so rows that are already there replace the skeleton before the first paint. On the server the skeleton is rendered. `use()` is not used, because an error would then need the caller's error boundary.
 - **Repeated categories:** Recharts looks up the hovered row by its category, so the tooltip would show the first "Mon" for every "Mon". The axis switches to row indexes when values repeat.
-- **Small additions to the parts:** `ChartTooltipContent` gets `valueFormatter`, and `ChartLegendContent` `orientation="vertical"` and `wrap`. Existing output is unchanged.
+- **Small additions to the parts:** `ChartTooltipContent` gets `valueFormatter`, and `ChartLegendContent` `orientation="vertical"`. Existing output is unchanged.
 - **Axis width:** Recharts' `width="auto"`, so callers don't measure labels. It is measured again when the ticks change, and when a font loads. Horizontal bars shorten category names past 24 characters on the axis; the tooltip and table have them in full. Value ticks use round steps (`niceTicks="snap125"`).
 - **Direction:** the plot is always drawn left to right, and only the legend and the text around it follow the page. SVG text anchors flip in a right-to-left page, which would put the axis labels over the plot.
 - **Donut size:** the radius comes from the container's width and height, not Recharts' plot area. The plot area depends on the legend's size, and the legend re-renders with the pie, so reading it there loops forever.
@@ -177,8 +179,5 @@ Each chart does one pass over the rows for each new `data`. "Live updates" has t
 
 ## Open questions
 
-1. **Long rows.** Metrics queries often return `{ time, service, value }`. A `seriesBy="service"` prop could pivot them. Left out until a consumer needs it.
-2. **Time axes.** `category` is treated as evenly spaced labels, so uneven timestamps are drawn evenly.
-3. **Growing windows.** While a live window fills up, a still pointer can end up over another row than the tooltip shows. Recharts only looks again when the pointer moves.
-4. **Direction.** Should Lapis export `DirectionProvider`, so an app need not import it from Base UI?
-5. **Chart page.** If this is accepted, the Chart page could shrink to "custom charts", and its bar, line, area and donut examples could go.
+1. **Growing windows.** While a live window fills up, a still pointer can end up over another row than the tooltip shows. Recharts only looks again when the pointer moves.
+2. **Chart page.** Its bar, line, area and donut examples are assembled by hand, although the four components now cover them. Should it send people to those first?

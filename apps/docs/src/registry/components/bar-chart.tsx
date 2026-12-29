@@ -18,7 +18,7 @@ import {
 } from "../chart-data"
 import { control, defineComponent, defineScenario, expr, jsx } from "../define"
 
-const LEGEND_DESCRIPTION = "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more series."
+const LEGEND_DESCRIPTION = "Where the legend goes, or `false` for none. `start` and `end` follow the direction set by `DirectionProvider`. By default it is at the bottom when there are two or more series."
 
 function PromiseDemo({ state, retry }: { state: PromiseState; retry: boolean }) {
   // `stale` starts from rows, then a refresh is rejected.
@@ -60,6 +60,8 @@ export const barChartDoc = defineComponent({
     "To draw from a request, pass a promise for the rows as `data`. The chart draws the loading, error and empty states at the same size, so the page doesn't jump. A new promise keeps the last rows on screen until it settles.",
     "Keep the promise stable: hold it in state or `useMemo`, or get it from a loader or a Server Component. `data={fetchRows()}` would start a request on every render of the parent.",
     "A promise can't run again, so Retry shows only when you pass `onRetry`. Answer it by passing a new promise.",
+    "With TanStack Query, pass `data={query.data}`. While it is `undefined` the chart shows its skeleton, and each refetch redraws it. It can't tell the chart about an error, so check `query.isError` yourself.",
+    "In a right-to-left page, set `dir=\"rtl\"` and wrap the app in `<DirectionProvider direction=\"rtl\">`, so a legend at `start` is on the right.",
     "For live data, keep the rows in state and pass a new array for each update. The app owns the subscription and how many rows to keep. An array changed in place is not redrawn.",
     "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows: position them by category and value. For any other chart, compose `Chart` yourself.",
   ],

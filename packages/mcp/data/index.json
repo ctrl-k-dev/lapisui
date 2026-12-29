@@ -138,6 +138,7 @@
    "DialogPortal",
    "DialogTitle",
    "DialogTrigger",
+   "DirectionProvider",
    "DonutChart",
    "DropdownMenu",
    "DropdownMenuCheckboxItem",
@@ -414,6 +415,7 @@
    "ContentApi",
    "CreateLogEngineOptions",
    "CurrentMatch",
+   "DirectionProviderProps",
    "DonutChartLabels",
    "DonutChartProps",
    "FeedbackReason",
@@ -2039,7 +2041,7 @@
      "name": "legend",
      "type": "\"top\" | \"bottom\" | \"start\" | \"end\" | false",
      "default": "\"bottom\"",
-     "description": "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more series."
+     "description": "Where the legend goes, or `false` for none. `start` and `end` follow the direction set by `DirectionProvider`. By default it is at the bottom when there are two or more series."
     },
     {
      "name": "stacked",
@@ -2078,7 +2080,7 @@
         "end",
         "none"
        ],
-       "description": "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more series.",
+       "description": "Where the legend goes, or `false` for none. `start` and `end` follow the direction set by `DirectionProvider`. By default it is at the bottom when there are two or more series.",
        "propType": "\"top\" | \"bottom\" | \"start\" | \"end\" | false"
       },
       {
@@ -2919,6 +2921,8 @@
     "To draw from a request, pass a promise for the rows as `data`. The chart draws the loading, error and empty states at the same size, so the page doesn't jump. A new promise keeps the last rows on screen until it settles.",
     "Keep the promise stable: hold it in state or `useMemo`, or get it from a loader or a Server Component. `data={fetchRows()}` would start a request on every render of the parent.",
     "A promise can't run again, so Retry shows only when you pass `onRetry`. Answer it by passing a new promise.",
+    "With TanStack Query, pass `data={query.data}`. While it is `undefined` the chart shows its skeleton, and each refetch redraws it. It can't tell the chart about an error, so check `query.isError` yourself.",
+    "In a right-to-left page, set `dir=\"rtl\"` and wrap the app in `<DirectionProvider direction=\"rtl\">`, so a legend at `start` is on the right.",
     "For live data, keep the rows in state and pass a new array for each update. The app owns the subscription and how many rows to keep. An array changed in place is not redrawn.",
     "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows: position them by category and value. For any other chart, compose `Chart` yourself."
    ],
@@ -2962,7 +2966,7 @@
      "name": "legend",
      "type": "\"top\" | \"bottom\" | \"start\" | \"end\" | false",
      "default": "\"bottom\"",
-     "description": "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more series."
+     "description": "Where the legend goes, or `false` for none. `start` and `end` follow the direction set by `DirectionProvider`. By default it is at the bottom when there are two or more series."
     },
     {
      "name": "stacked",
@@ -3013,7 +3017,7 @@
         "end",
         "none"
        ],
-       "description": "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more series.",
+       "description": "Where the legend goes, or `false` for none. `start` and `end` follow the direction set by `DirectionProvider`. By default it is at the bottom when there are two or more series.",
        "propType": "\"top\" | \"bottom\" | \"start\" | \"end\" | false"
       },
       {
@@ -6665,7 +6669,7 @@
      "name": "legend",
      "type": "\"top\" | \"bottom\" | \"start\" | \"end\" | false",
      "default": "\"bottom\"",
-     "description": "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more slices."
+     "description": "Where the legend goes, or `false` for none. `start` and `end` follow the direction set by `DirectionProvider`. By default it is at the bottom when there are two or more slices."
     },
     {
      "name": "sliceLabels",
@@ -6704,7 +6708,7 @@
         "end",
         "none"
        ],
-       "description": "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more slices.",
+       "description": "Where the legend goes, or `false` for none. `start` and `end` follow the direction set by `DirectionProvider`. By default it is at the bottom when there are two or more slices.",
        "propType": "\"top\" | \"bottom\" | \"start\" | \"end\" | false"
       },
       {
@@ -8712,7 +8716,7 @@
      "name": "legend",
      "type": "\"top\" | \"bottom\" | \"start\" | \"end\" | false",
      "default": "\"bottom\"",
-     "description": "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more series."
+     "description": "Where the legend goes, or `false` for none. `start` and `end` follow the direction set by `DirectionProvider`. By default it is at the bottom when there are two or more series."
     },
     {
      "name": "curve",
@@ -8745,7 +8749,7 @@
         "end",
         "none"
        ],
-       "description": "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more series.",
+       "description": "Where the legend goes, or `false` for none. `start` and `end` follow the direction set by `DirectionProvider`. By default it is at the bottom when there are two or more series.",
        "propType": "\"top\" | \"bottom\" | \"start\" | \"end\" | false"
       },
       {
@@ -12076,7 +12080,7 @@
        "propType": "—"
       }
      ],
-     "code": "import { MusicIcon } from \"lucide-react\"\nimport { Field, ScrollArea, ScrollBar } from \"@ctrl-k/lapis\"\n\nconst albums = [\n  { title: \"Blue Hour\", artist: \"Mara Quinn\" },\n  { title: \"Paper Kites\", artist: \"The Lanterns\" },\n  { title: \"Low Tide\", artist: \"Ines Okafor\" },\n  { title: \"Northbound\", artist: \"Copper & Ash\" },\n  { title: \"Glass Garden\", artist: \"Juno Park\" },\n  { title: \"Slow Motion\", artist: \"Field Notes\" },\n  { title: \"Saltwater\", artist: \"Ada Reyes\" },\n  { title: \"Static Bloom\", artist: \"Neon Orchard\" },\n]\n\n<ScrollArea className=\"w-96 rounded-md border whitespace-nowrap\">\n  <div className=\"flex w-max gap-4 p-4\">\n    {albums.map((album) => (\n      <figure\n        key={album.title}\n        className=\"flex w-32 shrink-0 flex-col gap-2\"\n      >\n        <div\n          className=\"flex aspect-square items-center justify-center rounded-md bg-muted text-muted-foreground\"\n        >\n          <MusicIcon aria-hidden=\"true\" className=\"size-6\" />\n        </div>\n        <figcaption className=\"flex flex-col text-xs\">\n          <span className=\"truncate font-medium\">{album.title}</span>\n          <span className=\"truncate text-muted-foreground\">{album.artist}</span>\n        </figcaption>\n      </figure>\n    ))}\n  </div>\n  <ScrollBar orientation=\"horizontal\" />\n</ScrollArea>"
+     "code": "import { MusicIcon } from \"lucide-react\"\nimport { Field, ScrollArea, ScrollBar } from \"@ctrl-k/lapis\"\n\nconst albums = [\n  { title: \"Blue Hour\", artist: \"Mara Quinn\" },\n  { title: \"Paper Kites\", artist: \"The Lanterns\" },\n  { title: \"Low Tide\", artist: \"Ines Okafor\" },\n  { title: \"Northbound\", artist: \"Copper & Ash\" },\n  { title: \"Glass Garden\", artist: \"Juno Park\" },\n  { title: \"Slow Motion\", artist: \"Field Notes\" },\n  { title: \"Saltwater\", artist: \"Ada Reyes\" },\n  { title: \"Static Bloom\", artist: \"Neon Orchard\" },\n]\n\n<ScrollArea\n  className=\"w-96 max-w-full rounded-md border whitespace-nowrap\"\n>\n  <div className=\"flex w-max gap-4 p-4\">\n    {albums.map((album) => (\n      <figure\n        key={album.title}\n        className=\"flex w-32 shrink-0 flex-col gap-2\"\n      >\n        <div\n          className=\"flex aspect-square items-center justify-center rounded-md bg-muted text-muted-foreground\"\n        >\n          <MusicIcon aria-hidden=\"true\" className=\"size-6\" />\n        </div>\n        <figcaption className=\"flex flex-col text-xs\">\n          <span className=\"truncate font-medium\">{album.title}</span>\n          <span className=\"truncate text-muted-foreground\">{album.artist}</span>\n        </figcaption>\n      </figure>\n    ))}\n  </div>\n  <ScrollBar orientation=\"horizontal\" />\n</ScrollArea>"
     },
     {
      "id": "both-axes",
@@ -12104,7 +12108,7 @@
        "propType": "string"
       }
      ],
-     "code": "import { ScrollArea, ScrollBar } from \"@ctrl-k/lapis\"\n\nconst log = [\n  \"$ pnpm --filter @ctrl-k/lapis-docs build\",\n  \"> @ctrl-k/lapis-docs@0.0.0 build /workspace/apps/docs\",\n  \"> pnpm run scenarios && vite build\",\n  // …\n]\n\n<ScrollArea\n  role=\"region\"\n  aria-label=\"Build log\"\n  className=\"h-48 w-80 rounded-md border\"\n>\n  <pre className=\"p-4 font-mono text-xs leading-relaxed\">{log.join(\"\\n\")}</pre>\n  <ScrollBar orientation=\"horizontal\" />\n</ScrollArea>"
+     "code": "import { ScrollArea, ScrollBar } from \"@ctrl-k/lapis\"\n\nconst log = [\n  \"$ pnpm --filter @ctrl-k/lapis-docs build\",\n  \"> @ctrl-k/lapis-docs@0.0.0 build /workspace/apps/docs\",\n  \"> pnpm run scenarios && vite build\",\n  // …\n]\n\n<ScrollArea\n  role=\"region\"\n  aria-label=\"Build log\"\n  className=\"h-48 w-80 max-w-full rounded-md border\"\n>\n  <pre className=\"p-4 font-mono text-xs leading-relaxed\">{log.join(\"\\n\")}</pre>\n  <ScrollBar orientation=\"horizontal\" />\n</ScrollArea>"
     }
    ]
   },
@@ -12534,7 +12538,7 @@
        "propType": "—"
       }
      ],
-     "code": "import { AlignCenterIcon, AlignLeftIcon, AlignRightIcon, BoldIcon, ItalicIcon, LinkIcon, UnderlineIcon } from \"lucide-react\"\nimport { Button, Separator } from \"@ctrl-k/lapis\"\n\n<div\n  role=\"group\"\n  aria-label=\"Text formatting\"\n  className=\"flex items-center gap-1 rounded-lg border p-1\"\n>\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Bold\"><BoldIcon /></Button>\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Italic\"><ItalicIcon /></Button>\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Underline\"><UnderlineIcon /></Button>\n  <Separator orientation=\"vertical\" className=\"mx-1\" />\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Align left\"><AlignLeftIcon /></Button>\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Align center\"><AlignCenterIcon /></Button>\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Align right\"><AlignRightIcon /></Button>\n  <Separator orientation=\"vertical\" className=\"mx-1\" />\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Insert link\"><LinkIcon /></Button>\n</div>"
+     "code": "import { AlignCenterIcon, AlignLeftIcon, AlignRightIcon, BoldIcon, ItalicIcon, LinkIcon, UnderlineIcon } from \"lucide-react\"\nimport { Button, Separator } from \"@ctrl-k/lapis\"\n\n<div\n  role=\"group\"\n  aria-label=\"Text formatting\"\n  className=\"flex flex-wrap items-center gap-1 rounded-lg border p-1\"\n>\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Bold\"><BoldIcon /></Button>\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Italic\"><ItalicIcon /></Button>\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Underline\"><UnderlineIcon /></Button>\n  <Separator orientation=\"vertical\" className=\"mx-1\" />\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Align left\"><AlignLeftIcon /></Button>\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Align center\"><AlignCenterIcon /></Button>\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Align right\"><AlignRightIcon /></Button>\n  <Separator orientation=\"vertical\" className=\"mx-1\" />\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Insert link\"><LinkIcon /></Button>\n</div>"
     },
     {
      "id": "with-label",
@@ -13888,6 +13892,7 @@
      "WCAG 3.2.1 On Focus: `activateOnFocus` is off by default, so moving focus never swaps content by itself. Turn it on only when panels render instantly (no data fetching).",
      "WCAG 1.4.11 Non-text Contrast: in the `line` variant the active tab is shown by a 2px bar in `--foreground` as well as text colour, so selection is not conveyed by colour alone.",
      "WCAG 4.1.2 Name, Role, Value: icon-only triggers must have an `aria-label`; the icon itself is decorative.",
+     "WCAG 1.4.10 Reflow: below the `sm` breakpoint (640px) a horizontal list that doesn't fit wraps its tabs onto more rows, so none are cut off at 320px or 400% zoom. To scroll one row instead, add `max-sm:flex-nowrap` and put the list in an `overflow-x-auto` container.",
      "WCAG 2.4.6 Headings and Labels: panels without a heading can feel orphaned to screen-reader users. Start panels with a heading when they hold substantial content.",
      "Don't use tabs for page navigation. Links between routes should be a nav landmark with `aria-current=\"page\"`, not `role=\"tab\"`."
     ]
@@ -15361,7 +15366,7 @@
        "propType": "—"
       }
      ],
-     "code": "import { useState } from \"react\"\nimport { ToggleGroup, ToggleGroupItem } from \"@ctrl-k/lapis\"\n\nconst [picked, setPicked] = useState<string[]>([\"r41\"])\n\n<ToggleGroup\n  variant=\"outline\"\n  aria-label=\"Releases in the pipeline\"\n  value={picked}\n  onValueChange={setPicked}\n>\n  <ToggleGroupItem value=\"r42\" tone={4}>\n    R42\n    <span className=\"font-normal\">5h</span>\n  </ToggleGroupItem>\n  <ToggleGroupItem value=\"r41\" tone={1}>\n    R41\n    <span className=\"font-normal\">1d</span>\n  </ToggleGroupItem>\n  <ToggleGroupItem value=\"r40\" tone={3}>\n    R40\n    <span className=\"font-normal\">3d</span>\n  </ToggleGroupItem>\n  <ToggleGroupItem value=\"r39\" tone={5}>\n    R39\n    <span className=\"font-normal\">6d</span>\n  </ToggleGroupItem>\n</ToggleGroup>"
+     "code": "import { useState } from \"react\"\nimport { ToggleGroup, ToggleGroupItem } from \"@ctrl-k/lapis\"\n\nconst [picked, setPicked] = useState<string[]>([\"r41\"])\n\n<ToggleGroup\n  variant=\"outline\"\n  className=\"flex-wrap\"\n  aria-label=\"Releases in the pipeline\"\n  value={picked}\n  onValueChange={setPicked}\n>\n  <ToggleGroupItem value=\"r42\" tone={4}>\n    R42\n    <span className=\"font-normal\">5h</span>\n  </ToggleGroupItem>\n  <ToggleGroupItem value=\"r41\" tone={1}>\n    R41\n    <span className=\"font-normal\">1d</span>\n  </ToggleGroupItem>\n  <ToggleGroupItem value=\"r40\" tone={3}>\n    R40\n    <span className=\"font-normal\">3d</span>\n  </ToggleGroupItem>\n  <ToggleGroupItem value=\"r39\" tone={5}>\n    R39\n    <span className=\"font-normal\">6d</span>\n  </ToggleGroupItem>\n</ToggleGroup>"
     },
     {
      "id": "multiple",

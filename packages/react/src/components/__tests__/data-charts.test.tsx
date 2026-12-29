@@ -1,4 +1,4 @@
-import { DirectionProvider } from "@base-ui/react/direction-provider";
+import { DirectionProvider } from "@ctrl-k/lapis-react/components/direction-provider";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode, useState, type ReactNode } from "react";
@@ -118,6 +118,17 @@ describe.each(charts)("%s", (name, slot, chart) => {
     rerender(chart({ title: "Sales", key: "promise", data: Promise.resolve([]) }));
     expect(await screen.findByText("No data")).toBeInTheDocument();
     expect(container.querySelector("[data-slot=chart]")).toBeNull();
+  });
+
+  it("shows the skeleton for undefined, before and after rows", () => {
+    const { container, rerender } = render(chart({ title: "Sales", data: undefined }));
+    const state = () => container.querySelector("figure")!.dataset.state;
+    expect(state()).toBe("loading");
+    rerender(chart({ title: "Sales" }));
+    expect(state()).toBe("ready");
+    rerender(chart({ title: "Sales", data: undefined }));
+    expect(state()).toBe("loading");
+    expect(container.querySelector("table")).toBeNull();
   });
 
   it("shows an error, and a retry that keeps focus in the chart through the next promise", async () => {
@@ -433,7 +444,7 @@ describe("Chart parts", () => {
     const { container, rerender } = render(composed());
     const list = () => legend(container)!.firstElementChild!;
     const tooltip = () => container.querySelector(".recharts-tooltip-wrapper")!;
-    expect(list().className).toBe("flex items-center justify-center gap-4 pt-3");
+    expect(list().className).toBe("flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-3");
     expect(tooltip()).toHaveTextContent((1240).toLocaleString());
     expect(tooltip().querySelector(".justify-between")!.className).toBe("flex flex-1 justify-between leading-none items-center");
     rerender(composed({ orientation: "vertical" }, { valueFormatter: (n: number) => `${n} ms` }));
@@ -608,6 +619,9 @@ export function TypeTests({ metrics }: { metrics: readonly Metric[] }) {
       <BarChart title="T" data={undefined} category="day" series={["api"]} />
       {/* @ts-expect-error physical sides are not positions */}
       <BarChart title="T" data={metrics} category="day" series={["api"]} legend="left" />
+      <LineChart title="T" data={undefined as Metric[] | undefined} category="day" series={["api"]} />
+      {/* @ts-expect-error unknown series of rows that may be undefined */}
+      <LineChart title="T" data={undefined as Metric[] | undefined} category="day" series={["region"]} />
       {/* @ts-expect-error no data */}
       <BarChart title="T" category="day" series={["api"]} />
       {/* @ts-expect-error lines have no patterns */}

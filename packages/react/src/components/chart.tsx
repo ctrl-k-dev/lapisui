@@ -554,7 +554,6 @@ function ChartLegendContent({
   verticalAlign = "bottom",
   nameKey,
   orientation = "horizontal",
-  wrap = false,
 }: React.ComponentProps<"div"> & {
   hideIcon?: boolean
   nameKey?: string
@@ -564,11 +563,6 @@ function ChartLegendContent({
    * @default "horizontal"
    */
   orientation?: "horizontal" | "vertical"
-  /**
-   * Let a horizontal legend run onto more lines instead of overflowing.
-   * @default false
-   */
-  wrap?: boolean
 } & RechartsPrimitive.DefaultLegendContentProps) {
   const { config, patterns } = useChart()
 
@@ -582,8 +576,7 @@ function ChartLegendContent({
         orientation === "vertical"
           ? "flex flex-col items-start gap-2"
           : [
-              "flex items-center justify-center gap-4",
-              wrap && "flex-wrap gap-y-1.5",
+              "flex flex-wrap items-center justify-center gap-x-4 gap-y-1",
               verticalAlign === "top" ? "pb-3" : "pt-3",
             ],
         className

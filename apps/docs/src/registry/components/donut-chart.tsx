@@ -47,7 +47,7 @@ export const donutChartDoc = defineComponent({
           propType: `"donut" | "pie"`,
         }),
         control.select("legend", "Legend", LEGEND_OPTIONS, "bottom", {
-          description: "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more slices.",
+          description: "Where the legend goes, or `false` for none. `start` and `end` follow the direction set by `DirectionProvider`. By default it is at the bottom when there are two or more slices.",
           propType: LEGEND_TYPE,
         }),
         control.boolean("sliceLabels", "Slice labels", true, {

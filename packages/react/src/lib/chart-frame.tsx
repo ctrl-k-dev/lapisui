@@ -45,7 +45,7 @@ declare const process: { env: { NODE_ENV?: string } }
 /* Public prop types                                                   */
 /* ------------------------------------------------------------------ */
 
-/** Where the legend goes; `false` for none. `start` and `end` follow the text direction. */
+/** Where the legend goes; `false` for none. `start` and `end` follow the text direction set by `DirectionProvider`. */
 export type ChartLegendPosition = "top" | "bottom" | "start" | "end" | false
 
 /** The chart's own words, for translation. */
@@ -71,10 +71,11 @@ export interface ChartBaseProps<T, C extends ChartCategoryKey<T>>
   /**
    * The rows, one per point, bar or slice, or a promise for them. The chart
    * draws a promise's loading, error and empty states, and keeps the last rows
-   * while a new one is pending. Pass a new array or promise to update the
+   * while a new one is pending. `undefined` shows the loading state, so
+   * `query.data` from TanStack Query fits. Pass a new array or promise to update the
    * chart, and otherwise keep the same one between renders.
    */
-  data: ChartData<T>
+  data: ChartData<T> | undefined
   /**
    * Called by the Retry button of a rejected promise, which is shown only with
    * this prop. Pass a new promise as `data` in response.
@@ -156,7 +157,7 @@ type ChartState = {
 const NO_ROWS: readonly never[] = []
 
 /** The rows to draw for an array or a promise, and what became of the promise. */
-function useChartData(data: ChartData<unknown>): ChartState {
+function useChartData(data: ChartData<unknown> | undefined): ChartState {
   const promise = data && "then" in data ? data : undefined
   let [current, setCurrent] = React.useState<{
     data?: ChartData<unknown>
@@ -167,7 +168,7 @@ function useChartData(data: ChartData<unknown>): ChartState {
   if (current.data !== data) {
     current = promise
       ? { data, rows: current.rows, promise: "pending" }
-      : { data, rows: data as readonly unknown[] }
+      : { data, rows: data as readonly unknown[] | undefined }
     setCurrent(current)
   }
 
@@ -640,7 +641,6 @@ export function ChartKey({
           nameKey={nameKey}
           patterns={patterns}
           orientation={side ? "vertical" : "horizontal"}
-          wrap
           className={side ? cn("max-w-36", position === "start" ? "pe-4" : "ps-4") : undefined}
         />
       }

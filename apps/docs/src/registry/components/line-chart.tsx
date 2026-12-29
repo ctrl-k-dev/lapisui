@@ -50,7 +50,7 @@ export const lineChartDoc = defineComponent({
       description: "Three services' daily p95 latency over a week.",
       controls: [
         control.select("legend", "Legend", LEGEND_OPTIONS, "bottom", {
-          description: "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more series.",
+          description: "Where the legend goes, or `false` for none. `start` and `end` follow the direction set by `DirectionProvider`. By default it is at the bottom when there are two or more series.",
           propType: LEGEND_TYPE,
         }),
         control.select("curve", "Curve", ["smooth", "linear", "step"] as const, "smooth", {

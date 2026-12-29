@@ -44,7 +44,7 @@ export const areaChartDoc = defineComponent({
       description: "Storage used by file type, stacked into a total.",
       controls: [
         control.select("legend", "Legend", LEGEND_OPTIONS, "bottom", {
-          description: "Where the legend goes, or `false` for none. `start` and `end` follow the text direction. By default it is at the bottom when there are two or more series.",
+          description: "Where the legend goes, or `false` for none. `start` and `end` follow the direction set by `DirectionProvider`. By default it is at the bottom when there are two or more series.",
           propType: LEGEND_TYPE,
         }),
         control.boolean("stacked", "Stacked", true, {
