@@ -70,6 +70,20 @@ const CONTROLS = new Set([
   "ComboboxChipsInput",
 ])
 const LABELS = new Set(["Label", "FieldLabel", "label"])
+/** Which literal prop takes a control out of the tab order. aria-hidden alone doesn't. */
+interface TabOrderProps {
+  disabled?: boolean
+  tabIndex?: boolean
+}
+const EITHER: TabOrderProps = { disabled: true, tabIndex: true }
+const TAB_ORDER_PROPS: Record<string, TabOrderProps> = {
+  // A disabled radio in a group stays focusable.
+  RadioGroupItem: { tabIndex: true },
+  // tabIndex lands on the group, and the radios stay focusable even when it is disabled.
+  RadioGroup: {},
+  // tabIndex lands on the root, not on the thumb's input.
+  Slider: { disabled: true },
+}
 /** Components that render a button; rendering one as a link gives it role="button". */
 const LINK_UNSAFE_BUTTONS = new Set(["Button", "InputGroupButton"])
 const LINK_ELEMENTS = /^(a|(Nav|Next|Router)?Link)$/
@@ -356,6 +370,40 @@ export function runChecks(filename: string, code: string, context: CheckContext)
   /** An `aria-label` or `aria-labelledby` that can name something: an empty string does not. */
   const hasAriaName = (attrs: Map<string, Node>) =>
     ["aria-label", "aria-labelledby"].some((key) => attrs.has(key) && literal(attrs.get(key))?.trim() !== "")
+  /** A literal `true`, bare or in braces. */
+  const isTrue = (attr: Node | undefined) => {
+    if (!attr) return false
+    const value = attr.value as Node | null | undefined
+    if (!value) return true
+    const expression = value.type === "JSXExpressionContainer" ? (value.expression as Node) : value
+    return expression.type === "Literal" && expression.value === true
+  }
+  const isMinusOne = (attr: Node | undefined) => {
+    if (literal(attr) === "-1") return true
+    const value = attr?.value as Node | null | undefined
+    const expression = value?.type === "JSXExpressionContainer" ? (value.expression as Node) : undefined
+    return expression?.type === "UnaryExpression" && expression.operator === "-" && (expression.argument as Node & { value?: unknown }).value === 1
+  }
+  /**
+   * Whether an element needs no name because it is certainly hidden: a literal
+   * aria-hidden on it or around it and, if it can take focus (`tabOrder`), out
+   * of the tab order too. `why` explains a hidden element that still needs one.
+   */
+  const hiddenState = (el: Node, ancestors: Node[], tabOrder?: TabOrderProps) => {
+    // Overlays render in a portal, outside whatever is around them here.
+    const overlay = ancestors.findLastIndex((node) => OVERLAY_CONTENT.has(canonical(node) ?? ""))
+    const hidden = [el, ...ancestors.slice(Math.max(0, overlay))].some((node) => {
+      const attr = attributes(node).map.get("aria-hidden")
+      return isTrue(attr) || literal(attr) === "true"
+    })
+    if (!hidden) return { exempt: false, why: "" }
+    const { map } = attributes(el)
+    const exempt =
+      !tabOrder ||
+      (!!tabOrder.disabled && isTrue(map.get("disabled")) && !map.has("focusableWhenDisabled")) ||
+      (!!tabOrder.tabIndex && isMinusOne(map.get("tabIndex")))
+    return { exempt, why: exempt ? "" : " aria-hidden doesn't take it out of the tab order." }
+  }
   const meaningfulChildren = (el: Node) =>
     (el.children as Node[]).filter(
       (child) =>
@@ -629,10 +677,11 @@ export function runChecks(filename: string, code: string, context: CheckContext)
           (kid.type === "JSXElement" && !icons.includes(kid) && !wrappers.includes(kid))
       )
       const size = literal(attrs.get("size"))
-      if (!named && !hasText && (icons.length > 0 || wrappers.length > 0 || size?.startsWith("icon"))) {
+      const { exempt, why } = hiddenState(el, ancestors, EITHER)
+      if (!exempt && !named && !hasText && (icons.length > 0 || wrappers.length > 0 || size?.startsWith("icon"))) {
         report(opening, {
           ruleId: "accessibility/icon-button-label",
-          message: `Icon-only <${local}> has no accessible name.`,
+          message: `Icon-only <${local}> has no accessible name.${why}`,
           suggestion: `Add aria-label, e.g. <${local}${size ? ` size="${size}"` : ""} aria-label="Settings">.`,
         })
       }
@@ -674,15 +723,17 @@ export function runChecks(filename: string, code: string, context: CheckContext)
         const rootId = root && attributes(root).map.get("id")
         linked = isLabelled(rootId)
       }
-      if (!wrapped && !linked) {
+      const { exempt, why } = hiddenState(el, ancestors, TAB_ORDER_PROPS[name] ?? EITHER)
+      if (!exempt && !wrapped && !linked) {
         const field = [...ancestors].reverse().find((a) => canonical(a) === "Field")
         const fieldHasLabel = field && descendants(field, (child) => LABELS.has(canonical(child) ?? ""))
         report(opening, {
           ruleId: "forms/control-label",
           severity: fieldHasLabel ? "warning" : "error",
-          message: fieldHasLabel
-            ? `<${local}> sits in a Field with a label, but the label isn't linked to it (Field is a layout wrapper).`
-            : `<${local}> has no label: no FieldLabel/Label linked by htmlFor, no wrapping label, no aria-label.`,
+          message:
+            (fieldHasLabel
+              ? `<${local}> sits in a Field with a label, but the label isn't linked to it (Field is a layout wrapper).`
+              : `<${local}> has no label: no FieldLabel/Label linked by htmlFor, no wrapping label, no aria-label.`) + why,
           suggestion: `<FieldLabel htmlFor="email">Email</FieldLabel>\n<${local} id="email" />  (or aria-label="…" when there is no visible label)`,
         })
       }
@@ -716,10 +767,12 @@ export function runChecks(filename: string, code: string, context: CheckContext)
           isLabelled(attrs.get("id"))
         if (!named) missing = `<FieldLabel htmlFor="volume"> with id="volume", or aria-label="Volume"`
       }
-      if (missing) {
+      // Progress and Meter can't take focus, so hidden is enough for them.
+      const { exempt, why } = hiddenState(el, ancestors, labelPart ? undefined : TAB_ORDER_PROPS[name])
+      if (missing && !exempt) {
         report(opening, {
           ruleId: "accessibility/widget-name",
-          message: `<${local}> has no accessible name.`,
+          message: `<${local}> has no accessible name.${why}`,
           suggestion: missing,
         })
       }

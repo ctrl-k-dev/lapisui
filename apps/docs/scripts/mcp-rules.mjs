@@ -81,7 +81,7 @@ export const RULES = [
     id: "accessibility/icon-button-label",
     title: "Icon-only buttons need an accessible name",
     summary:
-      "A `Button` with only an icon (or an `icon*` size) needs `aria-label` (or `aria-labelledby` / visually hidden text). The icon is decorative.",
+      "A `Button` with only an icon (or an `icon*` size) needs `aria-label` (or `aria-labelledby` / visually hidden text). The icon is decorative. `aria-hidden` excuses it only with `disabled` or `tabIndex={-1}`.",
     severity: "error",
     category: "accessibility",
     checks: ["review"],
@@ -107,7 +107,7 @@ export const RULES = [
     id: "accessibility/widget-name",
     title: "Sliders, radio groups, progress bars and meters need a name",
     summary:
-      "`Progress` and `Meter` take a `ProgressLabel`/`MeterLabel` or `aria-label`. `RadioGroup` takes `aria-labelledby`, `aria-label` or a surrounding `FieldSet` with `FieldLegend`. `Slider` takes `aria-label`, `aria-labelledby` or a `FieldLabel htmlFor` matching its `id`.",
+      "`Progress` and `Meter` take a `ProgressLabel`/`MeterLabel` or `aria-label`. `RadioGroup` takes `aria-labelledby`, `aria-label` or a surrounding `FieldSet` with `FieldLegend`. `Slider` takes `aria-label`, `aria-labelledby` or a `FieldLabel htmlFor` matching its `id`. An `aria-hidden` `Progress` or `Meter` needs no name; a `Slider` also has to be `disabled`.",
     severity: "error",
     category: "accessibility",
     checks: ["review"],
@@ -146,7 +146,7 @@ export const RULES = [
     id: "forms/control-label",
     title: "Form controls need a label",
     summary:
-      "`Input`, `Textarea`, `Select` and other controls need a visible `FieldLabel`/`Label` (with `htmlFor` = the control's `id`, or wrapping it) or an `aria-label`. Placeholders are not labels.",
+      "`Input`, `Textarea`, `Select` and other controls need a visible `FieldLabel`/`Label` (with `htmlFor` = the control's `id`, or wrapping it) or an `aria-label`. Placeholders are not labels. `aria-hidden` alone leaves a control focusable, so it still needs one.",
     severity: "error",
     category: "forms",
     checks: ["review"],
