@@ -393,7 +393,9 @@ function ReferenceLabel({
   // horizontal bars it covers nothing.
   const needed = 7 * Math.max(text.length / 2, ...text.split(" ").map((word) => word.length))
   const toRight = right >= Math.min(left, needed + LABEL_GAP)
-  const below = viewBox.y - plot.y <= plot.height / 2
+  // Above if it fits there: data mostly runs below a limit or a target.
+  const rows = Math.ceil((7 * text.length) / (plot.width - 2 * LABEL_GAP))
+  const below = viewBox.y - plot.y < rows * 16 + LABEL_GAP
   const place = upright
     ? ({
         x: viewBox.x + (toRight ? LABEL_GAP : -LABEL_GAP),
