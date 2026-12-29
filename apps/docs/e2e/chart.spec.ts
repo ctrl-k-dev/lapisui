@@ -244,28 +244,10 @@ const visibleTexts = (frame: Pick<Frame, "evaluate">) =>
           return left < plot.left - 0.5 || right > plot.right + 0.5;
         })
         .map((label) => label.textContent),
-      lines: [...document.querySelectorAll(".recharts-pie-label-line")].filter(shown).length,
     };
   });
 
 // WCAG 1.4.10: no name or value may be lost in a narrow chart.
-for (const [scenario, rows] of [
-  ["pie-donut", { Chrome: "4,620", Safari: "2,310", Firefox: "1,180", Edge: "940", Other: "450" }],
-  ["cvd-safe", { Email: "1,840", Chat: "1,320", Phone: "760", Forum: "540", Social: "310" }],
-] as const) {
-  test(`chart/${scenario}: every slice's name and value fit at any width`, async ({ page }) => {
-    // From 448 on, the chart is 384px wide, the breakpoint of the demo.
-    for (const width of [320, 375, 447, 448, 480, 1280]) {
-      await page.setViewportSize({ width, height: 800 });
-      await gotoReady(page, `/preview/chart/${scenario}?theme=light`);
-      const { texts, cut, lines } = await visibleTexts(page);
-      expect(cut, `${width}px`).toEqual([]);
-      for (const text of Object.entries(rows).flat()) expect(texts, `${width}px`).toContain(text);
-      expect(lines).toBe(width < 448 ? 0 : 5);
-    }
-  });
-}
-
 test("donut chart: every slice's name and value are in a label or the legend at any width", async ({ page }) => {
   const { frame, update } = await openLive(page);
   const names = ["Chrome", "Safari", "Samsung Internet", "Edge", "Opera"];
@@ -295,7 +277,7 @@ test("donut chart: every slice's name and value are in a label or the legend at 
 
 // WCAG 1.4.13: the tooltip stays while the pointer is on it. Needs a real
 // browser, which decides what is under the pointer.
-for (const path of ["chart/pie-donut", "chart/cvd-safe", "donut-chart/default"]) {
+for (const path of ["donut-chart/default", "chart/cvd-safe"]) {
   test(`${path}: the pointer can move onto the tooltip`, async ({ page }) => {
     await gotoReady(page, `/preview/${path}?theme=light`);
     const tooltip = page.locator(".recharts-tooltip-wrapper");

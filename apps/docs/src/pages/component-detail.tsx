@@ -239,19 +239,27 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Prose({ text }: { text: string }) {
-  // Render `code` spans from registry copy.
-  const parts = text.split(/(`[^`]+`)/g)
+  // Render `code` spans and [links](/path) from registry copy.
+  const parts = text.split(/(\[[^\]]+\]\(\/[^)\s]*\)|`[^`]+`)/g)
   return (
     <>
-      {parts.map((part, index) =>
-        part.startsWith("`") && part.endsWith("`") ? (
+      {parts.map((part, index) => {
+        const link = /^\[([^\]]+)\]\((\/[^)\s]*)\)$/.exec(part)
+        if (link) {
+          return (
+            <Link key={index} to={link[2]!} className="font-medium text-foreground underline underline-offset-4">
+              <Prose text={link[1]!} />
+            </Link>
+          )
+        }
+        return part.startsWith("`") && part.endsWith("`") ? (
           <code key={index} className="rounded-sm bg-muted px-1 py-0.5 font-mono text-sm">
             {part.slice(1, -1)}
           </code>
         ) : (
           part
         )
-      )}
+      })}
     </>
   )
 }

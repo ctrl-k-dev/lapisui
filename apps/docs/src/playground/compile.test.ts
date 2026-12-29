@@ -108,6 +108,15 @@ describe("toExampleModule", () => {
     expect(module).toContain('import { ChartContainer } from "@ctrl-k/lapis"')
   })
 
+  it("takes names Lapis also exports, and Recharts types, from recharts in a composed pie", () => {
+    const module = toExampleModule(
+      "const label = ({ x, y }: PieLabelRenderProps) => <text x={x} y={y} />\n\n<ChartContainer config={chartConfig}>\n  <PieChart>\n    <Pie data={data} dataKey=\"visitors\" label={label}>\n      <Cell />\n      <LabelList />\n      <Label />\n    </Pie>\n  </PieChart>\n</ChartContainer>",
+      ["ChartContainer"]
+    )
+    expect(module).toContain('import { Cell, Label, LabelList, Pie, PieChart, type PieLabelRenderProps } from "recharts"')
+    expect(module).toContain('import { ChartContainer } from "@ctrl-k/lapis"')
+  })
+
   it("compiles the generated module for every registry scenario", () => {
     const failures: string[] = []
     for (const doc of registry) {
