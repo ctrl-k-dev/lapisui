@@ -288,6 +288,10 @@
     "scenarioId": "tool-and-system"
   },
   {
+    "slug": "chat-message",
+    "scenarioId": "rich-content"
+  },
+  {
     "slug": "chat-panel",
     "scenarioId": "default"
   },

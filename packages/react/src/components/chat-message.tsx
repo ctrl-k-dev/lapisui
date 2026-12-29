@@ -27,6 +27,21 @@ const SPEAKER: Record<ChatMessageRole, string> = {
   tool: "Tool output:",
 }
 
+/*
+ * `Bubble`'s variants style `[data-slot=bubble-content]`, which the
+ * `chat-message-content` slot replaces, so the surfaces are set here too.
+ * On the primary fill the colour tokens are remapped, so Markdown, code, the
+ * pending indicator and focus rings stay readable.
+ */
+const SURFACE = {
+  default:
+    "bg-primary text-primary-foreground [--ai:var(--primary-foreground)] [--border:color-mix(in_oklab,var(--primary-foreground)_30%,transparent)] [--foreground:var(--primary-foreground)] [--muted-foreground:var(--primary-foreground)] [--muted:color-mix(in_oklab,var(--primary-foreground)_10%,transparent)] [--ring:var(--primary-foreground)] [--shimmer-color:var(--primary-foreground)]",
+  outline: "border-border bg-background",
+  // No padding to hold focus rings, so don't clip them.
+  ghost: "w-auto max-w-prose overflow-visible rounded-none bg-transparent p-0",
+  destructive: "bg-destructive/8 text-destructive dark:bg-destructive/10",
+}
+
 type ChatMessageProps = Omit<React.ComponentProps<"div">, "role"> & {
   /** Who is speaking. Sets alignment, surface, speaker label and AI marking. */
   role: ChatMessageRole
@@ -155,7 +170,7 @@ function ChatMessage({
           <BubbleContent
             data-slot="chat-message-content"
             aria-busy={busy || undefined}
-            className={cn(variant === "ghost" && "w-auto max-w-prose", role === "tool" && "font-mono text-xs")}
+            className={cn(SURFACE[variant], role === "tool" && "font-mono text-xs")}
           >
             <span className="sr-only">{speaker} </span>
             {status === "pending" && React.Children.count(body) === 0 ? (

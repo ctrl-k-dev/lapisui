@@ -3,6 +3,7 @@ import { SparklesIcon } from "lucide-react"
 import { Avatar, AvatarFallback } from "@ctrl-k/lapis-react/components/avatar"
 import { ChatMessage, type ChatMessageRole, type ChatMessageStatus } from "@ctrl-k/lapis-react/components/chat-message"
 import { ChatStatus } from "@ctrl-k/lapis-react/components/chat-status"
+import { Markdown } from "@ctrl-k/lapis-react/components/markdown"
 import {
   MessageActions,
   MessageCopyAction,
@@ -63,6 +64,14 @@ function contentFor(role: ChatMessageRole, status: ChatMessageStatus): string | 
   return TEXT[role]
 }
 
+const RICH_USER = `Why does [the export](#export) fail on \`report.csv\`?
+
+\`\`\`sh
+lapis export report.csv
+\`\`\``
+
+const RICH_ERROR = "The export stopped at `row 214`. Read [the export guide](#export), then try again."
+
 const CHAT_STATUS: Record<ChatMessageStatus, "submitted" | "streaming" | "done" | "error"> = {
   pending: "submitted",
   streaming: "streaming",
@@ -82,7 +91,7 @@ export const chatMessageDoc = defineComponent({
   tags: ["ai", "chat", "message", "bubble", "assistant", "streaming", "conversation", "tool", "system"],
   importPath: "@ctrl-k/lapis",
   subpath: "chat-message",
-  imports: ["ChatMessage"],
+  imports: ["ChatMessage", "Markdown"],
   usage: [
     "`role` sets everything that depends on the speaker: `user` is right-aligned in a filled bubble, `assistant` is left-aligned on a ghost surface capped at prose width, `tool` is an outline bubble in monospace, and `system` renders as a centred `Marker` line.",
     "Assistant and tool messages carry `<AiLabel>AI</AiLabel>` by default. Pass a node to `aiLabel` to name the action (\"Summarized by AI\"); only pass `false` when the AI origin is already clear in the surrounding UI.",
@@ -318,6 +327,39 @@ ${indent(
           .filter(Boolean)
           .join("\n"),
     }),
+    defineScenario({
+      id: "rich-content",
+      name: "Links, code and errors",
+      description: "Markdown in a user bubble, pending indicators and a failed reply. Links, code and focus rings stay readable on every surface.",
+      controls: [],
+      render: () => (
+        <div className="flex w-full max-w-xl flex-col gap-6">
+          <ChatMessage role="user">
+            <Markdown>{RICH_USER}</Markdown>
+          </ChatMessage>
+          <ChatMessage role="user" status="pending" pendingLabel="Uploading report.csv…" />
+          <ChatMessage role="tool" name="export" status="pending" pendingLabel="Exporting…" />
+          <ChatMessage role="assistant" status="error" content={RICH_ERROR} />
+          <ChatMessage role="user" status="error">
+            Not sent. <a className="underline" href="#export">Why messages fail</a> (<code>offline</code>)
+          </ChatMessage>
+        </div>
+      ),
+      code: () =>
+        [
+          `const question = ${JSON.stringify(RICH_USER)}`,
+          "",
+          `<ChatMessage role="user">
+  <Markdown>{question}</Markdown>
+</ChatMessage>`,
+          jsx("ChatMessage", { role: "user", status: "pending", pendingLabel: "Uploading report.csv…" }),
+          jsx("ChatMessage", { role: "tool", name: "export", status: "pending", pendingLabel: "Exporting…" }),
+          jsx("ChatMessage", { role: "assistant", status: "error", content: RICH_ERROR }),
+          `<ChatMessage role="user" status="error">
+  Not sent. <a className="underline" href="#export">Why messages fail</a> (<code>offline</code>)
+</ChatMessage>`,
+        ].join("\n"),
+    }),
   ],
   a11y: {
     keyboard: [
@@ -335,6 +377,7 @@ ${indent(
       "WCAG 1.3.1 Info and Relationships: the speaker is in the markup, not just implied by alignment or bubble colour.",
       "WCAG 4.1.3 Status Messages: use `ChatStatus` for \"Assistant is responding\" / \"Response complete\". Don't make the message or the thread `aria-live`.",
       "WCAG 2.2.2 Pause, Stop, Hide: offer Stop in the composer while a response streams. The pending shimmer is static under `prefers-reduced-motion`.",
+      "WCAG 1.4.3 Contrast: on the filled user bubble, the colour tokens (`--foreground`, `--muted`, `--ring` and so on) switch to the primary foreground, so `Markdown`, code, the pending indicator and focus rings stay readable. Don't nest a surface with its own background, such as a `Card`, in a user message without also setting its text colour.",
       "WCAG 1.4.1 Use of Color: errors use the destructive surface plus text that says what failed and what to do next.",
       "Don't give each message a heading; the speaker label is enough to navigate the transcript.",
     ],
