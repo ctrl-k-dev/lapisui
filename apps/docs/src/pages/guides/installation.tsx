@@ -4,7 +4,7 @@ import { Alert, AlertDescription, AlertTitle } from "@ctrl-k/lapis-react/compone
 import { Badge } from "@ctrl-k/lapis-react/components/badge"
 import { InfoIcon } from "lucide-react"
 import { CodeBlock } from "@/components/code-block"
-import { DocPage, InlineCode, Prose, Step, Steps } from "@/components/doc-section"
+import { DocPage, DocSection, InlineCode, Prose, Step, Steps } from "@/components/doc-section"
 import { PageHeader } from "@/components/page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { pageMeta } from "@/lib/site"
@@ -50,11 +50,18 @@ createRoot(document.getElementById("root")!).render(
 const USE = `// Import everything from the package root. Bundlers tree-shake unused components.
 import { Button, toast } from "@ctrl-k/lapis"
 
-// Per-component subpaths work too, e.g. for tools that don't tree-shake.
+// Per-component subpaths work too. Next.js sometimes needs them, see below.
 // import { Button } from "@ctrl-k/lapis/button"
 
 export function SaveButton() {
   return <Button onClick={() => toast.add({ title: "Saved" })}>Save</Button>
+}`
+
+const NEXT = `// app/page.tsx: a Server Component, built with webpack
+import { Button } from "@ctrl-k/lapis/button"
+
+export default function Page() {
+  return <Button>Save</Button>
 }`
 
 export function InstallationPage() {
@@ -137,6 +144,34 @@ export function InstallationPage() {
           </Prose>
         </Step>
       </Steps>
+
+      <DocSection id="nextjs" title="Imports in Next.js">
+        <Prose>
+          <p>
+            Importing from <InlineCode>@ctrl-k/lapis</InlineCode> is fine in most setups: Vite,
+            Next.js with Turbopack, and Next.js Client Components.
+          </p>
+          <p>
+            The exception is a Next.js Server Component built with webpack (
+            <InlineCode>next build --webpack</InlineCode>). There, a root import ships almost the
+            whole library to the browser. Import from{" "}
+            <InlineCode>{"@ctrl-k/lapis/<component>"}</InlineCode> instead:
+          </p>
+        </Prose>
+        <CodeBlock code={NEXT} label="Direct import in a Server Component" />
+        <Prose>
+          <p>
+            With Next.js 16.5, a page with one <InlineCode>Button</InlineCode> loads 178 kB of
+            gzipped JavaScript this way, and 669 kB with the root import. An empty page loads 173
+            kB.
+          </p>
+          <p>
+            You can also keep the root import and move it into a file that starts with{" "}
+            <InlineCode>"use client"</InlineCode>. That page loads 190 kB. Next.js's{" "}
+            <InlineCode>optimizePackageImports</InlineCode> setting does not fix the root import.
+          </p>
+        </Prose>
+      </DocSection>
     </DocPage>
   )
 }

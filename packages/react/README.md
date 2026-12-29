@@ -59,7 +59,7 @@ import { Button } from "@ctrl-k/lapis-react/button"
 import { cn } from "@ctrl-k/lapis-react/lib/utils"
 ```
 
-The barrel is tree-shakeable, so prefer it. `dist/` mirrors `src/` one ES module per file, every dependency is external, and the package declares `"sideEffects": ["**/*.css"]`. Importing `Button` from the barrel does not pull in `cmdk`, `recharts` or the dialog code. Subpaths give the same bundle; they only skip parsing the barrel, which can help dev servers that don't pre-bundle.
+The barrel is tree-shakeable, so prefer it (except in some [Next.js](#nextjs) builds). `dist/` mirrors `src/` one ES module per file, every dependency is external, and the package declares `"sideEffects": ["**/*.css"]`. Importing `Button` from the barrel does not pull in `cmdk`, `recharts` or the dialog code. Subpaths give the same bundle; they only skip parsing the barrel, which can help dev servers that don't pre-bundle.
 
 Measured with `pnpm --filter @ctrl-k/lapis-react size` (a consumer bundle of `Button`, minified, React external):
 
@@ -72,8 +72,30 @@ Measured with `pnpm --filter @ctrl-k/lapis-react size` (a consumer bundle of `Bu
 
 Almost all of it is Base UI's button internals.
 
+### Next.js
+
+Root imports are fine in Client Components and with Turbopack. The exception is a Server Component built with webpack (`next build --webpack`): a root import there ships almost the whole library. Import from the component's path, or import from the root inside a `"use client"` file.
+
+```tsx
+// app/page.tsx, a Server Component
+import { Button } from "@ctrl-k/lapis/button"
+```
+
+First-load JS (gzipped) of a page with one `Button`, Next.js 16.5.3:
+
+| Page | webpack | Turbopack |
+| --- | --- | --- |
+| Empty page, for comparison | 173.4 kB | 176.0 kB |
+| Server Component, `@ctrl-k/lapis/button` | 178.0 kB | 179.0 kB |
+| `"use client"` page, `@ctrl-k/lapis` | 190.1 kB | 191.0 kB |
+| Server Component, `@ctrl-k/lapis` | **669.3 kB** | 179.0 kB |
+
+`experimental.optimizePackageImports` does not fix the last row.
+
 In `package.json` `exports`, `./*` maps to `dist/components/*`. Node and bundlers pick the most specific pattern, so `lib/*`, `hooks/*`, `globals.css` and `package.json` keep resolving to their own files. The `components/*` subpath also resolves, but it exists only as the alias the shadcn CLI writes (see `components.json`); don't use it in app code or docs.
 
 ## Bundle check
 
 `pnpm --filter @ctrl-k/lapis-react size` installs both packages into a scratch consumer, checks that every public subpath resolves through `exports`, server-renders `Button` from each entry, and bundles each `Button` import. It fails if a path resolves to the wrong file, unrelated modules leak in, or the 20.6 kB min+gzip budget is exceeded. It also bundles `ThemeProvider` (no `ToggleGroup` or `Button` allowed in, 1.9 kB budget), `ThemeSwitch` (30.6 kB), `Meter` (19.1 kB) and `Timestamp` (no Base UI or `Button`, 1.95 kB), and checks that `themeScript` comes out of a minified consumer bundle byte for byte, with the sha256 the theming guide publishes. Run `pnpm build` first.
+
+`pnpm --filter @ctrl-k/lapis size:next` measures the Next.js table above. It packs the packages, installs them into a scratch Next.js app in the temp directory and builds it with both bundlers, in about 30 seconds on an idle laptop. It fails if a page goes over its budget or contains `recharts`. The Server Component with a root import under webpack is only reported; the output says so if it becomes small. CI runs it as its own job.

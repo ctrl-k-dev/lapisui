@@ -32,7 +32,7 @@ import "@ctrl-k/lapis/globals.css"
 import { Button, useForm } from "@ctrl-k/lapis"
 ```
 
-Import from the package root: the barrel is tree-shakeable (importing `Button` adds about 17 kB min+gzip, all of it Base UI's button). Per-component subpaths are supported aliases and produce the same bundle:
+Import from the package root: the barrel is tree-shakeable (importing `Button` adds about 17 kB min+gzip, all of it Base UI's button). Per-component subpaths are supported aliases and produce the same bundle in Vite:
 
 ```tsx
 import { Button } from "@ctrl-k/lapis/button"
@@ -40,6 +40,8 @@ import { Button } from "@ctrl-k/lapis-react/button"
 ```
 
 `packages/lapis` generates its subpath modules from `packages/react/src/components` at build time. The `components/` segment inside `packages/react` is the shadcn CLI alias; keep it out of docs and examples. See [`packages/react/README.md`](packages/react/README.md#imports) for the measured sizes.
+
+In Next.js Server Components built with webpack, import from `@ctrl-k/lapis/<component>`, or import from the root inside a `"use client"` file. A root import there ships almost the whole library. See [Next.js](packages/react/README.md#nextjs).
 
 ## MCP server for agents
 

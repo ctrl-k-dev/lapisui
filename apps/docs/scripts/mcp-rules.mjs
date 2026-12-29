@@ -28,7 +28,7 @@ export const RULES = [
     id: "imports/use-lapis-package",
     title: "Import from @ctrl-k/lapis",
     summary:
-      "App code imports components from `@ctrl-k/lapis` (or the flat subpath `@ctrl-k/lapis/<component>`). `@ctrl-k/lapis-react` and its `/components/` paths are internal: the `components/` segment exists only for the shadcn CLI.",
+      "App code imports components from `@ctrl-k/lapis` (or the flat subpath `@ctrl-k/lapis/<component>`). `@ctrl-k/lapis-react` and its `/components/` paths are internal: the `components/` segment exists only for the shadcn CLI. Exception: in a Next.js Server Component built with webpack, a root import ships almost the whole library, so import from `@ctrl-k/lapis/<component>` there, or from the root inside a `\"use client\"` file.",
     severity: "error",
     category: "imports",
     checks: ["oxlint", "review"],

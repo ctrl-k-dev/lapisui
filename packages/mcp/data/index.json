@@ -15664,7 +15664,12 @@
     {
      "id": "step-5",
      "heading": "Use a component",
-     "text": "```\n// Import everything from the package root. Bundlers tree-shake unused components.\nimport { Button, toast } from \"@ctrl-k/lapis\"\n\n// Per-component subpaths work too, e.g. for tools that don't tree-shake.\n// import { Button } from \"@ctrl-k/lapis/button\"\n\nexport function SaveButton() {\n  return <Button onClick={() => toast.add({ title: \"Saved\" })}>Save</Button>\n}\n```\n\nEach component page has a playground, the import line, an API table and accessibility notes."
+     "text": "```\n// Import everything from the package root. Bundlers tree-shake unused components.\nimport { Button, toast } from \"@ctrl-k/lapis\"\n\n// Per-component subpaths work too. Next.js sometimes needs them, see below.\n// import { Button } from \"@ctrl-k/lapis/button\"\n\nexport function SaveButton() {\n  return <Button onClick={() => toast.add({ title: \"Saved\" })}>Save</Button>\n}\n```\n\nEach component page has a playground, the import line, an API table and accessibility notes."
+    },
+    {
+     "id": "nextjs",
+     "heading": "Imports in Next.js",
+     "text": "Importing from @ctrl-k/lapis is fine in most setups: Vite, Next.js with Turbopack, and Next.js Client Components.\n\nThe exception is a Next.js Server Component built with webpack (next build --webpack). There, a root import ships almost the whole library to the browser. Import from @ctrl-k/lapis/<component> instead:\n\n```\n// app/page.tsx: a Server Component, built with webpack\nimport { Button } from \"@ctrl-k/lapis/button\"\n\nexport default function Page() {\n  return <Button>Save</Button>\n}\n```\n\nWith Next.js 16.5, a page with one Button loads 178 kB of gzipped JavaScript this way, and 669 kB with the root import. An empty page loads 173 kB.\n\nYou can also keep the root import and move it into a file that starts with \"use client\". That page loads 190 kB. Next.js's optimizePackageImports setting does not fix the root import."
     }
    ]
   },
@@ -18441,7 +18446,7 @@
   {
    "id": "imports/use-lapis-package",
    "title": "Import from @ctrl-k/lapis",
-   "summary": "App code imports components from `@ctrl-k/lapis` (or the flat subpath `@ctrl-k/lapis/<component>`). `@ctrl-k/lapis-react` and its `/components/` paths are internal: the `components/` segment exists only for the shadcn CLI.",
+   "summary": "App code imports components from `@ctrl-k/lapis` (or the flat subpath `@ctrl-k/lapis/<component>`). `@ctrl-k/lapis-react` and its `/components/` paths are internal: the `components/` segment exists only for the shadcn CLI. Exception: in a Next.js Server Component built with webpack, a root import ships almost the whole library, so import from `@ctrl-k/lapis/<component>` there, or from the root inside a `\"use client\"` file.",
    "severity": "error",
    "category": "imports",
    "checks": [
