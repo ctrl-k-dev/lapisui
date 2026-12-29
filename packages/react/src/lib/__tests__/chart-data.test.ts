@@ -9,6 +9,7 @@ import {
   humanizeKey,
   resolveSeries,
   toValue,
+  usesFontFace,
 } from "../chart-data";
 
 describe("humanizeKey", () => {
@@ -154,5 +155,29 @@ describe("small helpers", () => {
     expect([formatCategory(null), formatCategory(2024), formatCategory(false)]).toEqual(["", "2024", "false"]);
     expect(findTextColumn([{ a: null, b: "1.5" }], ["a", "b"])).toBe("b");
     expect(findTextColumn([{ a: null, b: "1.5" }, { b: 2 }], ["a", "b"])).toBeUndefined();
+  });
+});
+
+describe("usesFontFace", () => {
+  const face = (family: string, unicodeRange = "U+0-10FFFF") => ({ family, unicodeRange });
+  const stack = `"Inter Variable", 'Segoe UI', system-ui, sans-serif`;
+
+  it("finds the family in the list, quoted or not, in any case", () => {
+    for (const family of ["Inter Variable", '"Inter Variable"', "inter variable", "'Segoe UI'", "system-ui"]) {
+      expect(usesFontFace(stack, "1K", [face(family)])).toBe(true);
+    }
+    for (const family of ["Inter", "JetBrains Mono Variable"]) {
+      expect(usesFontFace(stack, "1K", [face(family)])).toBe(false);
+    }
+    expect(usesFontFace(`"A, B", serif`, "1K", [face('"A, B"')])).toBe(true);
+    expect(usesFontFace(stack, "1K", [])).toBe(false);
+  });
+
+  it("skips a face without the text's characters", () => {
+    const latin = face("Inter Variable", "U+0-FF, U+131, U+152-153");
+    const cyrillic = face("Inter Variable", "U+301, U+400-45F");
+    expect(usesFontFace(stack, "1K", [cyrillic])).toBe(false);
+    expect(usesFontFace(stack, "1K", [cyrillic, latin])).toBe(true);
+    expect(usesFontFace(stack, "10 \u0434", [cyrillic])).toBe(true);
   });
 });

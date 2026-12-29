@@ -97,8 +97,8 @@ declare global {
   }
 }
 
-async function openLive(page: Page) {
-  const share = { v: 1, kind: "playground", code: LIVE, theme: "light" };
+async function openLive(page: Page, code = LIVE) {
+  const share = { v: 1, kind: "playground", code, theme: "light" };
   await page.goto(`/playground#s=${lz.compressToEncodedURIComponent(JSON.stringify(share))}`);
   const iframe = await page.getByTestId("playground-iframe").elementHandle();
   const frame = (await iframe!.contentFrame())!;
@@ -113,6 +113,50 @@ async function openLive(page: Page) {
 }
 
 const live = (values: number[], start = 0) => values.map((v, i) => ({ t: `t${start + i}`, v, w: v / 2 }));
+
+const THREE = `
+import { AreaChart, BarChart, LineChart } from "@ctrl-k/lapis"
+
+const props = { data: [{ t: "a", v: 10 }, { t: "b", v: 20 }], category: "t", series: ["v"] }
+
+export default function Three() {
+  return (
+    <div style={{ width: 460 }}>
+      <button>Outside</button>
+      <BarChart title="Bars" {...props} />
+      <LineChart title="Lines" {...props} />
+      <AreaChart title="Areas" {...props} />
+    </div>
+  )
+}`;
+
+// The first tooltip loads the monospace font for its numbers. No axis uses it,
+// and measuring every axis on the page again froze pages with many charts.
+test("the first tooltip leaves every chart's axis alone", async ({ page }) => {
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/jetbrains-mono.*\.woff2(\?|$)/, async (route) => {
+    await released;
+    await route.continue();
+  });
+  const { frame } = await openLive(page, THREE);
+  const axes = frame.locator(".recharts-yAxis-tick-labels");
+  await expect(axes).toHaveCount(3);
+  const mono = () =>
+    frame.evaluate(() =>
+      [...document.fonts].filter((font) => font.family.includes("JetBrains")).map((font) => font.status),
+    );
+  expect(new Set(await mono())).toEqual(new Set(["unloaded"]));
+  const before = await axes.elementHandles();
+
+  await frame.getByRole("application", { name: "Bars" }).hover();
+  await expect(frame.locator(".recharts-tooltip-wrapper").first()).toBeVisible();
+  await expect.poll(mono).toContain("loading");
+  release();
+  await expect.poll(mono).toContain("loaded");
+  await frame.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  for (const axis of before) expect(await axis.evaluate((node) => node.isConnected)).toBe(true);
+});
 
 /** Room left of the widest value axis label, and between the labels and the plot. */
 const axisRoom = (frame: Frame) =>

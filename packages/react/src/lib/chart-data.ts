@@ -289,3 +289,33 @@ export function buildSlices(data: readonly unknown[], category: string, value: s
   }
   return slices
 }
+
+/* ------------------------------------------------------------------ */
+/* Fonts                                                               */
+/* ------------------------------------------------------------------ */
+
+const familyName = (name: string) => name.trim().replace(/^(["'])(.*)\1$/, "$2").toLowerCase()
+
+/**
+ * Whether text in the CSS `font-family` list may be drawn with one of these
+ * font faces: the family is in the list, and the face has one of the text's
+ * characters. Large families are split into faces by `unicode-range`.
+ */
+export function usesFontFace(
+  fontFamily: string,
+  text: string,
+  faces: readonly Pick<FontFace, "family" | "unicodeRange">[]
+): boolean {
+  const families = new Set(fontFamily.match(/"[^"]*"|'[^']*'|[^,]+/g)?.map(familyName))
+  return faces.some((face) => {
+    if (!families.has(familyName(face.family))) return false
+    const ranges = [...face.unicodeRange.matchAll(/U\+([\da-f]+)(?:-([\da-f]+))?/gi)].map(
+      ([, from = "", to = from]) => [parseInt(from, 16), parseInt(to, 16)] as const
+    )
+    if (!ranges.length) return true
+    return [...text].some((character) => {
+      const code = character.codePointAt(0)!
+      return ranges.some(([from, to]) => code >= from && code <= to)
+    })
+  })
+}
