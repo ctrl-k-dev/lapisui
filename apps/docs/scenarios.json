@@ -161,6 +161,10 @@
   },
   {
     "slug": "bar-chart",
+    "scenarioId": "durations"
+  },
+  {
+    "slug": "bar-chart",
     "scenarioId": "promise"
   },
   {

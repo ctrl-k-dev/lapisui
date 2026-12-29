@@ -3,6 +3,7 @@ import { useEffect, useState } from "react"
 import { BarChart } from "@ctrl-k/lapis-react/components/bar-chart"
 
 import {
+  CI_JOBS,
   LANGUAGES,
   LEGEND_OPTIONS,
   LEGEND_TYPE,
@@ -57,6 +58,7 @@ export const barChartDoc = defineComponent({
     "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
     "Use `orientation=\"horizontal\"` for long category names or a ranking. Names wrap beside the bars, on up to a third of the chart's width. A name that still doesn't fit loses its middle; the tooltip and the table have it in full.",
     "Use `stacked` to show a total split into parts. Use `valueLabels` to write each bar's value, or the total of each stack, and leave it off when the axis is enough.",
+    "Use `valueFormat` for units. For values that are durations, pass `{ style: \"duration\", unit: \"second\" }` with the unit of the data: 9,828 seconds are written \"2h 44m\" in the chart's locale, and the axis has steps of 15 minutes, 6 hours or a day. Don't divide the data first.",
     "Turn on `patterns` when the chart is printed in grayscale or read by people who can't tell the colors apart.",
     "To draw from a request, pass a promise for the rows as `data`. The chart draws the loading, error and empty states at the same size, so the page doesn't jump. A new promise keeps the last rows on screen until it settles.",
     "Keep the promise stable: hold it in state or `useMemo`, or get it from a loader or a Server Component. `data={fetchRows()}` would start a request on every render of the parent.",
@@ -186,6 +188,41 @@ export const barChartDoc = defineComponent({
             category: "reason",
             series: expr(`["uploads"]`),
             orientation: "horizontal",
+          }),
+        ].join("\n"),
+    }),
+    defineScenario({
+      id: "durations",
+      name: "Durations",
+      description: "Rows in seconds, written in hours, minutes and seconds. The axis has steps of time, such as 30 minutes or an hour.",
+      controls: [],
+      render: () => (
+        <div className="w-full max-w-xl">
+          <BarChart
+            title="Time per CI job"
+            description="Browser tests spend 2h 6m testing, more than all other jobs together."
+            data={CI_JOBS}
+            category="job"
+            series={["queued", "building", "testing"]}
+            orientation="horizontal"
+            valueFormat={{ style: "duration", unit: "second" }}
+            chartClassName="h-80"
+          />
+        </div>
+      ),
+      code: () =>
+        [
+          dataCode("jobs", CI_JOBS),
+          "",
+          jsx("BarChart", {
+            title: "Time per CI job",
+            description: "Browser tests spend 2h 6m testing, more than all other jobs together.",
+            data: expr("jobs"),
+            category: "job",
+            series: expr(`["queued", "building", "testing"]`),
+            orientation: "horizontal",
+            valueFormat: expr(`{ style: "duration", unit: "second" }`),
+            chartClassName: "h-80",
           }),
         ].join("\n"),
     }),

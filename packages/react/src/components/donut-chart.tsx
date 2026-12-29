@@ -126,7 +126,7 @@ const DonutChart = /* @__PURE__ */ memoChart(function DonutChart<
     rows: data.slice(0, MAX_TABLE_ROWS).map((row) => {
       const cells = row as Record<string, unknown>
       const number = toValue(cells[value])
-      return [formatCategory(cells[category]), number === null ? "" : format.value(number)]
+      return [formatCategory(cells[category]), number === null ? "" : format.spoken(number)]
     }),
     total: data.length,
   }
@@ -317,9 +317,10 @@ function DonutTotal({
   const radius = hole(Math.min(plot.width, plot.height) / 2)
   if (radius < 28) return null
   const full = format.value(sum)
-  // 20px semibold digits are about 12px wide.
-  const fits = (value: string) => value.length * 12 <= radius * 1.8
-  const text = fits(full) ? full : format.axis(sum)
+  // 20px semibold digits are about 12px wide, and 14px ones 8.4px.
+  const fits = (value: string, digit = 12) => value.length * digit <= radius * 1.8
+  const compact = format.axis(sum)
+  const text = fits(full) ? full : fits(compact, 8.4) ? compact : format.short(sum)
   return (
     <text data-slot="chart-total" x={x} y={y} textAnchor="middle" dominantBaseline="middle">
       <tspan x={x} dy="-0.4em" className={cn("fill-foreground font-semibold", fits(text) ? "text-xl" : "text-sm")}>

@@ -8,7 +8,8 @@ import type { ReactNode } from "react"
 
 import type { Tone } from "@ctrl-k/lapis-react/lib/tone"
 
-import type { ChartValueFormat } from "./types"
+import { createDurationFormatter, createShortDurationFormatter } from "./duration"
+import type { ChartDurationFormat, ChartValueFormat } from "./types"
 
 /** Series and slices that get a color of their own. */
 export const MAX_COLORS = 5
@@ -45,22 +46,41 @@ export function humanizeKey(key: string): string {
 }
 
 export type ChartValueFormatters = {
-  /** Tooltip, labels and table. */
+  /** Tooltip and labels. */
   value: (value: number) => string
-  /** Axis ticks. */
-  axis: (value: number) => string
+  /** Axis ticks. `step` is the distance between two of them. */
+  axis: (value: number, step?: number) => string
+  /** Where even the text of the axis has no room. */
+  short: (value: number) => string
+  /** The table and list for screen readers, which would read "2h 44m" as letters. */
+  spoken: (value: number) => string
+}
+
+/** The unit of the values, if they are durations. */
+export function durationUnit(format: ChartValueFormat | undefined): ChartDurationFormat["unit"] | undefined {
+  return typeof format === "object" && format.style === "duration" ? format.unit : undefined
 }
 
 /**
  * A function formats everything. Options (or nothing) format values as given
  * and axis ticks in compact notation. Ticks keep three significant digits:
- * compact notation alone would round a tick at 1,650 to "1.7K".
+ * compact notation alone would round a tick at 1,650 to "1.7K". Durations are
+ * short as they are, and spelled out for screen readers.
  */
 export function createValueFormatters(
   format: ChartValueFormat | undefined,
   locale: Intl.LocalesArgument
 ): ChartValueFormatters {
-  if (typeof format === "function") return { value: format, axis: format }
+  if (typeof format === "function") return { value: format, axis: (n) => format(n), short: format, spoken: format }
+  if (format?.style === "duration") {
+    const narrow = createDurationFormatter(format.unit, locale, "narrow")
+    return {
+      value: narrow,
+      axis: narrow,
+      short: createShortDurationFormatter(format.unit, locale, narrow),
+      spoken: createDurationFormatter(format.unit, locale, "long"),
+    }
+  }
   const value = new Intl.NumberFormat(locale, format)
   const setsDigits = Object.keys(format ?? {}).some((option) => option.endsWith("Digits"))
   const axis = new Intl.NumberFormat(locale, {
@@ -68,7 +88,9 @@ export function createValueFormatters(
     ...(setsDigits ? undefined : { maximumSignificantDigits: 3 }),
     ...format,
   })
-  return { value: (n) => value.format(n), axis: (n) => axis.format(n) }
+  const formatOne = (n: number) => value.format(n)
+  const formatTick = (n: number) => axis.format(n)
+  return { value: formatOne, axis: formatTick, short: formatTick, spoken: formatOne }
 }
 
 /** The default category label. Missing values are blank, not "null". */
