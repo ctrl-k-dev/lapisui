@@ -1,3 +1,5 @@
+"use client"
+
 import * as React from "react"
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox"
 import { cn } from "cn"
@@ -9,9 +11,15 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@ctrl-k/lapis-react/components/input-group"
+import { useFieldSetDisabled } from "@ctrl-k/lapis-react/lib/fieldset-disabled"
 import { ChevronDownIcon, XIcon, CheckIcon } from "lucide-react"
 
-const Combobox = ComboboxPrimitive.Root
+function Combobox<Value, Multiple extends boolean | undefined = false, Item = Value>(
+  props: ComboboxPrimitive.Root.Props<Value, Multiple, Item>
+) {
+  const fieldSetDisabled = useFieldSetDisabled()
+  return <ComboboxPrimitive.Root {...props} disabled={fieldSetDisabled || props.disabled} />
+}
 
 function ComboboxValue({ ...props }: ComboboxPrimitive.Value.Props) {
   return <ComboboxPrimitive.Value data-slot="combobox-value" {...props} />
@@ -252,7 +260,7 @@ function ComboboxChip({
     <ComboboxPrimitive.Chip
       data-slot="combobox-chip"
       className={cn(
-        "flex h-[calc(--spacing(5.25))] w-fit items-center justify-center gap-1 rounded-sm bg-muted px-1.5 text-xs font-medium whitespace-nowrap text-foreground has-disabled:pointer-events-none has-disabled:cursor-not-allowed has-disabled:opacity-60 has-data-[slot=combobox-chip-remove]:pr-0",
+        "flex h-[calc(--spacing(5.25))] w-fit items-center justify-center gap-1 rounded-sm bg-muted px-1.5 text-xs font-medium whitespace-nowrap text-foreground data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-60 has-data-[slot=combobox-chip-remove]:pr-0",
         className
       )}
       {...props}
@@ -261,7 +269,7 @@ function ComboboxChip({
       {showRemove && (
         <ComboboxPrimitive.ChipRemove
           render={<Button variant="ghost" size="icon-xs" />}
-          className="-ml-1 opacity-70 hover:opacity-100 focus-visible:opacity-100"
+          className="-ml-1 opacity-70 disabled:opacity-70 hover:opacity-100 focus-visible:opacity-100"
           data-slot="combobox-chip-remove"
           aria-label="Remove"
         >

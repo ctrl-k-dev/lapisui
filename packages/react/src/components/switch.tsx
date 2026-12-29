@@ -3,13 +3,17 @@
 import { Switch as SwitchPrimitive } from "@base-ui/react/switch"
 import { cn } from "cn"
 
+import { useFieldSetDisabled } from "@ctrl-k/lapis-react/lib/fieldset-disabled"
+
 function Switch({
   className,
   size = "default",
+  disabled,
   ...props
 }: SwitchPrimitive.Root.Props & {
   size?: "sm" | "default"
 }) {
+  const fieldSetDisabled = useFieldSetDisabled()
   return (
     <SwitchPrimitive.Root
       data-slot="switch"
@@ -18,6 +22,7 @@ function Switch({
         "peer group/switch relative inline-flex shrink-0 items-center rounded-full border border-transparent transition-all outline-none group-has-[:focus-visible]/field-label:border-transparent group-has-[:focus-visible]/field-label:ring-0 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/75 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-[size=default]:h-[18.4px] data-[size=default]:w-[32px] data-[size=sm]:h-[14px] data-[size=sm]:w-[24px] dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 aria-invalid:focus-visible:ring-destructive/60 dark:aria-invalid:focus-visible:ring-destructive/60 data-checked:bg-primary data-unchecked:bg-input dark:data-unchecked:bg-input/80 data-disabled:cursor-not-allowed data-disabled:opacity-60",
         className
       )}
+      disabled={fieldSetDisabled || disabled}
       {...props}
     >
       <SwitchPrimitive.Thumb

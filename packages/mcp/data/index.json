@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-29T15:14:34.315Z",
+ "generatedAt": "2026-12-29T15:56:34.375Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.10.0"
@@ -7125,6 +7125,7 @@
     "For errors, set `data-invalid` on Field and `aria-invalid` on the control, then render `FieldError`.",
     "Use `orientation=\"horizontal\"` for switches and checkboxes, and `responsive` to switch to horizontal at wider container widths.",
     "Use `FieldSet` with `FieldLegend` to group related checkboxes or radios. `variant=\"label\"` sizes the legend like a FieldLabel.",
+    "To disable a whole section, set `disabled` on its `FieldSet`. The controls inside need no `disabled` of their own, and keep their values for when it is enabled again. `data-disabled` on a Field only dims its label.",
     "In horizontal layouts, wrap the label and description in `FieldContent` so they stack beside the control.",
     "`FieldError` takes children or an `errors` array (e.g. from a form library); duplicates are dropped and several messages render as a list.",
     "FieldDescription and FieldError are not linked automatically. Give them an `id` and reference it from the control's `aria-describedby`.",
@@ -7179,7 +7180,9 @@
      "Field renders `role=\"group\"`.",
      "FieldLabel is a native `<label>`; `htmlFor` gives the control its accessible name.",
      "FieldError has `role=\"alert\"`, so the message is announced when it appears.",
-     "FieldSet renders a native `<fieldset>` and FieldLegend a `<legend>`, so the group name is announced on entering it. `disabled` on FieldSet disables every control inside.",
+     "FieldSet renders a native `<fieldset>` and FieldLegend a `<legend>`, so the group name is announced on entering it.",
+     "`disabled` on FieldSet disables every control inside, as if each had its own `disabled`: they leave the tab order, are announced as unavailable and aren't submitted. `disabled={false}` on a control or a nested FieldSet doesn't undo it.",
+     "As in HTML, a disabled FieldSet spares the controls in its FieldLegend, plain links, and what opens in a popup, such as a Dialog. A native button is out of reach even with `focusableWhenDisabled`. A popup trigger that is neither a `<button>` nor a Button needs its own `disabled`.",
      "FieldTitle is a styled `<div>`, not a label: reference it with `aria-labelledby` from controls such as ToggleGroup or Slider.",
      "FieldDescription is not linked automatically. Add `aria-describedby` on the control pointing to the description's `id` so it's read with the field."
     ],
@@ -7405,7 +7408,7 @@
        "label": "Disabled",
        "type": "boolean",
        "default": false,
-       "description": "Native `disabled` on FieldSet disables every control inside it."
+       "description": "`disabled` on FieldSet disables every control inside it. `data-disabled` on each Field dims its label."
       }
      ],
      "code": "import { Checkbox, Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from \"@ctrl-k/lapis\"\n\n<FieldSet>\n  <FieldLegend variant=\"label\">Notify me about</FieldLegend>\n  <FieldDescription>Choose which activity sends you an email.</FieldDescription>\n  <FieldGroup data-slot=\"checkbox-group\">\n    <Field orientation=\"horizontal\">\n      <Checkbox\n        id=\"mentions\"\n        name=\"notifications\"\n        value=\"mentions\"\n        defaultChecked\n      />\n      <FieldLabel htmlFor=\"mentions\" className=\"font-normal\">Mentions</FieldLabel>\n    </Field>\n    <Field orientation=\"horizontal\">\n      <Checkbox\n        id=\"replies\"\n        name=\"notifications\"\n        value=\"replies\"\n        defaultChecked\n      />\n      <FieldLabel htmlFor=\"replies\" className=\"font-normal\">Replies to my comments</FieldLabel>\n    </Field>\n    <Field orientation=\"horizontal\">\n      <Checkbox id=\"digest\" name=\"notifications\" value=\"digest\" />\n      <FieldLabel htmlFor=\"digest\" className=\"font-normal\">Weekly digest</FieldLabel>\n    </Field>\n  </FieldGroup>\n</FieldSet>"
@@ -11164,7 +11167,7 @@
     "Pre-select a sensible default with `defaultValue` unless choosing nothing is meaningful (e.g. a required survey answer).",
     "Order options logically (by size, frequency or price) and keep labels short; put details in a `FieldDescription` per option.",
     "For larger tap targets, use choice cards: wrap each `Field` in a `FieldLabel` so the whole card selects the option.",
-    "Use `value` with `onValueChange(value)` to control it. Disable a single option with `disabled` on its `RadioGroupItem`, or the whole group on `RadioGroup`."
+    "Use `value` with `onValueChange(value)` to control it. Disable a single option with `disabled` on its `RadioGroupItem`, or the whole group on `RadioGroup` or the `FieldSet` around it."
    ],
    "anatomy": [
     {
@@ -18408,7 +18411,7 @@
   {
    "id": "accessibility/icon-button-label",
    "title": "Icon-only buttons need an accessible name",
-   "summary": "A `Button` with only an icon (or an `icon*` size) needs `aria-label` (or `aria-labelledby` / visually hidden text). The icon is decorative. `aria-hidden` excuses it only with `disabled` or `tabIndex={-1}`.",
+   "summary": "A `Button` with only an icon (or an `icon*` size) needs `aria-label` (or `aria-labelledby` / visually hidden text). The icon is decorative. `aria-hidden` excuses it only with `disabled` (its own or that of a `FieldSet` around it) or `tabIndex={-1}`.",
    "severity": "error",
    "category": "accessibility",
    "checks": [
@@ -18436,7 +18439,7 @@
   {
    "id": "accessibility/widget-name",
    "title": "Sliders, radio groups, progress bars and meters need a name",
-   "summary": "`Progress` and `Meter` take a `ProgressLabel`/`MeterLabel` or `aria-label`. `RadioGroup` takes `aria-labelledby`, `aria-label` or a surrounding `FieldSet` with `FieldLegend`. `Slider` takes `aria-label`, `aria-labelledby` or a `FieldLabel htmlFor` matching its `id`. An `aria-hidden` `Progress` or `Meter` needs no name; a `Slider` or `RadioGroup` also has to be `disabled`.",
+   "summary": "`Progress` and `Meter` take a `ProgressLabel`/`MeterLabel` or `aria-label`. `RadioGroup` takes `aria-labelledby`, `aria-label` or a surrounding `FieldSet` with `FieldLegend`. `Slider` takes `aria-label`, `aria-labelledby` or a `FieldLabel htmlFor` matching its `id`. An `aria-hidden` `Progress` or `Meter` needs no name; a `Slider` or `RadioGroup` also has to be `disabled`, by itself or by a `FieldSet` around it.",
    "severity": "error",
    "category": "accessibility",
    "checks": [

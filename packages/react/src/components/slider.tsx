@@ -4,6 +4,8 @@ import * as React from "react"
 import { Slider as SliderPrimitive } from "@base-ui/react/slider"
 import { cn } from "cn"
 
+import { useFieldSetDisabled } from "@ctrl-k/lapis-react/lib/fieldset-disabled"
+
 function Slider({
   className,
   defaultValue,
@@ -11,6 +13,7 @@ function Slider({
   min = 0,
   max = 100,
   id,
+  disabled,
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledby,
   "aria-describedby": ariaDescribedby,
@@ -20,6 +23,8 @@ function Slider({
   ...props
 }: SliderPrimitive.Root.Props &
   Pick<SliderPrimitive.Thumb.Props, "getAriaLabel" | "getAriaValueText">) {
+  const fieldSetDisabled = useFieldSetDisabled()
+
   // One thumb per value: arrays render a range, a plain number renders a single thumb.
   const current = value ?? defaultValue
   const _values = Array.isArray(current)
@@ -110,6 +115,7 @@ function Slider({
       value={value}
       min={min}
       max={max}
+      disabled={fieldSetDisabled || disabled}
       thumbAlignment="edge"
       {...props}
     >

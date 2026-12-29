@@ -5,6 +5,7 @@ import { type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 import { toggleVariants } from "@ctrl-k/lapis-react/components/toggle"
+import { useFieldSetDisabled } from "@ctrl-k/lapis-react/lib/fieldset-disabled"
 import type { Tone } from "@ctrl-k/lapis-react/lib/tone"
 
 const ToggleGroupContext = React.createContext<
@@ -25,6 +26,7 @@ function ToggleGroup({
   size,
   spacing = 2,
   orientation = "horizontal",
+  disabled,
   children,
   ...props
 }: ToggleGroupPrimitive.Props &
@@ -32,6 +34,7 @@ function ToggleGroup({
     spacing?: number
     orientation?: "horizontal" | "vertical"
   }) {
+  const fieldSetDisabled = useFieldSetDisabled()
   return (
     <ToggleGroupPrimitive
       data-slot="toggle-group"
@@ -40,6 +43,7 @@ function ToggleGroup({
       data-spacing={spacing}
       data-orientation={orientation}
       orientation={orientation}
+      disabled={fieldSetDisabled || disabled}
       style={{ "--gap": spacing } as React.CSSProperties}
       className={cn(
         "group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] rounded-lg data-[size=sm]:rounded-[calc(min(var(--radius)*0.8,10px)*var(--radius-scale))] data-vertical:flex-col data-vertical:items-stretch",
@@ -69,6 +73,7 @@ function ToggleGroupItem({
     tone?: Tone
   }) {
   const context = React.useContext(ToggleGroupContext)
+  const fieldSetDisabled = useFieldSetDisabled()
 
   return (
     <TogglePrimitive
@@ -85,6 +90,9 @@ function ToggleGroupItem({
         }),
         className
       )}
+      // Base UI leaves the group's tab stop on an item. Only one that is not a
+      // <button> can still take focus there.
+      {...(fieldSetDisabled && { tabIndex: -1 })}
       {...props}
     >
       {children}

@@ -127,7 +127,6 @@ function FieldSetDemo(p: { legend: string; legendVariant: "legend" | "label"; de
               name="notifications"
               value={n.value}
               defaultChecked={n.checked}
-              disabled={p.disabled}
             />
             <FieldLabel htmlFor={`${id}-${n.value}`} className="font-normal">
               {n.label}
@@ -202,6 +201,7 @@ export const fieldDoc = defineComponent({
     "For errors, set `data-invalid` on Field and `aria-invalid` on the control, then render `FieldError`.",
     "Use `orientation=\"horizontal\"` for switches and checkboxes, and `responsive` to switch to horizontal at wider container widths.",
     "Use `FieldSet` with `FieldLegend` to group related checkboxes or radios. `variant=\"label\"` sizes the legend like a FieldLabel.",
+    "To disable a whole section, set `disabled` on its `FieldSet`. The controls inside need no `disabled` of their own, and keep their values for when it is enabled again. `data-disabled` on a Field only dims its label.",
     "In horizontal layouts, wrap the label and description in `FieldContent` so they stack beside the control.",
     "`FieldError` takes children or an `errors` array (e.g. from a form library); duplicates are dropped and several messages render as a list.",
     "FieldDescription and FieldError are not linked automatically. Give them an `id` and reference it from the control's `aria-describedby`.",
@@ -366,7 +366,7 @@ export const fieldDoc = defineComponent({
           propType: "ReactNode",
         }),
         control.boolean("disabled", "Disabled", false, {
-          description: "Native `disabled` on FieldSet disables every control inside it.",
+          description: "`disabled` on FieldSet disables every control inside it. `data-disabled` on each Field dims its label.",
         }),
       ],
       render: (p) => <FieldSetDemo {...p} />,
@@ -384,7 +384,6 @@ export const fieldDoc = defineComponent({
                   name: "notifications",
                   value: n.value,
                   defaultChecked: n.checked,
-                  disabled: p.disabled,
                 }),
                 jsx("FieldLabel", { htmlFor: n.value, className: "font-normal" }, n.label),
               ])
@@ -446,7 +445,9 @@ export const fieldDoc = defineComponent({
       "Field renders `role=\"group\"`.",
       "FieldLabel is a native `<label>`; `htmlFor` gives the control its accessible name.",
       "FieldError has `role=\"alert\"`, so the message is announced when it appears.",
-      "FieldSet renders a native `<fieldset>` and FieldLegend a `<legend>`, so the group name is announced on entering it. `disabled` on FieldSet disables every control inside.",
+      "FieldSet renders a native `<fieldset>` and FieldLegend a `<legend>`, so the group name is announced on entering it.",
+      "`disabled` on FieldSet disables every control inside, as if each had its own `disabled`: they leave the tab order, are announced as unavailable and aren't submitted. `disabled={false}` on a control or a nested FieldSet doesn't undo it.",
+      "As in HTML, a disabled FieldSet spares the controls in its FieldLegend, plain links, and what opens in a popup, such as a Dialog. A native button is out of reach even with `focusableWhenDisabled`. A popup trigger that is neither a `<button>` nor a Button needs its own `disabled`.",
       "FieldTitle is a styled `<div>`, not a label: reference it with `aria-labelledby` from controls such as ToggleGroup or Slider.",
       "FieldDescription is not linked automatically. Add `aria-describedby` on the control pointing to the description's `id` so it's read with the field.",
     ],
