@@ -12,6 +12,7 @@ import { cn } from "cn"
 import {
   CartesianGrid,
   DefaultZIndexes,
+  LabelList,
   Legend,
   ReferenceLine,
   ResponsiveContainer,
@@ -26,12 +27,13 @@ import {
   type CartesianViewBox,
   type LegendPayload,
   type TooltipContentProps,
+  type XAxisTickContentProps,
   type YAxisTickContentProps,
 } from "recharts"
 
 import { usesFontFace, type ChartRow, type ResolvedReferenceLine } from "./data"
 import { useChartId } from "./frame"
-import { fitName } from "./names"
+import { fitName, textWidth } from "./names"
 import type { ChartLegendPosition } from "./types"
 
 const INITIAL_DIMENSION = { width: 320, height: 200 } as const
@@ -96,6 +98,7 @@ export function ChartPlot({
   config,
   patterns = false,
   horizontal = false,
+  height,
 }: {
   className: string
   children: React.ReactElement
@@ -103,10 +106,13 @@ export function ChartPlot({
   patterns?: boolean
   /** Categories on the Y axis. */
   horizontal?: boolean
+  /** A CSS length for `h-(--plot-height)` in `className`. */
+  height?: string
 }) {
   const chartId = useChartId()
   const rowKeys = useRowKeys(horizontal)
   const variables: Record<`--${string}`, string> = {}
+  if (height) variables["--plot-height"] = height
   for (const [id, { color }] of Object.entries(config)) {
     variables[`--color-${id}`] = color
     if (patterns) variables[`--pattern-${id}`] = `url(#${chartId}-${id})`
@@ -337,10 +343,58 @@ const MAX_NAME_LINES = 3
 const NAME_LINE_HEIGHT = 14
 const NAME_LINE_ROOM = 15
 
+/** The x axis and the margins above and below the plot. */
+const PLOT_SURROUNDINGS = 43
+/** A legend above or below the plot, on one line. */
+const LEGEND_ROOM = 28
+/** Enough for a name on one line, and for a bar that is easy to see and to point at. */
+const ROW_ROOM = 24
+
+/**
+ * The default height of a chart with horizontal bars, as a CSS length: that of
+ * every chart, or more where the rows need it. `barRoom` is what each of the
+ * `bars` in a row needs.
+ */
+export function heightForRows(rowCount: number, bars: number, barRoom: number, legend: ChartLegendPosition) {
+  const rows = rowCount * Math.max(ROW_ROOM, bars * barRoom)
+  const legendRoom = legend === "top" || legend === "bottom" ? LEGEND_ROOM : 0
+  return `max(calc(var(--spacing) * 64), ${rows + PLOT_SURROUNDINGS + legendRoom}px)`
+}
+
 /** The category names beside horizontal bars, each centered on its row. */
 function SideNames({ rowCount, formatTick }: { rowCount: number; formatTick: (tick: string | number) => string }) {
   // Not the plot's size: that depends on this axis.
   const chartWidth = useChartWidth() ?? INITIAL_DIMENSION.width
+  // The height does not depend on this axis.
+  const plotHeight = usePlotArea()?.height
+  // The plot changes with this axis, which renders this component again. The axis
+  // must then get the same props, or the two would update each other forever. A
+  // new width gives a new function, so that Recharts measures the names again.
+  const tick = React.useCallback(
+    ({ x, y, height, payload, className, textAnchor, fill }: YAxisTickContentProps) => {
+      // `height` is the plot's.
+      const room = Math.floor(Number(height) / rowCount / NAME_LINE_ROOM)
+      const lines = fitName(
+        formatTick(payload.value as string | number),
+        chartWidth * MAX_NAME_SHARE,
+        Math.min(MAX_NAME_LINES, Math.max(1, room))
+      )
+      const top = Number(y) - ((lines.length - 1) / 2) * NAME_LINE_HEIGHT
+      return (
+        <text className={className} textAnchor={textAnchor} fill={fill}>
+          {lines.map((line, index) => (
+            // oxlint-disable-next-line react/no-array-index-key
+            <tspan key={index} x={x} y={top + index * NAME_LINE_HEIGHT} dy="0.355em">
+              {line.trimEnd()}
+              {/* Between words for screen readers, without moving the line. */}
+              {line.endsWith(" ") && <tspan fontSize={0}> </tspan>}
+            </tspan>
+          ))}
+        </text>
+      )
+    },
+    [chartWidth, rowCount, formatTick]
+  )
   return (
     <YAxis
       tickLine={false}
@@ -348,31 +402,73 @@ function SideNames({ rowCount, formatTick }: { rowCount: number; formatTick: (ti
       type="category"
       dataKey="category"
       width="auto"
-      // Recharts leaves out names that have no room for one line.
-      tickFormatter={(tick: string | number) => unbroken(formatTick(tick))}
-      // A new function for a new width, so that Recharts measures the names again.
-      tick={({ x, y, height, payload, className, textAnchor, fill }: YAxisTickContentProps) => {
-        // `height` is the plot's.
-        const room = Math.floor(Number(height) / rowCount / NAME_LINE_ROOM)
-        const lines = fitName(
-          formatTick(payload.value as string | number),
-          chartWidth * MAX_NAME_SHARE,
-          Math.min(MAX_NAME_LINES, Math.max(1, room))
-        )
-        const top = Number(y) - ((lines.length - 1) / 2) * NAME_LINE_HEIGHT
-        return (
-          <text className={className} textAnchor={textAnchor} fill={fill}>
-            {lines.map((line, index) => (
-              // oxlint-disable-next-line react/no-array-index-key
-              <tspan key={index} x={x} y={top + index * NAME_LINE_HEIGHT} dy="0.355em">
-                {line.trimEnd()}
-                {/* Between words for screen readers, without moving the line. */}
-                {line.endsWith(" ") && <tspan fontSize={0}> </tspan>}
-              </tspan>
-            ))}
-          </text>
-        )
-      }}
+      // A bar without a name says nothing, so names are left out only where the rows
+      // are lower than a line. Recharts would want more room than the text takes.
+      interval={plotHeight ? Math.max(0, Math.ceil((rowCount * NAME_LINE_HEIGHT) / plotHeight) - 1) : 0}
+      tick={tick}
+    />
+  )
+}
+
+/** Between two labels on the same axis. */
+const TICK_GAP = 5
+/** Of a line or area chart, at the right. */
+const MIN_END_ROOM = 12
+/** A longer last name is left out rather than pushing the plot further in. */
+const MAX_END_ROOM = 40
+
+/**
+ * Half of a label, for one that is centered on the end of the plot. Without
+ * this room it would be cut off, or left out and others with it.
+ */
+export const roomForEnd = (text: string) => Math.ceil(textWidth(text) / 2) + 3
+
+/** The right margin of a chart whose last category is at the very end of the plot. */
+export const roomForLastName = (text: string) => Math.min(MAX_END_ROOM, Math.max(MIN_END_ROOM, roomForEnd(text)))
+
+/**
+ * The category names below the plot. Where they don't all fit, only every
+ * second or third one is drawn, so that they stay evenly spaced.
+ */
+function BottomNames({
+  rowCount,
+  banded,
+  firstTick,
+  formatTick,
+}: {
+  rowCount: number
+  /** Each name is below the middle of its share of the plot, rather than the first and last at its ends. */
+  banded: boolean
+  firstTick: string | number
+  formatTick: (tick: string | number) => string
+}) {
+  const plot = usePlotArea()
+  // The first name is always drawn. If it is longer than the room at its left, it
+  // moves to the right, and the names keep that much more distance.
+  const center = plot ? plot.x + (banded || rowCount === 1 ? plot.width / rowCount / 2 : 0) : Infinity
+  const shift = Math.max(0, roomForEnd(formatTick(firstTick)) - center)
+  // Stable for the same reason as in `SideNames`.
+  const tick = React.useCallback(
+    ({ x, y, width, index, payload, className, textAnchor, verticalAnchor, fill }: XAxisTickContentProps) => (
+      <Text
+        x={Number(x) + (index === 0 ? shift : 0)}
+        {...{ y, width, className, textAnchor, verticalAnchor, fill }}
+      >
+        {formatTick(payload.value as string | number)}
+      </Text>
+    ),
+    [shift, formatTick]
+  )
+  return (
+    <XAxis
+      tickLine={false}
+      axisLine={false}
+      dataKey="category"
+      interval="equidistantPreserveStart"
+      minTickGap={TICK_GAP + shift}
+      tickMargin={8}
+      tickFormatter={formatTick}
+      tick={shift === 0 || tick}
     />
   )
 }
@@ -380,7 +476,9 @@ function SideNames({ rowCount, formatTick }: { rowCount: number; formatTick: (ti
 /** Grid lines across the value axis, and two bare axes. */
 export function ChartAxes({
   horizontal = false,
+  banded = false,
   rowCount,
+  firstTick,
   valueTicks,
   hasValues,
   roomBelow = 0,
@@ -389,7 +487,11 @@ export function ChartAxes({
 }: {
   /** Categories on the Y axis. */
   horizontal?: boolean
+  /** Each category has a share of the axis, for its bars. */
+  banded?: boolean
   rowCount: number
+  /** The first row's tick on the category axis. */
+  firstTick: string | number
   /** Ticks of the value axis. The first and last are its ends. */
   valueTicks: readonly number[]
   /** Whether the rows have any number to draw. */
@@ -428,8 +530,9 @@ export function ChartAxes({
       <XAxis
         {...value}
         padding={{ left: roomBelow }}
-        // Where labels don't fit, leave out every second one, rather than any that collide.
-        interval="equidistantPreserveStart"
+        // Where labels don't fit, leave out every second one, rather than any that
+        // collide. Counted from the end, because that is how far the scale goes.
+        interval="equidistantPreserveEnd"
         tickFormatter={(tick: number) => unbroken(formatValue(tick))}
       />
     </>
@@ -437,15 +540,68 @@ export function ChartAxes({
     <>
       <g ref={marker} />
       <CartesianGrid vertical={false} horizontalCoordinatesGenerator={({ yAxis }) => linesOn(yAxis)} />
-      <XAxis
-        {...bare}
-        dataKey="category"
-        interval="preserveStartEnd"
-        tickMargin={8}
-        tickFormatter={formatTick}
-      />
+      <BottomNames rowCount={rowCount} banded={banded} firstTick={firstTick} formatTick={formatTick} />
       <YAxis key={fontLoads} {...value} padding={{ bottom: roomBelow }} width="auto" />
     </>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Value labels                                                        */
+/* ------------------------------------------------------------------ */
+
+/** The part of a category's share of the axis that stays empty on each side of its bars. */
+const BAND_PADDING = 0.1
+const BAR_GAP = 4
+/** Spacing of the bars, for the chart. `barDistance` relies on it. */
+export const barSpacing = { barGap: BAR_GAP, barCategoryGap: `${BAND_PADDING * 100}%` } as const
+
+/** From the middle of a bar to that of the next one, where each category has `bars` of them side by side. */
+function barDistance(plotLength: number, rowCount: number, bars: number) {
+  const band = plotLength / rowCount
+  if (bars === 1) return band
+  const room = band * (1 - 2 * BAND_PADDING)
+  // Recharts draws whole pixels.
+  const size = Math.floor((room - (bars - 1) * BAR_GAP) / bars)
+  return size > 0 ? size + BAR_GAP : room / bars
+}
+
+const VALUE_LABEL_HEIGHT = 14
+
+/**
+ * The value at the end of each bar of a series. All labels of a chart are drawn
+ * or none: a label that only shows where the next bar happens to be shorter
+ * looks like missing data. So whether they fit depends on the widest one and
+ * the distance between bars, not on the bars' lengths.
+ */
+export function ValueLabels({
+  horizontal,
+  rowCount,
+  bars,
+  widest,
+  text,
+}: {
+  horizontal: boolean
+  rowCount: number
+  /** How many bars each category has side by side. */
+  bars: number
+  /** Width of the chart's widest label. */
+  widest: number
+  text: (row: ChartRow) => string | undefined
+}) {
+  const plot = usePlotArea()
+  if (!plot) return null
+  const distance = barDistance(horizontal ? plot.height : plot.width, rowCount, bars)
+  if (distance < (horizontal ? VALUE_LABEL_HEIGHT : widest + BAR_GAP)) return null
+  return (
+    <LabelList
+      dataKey={text}
+      position={horizontal ? "right" : "top"}
+      offset={horizontal ? 8 : 6}
+      className="fill-foreground"
+      fontSize={12}
+      stroke="none"
+    />
   )
 }
 
