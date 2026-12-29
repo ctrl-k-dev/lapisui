@@ -88,6 +88,8 @@ function MessageScrollerButton({
   render,
   variant = "secondary",
   size = "icon-sm",
+  onClick,
+  onMouseDown,
   ...props
 }: React.ComponentProps<typeof MessageScrollerPrimitive.Button> &
   Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
@@ -103,6 +105,22 @@ function MessageScrollerButton({
         className
       )}
       render={render ?? <Button variant={variant} size={size} />}
+      onMouseDown={(event) => {
+        onMouseDown?.(event)
+        // A mouse click leaves focus where it was, such as the composer.
+        event.preventDefault()
+      }}
+      onClick={(event) => {
+        onClick?.(event)
+        // The primitive blurs the button and makes it inert after the jump.
+        // Hand its focus to the viewport so Tab continues from the transcript.
+        if (!event.defaultPrevented && event.currentTarget.matches(":focus")) {
+          event.currentTarget
+            .closest("[data-slot=message-scroller]")
+            ?.querySelector<HTMLElement>("[data-slot=message-scroller-viewport]")
+            ?.focus({ preventScroll: true })
+        }
+      }}
       {...props}
     >
       {children ?? (
