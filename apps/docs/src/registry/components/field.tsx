@@ -198,7 +198,7 @@ export const fieldDoc = defineComponent({
   ],
   usage: [
     "Wrap every form control in a `Field`, and stack several Fields in a `FieldGroup`.",
-    "Connect `FieldLabel` to the control with `htmlFor` and `id`.",
+    "Connect `FieldLabel` to the control with `htmlFor` and `id`. On a `Slider` the `id` lands on the thumb's input, so this works there too.",
     "For errors, set `data-invalid` on Field and `aria-invalid` on the control, then render `FieldError`.",
     "Use `orientation=\"horizontal\"` for switches and checkboxes, and `responsive` to switch to horizontal at wider container widths.",
     "Use `FieldSet` with `FieldLegend` to group related checkboxes or radios. `variant=\"label\"` sizes the legend like a FieldLabel.",
