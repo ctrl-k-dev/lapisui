@@ -65,8 +65,16 @@ const CONTROLS = new Set([
   "InputGroupTextarea",
   "Checkbox",
   "Switch",
+  "RadioGroupItem",
+  "ComboboxInput",
+  "ComboboxChipsInput",
 ])
 const LABELS = new Set(["Label", "FieldLabel", "label"])
+/** Components that render a button; rendering one as a link gives it role="button". */
+const LINK_UNSAFE_BUTTONS = new Set(["Button", "InputGroupButton"])
+const LINK_ELEMENTS = /^(a|(Nav|Next|Router)?Link)$/
+/** Named by a child label part or an aria attribute; a wrapping label or htmlFor doesn't reach them. */
+const VALUE_LABELS: Record<string, string> = { Progress: "ProgressLabel", Meter: "MeterLabel" }
 const COLLAPSIBLE_TRIGGERS = new Set(["CollapsibleTrigger"])
 const OVERLAY_CONTENT = new Set([
   "DialogContent",
@@ -345,6 +353,9 @@ export function runChecks(filename: string, code: string, context: CheckContext)
     }
     return undefined
   }
+  /** An `aria-label` or `aria-labelledby` that can name something: an empty string does not. */
+  const hasAriaName = (attrs: Map<string, Node>) =>
+    ["aria-label", "aria-labelledby"].some((key) => attrs.has(key) && literal(attrs.get(key))?.trim() !== "")
   const meaningfulChildren = (el: Node) =>
     (el.children as Node[]).filter(
       (child) =>
@@ -478,6 +489,35 @@ export function runChecks(filename: string, code: string, context: CheckContext)
     return icons
   }
 
+  /** A `span`/`div` around nothing but icons, which names a button no better than the icon does. */
+  const isIconWrapper = (node: Node): boolean => {
+    if (node.type !== "JSXElement" || !/^(span|div)$/.test(elementName(node) ?? "")) return false
+    const { map, spread } = attributes(node)
+    if (spread || hasAriaName(map) || map.has("title") || map.has("dangerouslySetInnerHTML")) return false
+    const kids = meaningfulChildren(node)
+    const icons = directIcons(node)
+    return (
+      kids.length > 0 &&
+      kids.every((kid) => isIconWrapper(kid) || icons.some((icon) => icon.start >= kid.start && icon.end <= kid.end))
+    )
+  }
+  /** The tag or component name of a `render={<X />}` link, if that is what `render` holds. */
+  const renderedLink = (node: Node | undefined): string | undefined => {
+    if (!node) return undefined
+    if (node.type === "JSXExpressionContainer") return renderedLink(node.expression as Node)
+    if (node.type === "LogicalExpression") return renderedLink(node.right as Node)
+    if (node.type === "ConditionalExpression")
+      return renderedLink(node.consequent as Node) ?? renderedLink(node.alternate as Node)
+    const name = node.type === "JSXElement" ? elementName(node) : undefined
+    return name && LINK_ELEMENTS.test(name) ? name : undefined
+  }
+  /** `[a, b]` written out: a range slider, whose thumbs Slider names "Minimum"/"Maximum". */
+  const isRangeValue = (attr: Node | undefined) => {
+    const value = attr?.value as Node | null | undefined
+    const expression = value?.type === "JSXExpressionContainer" ? (value.expression as Node) : undefined
+    return expression?.type === "ArrayExpression" && (expression.elements as unknown[]).length > 1
+  }
+
   /* Element rules ----------------------------------------------------------- */
 
   for (const { el, ancestors } of elements) {
@@ -490,7 +530,7 @@ export function runChecks(filename: string, code: string, context: CheckContext)
       report(attrs.get("asChild")!, {
         ruleId: "composition/no-as-child",
         message: `\`asChild\` on <${local}> is Radix API. Lapis parts are Base UI and take a \`render\` prop.`,
-        suggestion: `<${local} render={<Button />}>…</${local}> (for a link: render={<a href="…" />} plus nativeButton={false} on buttons)`,
+        suggestion: `<${local} render={<Button />}>…</${local}> (for a link styled as a button: <a href="…" className={buttonVariants()}>)`,
       })
     }
 
@@ -537,7 +577,7 @@ export function runChecks(filename: string, code: string, context: CheckContext)
     if (!isLapis(el, name)) continue
 
     const title = OVERLAY_TITLES[name]
-    if (title && !spread && !attrs.has("aria-label") && !attrs.has("aria-labelledby") && !isPassThrough(el)) {
+    if (title && !spread && !hasAriaName(attrs) && !isPassThrough(el)) {
       if (!descendants(el, (child) => canonical(child) === title)) {
         report(opening, {
           ruleId: "composition/overlay-title",
@@ -559,18 +599,31 @@ export function runChecks(filename: string, code: string, context: CheckContext)
       }
     }
 
+    if (LINK_UNSAFE_BUTTONS.has(name)) {
+      const render = attrs.get("render")
+      const link = renderedLink(render?.value as Node | undefined)
+      if (link) {
+        report(render!, {
+          ruleId: "accessibility/link-not-button",
+          message: `<${local} render={<${link} />}> gives the link role="button".`,
+          suggestion: `<${link} ${link === "a" ? "href" : "to"}="…" className={buttonVariants()}>…</${link}> (pass variant and size to buttonVariants)`,
+        })
+      }
+    }
+
     if (ICON_BUTTONS.has(name)) {
       const kids = meaningfulChildren(el)
       const icons = directIcons(el)
-      const named = spread || attrs.has("aria-label") || attrs.has("aria-labelledby") || attrs.has("title")
+      const wrappers = kids.filter(isIconWrapper)
+      const named = spread || hasAriaName(attrs) || attrs.has("title")
       const hasText = kids.some(
         (kid) =>
           kid.type === "JSXText" ||
           (kid.type === "JSXExpressionContainer" && !icons.some((icon) => icon.start >= kid.start && icon.end <= kid.end)) ||
-          (kid.type === "JSXElement" && !icons.includes(kid))
+          (kid.type === "JSXElement" && !icons.includes(kid) && !wrappers.includes(kid))
       )
       const size = literal(attrs.get("size"))
-      if (!named && !hasText && (icons.length > 0 || size?.startsWith("icon"))) {
+      if (!named && !hasText && (icons.length > 0 || wrappers.length > 0 || size?.startsWith("icon"))) {
         report(opening, {
           ruleId: "accessibility/icon-button-label",
           message: `Icon-only <${local}> has no accessible name.`,
@@ -605,11 +658,18 @@ export function runChecks(filename: string, code: string, context: CheckContext)
       }
     }
 
-    if (CONTROLS.has(name) && !spread && !attrs.has("aria-label") && !attrs.has("aria-labelledby") && literal(attrs.get("type")) !== "hidden") {
+    if (CONTROLS.has(name) && !spread && !hasAriaName(attrs) && literal(attrs.get("type")) !== "hidden") {
       const id = attrs.get("id")
       const idValue = literal(id)
       const wrapped = nearest(ancestors, LABELS) !== undefined
-      const linked = idValue ? labelTargets.has(idValue) : id !== undefined && dynamicLabelTarget
+      let linked = idValue ? labelTargets.has(idValue) : id !== undefined && dynamicLabelTarget
+      // `<Combobox id>` hands its id to the input.
+      if (!linked && name === "ComboboxInput") {
+        const root = [...ancestors].reverse().find((a) => canonical(a) === "Combobox")
+        const rootId = root && attributes(root).map.get("id")
+        const rootValue = literal(rootId)
+        linked = rootValue ? labelTargets.has(rootValue) : rootId !== undefined && dynamicLabelTarget
+      }
       if (!wrapped && !linked) {
         const field = [...ancestors].reverse().find((a) => canonical(a) === "Field")
         const fieldHasLabel = field && descendants(field, (child) => LABELS.has(canonical(child) ?? ""))
@@ -620,6 +680,42 @@ export function runChecks(filename: string, code: string, context: CheckContext)
             ? `<${local}> sits in a Field with a label, but the label isn't linked to it (Field is a layout wrapper).`
             : `<${local}> has no label: no FieldLabel/Label linked by htmlFor, no wrapping label, no aria-label.`,
           suggestion: `<FieldLabel htmlFor="email">Email</FieldLabel>\n<${local} id="email" />  (or aria-label="…" when there is no visible label)`,
+        })
+      }
+    }
+
+    if (!spread && !hasAriaName(attrs)) {
+      let missing: string | undefined
+      const labelPart = VALUE_LABELS[name]
+      if (labelPart) {
+        // Expressions and components of the app's own may render the label.
+        const mayLabel =
+          meaningfulChildren(el).some((child) => child.type === "JSXExpressionContainer") ||
+          descendants(el, (child) => {
+            const local = elementName(child)
+            return canonical(child) === labelPart || !local || (/^[A-Z]/.test(local) && !isLapis(child, canonical(child)))
+          })
+        if (!mayLabel && !attrs.has("title")) missing = `<${labelPart}>…</${labelPart}> inside, or aria-label="…"`
+      } else if (name === "RadioGroup") {
+        const inLegend = [el, ...ancestors].some(
+          (a) =>
+            /^(FieldSet|fieldset|RadioGroup)$/.test(canonical(a) ?? "") &&
+            descendants(a, (child) => /^(FieldLegend|legend)$/.test(canonical(child) ?? ""))
+        )
+        if (!inLegend) missing = `aria-labelledby={labelId} or aria-label="…", or a FieldSet with a FieldLegend around it`
+      } else if (name === "Slider") {
+        const named =
+          attrs.has("getAriaLabel") ||
+          isRangeValue(attrs.get("value")) ||
+          isRangeValue(attrs.get("defaultValue")) ||
+          nearest(ancestors, LABELS) !== undefined
+        if (!named) missing = `aria-label="Volume" or aria-labelledby={labelId}`
+      }
+      if (missing) {
+        report(opening, {
+          ruleId: "accessibility/widget-name",
+          message: `<${local}> has no accessible name.`,
+          suggestion: missing,
         })
       }
     }

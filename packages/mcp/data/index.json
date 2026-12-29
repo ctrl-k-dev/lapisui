@@ -17,7 +17,7 @@
    "@ctrl-k/lapis-react/components/* and @ctrl-k/lapis/components/* (shadcn CLI paths only)",
    "@/components/ui/* (vendored shadcn copies)"
   ],
-  "primitives": "Base UI: compose with the `render` prop (render={<a href=\"/\" />}), never `asChild`.",
+  "primitives": "Base UI: compose with the `render` prop (render={<Button />}), never `asChild`.",
   "icons": "lucide-react. Inside Button, icons take data-icon=\"inline-start\" | \"inline-end\" and no size classes.",
   "forms": "TanStack Form via useForm from @ctrl-k/lapis; layout with FieldGroup + Field + FieldLabel.",
   "lint": "Apps lint with oxlint + @ctrl-k/lapis-oxlint-config (see /guides/linting).",
@@ -1286,6 +1286,7 @@
      "Confidence is text plus an icon (\"Low confidence\" with an alert icon); the icon is `aria-hidden`. Colour is never the only signal.",
      "With `explainer`, the AI label is a button named \"<label>, show explanation\" that opens a Popover on click or Enter, not on hover.",
      "The wrapper sets `data-ai-generated` while the value came from AI, for styling, analytics and review steps.",
+     "State changes are announced in a `role=\"status\"` region (\"Suggested by AI, checked\", \"Edited by you\"). The starting state is not.",
      "Buttons are `type=\"button\"`, so they never submit the surrounding form."
     ],
     "notes": [
@@ -1293,7 +1294,8 @@
      "WCAG 2.4.6 Headings and Labels / 4.1.2 Name, Role, Value: the field name is part of every button's accessible name.",
      "WCAG 3.3.4 Error Prevention: AI values are marked for review, and the original suggestion can always be restored.",
      "Windows High Contrast / forced colors: the 2px gradient edge falls back to `CanvasText`.",
-     "The meta row is not a live region. Changing between states moves no focus; after Revert focus stays on the button's position in the row."
+     "WCAG 2.4.3 Focus Order: Confirm and Revert disappear when pressed, so focus moves to the meta row they were in; the next Tab continues from there. Typing in the field never moves focus.",
+     "WCAG 4.1.3 Status Messages: confirming, editing and reverting are announced."
     ]
    },
    "props": [
@@ -1740,7 +1742,8 @@
     "Render the trigger with `render={<Button />}` instead of nesting a button inside it.",
     "Use the default action variant for reversible confirmations (\"Publish\") and `variant=\"destructive\"` only when data is lost.",
     "For high-impact deletions, list what will be lost so users can judge the consequence before confirming.",
-    "`AlertDialogAction` doesn't close the dialog by itself. For async work, control `open`, show a Spinner in the action while pending, and close when the request finishes."
+    "`AlertDialogAction` doesn't close the dialog by itself. For async work, control `open`, show a Spinner in the action while pending, and close when the request succeeds. If it fails, clear the pending state so the user can retry or cancel.",
+    "Give an action that is disabled while pending `focusableWhenDisabled`. Without it the browser drops focus from the disabled button, and Tab can reach the page behind the dialog."
    ],
    "anatomy": [
     {
@@ -1792,7 +1795,7 @@
      },
      {
       "key": "Escape",
-      "action": "Closes the dialog, the same as Cancel."
+      "action": "Closes the dialog, the same as Cancel. In the Async action scenario it does nothing while the request runs."
      }
     ],
     "aria": [
@@ -1802,10 +1805,10 @@
      "Content outside the dialog is made inert, so screen readers can't reach it while it is open."
     ],
     "notes": [
-     "WCAG 2.4.3 Focus Order: focus stays inside the dialog and returns to the trigger on close. Don't unmount the trigger as part of the action, or focus has nowhere to go back to.",
+     "WCAG 2.4.3 Focus Order: focus stays inside the dialog and returns to the trigger on close. Set `focusableWhenDisabled` on an action you disable while it runs, so it keeps focus. Don't unmount the trigger as part of the action, or focus has nowhere to go back to.",
      "WCAG 3.3.4 Error Prevention: use an alert dialog to confirm deletions and other irreversible actions, and say what will be lost.",
-     "WCAG 2.1.2 No Keyboard Trap: Escape and Cancel always provide a way out.",
-     "WCAG 4.1.3 Status Messages: while an async action runs, disable both buttons and change the action label (\"Deleting…\"), so the state isn't conveyed by the spinner alone.",
+     "WCAG 2.1.2 No Keyboard Trap: Escape and Cancel provide a way out. If you block them while a request runs, unblock them when it succeeds or fails.",
+     "WCAG 4.1.3 Status Messages: while an async action runs, disable both buttons and change the action label (\"Deleting…\"), so the state isn't conveyed by the spinner alone. Hide the Spinner with `aria-hidden`, or the button is named \"Loading Deleting…\".",
      "Keep the description short. Screen readers announce it along with the title when the dialog opens."
     ]
    },
@@ -1936,7 +1939,7 @@
        "propType": "—"
       }
      ],
-     "code": "import { useState } from \"react\"\nimport { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, Button, Spinner } from \"@ctrl-k/lapis\"\n\nconst [open, setOpen] = useState(false)\nconst [pending, setPending] = useState(false)\n\nasync function handleDelete() {\n  setPending(true)\n  await deleteBranch() // ~1500ms\n  setPending(false)\n  setOpen(false)\n}\n\n<AlertDialog\n  open={open}\n  onOpenChange={(next) => !pending && setOpen(next)}\n>\n  <AlertDialogTrigger render={<Button variant=\"outline\" />}>Delete branch</AlertDialogTrigger>\n  <AlertDialogContent>\n    <AlertDialogHeader>\n      <AlertDialogTitle>Delete the feature/tokens branch?</AlertDialogTitle>\n      <AlertDialogDescription>\n        The branch is deleted on the server. Open pull requests from it will be closed.\n      </AlertDialogDescription>\n    </AlertDialogHeader>\n    <AlertDialogFooter>\n      <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>\n      <AlertDialogAction\n        variant=\"destructive\"\n        disabled={pending}\n        onClick={handleDelete}\n      >\n        {pending && <Spinner data-icon=\"inline-start\" />}\n        {pending ? \"Deleting…\" : \"Delete branch\"}\n      </AlertDialogAction>\n    </AlertDialogFooter>\n  </AlertDialogContent>\n</AlertDialog>"
+     "code": "import { useState } from \"react\"\nimport { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, Button, Spinner } from \"@ctrl-k/lapis\"\n\nconst [open, setOpen] = useState(false)\nconst [pending, setPending] = useState(false)\n\nasync function handleDelete() {\n  setPending(true)\n  try {\n    await deleteBranch() // ~1500ms\n    setOpen(false)\n  } finally {\n    setPending(false)\n  }\n}\n\n<AlertDialog\n  open={open}\n  onOpenChange={(next) => !pending && setOpen(next)}\n>\n  <AlertDialogTrigger render={<Button variant=\"outline\" />}>Delete branch</AlertDialogTrigger>\n  <AlertDialogContent>\n    <AlertDialogHeader>\n      <AlertDialogTitle>Delete the feature/tokens branch?</AlertDialogTitle>\n      <AlertDialogDescription>\n        The branch is deleted on the server. Open pull requests from it will be closed.\n      </AlertDialogDescription>\n    </AlertDialogHeader>\n    <AlertDialogFooter>\n      <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>\n      <AlertDialogAction\n        variant=\"destructive\"\n        disabled={pending}\n        focusableWhenDisabled\n        onClick={handleDelete}\n      >\n        {pending && <Spinner data-icon=\"inline-start\" aria-hidden=\"true\" />}\n        {pending ? \"Deleting…\" : \"Delete branch\"}\n      </AlertDialogAction>\n    </AlertDialogFooter>\n  </AlertDialogContent>\n</AlertDialog>"
     }
    ]
   },
@@ -1975,6 +1978,7 @@
     "Wire `state` to the real upload status rather than adding your own spinner. `uploading` and `processing` shimmer the title automatically.",
     "Write the state in `AttachmentDescription` as well (\"Uploading… 60%\", \"Upload failed. File is over 20 MB.\"). The shimmer and the border colour are visual only.",
     "Name every icon action after its file: \"Remove q3-report.pdf\", \"Download q3-report.pdf\". Several \"Remove\" buttons in a row are indistinguishable to a screen reader.",
+    "When a file is removed, move focus to the next file's Remove button, or the previous one, or the group when none are left.",
     "Lay out several attachments with `AttachmentGroup`, a horizontally scrolling row. Give it `role=\"group\"` and an `aria-label` when it has more than one item.",
     "Use `AttachmentTrigger` to make the whole card open a preview. It covers the card, so give it an `aria-label`; `AttachmentActions` stay clickable above it.",
     "Say before sending where a file goes (\"This file will be sent to the model\"), in an `AiNotice` or the composer hint."
@@ -2002,7 +2006,7 @@
     },
     {
      "name": "AttachmentDescription",
-     "description": "Type, size or state as text."
+     "description": "Type, size or state as text. Wraps instead of truncating, so errors stay readable."
     },
     {
      "name": "AttachmentActions / AttachmentAction",
@@ -2017,7 +2021,11 @@
     "keyboard": [
      {
       "key": "Tab",
-      "action": "Moves to the `AttachmentTrigger` (if any), then to each action. The card itself is not focusable. In an overflowing `AttachmentGroup`, tabbing to an off-screen action scrolls it into view."
+      "action": "Moves to the `AttachmentTrigger` (if any), then to each action. The card itself is not focusable. An overflowing `AttachmentGroup` is a tab stop too, and tabbing to an off-screen action scrolls it into view."
+     },
+     {
+      "key": "ArrowLeft / ArrowRight",
+      "action": "Scrolls an overflowing `AttachmentGroup` when it has focus."
      },
      {
       "key": "Enter / Space",
@@ -2026,6 +2034,7 @@
     ],
     "aria": [
      "All parts are plain `<div>`/`<span>` elements; the card is read as its title and description.",
+     "While `AttachmentGroup` overflows it has `tabindex=\"0\"` and `role=\"region\"` with the name \"Attachments\". Your own `role` and `aria-label` replace these.",
      "Upload state is exposed only through `data-state` and visual styles, so the description must say it in words. Announce completion or failure of a whole batch through a `role=\"status\"` (e.g. the chat's `ChatStatus` `message`) rather than making every card live.",
      "`AttachmentAction` is a Lapis Button; icon-only actions need an `aria-label` that includes the file name.",
      "`AttachmentTrigger` is a native `<button>` stretched over the card. Name it after the action and file (\"Preview revenue-chart.png\").",
@@ -2034,6 +2043,7 @@
     "notes": [
      "WCAG 1.4.1 Use of Color: the error border and the shimmer support the text, they don't replace it.",
      "WCAG 2.2.2 Pause, Stop, Hide: the title shimmer is static under `prefers-reduced-motion: reduce`.",
+     "WCAG 2.4.3 Focus Order: removing a file unmounts the focused button. Move focus yourself, or it falls back to the top of the page.",
      "WCAG 2.4.6 Headings and Labels / 2.4.9 Link Purpose: unique action names per file (\"Remove dashboard.png\").",
      "WCAG 2.1.1 Keyboard: provide an attach button (`PromptInputAttachButton`) as well as drag and drop.",
      "WCAG 3.3.1 Error Identification: an `error` attachment says what failed and what to do (\"File is over 20 MB\")."
@@ -2129,7 +2139,7 @@
     {
      "id": "group",
      "name": "Group in a composer",
-     "description": "Several files in an `AttachmentGroup`: one done, one uploading, one failed with Retry. Remove buttons are named after their file.",
+     "description": "Several files in an `AttachmentGroup`: one done, one uploading, one failed with Retry. Remove buttons are named after their file, and removing one moves focus to its neighbour.",
      "controls": [
       {
        "name": "groupSize",
@@ -2145,7 +2155,7 @@
        "propType": "\"default\" | \"sm\" | \"xs\""
       }
      ],
-     "code": "import { FileTextIcon, RotateCwIcon, XIcon } from \"lucide-react\"\nimport { Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription, AttachmentGroup, AttachmentMedia, AttachmentTitle } from \"@ctrl-k/lapis\"\n\n<AttachmentGroup role=\"group\" aria-label=\"Attachments\">\n  {files.map((file) => (\n    <Attachment key={file.name} size=\"sm\" state={file.state}>\n      <AttachmentMedia>\n        <FileTextIcon aria-hidden=\"true\" />\n      </AttachmentMedia>\n      <AttachmentContent>\n        <AttachmentTitle>{file.name}</AttachmentTitle>\n        {/* \"Uploading… 40%\", \"Upload failed. Try again.\" */}\n        <AttachmentDescription>{file.detail}</AttachmentDescription>\n      </AttachmentContent>\n      <AttachmentActions>\n        {file.state === \"error\" && (\n          <AttachmentAction aria-label={`Retry ${file.name}`} onClick={() => retry(file)}>\n            <RotateCwIcon />\n          </AttachmentAction>\n        )}\n        <AttachmentAction aria-label={`Remove ${file.name}`} onClick={() => remove(file)}>\n          <XIcon />\n        </AttachmentAction>\n      </AttachmentActions>\n    </Attachment>\n  ))}\n</AttachmentGroup>"
+     "code": "import { useRef } from \"react\"\nimport { FileTextIcon, RotateCwIcon, XIcon } from \"lucide-react\"\nimport { Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription, AttachmentGroup, AttachmentMedia, AttachmentTitle } from \"@ctrl-k/lapis\"\n\nconst groupRef = useRef<HTMLDivElement>(null)\n\nfunction remove(index: number) {\n  // Move focus before the focused button unmounts: next file, previous file, then the group.\n  const buttons = groupRef.current?.querySelectorAll<HTMLElement>(\"[data-remove]\")\n  const target = buttons?.[index + 1] ?? buttons?.[index - 1] ?? groupRef.current\n  target?.focus()\n  setFiles((all) => all.filter((_, i) => i !== index))\n}\n\n<AttachmentGroup ref={groupRef} tabIndex={-1} role=\"group\" aria-label=\"Attachments\">\n  {files.map((file, index) => (\n    <Attachment key={file.name} size=\"sm\" state={file.state}>\n      <AttachmentMedia>\n        <FileTextIcon aria-hidden=\"true\" />\n      </AttachmentMedia>\n      <AttachmentContent>\n        <AttachmentTitle>{file.name}</AttachmentTitle>\n        {/* \"Uploading… 40%\", \"Upload failed. Try again.\" */}\n        <AttachmentDescription>{file.detail}</AttachmentDescription>\n      </AttachmentContent>\n      <AttachmentActions>\n        {file.state === \"error\" && (\n          <AttachmentAction aria-label={`Retry ${file.name}`} onClick={() => retry(file)}>\n            <RotateCwIcon />\n          </AttachmentAction>\n        )}\n        <AttachmentAction data-remove aria-label={`Remove ${file.name}`} onClick={() => remove(index)}>\n          <XIcon />\n        </AttachmentAction>\n      </AttachmentActions>\n    </Attachment>\n  ))}\n</AttachmentGroup>"
     },
     {
      "id": "image",
@@ -4031,7 +4041,7 @@
        "propType": "—"
       }
      ],
-     "code": "import { Button, Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Field, FieldGroup, FieldLabel, Input } from \"@ctrl-k/lapis\"\n\n<Card className=\"w-full max-w-sm\">\n  <CardHeader>\n    <CardTitle>Sign in</CardTitle>\n    <CardDescription>Enter your email to sign in to your account.</CardDescription>\n    <CardAction><Button variant=\"link\">Sign up</Button></CardAction>\n  </CardHeader>\n  <CardContent>\n    <form id=\"login-form\">\n      <FieldGroup>\n        <Field>\n          <FieldLabel htmlFor=\"email\">Email</FieldLabel>\n          <Input id=\"email\" type=\"email\" placeholder=\"m@example.com\" required />\n        </Field>\n        <Field>\n          <FieldLabel htmlFor=\"password\">Password</FieldLabel>\n          <Input id=\"password\" type=\"password\" required />\n        </Field>\n      </FieldGroup>\n    </form>\n  </CardContent>\n  <CardFooter className=\"flex-col gap-2\">\n    <Button type=\"submit\" form=\"login-form\" className=\"w-full\">Sign in</Button>\n    <Button variant=\"outline\" className=\"w-full\">Sign in with SSO</Button>\n  </CardFooter>\n</Card>"
+     "code": "import { Button, Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Field, FieldGroup, FieldLabel, Input } from \"@ctrl-k/lapis\"\n\n<Card className=\"w-full max-w-sm\">\n  <CardHeader>\n    <CardTitle>Sign in</CardTitle>\n    <CardDescription>Enter your email to sign in to your account.</CardDescription>\n    <CardAction><Button variant=\"link\">Sign up</Button></CardAction>\n  </CardHeader>\n  <CardContent>\n    <form id=\"login-form\">\n      <FieldGroup>\n        <Field>\n          <FieldLabel htmlFor=\"email\">Email</FieldLabel>\n          <Input id=\"email\" type=\"email\" autoComplete=\"email\" placeholder=\"m@example.com\" required />\n        </Field>\n        <Field>\n          <FieldLabel htmlFor=\"password\">Password</FieldLabel>\n          <Input id=\"password\" type=\"password\" autoComplete=\"current-password\" required />\n        </Field>\n      </FieldGroup>\n    </form>\n  </CardContent>\n  <CardFooter className=\"flex-col gap-2\">\n    <Button type=\"submit\" form=\"login-form\" className=\"w-full\">Sign in</Button>\n    <Button variant=\"outline\" className=\"w-full\">Sign in with SSO</Button>\n  </CardFooter>\n</Card>"
     },
     {
      "id": "stat",
@@ -4121,12 +4131,13 @@
     "`ChartContainer` needs a height. Set it with `className` (for example `h-64 w-full`); otherwise it falls back to `aspect-video`.",
     "Pick the form from the data's job: bars for comparing amounts, lines for change over time, stacked areas for a total split into parts, donuts only for part-to-whole with six or fewer slices.",
     "Keep marks thin and chrome quiet: horizontal grid lines only, no dashed rules, bars capped with `maxBarSize`, lines 2px. Label values selectively, never on every point.",
-    "Always pair a chart with a text alternative: a caption that states the takeaway, plus the numbers in a Table or list for anyone who cannot read the graphic."
+    "Always pair a chart with a text alternative: a caption that states the takeaway, plus the numbers in a Table or list for anyone who cannot read the graphic.",
+    "Name every chart: pass `aria-label`, or `aria-labelledby` with the id of a visible title, to `ChartContainer`."
    ],
    "anatomy": [
     {
      "name": "ChartContainer",
-     "description": "Root `div` with `data-slot=\"chart\"`. Injects config colors as CSS variables and renders a Recharts `ResponsiveContainer`."
+     "description": "Root `div` with `data-slot=\"chart\"`. Injects config colors as CSS variables and renders a Recharts `ResponsiveContainer`. Passes `aria-label` and `aria-labelledby` on to the chart surface inside."
     },
     {
      "name": "ChartConfig",
@@ -4157,14 +4168,20 @@
     "keyboard": [
      {
       "key": "Tab",
-      "action": "Moves focus to the chart surface (Recharts' `accessibilityLayer`, on by default in Recharts 3)."
+      "action": "Moves focus to the chart surface (Recharts' `accessibilityLayer`, on by default in Recharts 3), which shows a focus outline."
      },
      {
       "key": "ArrowLeft / ArrowRight",
-      "action": "With the chart focused, moves the tooltip to the previous or next data point."
+      "action": "With the chart focused, moves the tooltip to the previous or next data point. Recharts does not do this for pie charts, so label their slices directly."
+     },
+     {
+      "key": "Escape",
+      "action": "Hides the tooltip. Focus stays on the chart."
      }
     ],
     "aria": [
+     "The focusable chart surface has `role=\"application\"` and needs a name. Pass `aria-label` or `aria-labelledby` to `ChartContainer`, which puts it on the surface. If the chart is wrapped in a component of your own, that component must pass the ARIA props on; a name set directly on the Recharts chart wins.",
+     "`Pie` adds a second tab stop that does nothing. Set `rootTabIndex={-1}` on it to remove it.",
      "Wrap each chart in a `<figure>` with a `<figcaption>` that names the chart and states the takeaway in words; the caption becomes the figure's accessible name.",
      "Recharts renders an SVG whose shapes have no roles or names. Screen readers do not read the bars, lines or slices, so the caption and an accompanying data table carry the content.",
      "`accessibilityLayer` (default `true` in the installed Recharts 3) makes the chart surface focusable and lets arrow keys step the tooltip through points. It does not expose the values to assistive technology; don't rely on it as the text alternative."
@@ -4184,7 +4201,7 @@
     {
      "name": "patterns",
      "type": "boolean",
-     "default": "false",
+     "default": "true",
      "description": "The `patterns` prop of `ChartContainer`. Fills each `Bar` with `chartPattern(key)` so series differ by texture as well as color."
     },
     {
@@ -4234,12 +4251,12 @@
        "name": "patterns",
        "label": "Patterns",
        "type": "boolean",
-       "default": false,
+       "default": true,
        "description": "The `patterns` prop of `ChartContainer`. Fills each `Bar` with `chartPattern(key)` so series differ by texture as well as color.",
        "propType": "boolean"
       }
      ],
-     "code": "import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {month: \"Jan\", new: 1240, returning: 860},\n  {month: \"Feb\", new: 1380, returning: 920},\n  {month: \"Mar\", new: 1610, returning: 1050},\n  {month: \"Apr\", new: 1470, returning: 1180},\n  {month: \"May\", new: 1820, returning: 1290},\n  {month: \"Jun\", new: 2050, returning: 1420},\n]\n\nconst chartConfig = {\n  new: { label: \"New\", color: \"var(--chart-1)\" },\n  returning: { label: \"Returning\", color: \"var(--chart-2)\" },\n} satisfies ChartConfig\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Monthly visitors, January to June</span>\n    <span className=\"text-xs text-muted-foreground\">\n      New visitors rose from 1,240 in January to 2,050 in June; returning visitors grew from 860 to 1,420.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} className=\"h-64 w-full max-w-xl\">\n    <BarChart data={data} margin={{ left: 0, right: 8 }}>\n      <CartesianGrid vertical={false} />\n      <XAxis dataKey=\"month\" tickLine={false} axisLine={false} tickMargin={8} />\n      <YAxis tickLine={false} axisLine={false} width={40} ticks={[0, 500, 1000, 1500, 2000, 2500]} />\n      <ChartTooltip cursor={false} content={<ChartTooltipContent />} />\n      <ChartLegend itemSorter={null} content={<ChartLegendContent />} />\n      <Bar dataKey=\"new\" fill=\"var(--color-new)\" radius={[4, 4, 0, 0]} maxBarSize={24} />\n      <Bar dataKey=\"returning\" fill=\"var(--color-returning)\" radius={[4, 4, 0, 0]} maxBarSize={24} />\n    </BarChart>\n  </ChartContainer>\n</figure>"
+     "code": "import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, chartPattern } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {month: \"Jan\", new: 1240, returning: 860},\n  {month: \"Feb\", new: 1380, returning: 920},\n  {month: \"Mar\", new: 1610, returning: 1050},\n  {month: \"Apr\", new: 1470, returning: 1180},\n  {month: \"May\", new: 1820, returning: 1290},\n  {month: \"Jun\", new: 2050, returning: 1420},\n]\n\nconst chartConfig = {\n  new: { label: \"New\", color: \"var(--chart-1)\" },\n  returning: { label: \"Returning\", color: \"var(--chart-2)\" },\n} satisfies ChartConfig\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Monthly visitors, January to June</span>\n    <span className=\"text-xs text-muted-foreground\">\n      New visitors rose from 1,240 in January to 2,050 in June; returning visitors grew from 860 to 1,420.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} aria-label=\"Monthly visitors, January to June\" className=\"h-64 w-full max-w-xl\" patterns>\n    <BarChart data={data} margin={{ left: 0, right: 8 }}>\n      <CartesianGrid vertical={false} />\n      <XAxis dataKey=\"month\" tickLine={false} axisLine={false} tickMargin={8} />\n      <YAxis tickLine={false} axisLine={false} width={40} ticks={[0, 500, 1000, 1500, 2000, 2500]} />\n      <ChartTooltip cursor={false} content={<ChartTooltipContent />} />\n      <ChartLegend itemSorter={null} content={<ChartLegendContent />} />\n      <Bar dataKey=\"new\" fill={chartPattern(\"new\")} radius={[4, 4, 0, 0]} maxBarSize={24} />\n      <Bar dataKey=\"returning\" fill={chartPattern(\"returning\")} radius={[4, 4, 0, 0]} maxBarSize={24} />\n    </BarChart>\n  </ChartContainer>\n  <div className=\"sr-only\">\n    <table>\n      <caption>Monthly visitors, January to June</caption>\n      <thead>\n        <tr>\n          <th scope=\"col\">Month</th>\n          <th scope=\"col\">New</th>\n          <th scope=\"col\">Returning</th>\n        </tr>\n      </thead>\n      <tbody>\n        {data.map((row) => (\n          <tr key={row.month}>\n            <th scope=\"row\">{row.month}</th>\n            <td>{row.new.toLocaleString()}</td>\n            <td>{row.returning.toLocaleString()}</td>\n          </tr>\n        ))}\n      </tbody>\n    </table>\n  </div>\n</figure>"
     },
     {
      "id": "line",
@@ -4276,7 +4293,7 @@
        "propType": "\"monotone\" | \"linear\" | \"step\" | …"
       }
      ],
-     "code": "import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, chartMarkers } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {day: \"Mon\", api: 182, search: 240, checkout: 310},\n  {day: \"Tue\", api: 176, search: 228, checkout: 296},\n  {day: \"Wed\", api: 205, search: 262, checkout: 288},\n  {day: \"Thu\", api: 191, search: 251, checkout: 342},\n  {day: \"Fri\", api: 168, search: 219, checkout: 305},\n  {day: \"Sat\", api: 152, search: 197, checkout: 271},\n  {day: \"Sun\", api: 148, search: 190, checkout: 264},\n]\n\nconst chartConfig = {\n  api: { label: \"API\", color: \"var(--chart-1)\", marker: \"circle\" },\n  search: { label: \"Search\", color: \"var(--chart-2)\", marker: \"square\" },\n  checkout: { label: \"Checkout\", color: \"var(--chart-3)\", marker: \"triangle\" },\n} satisfies ChartConfig\n\nconst dashes = { api: undefined, search: \"6 3\", checkout: \"2 3\" }\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">p95 latency by service (ms), last 7 days</span>\n    <span className=\"text-xs text-muted-foreground\">\n      Checkout is the slowest service all week (264 to 342 ms, peaking Thursday). API stays fastest at 148 to 205 ms.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} className=\"h-64 w-full max-w-xl\">\n    <LineChart data={data} margin={{ left: 0, right: 12, top: 8 }}>\n      <CartesianGrid vertical={false} />\n      <XAxis dataKey=\"day\" tickLine={false} axisLine={false} tickMargin={8} />\n      <YAxis tickLine={false} axisLine={false} width={40} />\n      <ChartTooltip content={<ChartTooltipContent indicator=\"line\" />} />\n      <ChartLegend itemSorter={null} content={<ChartLegendContent />} />\n      {([\"api\", \"search\", \"checkout\"] as const).map((key) => (\n        <Line\n          key={key}\n          dataKey={key}\n          type=\"monotone\"\n          stroke={`var(--color-${key})`}\n          strokeWidth={2}\n          strokeDasharray={dashes[key]}\n          dot={chartMarkers[chartConfig[key].marker]}\n          activeDot={chartMarkers[chartConfig[key].marker]}\n        />\n      ))}\n    </LineChart>\n  </ChartContainer>\n</figure>"
+     "code": "import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, chartMarkers } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {day: \"Mon\", api: 182, search: 240, checkout: 310},\n  {day: \"Tue\", api: 176, search: 228, checkout: 296},\n  {day: \"Wed\", api: 205, search: 262, checkout: 288},\n  {day: \"Thu\", api: 191, search: 251, checkout: 342},\n  {day: \"Fri\", api: 168, search: 219, checkout: 305},\n  {day: \"Sat\", api: 152, search: 197, checkout: 271},\n  {day: \"Sun\", api: 148, search: 190, checkout: 264},\n]\n\nconst chartConfig = {\n  api: { label: \"API\", color: \"var(--chart-1)\", marker: \"circle\" },\n  search: { label: \"Search\", color: \"var(--chart-2)\", marker: \"square\" },\n  checkout: { label: \"Checkout\", color: \"var(--chart-3)\", marker: \"triangle\" },\n} satisfies ChartConfig\n\nconst dashes = { api: undefined, search: \"6 3\", checkout: \"2 3\" }\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">p95 latency by service (ms), last 7 days</span>\n    <span className=\"text-xs text-muted-foreground\">\n      Checkout is the slowest service all week (264 to 342 ms, peaking Thursday). API stays fastest at 148 to 205 ms.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} aria-label=\"p95 latency by service (ms), last 7 days\" className=\"h-64 w-full max-w-xl\">\n    <LineChart data={data} margin={{ left: 0, right: 12, top: 8 }}>\n      <CartesianGrid vertical={false} />\n      <XAxis dataKey=\"day\" tickLine={false} axisLine={false} tickMargin={8} />\n      <YAxis tickLine={false} axisLine={false} width={40} />\n      <ChartTooltip content={<ChartTooltipContent indicator=\"line\" />} />\n      <ChartLegend itemSorter={null} content={<ChartLegendContent />} />\n      {([\"api\", \"search\", \"checkout\"] as const).map((key) => (\n        <Line\n          key={key}\n          dataKey={key}\n          type=\"monotone\"\n          stroke={`var(--color-${key})`}\n          strokeWidth={2}\n          strokeDasharray={dashes[key]}\n          dot={chartMarkers[chartConfig[key].marker]}\n          activeDot={chartMarkers[chartConfig[key].marker]}\n        />\n      ))}\n    </LineChart>\n  </ChartContainer>\n  <div className=\"sr-only\">\n    <table>\n      <caption>p95 latency by service (ms), last 7 days</caption>\n      <thead>\n        <tr>\n          <th scope=\"col\">Day</th>\n          <th scope=\"col\">API</th>\n          <th scope=\"col\">Search</th>\n          <th scope=\"col\">Checkout</th>\n        </tr>\n      </thead>\n      <tbody>\n        {data.map((row) => (\n          <tr key={row.day}>\n            <th scope=\"row\">{row.day}</th>\n            <td>{row.api.toLocaleString()}</td>\n            <td>{row.search.toLocaleString()}</td>\n            <td>{row.checkout.toLocaleString()}</td>\n          </tr>\n        ))}\n      </tbody>\n    </table>\n  </div>\n</figure>"
     },
     {
      "id": "area",
@@ -4296,11 +4313,11 @@
        "label": "Patterns",
        "type": "boolean",
        "default": false,
-       "description": "The `patterns` prop of `ChartContainer`. Fills each `Area` with `chartPattern(key)` at full opacity, so stacked layers differ by texture as well as color.",
+       "description": "The `patterns` prop of `ChartContainer`. Fills each `Area` with `chartPattern(key)` at full opacity, so stacked layers differ by texture as well as by the marker on their top edge.",
        "propType": "boolean"
       }
      ],
-     "code": "import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {quarter: \"Q1 2025\", images: 4.2, video: 6.1, documents: 1.8},\n  {quarter: \"Q2 2025\", images: 4.8, video: 7, documents: 2},\n  {quarter: \"Q3 2025\", images: 5.5, video: 8.4, documents: 2.1},\n  {quarter: \"Q4 2025\", images: 6.1, video: 9.2, documents: 2.4},\n  {quarter: \"Q1 2026\", images: 6.9, video: 10.5, documents: 2.6},\n  {quarter: \"Q2 2026\", images: 7.4, video: 11.8, documents: 2.9},\n]\n\nconst chartConfig = {\n  images: { label: \"Images\", color: \"var(--chart-1)\" },\n  video: { label: \"Video\", color: \"var(--chart-2)\" },\n  documents: { label: \"Documents\", color: \"var(--chart-3)\" },\n} satisfies ChartConfig\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Storage used by file type (TB)</span>\n    <span className=\"text-xs text-muted-foreground\">\n      Total storage grew from 12.1 TB in Q1 2025 to 22.1 TB in Q2 2026. Video is the largest and fastest-growing share.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} className=\"h-64 w-full max-w-xl\">\n    <AreaChart data={data} margin={{ left: 0, right: 12, top: 8 }}>\n      <defs>\n        {Object.keys(chartConfig).map((key) => (\n          <linearGradient key={key} id={`fill-${key}`} x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n            <stop offset=\"5%\" stopColor={`var(--color-${key})`} stopOpacity={0.4} />\n            <stop offset=\"95%\" stopColor={`var(--color-${key})`} stopOpacity={0.05} />\n          </linearGradient>\n        ))}\n      </defs>\n      <CartesianGrid vertical={false} />\n      <XAxis dataKey=\"quarter\" tickLine={false} axisLine={false} tickMargin={8} />\n      <YAxis tickLine={false} axisLine={false} width={32} />\n      <ChartTooltip content={<ChartTooltipContent indicator=\"line\" />} />\n      <ChartLegend itemSorter={null} content={<ChartLegendContent />} />\n      {([\"documents\", \"images\", \"video\"] as const).map((key) => (\n        <Area\n          key={key}\n          dataKey={key}\n          type=\"monotone\"\n          stackId=\"storage\"\n          stroke={`var(--color-${key})`}\n          strokeWidth={2}\n          fill={`url(#fill-${key})`}\n        />\n      ))}\n    </AreaChart>\n  </ChartContainer>\n</figure>"
+     "code": "import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, chartMarkers } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {quarter: \"Q1 2025\", images: 4.2, video: 6.1, documents: 1.8},\n  {quarter: \"Q2 2025\", images: 4.8, video: 7, documents: 2},\n  {quarter: \"Q3 2025\", images: 5.5, video: 8.4, documents: 2.1},\n  {quarter: \"Q4 2025\", images: 6.1, video: 9.2, documents: 2.4},\n  {quarter: \"Q1 2026\", images: 6.9, video: 10.5, documents: 2.6},\n  {quarter: \"Q2 2026\", images: 7.4, video: 11.8, documents: 2.9},\n]\n\nconst chartConfig = {\n  images: { label: \"Images\", color: \"var(--chart-1)\", marker: \"circle\" },\n  video: { label: \"Video\", color: \"var(--chart-2)\", marker: \"square\" },\n  documents: { label: \"Documents\", color: \"var(--chart-3)\", marker: \"triangle\" },\n} satisfies ChartConfig\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Storage used by file type (TB)</span>\n    <span className=\"text-xs text-muted-foreground\">\n      Total storage grew from 12.1 TB in Q1 2025 to 22.1 TB in Q2 2026. Video is the largest and fastest-growing share.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} aria-label=\"Storage used by file type (TB)\" className=\"h-64 w-full max-w-xl\">\n    <AreaChart data={data} margin={{ left: 0, right: 12, top: 8 }}>\n      <defs>\n        {Object.keys(chartConfig).map((key) => (\n          <linearGradient key={key} id={`fill-${key}`} x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n            <stop offset=\"5%\" stopColor={`var(--color-${key})`} stopOpacity={0.4} />\n            <stop offset=\"95%\" stopColor={`var(--color-${key})`} stopOpacity={0.05} />\n          </linearGradient>\n        ))}\n      </defs>\n      <CartesianGrid vertical={false} />\n      <XAxis dataKey=\"quarter\" tickLine={false} axisLine={false} tickMargin={8} />\n      <YAxis tickLine={false} axisLine={false} width={32} />\n      <ChartTooltip content={<ChartTooltipContent indicator=\"line\" />} />\n      <ChartLegend itemSorter={null} content={<ChartLegendContent />} />\n      {([\"documents\", \"images\", \"video\"] as const).map((key) => (\n        <Area\n          key={key}\n          dataKey={key}\n          type=\"monotone\"\n          stackId=\"storage\"\n          stroke={`var(--color-${key})`}\n          strokeWidth={2}\n          fill={`url(#fill-${key})`}\n          dot={chartMarkers[chartConfig[key].marker]}\n          activeDot={chartMarkers[chartConfig[key].marker]}\n        />\n      ))}\n    </AreaChart>\n  </ChartContainer>\n  <div className=\"sr-only\">\n    <table>\n      <caption>Storage used by file type (TB)</caption>\n      <thead>\n        <tr>\n          <th scope=\"col\">Quarter</th>\n          <th scope=\"col\">Images</th>\n          <th scope=\"col\">Video</th>\n          <th scope=\"col\">Documents</th>\n        </tr>\n      </thead>\n      <tbody>\n        {data.map((row) => (\n          <tr key={row.quarter}>\n            <th scope=\"row\">{row.quarter}</th>\n            <td>{row.images.toLocaleString()}</td>\n            <td>{row.video.toLocaleString()}</td>\n            <td>{row.documents.toLocaleString()}</td>\n          </tr>\n        ))}\n      </tbody>\n    </table>\n  </div>\n</figure>"
     },
     {
      "id": "pie-donut",
@@ -4324,14 +4341,14 @@
        "propType": "—"
       }
      ],
-     "code": "import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, Label } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {browser: \"chrome\", visitors: 4620, fill: \"var(--color-chrome)\"},\n  {browser: \"safari\", visitors: 2310, fill: \"var(--color-safari)\"},\n  {browser: \"firefox\", visitors: 1180, fill: \"var(--color-firefox)\"},\n  {browser: \"edge\", visitors: 940, fill: \"var(--color-edge)\"},\n  {browser: \"other\", visitors: 450, fill: \"var(--color-other)\"},\n]\nconst total = data.reduce((sum, row) => sum + row.visitors, 0)\n\nconst renderLabel = ({ x, y, textAnchor, value, payload }: PieLabelRenderProps) => (\n  <text x={x} y={y} textAnchor={textAnchor} dominantBaseline=\"central\" className=\"fill-foreground text-xs\">\n    <tspan className=\"fill-muted-foreground\">{chartConfig[payload.browser].label}</tspan>\n    <tspan dx={4} className=\"font-medium tabular-nums\">{value.toLocaleString()}</tspan>\n  </text>\n)\n\nconst chartConfig = {\n  visitors: { label: \"Visitors\" },\n  chrome: { label: \"Chrome\", color: \"var(--chart-1)\" },\n  safari: { label: \"Safari\", color: \"var(--chart-2)\" },\n  firefox: { label: \"Firefox\", color: \"var(--chart-3)\" },\n  edge: { label: \"Edge\", color: \"var(--chart-4)\" },\n  other: { label: \"Other\", color: \"var(--chart-5)\" },\n} satisfies ChartConfig\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Visitors by browser, June</span>\n    <span className=\"text-xs text-muted-foreground\">\n      Chrome accounts for half of 9,500 visitors (4,620). Safari has 2,310, Firefox 1,180, Edge 940 and other browsers 450.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} className=\"h-80 w-full max-w-xl\">\n    <PieChart>\n      <ChartTooltip content={<ChartTooltipContent nameKey=\"browser\" hideLabel />} />\n      <Pie\n        data={data}\n        dataKey=\"visitors\"\n        nameKey=\"browser\"\n        innerRadius={55}\n        outerRadius={90}\n        label={renderLabel}\n        labelLine={{ className: \"stroke-muted-foreground\" }}\n        stroke=\"var(--background)\"\n        strokeWidth={2}\n      >\n        <Label\n          content={({ viewBox }) =>\n            viewBox && \"cx\" in viewBox ? (\n              <text x={viewBox.cx} y={viewBox.cy} textAnchor=\"middle\" dominantBaseline=\"middle\">\n                <tspan x={viewBox.cx} dy=\"-0.4em\" className=\"fill-foreground text-xl font-semibold\">\n                  {total.toLocaleString()}\n                </tspan>\n                <tspan x={viewBox.cx} dy=\"1.6em\" className=\"fill-muted-foreground text-xs\">\n                  Visitors\n                </tspan>\n              </text>\n            ) : null\n          }\n        />\n      </Pie>\n      <ChartLegend itemSorter={null} content={<ChartLegendContent nameKey=\"browser\" />} />\n    </PieChart>\n  </ChartContainer>\n</figure>"
+     "code": "import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, Label } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {browser: \"chrome\", visitors: 4620, fill: \"var(--color-chrome)\"},\n  {browser: \"safari\", visitors: 2310, fill: \"var(--color-safari)\"},\n  {browser: \"firefox\", visitors: 1180, fill: \"var(--color-firefox)\"},\n  {browser: \"edge\", visitors: 940, fill: \"var(--color-edge)\"},\n  {browser: \"other\", visitors: 450, fill: \"var(--color-other)\"},\n]\nconst total = data.reduce((sum, row) => sum + row.visitors, 0)\n\nconst renderLabel = ({ x, y, textAnchor, value, payload }: PieLabelRenderProps) => (\n  <text x={x} y={y} textAnchor={textAnchor} dominantBaseline=\"central\" className=\"fill-foreground text-xs\">\n    <tspan className=\"fill-muted-foreground\">{chartConfig[payload.browser].label}</tspan>\n    <tspan dx={4} className=\"font-medium tabular-nums\">{value.toLocaleString()}</tspan>\n  </text>\n)\n\nconst chartConfig = {\n  visitors: { label: \"Visitors\" },\n  chrome: { label: \"Chrome\", color: \"var(--chart-1)\" },\n  safari: { label: \"Safari\", color: \"var(--chart-2)\" },\n  firefox: { label: \"Firefox\", color: \"var(--chart-3)\" },\n  edge: { label: \"Edge\", color: \"var(--chart-4)\" },\n  other: { label: \"Other\", color: \"var(--chart-5)\" },\n} satisfies ChartConfig\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Visitors by browser, June</span>\n    <span className=\"text-xs text-muted-foreground\">\n      Chrome accounts for half of 9,500 visitors (4,620). Safari has 2,310, Firefox 1,180, Edge 940 and other browsers 450.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} aria-label=\"Visitors by browser, June\" className=\"h-80 w-full max-w-xl\">\n    <PieChart>\n      <ChartTooltip content={<ChartTooltipContent nameKey=\"browser\" hideLabel />} />\n      <Pie\n        data={data}\n        dataKey=\"visitors\"\n        nameKey=\"browser\"\n        rootTabIndex={-1}\n        innerRadius={55}\n        outerRadius={90}\n        label={renderLabel}\n        labelLine={{ className: \"stroke-muted-foreground\" }}\n        stroke=\"var(--background)\"\n        strokeWidth={2}\n      >\n        <Label\n          content={({ viewBox }) =>\n            viewBox && \"cx\" in viewBox ? (\n              <text x={viewBox.cx} y={viewBox.cy} textAnchor=\"middle\" dominantBaseline=\"middle\">\n                <tspan x={viewBox.cx} dy=\"-0.4em\" className=\"fill-foreground text-xl font-semibold\">\n                  {total.toLocaleString()}\n                </tspan>\n                <tspan x={viewBox.cx} dy=\"1.6em\" className=\"fill-muted-foreground text-xs\">\n                  Visitors\n                </tspan>\n              </text>\n            ) : null\n          }\n        />\n      </Pie>\n      <ChartLegend itemSorter={null} content={<ChartLegendContent nameKey=\"browser\" />} />\n    </PieChart>\n  </ChartContainer>\n</figure>"
     },
     {
      "id": "cvd-safe",
      "name": "Color-vision safe",
      "description": "All five chart colors with patterns, direct labels and a legend, so no series depends on color alone.",
      "controls": [],
-     "code": "import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, chartPattern } from \"@ctrl-k/lapis\"\n\nconst data = [\n  { channel: \"email\", tickets: 1840, fill: chartPattern(\"email\") },\n  { channel: \"chat\", tickets: 1320, fill: chartPattern(\"chat\") },\n  { channel: \"phone\", tickets: 760, fill: chartPattern(\"phone\") },\n  { channel: \"forum\", tickets: 540, fill: chartPattern(\"forum\") },\n  { channel: \"social\", tickets: 310, fill: chartPattern(\"social\") },\n]\n\nconst chartConfig = {\n  tickets: { label: \"Tickets\" },\n  email: { label: \"Email\", color: \"var(--chart-1)\" },\n  chat: { label: \"Chat\", color: \"var(--chart-2)\" },\n  phone: { label: \"Phone\", color: \"var(--chart-3)\" },\n  forum: { label: \"Forum\", color: \"var(--chart-4)\" },\n  social: { label: \"Social\", color: \"var(--chart-5)\" },\n} satisfies ChartConfig\n\nconst renderLabel = ({ x, y, textAnchor, value, payload }: PieLabelRenderProps) => (\n  <text x={x} y={y} textAnchor={textAnchor} dominantBaseline=\"central\" className=\"fill-foreground text-xs\">\n    <tspan className=\"fill-muted-foreground\">{chartConfig[payload.channel].label}</tspan>\n    <tspan dx={4} className=\"font-medium tabular-nums\">{value.toLocaleString()}</tspan>\n  </text>\n)\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Support tickets by channel, September</span>\n    <span className=\"text-xs text-muted-foreground\">\n      Email brings in 1,840 of 4,770 support tickets, then chat 1,320, phone 760, forum 540 and social 310.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} className=\"h-80 w-full max-w-xl\" patterns>\n    <PieChart>\n      <ChartTooltip content={<ChartTooltipContent nameKey=\"channel\" hideLabel />} />\n      <Pie\n        data={data}\n        dataKey=\"tickets\"\n        nameKey=\"channel\"\n        innerRadius={50}\n        outerRadius={90}\n        stroke=\"var(--background)\"\n        strokeWidth={2}\n        label={renderLabel}\n        labelLine={{ className: \"stroke-muted-foreground\" }}\n      />\n      <ChartLegend itemSorter={null} content={<ChartLegendContent nameKey=\"channel\" />} />\n    </PieChart>\n  </ChartContainer>\n</figure>"
+     "code": "import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, chartPattern } from \"@ctrl-k/lapis\"\n\nconst data = [\n  { channel: \"email\", tickets: 1840, fill: chartPattern(\"email\") },\n  { channel: \"chat\", tickets: 1320, fill: chartPattern(\"chat\") },\n  { channel: \"phone\", tickets: 760, fill: chartPattern(\"phone\") },\n  { channel: \"forum\", tickets: 540, fill: chartPattern(\"forum\") },\n  { channel: \"social\", tickets: 310, fill: chartPattern(\"social\") },\n]\n\nconst chartConfig = {\n  tickets: { label: \"Tickets\" },\n  email: { label: \"Email\", color: \"var(--chart-1)\" },\n  chat: { label: \"Chat\", color: \"var(--chart-2)\" },\n  phone: { label: \"Phone\", color: \"var(--chart-3)\" },\n  forum: { label: \"Forum\", color: \"var(--chart-4)\" },\n  social: { label: \"Social\", color: \"var(--chart-5)\" },\n} satisfies ChartConfig\n\nconst renderLabel = ({ x, y, textAnchor, value, payload }: PieLabelRenderProps) => (\n  <text x={x} y={y} textAnchor={textAnchor} dominantBaseline=\"central\" className=\"fill-foreground text-xs\">\n    <tspan className=\"fill-muted-foreground\">{chartConfig[payload.channel].label}</tspan>\n    <tspan dx={4} className=\"font-medium tabular-nums\">{value.toLocaleString()}</tspan>\n  </text>\n)\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Support tickets by channel, September</span>\n    <span className=\"text-xs text-muted-foreground\">\n      Email brings in 1,840 of 4,770 support tickets, then chat 1,320, phone 760, forum 540 and social 310.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} aria-label=\"Support tickets by channel, September\" className=\"h-80 w-full max-w-xl\" patterns>\n    <PieChart>\n      <ChartTooltip content={<ChartTooltipContent nameKey=\"channel\" hideLabel />} />\n      <Pie\n        data={data}\n        dataKey=\"tickets\"\n        nameKey=\"channel\"\n        rootTabIndex={-1}\n        innerRadius={50}\n        outerRadius={90}\n        stroke=\"var(--background)\"\n        strokeWidth={2}\n        label={renderLabel}\n        labelLine={{ className: \"stroke-muted-foreground\" }}\n      />\n      <ChartLegend itemSorter={null} content={<ChartLegendContent nameKey=\"channel\" />} />\n    </PieChart>\n  </ChartContainer>\n</figure>"
     },
     {
      "id": "horizontal-bar",
@@ -4347,7 +4364,7 @@
        "propType": "—"
       }
      ],
-     "code": "import { ChartContainer, ChartTooltip, ChartTooltipContent } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {language: \"TypeScript\", repos: 412},\n  {language: \"Python\", repos: 318},\n  {language: \"Go\", repos: 196},\n  {language: \"Rust\", repos: 141},\n  {language: \"Java\", repos: 87},\n  {language: \"Ruby\", repos: 42},\n]\n\nconst chartConfig = {\n  repos: { label: \"Repositories\", color: \"var(--chart-1)\" },\n} satisfies ChartConfig\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Repositories by primary language</span>\n    <span className=\"text-xs text-muted-foreground\">\n      TypeScript leads with 412 repositories, then Python 318, Go 196, Rust 141, Java 87 and Ruby 42.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} className=\"h-64 w-full max-w-xl\">\n    <BarChart data={data} layout=\"vertical\" margin={{ left: 0, right: 40 }}>\n      <CartesianGrid horizontal={false} />\n      <YAxis dataKey=\"language\" type=\"category\" tickLine={false} axisLine={false} width={84} />\n      <XAxis type=\"number\" dataKey=\"repos\" tickLine={false} axisLine={false} />\n      <ChartTooltip cursor={false} content={<ChartTooltipContent />} />\n      <Bar dataKey=\"repos\" fill=\"var(--color-repos)\" radius={[0, 4, 4, 0]} maxBarSize={24}>\n        <LabelList dataKey=\"repos\" position=\"right\" offset={8} className=\"fill-foreground\" fontSize={12} />\n      </Bar>\n    </BarChart>\n  </ChartContainer>\n</figure>"
+     "code": "import { ChartContainer, ChartTooltip, ChartTooltipContent } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {language: \"TypeScript\", repos: 412},\n  {language: \"Python\", repos: 318},\n  {language: \"Go\", repos: 196},\n  {language: \"Rust\", repos: 141},\n  {language: \"Java\", repos: 87},\n  {language: \"Ruby\", repos: 42},\n]\n\nconst chartConfig = {\n  repos: { label: \"Repositories\", color: \"var(--chart-1)\" },\n} satisfies ChartConfig\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Repositories by primary language</span>\n    <span className=\"text-xs text-muted-foreground\">\n      TypeScript leads with 412 repositories, then Python 318, Go 196, Rust 141, Java 87 and Ruby 42.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} aria-label=\"Repositories by primary language\" className=\"h-64 w-full max-w-xl\">\n    <BarChart data={data} layout=\"vertical\" margin={{ left: 0, right: 40 }}>\n      <CartesianGrid horizontal={false} />\n      <YAxis dataKey=\"language\" type=\"category\" tickLine={false} axisLine={false} width={84} />\n      <XAxis type=\"number\" dataKey=\"repos\" tickLine={false} axisLine={false} />\n      <ChartTooltip cursor={false} content={<ChartTooltipContent />} />\n      <Bar dataKey=\"repos\" fill=\"var(--color-repos)\" radius={[0, 4, 4, 0]} maxBarSize={24}>\n        <LabelList dataKey=\"repos\" position=\"right\" offset={8} className=\"fill-foreground\" fontSize={12} />\n      </Bar>\n    </BarChart>\n  </ChartContainer>\n</figure>"
     }
    ]
   },
@@ -5766,7 +5783,8 @@
    "usage": [
     "Use `CommandDialog` for a global ⌘K palette and an inline `Command` for embedded search lists.",
     "Put every `CommandItem` inside a `CommandGroup` with a `heading`; split groups with `CommandSeparator`.",
-    "Always include `CommandEmpty` for searches with no results, and render it after `CommandList` (inside `Command`), not inside the list. Text inside the `role=\"listbox\"` makes an empty list invalid ARIA.",
+    "Always include `CommandEmpty` for searches with no results, and render it inside `Command`, next to `CommandList`. It always appears right after the list and is announced to screen readers.",
+    "Give the input a visible `placeholder`, which also names it. Pass `label` to `Command` or `aria-label` to `CommandInput` for a different name.",
     "Use `onSelect` on CommandItem to run the action. Shortcuts shown in `CommandShortcut` are display-only; bind them separately.",
     "Matching uses the item's text. Add `keywords` to items that should also match synonyms.",
     "Command doesn't bind ⌘K for you. Add a `keydown` listener that toggles the `CommandDialog`'s `open`, and avoid shortcuts the browser or your app already use.",
@@ -5783,7 +5801,7 @@
     },
     {
      "name": "CommandInput",
-     "description": "Search field with a leading search icon."
+     "description": "Search field with a leading search icon. Named by its `aria-label`, else the CommandDialog `title`, else its `placeholder`; a `label` on `Command` overrides all three."
     },
     {
      "name": "CommandList",
@@ -5791,7 +5809,7 @@
     },
     {
      "name": "CommandEmpty",
-     "description": "Shown when no items match. Place it next to CommandList; it reads the filter state from `Command`."
+     "description": "Shown when no items match. It reads the filter state from `Command` and renders into the status region after CommandList."
     },
     {
      "name": "CommandGroup",
@@ -5835,17 +5853,18 @@
     ],
     "aria": [
      "The input has `role=\"combobox\"` with `aria-expanded`, `aria-controls` and `aria-activedescendant` pointing to the selected item.",
+     "The input's accessible name is the `label` of `Command`, else its own `aria-label`, else the `title` of `CommandDialog`, else its `placeholder`.",
      "The list has `role=\"listbox\"`; items are `role=\"option\"` with `aria-selected` and `aria-disabled`.",
      "Groups have `role=\"presentation\"`, and their `heading` labels the group of options.",
      "`CommandSeparator` is rendered with `aria-hidden`: cmdk gives it `role=\"separator\"`, which is not an allowed child of `role=\"listbox\"` (axe `aria-required-children`). The groups already convey the structure, so the line is decorative.",
-     "When a search matches nothing, cmdk keeps the (now empty) `role=\"listbox\"`. If `CommandEmpty` is inside `CommandList`, its text becomes listbox content that isn't an option, which fails axe `aria-required-children` (critical). Rendering `CommandEmpty` as a sibling after `CommandList`, as in these examples, keeps the listbox valid.",
+     "`CommandList` is followed by an always-present `role=\"status\"` element. `CommandEmpty` renders into it, even when you place it inside `CommandList`, because a listbox may only contain options and groups.",
      "CommandDialog includes a visually hidden DialogTitle and DialogDescription (override them with `title` and `description`).",
      "`aria-selected` on an item marks the keyboard highlight, not a chosen value. For multi-select, add `aria-checked`, which `role=\"option\"` supports."
     ],
     "notes": [
      "WCAG 2.1.1 Keyboard: the whole menu works from the input without moving DOM focus, so keep focus in the input.",
      "WCAG 2.4.7 Focus Visible: the highlighted item has a 1px inset ring in `ring` on top of its fill, which alone is about 1.1:1. Keep the ring if you restyle items.",
-     "WCAG 4.1.3 Status Messages: CommandEmpty appears visually but isn't announced. Add a live region if result counts matter.",
+     "WCAG 4.1.3 Status Messages: CommandEmpty is announced when a search matches nothing. The number of results isn't; add your own live region if it matters.",
      "WCAG 1.3.1 Info and Relationships: shortcuts are plain text. Don't rely on them as the only way to run a command.",
      "Icons in items are decorative; the item's text gives it its accessible name."
     ]
@@ -6177,7 +6196,7 @@
        "description": "Set on `DialogContent`. Renders the × button in the top-right corner."
       }
      ],
-     "code": "import { useState } from \"react\"\nimport { Button, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Field, FieldGroup, FieldLabel, Input } from \"@ctrl-k/lapis\"\n\nconst [open, setOpen] = useState(false)\n\nfunction handleSubmit(event: React.FormEvent<HTMLFormElement>) {\n  event.preventDefault()\n  // save the profile…\n  setOpen(false)\n}\n\n<Dialog open={open} onOpenChange={setOpen}>\n  <DialogTrigger render={<Button variant=\"outline\" />}>Edit profile</DialogTrigger>\n  <DialogContent>\n    <form onSubmit={handleSubmit} className=\"grid gap-4\">\n      <DialogHeader>\n        <DialogTitle>Edit profile</DialogTitle>\n        <DialogDescription>\n          Changes are visible to everyone in your workspace.\n        </DialogDescription>\n      </DialogHeader>\n      <FieldGroup>\n        <Field>\n          <FieldLabel htmlFor=\"name\">Name</FieldLabel>\n          <Input id=\"name\" name=\"name\" defaultValue=\"Ada Lovelace\" />\n        </Field>\n        <Field>\n          <FieldLabel htmlFor=\"username\">Username</FieldLabel>\n          <Input id=\"username\" name=\"username\" defaultValue=\"@ada\" />\n        </Field>\n      </FieldGroup>\n      <DialogFooter>\n        <DialogClose render={<Button variant=\"outline\" />}>Cancel</DialogClose>\n        <Button type=\"submit\">Save changes</Button>\n      </DialogFooter>\n    </form>\n  </DialogContent>\n</Dialog>"
+     "code": "import { useState } from \"react\"\nimport { Button, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Field, FieldGroup, FieldLabel, Input } from \"@ctrl-k/lapis\"\n\nconst [open, setOpen] = useState(false)\n\nfunction handleSubmit(event: React.FormEvent<HTMLFormElement>) {\n  event.preventDefault()\n  // save the profile…\n  setOpen(false)\n}\n\n<Dialog open={open} onOpenChange={setOpen}>\n  <DialogTrigger render={<Button variant=\"outline\" />}>Edit profile</DialogTrigger>\n  <DialogContent>\n    <form onSubmit={handleSubmit} className=\"grid gap-4\">\n      <DialogHeader>\n        <DialogTitle>Edit profile</DialogTitle>\n        <DialogDescription>\n          Changes are visible to everyone in your workspace.\n        </DialogDescription>\n      </DialogHeader>\n      <FieldGroup>\n        <Field>\n          <FieldLabel htmlFor=\"name\">Name</FieldLabel>\n          <Input id=\"name\" name=\"name\" autoComplete=\"name\" defaultValue=\"Ada Lovelace\" />\n        </Field>\n        <Field>\n          <FieldLabel htmlFor=\"username\">Username</FieldLabel>\n          <Input id=\"username\" name=\"username\" autoComplete=\"username\" defaultValue=\"@ada\" />\n        </Field>\n      </FieldGroup>\n      <DialogFooter>\n        <DialogClose render={<Button variant=\"outline\" />}>Cancel</DialogClose>\n        <Button type=\"submit\">Save changes</Button>\n      </DialogFooter>\n    </form>\n  </DialogContent>\n</Dialog>"
     },
     {
      "id": "scrollable",
@@ -6200,7 +6219,7 @@
        "description": "Set on `DialogContent`. Renders the × button in the top-right corner."
       }
      ],
-     "code": "import { Button, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from \"@ctrl-k/lapis\"\n\n<Dialog>\n  <DialogTrigger render={<Button variant=\"outline\" />}>Read terms</DialogTrigger>\n  <DialogContent className=\"sm:max-w-lg\">\n    <DialogHeader>\n      <DialogTitle>Terms of service</DialogTitle>\n      <DialogDescription>Please read the terms before accepting.</DialogDescription>\n    </DialogHeader>\n    <div\n      tabIndex={0}\n      aria-label=\"Terms of service\"\n      className=\"-mx-4 flex max-h-[50vh] flex-col gap-4 overflow-y-auto px-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50\"\n    >\n      <p>\n        1. These terms govern your use of the workspace and every project you create in it.\n      </p>\n      <p>\n        2. You keep ownership of the content you upload. You grant us a licence to store and display it only to provide the service.\n      </p>\n      <p>\n        3. Workspace owners decide who can view, edit and export projects. Members must not share access credentials.\n      </p>\n      <p>\n        4. We back up data daily and keep backups for 30 days. Deleted projects can be restored within that window.\n      </p>\n      <p>\n        5. Paid plans renew automatically at the end of each billing period unless cancelled beforehand.\n      </p>\n      <p>\n        6. We may suspend accounts that abuse the service, for example by sending spam or attacking other systems.\n      </p>\n      <p>\n        7. Personal data is processed according to the privacy policy, which forms part of these terms.\n      </p>\n      <p>\n        8. We announce material changes to these terms at least 30 days before they take effect.\n      </p>\n    </div>\n    <DialogFooter>\n      <DialogClose render={<Button variant=\"outline\" />}>Decline</DialogClose>\n      <DialogClose render={<Button />}>Accept</DialogClose>\n    </DialogFooter>\n  </DialogContent>\n</Dialog>"
+     "code": "import { Button, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from \"@ctrl-k/lapis\"\n\n<Dialog>\n  <DialogTrigger render={<Button variant=\"outline\" />}>Read terms</DialogTrigger>\n  <DialogContent className=\"sm:max-w-lg\">\n    <DialogHeader>\n      <DialogTitle>Terms of service</DialogTitle>\n      <DialogDescription>Please read the terms before accepting.</DialogDescription>\n    </DialogHeader>\n    <div\n      tabIndex={0}\n      aria-label=\"Terms of service\"\n      className=\"-mx-4 flex max-h-[50vh] flex-col gap-4 overflow-y-auto px-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/75\"\n    >\n      <p>\n        1. These terms govern your use of the workspace and every project you create in it.\n      </p>\n      <p>\n        2. You keep ownership of the content you upload. You grant us a licence to store and display it only to provide the service.\n      </p>\n      <p>\n        3. Workspace owners decide who can view, edit and export projects. Members must not share access credentials.\n      </p>\n      <p>\n        4. We back up data daily and keep backups for 30 days. Deleted projects can be restored within that window.\n      </p>\n      <p>\n        5. Paid plans renew automatically at the end of each billing period unless cancelled beforehand.\n      </p>\n      <p>\n        6. We may suspend accounts that abuse the service, for example by sending spam or attacking other systems.\n      </p>\n      <p>\n        7. Personal data is processed according to the privacy policy, which forms part of these terms.\n      </p>\n      <p>\n        8. We announce material changes to these terms at least 30 days before they take effect.\n      </p>\n    </div>\n    <DialogFooter>\n      <DialogClose render={<Button variant=\"outline\" />}>Decline</DialogClose>\n      <DialogClose render={<Button />}>Accept</DialogClose>\n    </DialogFooter>\n  </DialogContent>\n</Dialog>"
     }
    ]
   },
@@ -6890,7 +6909,7 @@
        "propType": "boolean (data-disabled)"
       }
      ],
-     "code": "import { Field, FieldDescription, FieldLabel, Input } from \"@ctrl-k/lapis\"\n\n<Field>\n  <FieldLabel htmlFor=\"email\">Email</FieldLabel>\n  <Input\n    id=\"email\"\n    type=\"email\"\n    placeholder=\"you@example.com\"\n    aria-describedby=\"email-description\"\n  />\n  <FieldDescription id=\"email-description\">We'll only use this to send receipts.</FieldDescription>\n</Field>"
+     "code": "import { Field, FieldDescription, FieldLabel, Input } from \"@ctrl-k/lapis\"\n\n<Field>\n  <FieldLabel htmlFor=\"email\">Email</FieldLabel>\n  <Input\n    id=\"email\"\n    type=\"email\"\n    autoComplete=\"email\"\n    placeholder=\"you@example.com\"\n    aria-describedby=\"email-description\"\n  />\n  <FieldDescription id=\"email-description\">We'll only use this to send receipts.</FieldDescription>\n</Field>"
     },
     {
      "id": "validation",
@@ -6926,7 +6945,7 @@
        "propType": "ReactNode"
       }
      ],
-     "code": "import { Field, FieldDescription, FieldError, FieldLabel, Input } from \"@ctrl-k/lapis\"\n\n<Field data-invalid>\n  <FieldLabel htmlFor=\"password\">Password</FieldLabel>\n  <Input\n    id=\"password\"\n    type=\"password\"\n    aria-invalid\n    aria-describedby=\"password-description password-error\"\n  />\n  <FieldDescription id=\"password-description\">Your password must be hard to guess.</FieldDescription>\n  <FieldError\n    id=\"password-error\"\n    errors={[{ message: \"Use at least 12 characters.\" }, { message: \"Include a number or a symbol.\" }]}\n  />\n</Field>"
+     "code": "import { Field, FieldDescription, FieldError, FieldLabel, Input } from \"@ctrl-k/lapis\"\n\n<Field data-invalid>\n  <FieldLabel htmlFor=\"password\">Password</FieldLabel>\n  <Input\n    id=\"password\"\n    type=\"password\"\n    autoComplete=\"new-password\"\n    aria-invalid\n    aria-describedby=\"password-description password-error\"\n  />\n  <FieldDescription id=\"password-description\">Your password must be hard to guess.</FieldDescription>\n  <FieldError\n    id=\"password-error\"\n    errors={[{ message: \"Use at least 12 characters.\" }, { message: \"Include a number or a symbol.\" }]}\n  />\n</Field>"
     },
     {
      "id": "horizontal",
@@ -7081,8 +7100,8 @@
     "Wrap the form in `form.AppForm` and use `form.Form`: it renders a `noValidate` form in a `FieldGroup`, calls `handleSubmit`, and focuses the first invalid control when validation fails.",
     "Pass a zod (or any Standard Schema) object to `validators.onChange`, `onBlur` or `onSubmit`. Errors show once a field is touched; submitting touches every field.",
     "Field components: `TextField`, `TextareaField`, `SelectField`, `RadioGroupField`, `CheckboxField`, `SwitchField`, `SliderField`. Each takes `label`, `description` and the props of its control.",
-    "`form.SubmitButton` shows a Spinner while submitting. It stays enabled while the form is invalid unless you set `disableWhenInvalid`, which also shows a visible hint.",
-    "Return `{ form, fields }` from `onSubmitAsync` for server errors, and render `form.FormErrors` to show form-level errors in a live region.",
+    "`form.SubmitButton` shows a Spinner while submitting, ignores further submits and announces `pendingLabel` (default \"Submitting…\"). It stays enabled while the form is invalid unless you set `disableWhenInvalid`, which also shows a visible hint.",
+    "Return `{ form, fields }` from `onSubmitAsync` for server errors, and render `form.FormErrors` to show form-level errors in a live region. They stay until a value changes or the form is submitted again.",
     "Use `withForm` to split large forms into typed sub-components. For a one-off control, use `form.Field` and compose `Field` parts yourself."
    ],
    "anatomy": [
@@ -7132,14 +7151,15 @@
      "Invalid fields get `aria-invalid=\"true\"` on the control and `data-invalid` on `Field`. Errors appear once a field is touched or the form is submitted.",
      "`FieldError` has `role=\"alert\"`, so new field errors are announced.",
      "`form.FormErrors` is an `aria-live=\"assertive\"` region that is always in the DOM, so form-level errors are announced when they appear.",
+     "While submitting, `form.SubmitButton` has `aria-disabled=\"true\"` instead of `disabled`, so it keeps focus. `pendingLabel` is announced in a `role=\"status\"` region that is always in the DOM.",
      "TextField's `validatingMessage` renders in a `role=\"status\"` region while async validators run.",
      "The form has `noValidate`, so the browser's own validation bubbles don't compete with the inline errors."
     ],
     "notes": [
      "WCAG 3.3.1 Error Identification: errors are text, tied to their control with `aria-describedby`, not just a red border.",
      "WCAG 3.3.3 Error Suggestion: write messages that say how to fix the value (\"Use at least 8 characters.\"), not just \"Invalid\".",
-     "WCAG 2.4.3 Focus Order: after a failed submit focus moves to the first invalid control, or to the form error summary.",
-     "WCAG 4.1.3 Status Messages: pending checks and form-level errors are announced without moving focus.",
+     "WCAG 2.4.3 Focus Order: after a failed submit focus moves to the first invalid control, or to the form error summary. When a row is added or removed, move focus to a neighbouring control, as the dynamic array example does.",
+     "WCAG 4.1.3 Status Messages: pending checks, pending submits and form-level errors are announced without moving focus.",
      "Don't disable the submit button without saying why. `disableWhenInvalid` is off by default; when on, it shows `invalidHint`."
     ]
    },
@@ -7197,9 +7217,9 @@
     {
      "id": "dynamic-array",
      "name": "Dynamic array",
-     "description": "A list of emails with add and remove, using `mode=\"array\"`.",
+     "description": "A list of emails with add and remove, using `mode=\"array\"`. Focus moves to the new email, or to the one that takes a removed email's place.",
      "controls": [],
-     "code": "import { XIcon } from \"lucide-react\"\nimport { z } from \"zod\"\nimport { Button, Field, FieldDescription, FieldGroup, FieldLegend, FieldSet, useForm } from \"@ctrl-k/lapis\"\n\nconst inviteSchema = z.object({\n  emails: z\n    .array(z.object({ address: z.email(\"Enter a valid email address.\") }))\n    .min(1, \"Add at least one email.\"),\n})\n\nexport function InviteForm() {\n  const form = useForm({\n    defaultValues: { emails: [{ address: \"ada@example.com\" }, { address: \"\" }] },\n    validators: { onSubmit: inviteSchema },\n    onSubmit: ({ value }) => sendInvites(value.emails),\n  })\n\n  return (\n    <form.AppForm>\n      <form.Form aria-label=\"Invite teammates\">\n        <form.AppField\n          name=\"emails\"\n          mode=\"array\"\n          children={(field) => (\n            <FieldSet>\n              <FieldLegend variant=\"label\">Invite teammates</FieldLegend>\n              <FieldDescription>Up to 5 people. They'll get an email invite.</FieldDescription>\n              <FieldGroup className=\"gap-3\">\n                {field.state.value.map((_, index) => (\n                  <div key={index} className=\"flex items-start gap-2\">\n                    <form.AppField\n                      name={`emails[${index}].address`}\n                      children={(item) => (\n                        <item.TextField label={`Email ${index + 1}`} type=\"email\" fieldClassName=\"flex-1\" />\n                      )}\n                    />\n                    {field.state.value.length > 1 && (\n                      <Button\n                        type=\"button\"\n                        variant=\"ghost\"\n                        size=\"icon\"\n                        aria-label={`Remove email ${index + 1}`}\n                        className=\"mt-[calc(var(--text-sm)*var(--leading-snug)+--spacing(2))]\"\n                        onClick={() => field.removeValue(index)}\n                      >\n                        <XIcon />\n                      </Button>\n                    )}\n                  </div>\n                ))}\n              </FieldGroup>\n              {field.state.value.length < 5 && (\n                <Field orientation=\"horizontal\">\n                  <Button type=\"button\" variant=\"outline\" size=\"sm\" onClick={() => field.pushValue({ address: \"\" })}>\n                    Add email\n                  </Button>\n                </Field>\n              )}\n            </FieldSet>\n          )}\n        />\n        <Field orientation=\"horizontal\">\n          <form.SubmitButton>Send invites</form.SubmitButton>\n        </Field>\n      </form.Form>\n    </form.AppForm>\n  )\n}"
+     "code": "import { useRef, useState } from \"react\"\nimport { XIcon } from \"lucide-react\"\nimport { z } from \"zod\"\nimport { Button, Field, FieldDescription, FieldGroup, FieldLegend, FieldSet, useForm } from \"@ctrl-k/lapis\"\n\nconst inviteSchema = z.object({\n  emails: z\n    .array(z.object({ address: z.email(\"Enter a valid email address.\") }))\n    .min(1, \"Add at least one email.\"),\n})\n\nexport function InviteForm() {\n  const inputs = useRef<(HTMLInputElement | null)[]>([])\n  // Rows mounted after \"Add email\" take focus.\n  const [added, setAdded] = useState(false)\n  const form = useForm({\n    defaultValues: { emails: [{ address: \"ada@example.com\" }, { address: \"\" }] },\n    validators: { onSubmit: inviteSchema },\n    onSubmit: ({ value }) => sendInvites(value.emails),\n  })\n\n  return (\n    <form.AppForm>\n      <form.Form aria-label=\"Invite teammates\">\n        <form.AppField\n          name=\"emails\"\n          mode=\"array\"\n          children={(field) => (\n            <FieldSet>\n              <FieldLegend variant=\"label\">Invite teammates</FieldLegend>\n              <FieldDescription>Up to 5 people. They'll get an email invite.</FieldDescription>\n              <FieldGroup className=\"gap-3\">\n                {field.state.value.map((_, index) => (\n                  <div key={index} className=\"flex items-start gap-2\">\n                    <form.AppField\n                      name={`emails[${index}].address`}\n                      children={(item) => (\n                        <item.TextField\n                          ref={(input) => {\n                            inputs.current[index] = input\n                          }}\n                          autoFocus={added}\n                          label={`Email ${index + 1}`}\n                          type=\"email\"\n                          fieldClassName=\"flex-1\"\n                        />\n                      )}\n                    />\n                    {field.state.value.length > 1 && (\n                      <Button\n                        type=\"button\"\n                        variant=\"ghost\"\n                        size=\"icon\"\n                        aria-label={`Remove email ${index + 1}`}\n                        className=\"mt-[calc(var(--text-sm)*var(--leading-snug)+--spacing(2))]\"\n                        onClick={() => {\n                          // The last row's button unmounts, so focus the email that takes its place.\n                          inputs.current[Math.min(index, field.state.value.length - 2)]?.focus()\n                          field.removeValue(index)\n                        }}\n                      >\n                        <XIcon />\n                      </Button>\n                    )}\n                  </div>\n                ))}\n              </FieldGroup>\n              {field.state.value.length < 5 && (\n                <Field orientation=\"horizontal\">\n                  <Button\n                    type=\"button\"\n                    variant=\"outline\"\n                    size=\"sm\"\n                    onClick={() => {\n                      setAdded(true)\n                      field.pushValue({ address: \"\" })\n                    }}\n                  >\n                    Add email\n                  </Button>\n                </Field>\n              )}\n            </FieldSet>\n          )}\n        />\n        <Field orientation=\"horizontal\">\n          <form.SubmitButton>Send invites</form.SubmitButton>\n        </Field>\n      </form.Form>\n    </form.AppForm>\n  )\n}"
     },
     {
      "id": "all-field-types",
@@ -7412,7 +7432,7 @@
        "description": "Prevents editing and removes the input from the tab order."
       }
      ],
-     "code": "import { Input } from \"@ctrl-k/lapis\"\n\n<Input type=\"email\" placeholder=\"Email\" aria-label=\"Email\" />"
+     "code": "import { Input } from \"@ctrl-k/lapis\"\n\n<Input\n  type=\"email\"\n  autoComplete=\"email\"\n  placeholder=\"Email\"\n  aria-label=\"Email\"\n/>"
     },
     {
      "id": "with-label-and-description",
@@ -7458,7 +7478,7 @@
        "description": "Prevents editing and removes the input from the tab order."
       }
      ],
-     "code": "import { Field, FieldDescription, FieldLabel, Input } from \"@ctrl-k/lapis\"\n\n<Field>\n  <FieldLabel htmlFor=\"username\">Username</FieldLabel>\n  <Input\n    id=\"username\"\n    placeholder=\"shadcn\"\n    aria-describedby=\"username-description\"\n  />\n  <FieldDescription id=\"username-description\">This is your public display name.</FieldDescription>\n</Field>"
+     "code": "import { Field, FieldDescription, FieldLabel, Input } from \"@ctrl-k/lapis\"\n\n<Field>\n  <FieldLabel htmlFor=\"username\">Username</FieldLabel>\n  <Input\n    id=\"username\"\n    autoComplete=\"username\"\n    placeholder=\"shadcn\"\n    aria-describedby=\"username-description\"\n  />\n  <FieldDescription id=\"username-description\">This is your public display name.</FieldDescription>\n</Field>"
     },
     {
      "id": "invalid",
@@ -7490,7 +7510,7 @@
        "propType": "ReactNode"
       }
      ],
-     "code": "import { Field, FieldError, FieldLabel, Input } from \"@ctrl-k/lapis\"\n\n<Field data-invalid>\n  <FieldLabel htmlFor=\"email\">Email</FieldLabel>\n  <Input\n    id=\"email\"\n    type=\"email\"\n    defaultValue=\"kevin@\"\n    aria-invalid\n    aria-describedby=\"email-error\"\n  />\n  <FieldError id=\"email-error\">\n    Enter a valid email address, like name@example.com.\n  </FieldError>\n</Field>"
+     "code": "import { Field, FieldError, FieldLabel, Input } from \"@ctrl-k/lapis\"\n\n<Field data-invalid>\n  <FieldLabel htmlFor=\"email\">Email</FieldLabel>\n  <Input\n    id=\"email\"\n    type=\"email\"\n    autoComplete=\"email\"\n    defaultValue=\"kevin@\"\n    aria-invalid\n    aria-describedby=\"email-error\"\n  />\n  <FieldError id=\"email-error\">\n    Enter a valid email address, like name@example.com.\n  </FieldError>\n</Field>"
     },
     {
      "id": "file",
@@ -8307,15 +8327,19 @@
      "The log is one `role=\"grid\"` with an accessible name (`label`), `aria-rowcount` set to the number of lines in the view, and one tab stop. Each rendered row is `role=\"row\"` with `aria-rowindex` and a `gridcell`, so a screen reader says \"line 48,213 of 5,000,000\" although only about a hundred rows are in the DOM.",
      "The active line is tracked with `aria-activedescendant` on the grid, so focus never sits on a row that gets virtualized away. A row reads as \"Line 1919, error, build failed\", then its time and message: the line number, the level, and the problem kind when it says more than the level. Problems list options read \"Build failed, line 1,919: <text>\".",
      "One polite `role=\"status\"` region announces search results (\"4,381 matches\", \"No matches\"), jumps between problems (\"Error 3 of 12, line 48,213\") and loading progress. Streamed lines are not announced one by one; while follow is paused it says \"1,204 new lines\" at most every five seconds.",
+     "The same region says what a level filter, \"Show only matching lines\" or a context change leaves (\"1,204 lines shown\", \"No lines match the filter\"; translate it with `filterStatusLabel`) and when follow pauses or resumes on a live log. A stream error goes to a separate `role=\"alert\"`, so it is read at once.",
      "The search input is named \"Search log\" and linked to its count with `aria-describedby`. An invalid regex sets `aria-invalid` and links the error text. Match case, whole word, regex and filter are buttons with `aria-pressed`. The current match has `aria-current=\"true\"`.",
-     "With `columns`, the grid keeps `role=\"grid\"`: the header row has `columnheader` cells and each row has one `gridcell` per column.",
+     "With `columns`, the grid keeps `role=\"grid\"`: the header row has `columnheader` cells and each row has one `gridcell` per column. The left and right arrows move between cells and scroll the active one into view.",
+     "`lineActions` buttons sit in a `gridcell` of a row with the active line's `aria-rowindex`. If that line scrolls away or is filtered out while a button has focus, focus returns to the log.",
      "The overview ruler is `aria-hidden`. The problems list is a real `listbox`, and every pointer action has a key."
     ],
     "notes": [
      "WCAG 2.1.1 Keyboard and 2.1.4 Character Key Shortcuts: single-letter keys (`j`, `k`, `n`, `]`, `f`, `z`, …) only work while the log itself has focus, never in an input or with a modifier held. `keyboardShortcuts={false}` turns them off and `keymap` remaps them. The arrows, Page Up/Down, Home and End always work.",
      "Tab leaves the log: there is no focus trap. Escape in search closes it and returns focus to the log on the same line.",
-     "WCAG 1.4.1 Use of Color: levels are words in the text, the current search match has an outline as well as a fill, and each problem kind has its own icon shape. ANSI colours map to tokens that reach 4.5:1 on the log background in both themes.",
-     "WCAG 1.4.4 Resize Text and 1.4.10 Reflow: row heights are in `rem` and recomputed when the font size changes. Under 480 px the viewer wraps by character and hides the time column, so nothing scrolls in two directions at 320 px. Users can still turn wrap off.",
+     "WCAG 1.4.1 Use of Color: error and warning rows have an icon as well as a coloured bar, also when the level comes from `parseLine`, the current search match has an outline as well as a fill, and each problem kind has its own icon shape. ANSI colours map to tokens that reach 4.5:1 on the log background and on the error, warning, active and selected row tints in both themes. Text on an ANSI background takes the log background colour, which reaches 4.5:1 on every fill, so its own text colour is dropped; coloured dim text is not faded. `ansi=\"raw\"` keeps the exact colours and makes contrast your job.",
+     "WCAG 1.4.11 Non-text Contrast: the active row has a bar beside the level bar and a selected row has one beside its text, both at least 3:1 and both shown when a row is active and selected. The active option in the problems list has the same bar.",
+     "WCAG 1.4.4 Resize Text and 1.4.10 Reflow: row heights are in `rem` and recomputed when the font size changes. Under 480 px the viewer wraps by character and hides the time column, so nothing scrolls in two directions at 320 px. Users can still turn wrap off. The toolbar controls wrap onto more rows.",
+     "WCAG 1.4.12 Text Spacing: row heights and column widths follow letter and word spacing set in CSS, also when it changes later, so lines do not overlap and cells are not cut.",
      "WCAG 2.5.8 Target Size: toolbar and search controls are at least 24 by 24 px.",
      "WCAG 2.3.3 Animation from Interactions: with reduced motion all programmatic scrolling is instant.",
      "Forced colors (Windows High Contrast): matches use `Mark`, the active row and focus use `Highlight` or `CanvasText`, and ANSI colours give way to system colours.",
@@ -9348,18 +9372,18 @@
      },
      {
       "key": "Enter / Space",
-      "action": "On the jump button: scrolls to the latest message."
+      "action": "On the jump button: scrolls to the latest message and moves focus to the viewport."
      }
     ],
     "aria": [
      "`MessageScrollerViewport` is `role=\"region\"` with `aria-label` (default \"Messages\") and is focusable, so keyboard users can scroll it (WCAG 2.1.1).",
      "`MessageScrollerContent` is `role=\"log\"` with `aria-relevant=\"additions\"`, which is implicitly `aria-live=\"polite\"`: whole new messages are announced. Set `aria-live=\"off\"` while a response streams so partial text isn't read, and use `ChatStatus` for \"Assistant is responding\" / \"Response complete\".",
      "`MessageScrollerButton` is named \"Scroll to end\" (visually hidden text). While the latest message is already in view it is `inert` and out of the tab order.",
-     "After the jump button is used it blurs itself; focus returns to the document. Keep a predictable next stop, such as the composer, right after the scroller.",
+     "When the jump button is used from the keyboard, focus moves to the viewport, because the button becomes `inert` once the latest message is in view. A mouse click leaves focus where it was, such as the composer.",
      "Each `MessageScrollerItem` is a plain `<div>` with `data-message-id`; the message inside supplies the speaker text."
     ],
     "notes": [
-     "WCAG 2.4.3 Focus Order: new content never moves focus. Auto-scroll only follows when the user is already at the bottom.",
+     "WCAG 2.4.3 Focus Order: new content never moves focus, and the jump button hands focus to the viewport instead of dropping it. Auto-scroll only follows when the user is already at the bottom.",
      "WCAG 2.2.2 Pause, Stop, Hide: the user can stop the auto-scroll at any time by scrolling, and Stop in the composer halts the stream.",
      "WCAG 1.4.10 Reflow: the viewport scrolls vertically only; long words and code should wrap or scroll inside their own block.",
      "Don't add `aria-atomic=\"true\"` to the log: every change would re-read the whole transcript.",
@@ -10195,7 +10219,7 @@
      "WCAG 2.1.1 Keyboard: every action (send, stop, attach, choose a suggestion) is a button; Enter to send is only a shortcut.",
      "WCAG 2.2.2 Pause, Stop, Hide: Stop is visible and focusable for the whole time a response is streaming.",
      "WCAG 3.3.2 Labels or Instructions: the textarea has a name, and the Enter / Shift+Enter behaviour is described with `PromptInputHint`.",
-     "WCAG 2.4.3 Focus Order: Send and Stop swap in place, and focus remains in the composer after sending.",
+     "WCAG 2.4.3 Focus Order: Send and Stop swap in place, and focus remains in the composer after sending. Removing an attachment removes its button, so move focus to the next remove button, or to the textarea after the last one.",
      "WCAG 4.1.3 Status Messages: announce the response's start and end with `ChatStatus`, not from the composer. Keep the draft when a request fails.",
      "Name remove buttons after their file (\"Remove q3-report.pdf\") and write upload state as text; the attachment shimmer is visual only."
     ]
@@ -10332,7 +10356,7 @@
        "propType": "—"
       }
      ],
-     "code": "import { FileTextIcon, GlobeIcon, TelescopeIcon, XIcon } from \"lucide-react\"\nimport { Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription, AttachmentGroup, AttachmentMedia, AttachmentTitle, PromptInput, PromptInputAttachButton, PromptInputFooter, PromptInputHeader, PromptInputSubmit, PromptInputTextarea, PromptInputTools, ToggleGroup, ToggleGroupItem } from \"@ctrl-k/lapis\"\n\n// files: { name: string; state: \"done\" | \"uploading\" | \"error\"; detail: string }[]\n// e.g. { name: \"dashboard.png\", state: \"done\", detail: \"PNG · 840 KB\" }\n<PromptInput aria-label=\"Chat composer\" onSubmit={(text) => sendMessage(text, files)}>\n  {files.length > 0 && (\n    <PromptInputHeader>\n      <AttachmentGroup role=\"group\" aria-label=\"Attachments\">\n        {files.map((file) => (\n          <Attachment key={file.name} size=\"sm\" state={file.state}>\n            <AttachmentMedia>\n              <FileTextIcon aria-hidden=\"true\" />\n            </AttachmentMedia>\n            <AttachmentContent>\n              <AttachmentTitle>{file.name}</AttachmentTitle>\n              {/* The state as text: the shimmer is visual only. */}\n              <AttachmentDescription>{file.detail}</AttachmentDescription>\n            </AttachmentContent>\n            <AttachmentActions>\n              <AttachmentAction aria-label={`Remove ${file.name}`} onClick={() => removeFile(file.name)}>\n                <XIcon />\n              </AttachmentAction>\n            </AttachmentActions>\n          </Attachment>\n        ))}\n      </AttachmentGroup>\n    </PromptInputHeader>\n  )}\n  <PromptInputTextarea placeholder=\"Ask about your files\" />\n  <PromptInputFooter>\n    <PromptInputTools>\n      <PromptInputAttachButton onFiles={addFiles} />\n          <ToggleGroup aria-label=\"Modes\" multiple size=\"sm\" variant=\"outline\" spacing={1}>\n            <ToggleGroupItem value=\"web\">\n              <GlobeIcon data-icon=\"inline-start\" />\n              Search web\n            </ToggleGroupItem>\n            <ToggleGroupItem value=\"research\">\n              <TelescopeIcon data-icon=\"inline-start\" />\n              Deep research\n            </ToggleGroupItem>\n          </ToggleGroup>\n    </PromptInputTools>\n    <PromptInputSubmit />\n  </PromptInputFooter>\n</PromptInput>"
+     "code": "import { useRef } from \"react\"\nimport { FileTextIcon, GlobeIcon, TelescopeIcon, XIcon } from \"lucide-react\"\nimport { Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription, AttachmentGroup, AttachmentMedia, AttachmentTitle, PromptInput, PromptInputAttachButton, PromptInputFooter, PromptInputHeader, PromptInputSubmit, PromptInputTextarea, PromptInputTools, ToggleGroup, ToggleGroupItem } from \"@ctrl-k/lapis\"\n\n// files: { name: string; state: \"done\" | \"uploading\" | \"error\"; detail: string }[]\n// e.g. { name: \"dashboard.png\", state: \"done\", detail: \"PNG · 840 KB\" }\n// textareaRef: useRef<HTMLTextAreaElement>(null)\n<PromptInput aria-label=\"Chat composer\" onSubmit={(text) => sendMessage(text, files)}>\n  {files.length > 0 && (\n    <PromptInputHeader>\n      <AttachmentGroup role=\"group\" aria-label=\"Attachments\">\n        {files.map((file, index) => (\n          <Attachment key={file.name} size=\"sm\" state={file.state}>\n            <AttachmentMedia>\n              <FileTextIcon aria-hidden=\"true\" />\n            </AttachmentMedia>\n            <AttachmentContent>\n              <AttachmentTitle>{file.name}</AttachmentTitle>\n              {/* The state as text: the shimmer is visual only. */}\n              <AttachmentDescription>{file.detail}</AttachmentDescription>\n            </AttachmentContent>\n            <AttachmentActions>\n              <AttachmentAction\n                aria-label={`Remove ${file.name}`}\n                onClick={(event) => {\n                  // This button unmounts: focus the next remove button, or the textarea after the last one.\n                  const buttons = event.currentTarget.closest(\"[role=group]\")?.querySelectorAll(\"button\")\n                  ;(buttons?.[index + 1] ?? buttons?.[index - 1] ?? textareaRef.current)?.focus()\n                  removeFile(file.name)\n                }}\n              >\n                <XIcon />\n              </AttachmentAction>\n            </AttachmentActions>\n          </Attachment>\n        ))}\n      </AttachmentGroup>\n    </PromptInputHeader>\n  )}\n  <PromptInputTextarea ref={textareaRef} placeholder=\"Ask about your files\" />\n  <PromptInputFooter>\n    <PromptInputTools>\n      <PromptInputAttachButton onFiles={addFiles} />\n          <ToggleGroup aria-label=\"Modes\" multiple size=\"sm\" variant=\"outline\" spacing={1}>\n            <ToggleGroupItem value=\"web\">\n              <GlobeIcon data-icon=\"inline-start\" />\n              Search web\n            </ToggleGroupItem>\n            <ToggleGroupItem value=\"research\">\n              <TelescopeIcon data-icon=\"inline-start\" />\n              Deep research\n            </ToggleGroupItem>\n          </ToggleGroup>\n    </PromptInputTools>\n    <PromptInputSubmit />\n  </PromptInputFooter>\n</PromptInput>"
     },
     {
      "id": "with-suggestions",
@@ -10437,6 +10461,7 @@
     ],
     "aria": [
      "Each step is a `section` with an `h3`; on Back, Continue and Change, focus moves to that heading (`tabIndex=-1`) so screen readers announce the new question. Focus doesn't move on first load.",
+     "While submitting, the submit button is `aria-disabled` and keeps focus, and `pendingLabel` is announced in a `role=\"status\"` region. After a successful submit, focus moves to the container of the `success` content.",
      "The form is labelled by the current heading. Progress is a `progressbar` named \"Questionnaire progress\" with `aria-valuetext` \"Step 2 of 4\".",
      "Continue validates the step's fields and moves focus to the first invalid control; errors are linked with `aria-describedby` by the Lapis field components.",
      "Change buttons read \"Change Invoice number\" (visually hidden question text), following GOV.UK's check-answers pattern.",
@@ -10962,7 +10987,7 @@
        "propType": "boolean"
       }
      ],
-     "code": "import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from \"@ctrl-k/lapis\"\n\n<ResizablePanelGroup\n  orientation=\"horizontal\"\n  className=\"h-56 w-full max-w-md rounded-lg border\"\n>\n  <ResizablePanel id=\"sidebar\" defaultSize=\"40%\" minSize=\"20%\">\n    <div\n      className=\"flex h-full items-center justify-center p-4 text-sm font-medium\"\n    >\n      Sidebar\n    </div>\n  </ResizablePanel>\n  <ResizableHandle aria-label=\"Resize sidebar\" />\n  <ResizablePanel id=\"content\" minSize=\"20%\">\n    <div\n      className=\"flex h-full items-center justify-center p-4 text-sm font-medium\"\n    >\n      Content\n    </div>\n  </ResizablePanel>\n</ResizablePanelGroup>"
+     "code": "import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from \"@ctrl-k/lapis\"\n\n<ResizablePanelGroup\n  orientation=\"horizontal\"\n  className=\"h-56 w-full max-w-md rounded-lg border\"\n>\n  <ResizablePanel id=\"sidebar\" defaultSize=\"40%\" minSize=\"20%\">\n    <div\n      className=\"flex h-full items-center justify-center p-2 text-sm font-medium wrap-anywhere\"\n    >\n      Sidebar\n    </div>\n  </ResizablePanel>\n  <ResizableHandle aria-label=\"Resize sidebar\" />\n  <ResizablePanel id=\"content\" minSize=\"20%\">\n    <div\n      className=\"flex h-full items-center justify-center p-2 text-sm font-medium wrap-anywhere\"\n    >\n      Content\n    </div>\n  </ResizablePanel>\n</ResizablePanelGroup>"
     },
     {
      "id": "vertical",
@@ -10990,7 +11015,7 @@
        "propType": "number | string"
       }
      ],
-     "code": "import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from \"@ctrl-k/lapis\"\n\n<ResizablePanelGroup\n  orientation=\"vertical\"\n  className=\"h-56 w-full max-w-md rounded-lg border\"\n>\n  <ResizablePanel id=\"editor\" defaultSize=\"65%\" minSize=\"25%\">\n    <div\n      className=\"flex h-full items-center justify-center p-4 text-sm font-medium\"\n    >\n      Editor\n    </div>\n  </ResizablePanel>\n  <ResizableHandle aria-label=\"Resize editor and terminal\" />\n  <ResizablePanel id=\"terminal\" minSize=\"25%\">\n    <div\n      className=\"flex h-full items-center justify-center p-4 text-sm font-medium\"\n    >\n      Terminal\n    </div>\n  </ResizablePanel>\n</ResizablePanelGroup>"
+     "code": "import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from \"@ctrl-k/lapis\"\n\n<ResizablePanelGroup\n  orientation=\"vertical\"\n  className=\"h-56 w-full max-w-md rounded-lg border\"\n>\n  <ResizablePanel id=\"editor\" defaultSize=\"65%\" minSize=\"25%\">\n    <div\n      className=\"flex h-full items-center justify-center p-2 text-sm font-medium wrap-anywhere\"\n    >\n      Editor\n    </div>\n  </ResizablePanel>\n  <ResizableHandle aria-label=\"Resize editor and terminal\" />\n  <ResizablePanel id=\"terminal\" minSize=\"25%\">\n    <div\n      className=\"flex h-full items-center justify-center p-2 text-sm font-medium wrap-anywhere\"\n    >\n      Terminal\n    </div>\n  </ResizablePanel>\n</ResizablePanelGroup>"
     },
     {
      "id": "with-handle-grip",
@@ -11014,7 +11039,7 @@
        "propType": "boolean"
       }
      ],
-     "code": "import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from \"@ctrl-k/lapis\"\n\n<ResizablePanelGroup\n  orientation=\"horizontal\"\n  className=\"h-56 w-full max-w-md rounded-lg border\"\n>\n  <ResizablePanel\n    id=\"nav\"\n    defaultSize=\"25%\"\n    minSize=\"20%\"\n    collapsible\n    collapsedSize=\"0%\"\n  >\n    <div\n      className=\"flex h-full items-center justify-center p-4 text-sm font-medium\"\n    >\n      Nav\n    </div>\n  </ResizablePanel>\n  <ResizableHandle withHandle aria-label=\"Resize navigation\" />\n  <ResizablePanel id=\"main\" defaultSize=\"50%\" minSize=\"30%\">\n    <div\n      className=\"flex h-full items-center justify-center p-4 text-sm font-medium\"\n    >\n      Main\n    </div>\n  </ResizablePanel>\n  <ResizableHandle withHandle aria-label=\"Resize details\" />\n  <ResizablePanel id=\"details\" defaultSize=\"25%\" minSize=\"20%\">\n    <div\n      className=\"flex h-full items-center justify-center p-4 text-sm font-medium\"\n    >\n      Details\n    </div>\n  </ResizablePanel>\n</ResizablePanelGroup>"
+     "code": "import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from \"@ctrl-k/lapis\"\n\n<ResizablePanelGroup\n  orientation=\"horizontal\"\n  className=\"h-56 w-full max-w-md rounded-lg border\"\n>\n  <ResizablePanel\n    id=\"nav\"\n    defaultSize=\"25%\"\n    minSize=\"20%\"\n    collapsible\n    collapsedSize=\"0%\"\n  >\n    <div\n      className=\"flex h-full items-center justify-center p-2 text-sm font-medium wrap-anywhere\"\n    >\n      Nav\n    </div>\n  </ResizablePanel>\n  <ResizableHandle withHandle aria-label=\"Resize navigation\" />\n  <ResizablePanel id=\"main\" defaultSize=\"50%\" minSize=\"30%\">\n    <div\n      className=\"flex h-full items-center justify-center p-2 text-sm font-medium wrap-anywhere\"\n    >\n      Main\n    </div>\n  </ResizablePanel>\n  <ResizableHandle withHandle aria-label=\"Resize details\" />\n  <ResizablePanel id=\"details\" defaultSize=\"25%\" minSize=\"20%\">\n    <div\n      className=\"flex h-full items-center justify-center p-2 text-sm font-medium wrap-anywhere\"\n    >\n      Details\n    </div>\n  </ResizablePanel>\n</ResizablePanelGroup>"
     }
    ]
   },
@@ -11090,7 +11115,8 @@
     "notes": [
      "WCAG 4.1.2 Name, Role, Value: the pressed state is exposed by `aria-pressed`, not only by the filled icon.",
      "WCAG 1.4.1 Use of Color: the pressed thumb is filled as well as highlighted, so the state doesn't rely on color.",
-     "WCAG 4.1.3 Status Messages: the confirmation is announced without moving focus.",
+     "WCAG 4.1.3 Status Messages: the confirmation is announced through the status region, without receiving focus.",
+     "WCAG 2.4.3 Focus Order: sending the reason removes the form, so focus moves back to the thumbs down.",
      "WCAG 2.5.3 Label in Name: tooltip text and accessible name are the same.",
      "Send feedback stays disabled until a reason is picked. After sending, the form is removed and the thanks text replaces it."
     ]
@@ -11395,7 +11421,7 @@
        "propType": "—"
       }
      ],
-     "code": "import { MusicIcon } from \"lucide-react\"\nimport { Field, ScrollArea, ScrollBar } from \"@ctrl-k/lapis\"\n\nconst albums = [\n  { title: \"Blue Hour\", artist: \"Mara Quinn\" },\n  { title: \"Paper Kites\", artist: \"The Lanterns\" },\n  { title: \"Low Tide\", artist: \"Ines Okafor\" },\n  { title: \"Northbound\", artist: \"Copper & Ash\" },\n  { title: \"Glass Garden\", artist: \"Juno Park\" },\n  { title: \"Slow Motion\", artist: \"Field Notes\" },\n  { title: \"Saltwater\", artist: \"Ada Reyes\" },\n  { title: \"Static Bloom\", artist: \"Neon Orchard\" },\n]\n\n<ScrollArea className=\"w-96 rounded-md border whitespace-nowrap\">\n  <div className=\"flex w-max gap-4 p-4\">\n    {albums.map((album) => (\n      <figure\n        key={album.title}\n        className=\"flex w-32 shrink-0 flex-col gap-2\"\n      >\n        <div\n          className=\"flex aspect-square items-center justify-center rounded-md bg-muted text-muted-foreground\"\n        >\n          <MusicIcon aria-hidden=\"true\" className=\"size-6\" />\n        </div>\n        <figcaption className=\"flex flex-col text-xs\">\n          <span className=\"truncate font-medium\">{album.title}</span>\n          <span className=\"truncate text-muted-foreground\">{album.artist}</span>\n        </figcaption>\n      </figure>\n    ))}\n  </div>\n  <ScrollBar orientation=\"horizontal\" />\n</ScrollArea>"
+     "code": "import { MusicIcon } from \"lucide-react\"\nimport { Field, ScrollArea, ScrollBar } from \"@ctrl-k/lapis\"\n\nconst albums = [\n  { title: \"Blue Hour\", artist: \"Mara Quinn\" },\n  { title: \"Paper Kites\", artist: \"The Lanterns\" },\n  { title: \"Low Tide\", artist: \"Ines Okafor\" },\n  { title: \"Northbound\", artist: \"Copper & Ash\" },\n  { title: \"Glass Garden\", artist: \"Juno Park\" },\n  { title: \"Slow Motion\", artist: \"Field Notes\" },\n  { title: \"Saltwater\", artist: \"Ada Reyes\" },\n  { title: \"Static Bloom\", artist: \"Neon Orchard\" },\n]\n\n<ScrollArea\n  className=\"w-96 max-w-full rounded-md border whitespace-nowrap\"\n>\n  <div className=\"flex w-max gap-4 p-4\">\n    {albums.map((album) => (\n      <figure\n        key={album.title}\n        className=\"flex w-32 shrink-0 flex-col gap-2\"\n      >\n        <div\n          className=\"flex aspect-square items-center justify-center rounded-md bg-muted text-muted-foreground\"\n        >\n          <MusicIcon aria-hidden=\"true\" className=\"size-6\" />\n        </div>\n        <figcaption className=\"flex flex-col text-xs\">\n          <span className=\"truncate font-medium\">{album.title}</span>\n          <span className=\"truncate text-muted-foreground\">{album.artist}</span>\n        </figcaption>\n      </figure>\n    ))}\n  </div>\n  <ScrollBar orientation=\"horizontal\" />\n</ScrollArea>"
     },
     {
      "id": "both-axes",
@@ -11423,7 +11449,7 @@
        "propType": "string"
       }
      ],
-     "code": "import { ScrollArea, ScrollBar } from \"@ctrl-k/lapis\"\n\nconst log = [\n  \"$ pnpm --filter @ctrl-k/lapis-docs build\",\n  \"> @ctrl-k/lapis-docs@0.0.0 build /workspace/apps/docs\",\n  \"> pnpm run scenarios && vite build\",\n  // …\n]\n\n<ScrollArea\n  role=\"region\"\n  aria-label=\"Build log\"\n  className=\"h-48 w-80 rounded-md border\"\n>\n  <pre className=\"p-4 font-mono text-xs leading-relaxed\">{log.join(\"\\n\")}</pre>\n  <ScrollBar orientation=\"horizontal\" />\n</ScrollArea>"
+     "code": "import { ScrollArea, ScrollBar } from \"@ctrl-k/lapis\"\n\nconst log = [\n  \"$ pnpm --filter @ctrl-k/lapis-docs build\",\n  \"> @ctrl-k/lapis-docs@0.0.0 build /workspace/apps/docs\",\n  \"> pnpm run scenarios && vite build\",\n  // …\n]\n\n<ScrollArea\n  role=\"region\"\n  aria-label=\"Build log\"\n  className=\"h-48 w-80 max-w-full rounded-md border\"\n>\n  <pre className=\"p-4 font-mono text-xs leading-relaxed\">{log.join(\"\\n\")}</pre>\n  <ScrollBar orientation=\"horizontal\" />\n</ScrollArea>"
     }
    ]
   },
@@ -11854,7 +11880,7 @@
        "propType": "—"
       }
      ],
-     "code": "import { AlignCenterIcon, AlignLeftIcon, AlignRightIcon, BoldIcon, ItalicIcon, LinkIcon, UnderlineIcon } from \"lucide-react\"\nimport { Button, Separator } from \"@ctrl-k/lapis\"\n\n<div\n  role=\"group\"\n  aria-label=\"Text formatting\"\n  className=\"flex items-center gap-1 rounded-lg border p-1\"\n>\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Bold\"><BoldIcon /></Button>\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Italic\"><ItalicIcon /></Button>\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Underline\"><UnderlineIcon /></Button>\n  <Separator orientation=\"vertical\" className=\"mx-1\" />\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Align left\"><AlignLeftIcon /></Button>\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Align center\"><AlignCenterIcon /></Button>\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Align right\"><AlignRightIcon /></Button>\n  <Separator orientation=\"vertical\" className=\"mx-1\" />\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Insert link\"><LinkIcon /></Button>\n</div>"
+     "code": "import { AlignCenterIcon, AlignLeftIcon, AlignRightIcon, BoldIcon, ItalicIcon, LinkIcon, UnderlineIcon } from \"lucide-react\"\nimport { Button, Separator } from \"@ctrl-k/lapis\"\n\n<div\n  role=\"group\"\n  aria-label=\"Text formatting\"\n  className=\"flex flex-wrap items-center gap-1 rounded-lg border p-1\"\n>\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Bold\"><BoldIcon /></Button>\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Italic\"><ItalicIcon /></Button>\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Underline\"><UnderlineIcon /></Button>\n  <Separator orientation=\"vertical\" className=\"mx-1\" />\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Align left\"><AlignLeftIcon /></Button>\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Align center\"><AlignCenterIcon /></Button>\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Align right\"><AlignRightIcon /></Button>\n  <Separator orientation=\"vertical\" className=\"mx-1\" />\n  <Button variant=\"ghost\" size=\"icon-sm\" aria-label=\"Insert link\"><LinkIcon /></Button>\n</div>"
     },
     {
      "id": "with-label",
@@ -12067,7 +12093,7 @@
        "propType": "\"top\" | \"right\" | \"bottom\" | \"left\""
       }
      ],
-     "code": "import { useState } from \"react\"\nimport { Button, Field, FieldDescription, FieldGroup, FieldLabel, Input, Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, Textarea } from \"@ctrl-k/lapis\"\n\nconst [open, setOpen] = useState(false)\n\nfunction handleSubmit(event: React.FormEvent<HTMLFormElement>) {\n  event.preventDefault()\n  // save the profile…\n  setOpen(false)\n}\n\n<Sheet open={open} onOpenChange={setOpen}>\n  <SheetTrigger render={<Button variant=\"outline\" />}>Edit profile</SheetTrigger>\n  <SheetContent>\n    <form onSubmit={handleSubmit} className=\"flex h-full flex-col\">\n      <SheetHeader>\n        <SheetTitle>Edit profile</SheetTitle>\n        <SheetDescription>Changes are visible to everyone in your workspace.</SheetDescription>\n      </SheetHeader>\n      <FieldGroup className=\"px-5\">\n        <Field>\n          <FieldLabel htmlFor=\"name\">Name</FieldLabel>\n          <Input id=\"name\" name=\"name\" defaultValue=\"Ada Lovelace\" />\n        </Field>\n        <Field>\n          <FieldLabel htmlFor=\"bio\">Bio</FieldLabel>\n          <Textarea id=\"bio\" name=\"bio\" defaultValue=\"Writes the first programs.\" />\n          <FieldDescription>Up to 160 characters.</FieldDescription>\n        </Field>\n      </FieldGroup>\n      <SheetFooter>\n        <Button type=\"submit\">Save changes</Button>\n        <SheetClose render={<Button variant=\"outline\" />}>Cancel</SheetClose>\n      </SheetFooter>\n    </form>\n  </SheetContent>\n</Sheet>"
+     "code": "import { useState } from \"react\"\nimport { Button, Field, FieldDescription, FieldGroup, FieldLabel, Input, Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, Textarea } from \"@ctrl-k/lapis\"\n\nconst [open, setOpen] = useState(false)\n\nfunction handleSubmit(event: React.FormEvent<HTMLFormElement>) {\n  event.preventDefault()\n  // save the profile…\n  setOpen(false)\n}\n\n<Sheet open={open} onOpenChange={setOpen}>\n  <SheetTrigger render={<Button variant=\"outline\" />}>Edit profile</SheetTrigger>\n  <SheetContent>\n    <form onSubmit={handleSubmit} className=\"flex h-full flex-col\">\n      <SheetHeader>\n        <SheetTitle>Edit profile</SheetTitle>\n        <SheetDescription>Changes are visible to everyone in your workspace.</SheetDescription>\n      </SheetHeader>\n      <FieldGroup className=\"px-5\">\n        <Field>\n          <FieldLabel htmlFor=\"name\">Name</FieldLabel>\n          <Input id=\"name\" name=\"name\" autoComplete=\"name\" defaultValue=\"Ada Lovelace\" />\n        </Field>\n        <Field>\n          <FieldLabel htmlFor=\"bio\">Bio</FieldLabel>\n          <Textarea id=\"bio\" name=\"bio\" defaultValue=\"Writes the first programs.\" />\n          <FieldDescription>Up to 160 characters.</FieldDescription>\n        </Field>\n      </FieldGroup>\n      <SheetFooter>\n        <Button type=\"submit\">Save changes</Button>\n        <SheetClose render={<Button variant=\"outline\" />}>Cancel</SheetClose>\n      </SheetFooter>\n    </form>\n  </SheetContent>\n</Sheet>"
     },
     {
      "id": "scrollable",
@@ -12083,7 +12109,7 @@
        "propType": "—"
       }
      ],
-     "code": "import { Accordion, AlertDialog, AlertDialogMedia, Button, Combobox, Command, CommandDialog, Kbd, KbdGroup, Popover, Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, Toast } from \"@ctrl-k/lapis\"\n\n<Sheet>\n  <SheetTrigger render={<Button variant=\"outline\" />}>View changelog</SheetTrigger>\n  <SheetContent>\n    <SheetHeader>\n      <SheetTitle>Changelog</SheetTitle>\n      <SheetDescription>Recent releases of the design system.</SheetDescription>\n    </SheetHeader>\n    <div\n      tabIndex={0}\n      aria-label=\"Changelog entries\"\n      className=\"flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50\"\n    >\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.4.0</h3>\n        <p className=\"text-muted-foreground\">\n          Adds Combobox chips for multiple selection and a new `xs` Button size.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.3.2</h3>\n        <p className=\"text-muted-foreground\">\n          Fixes focus returning to the wrong element when a Sheet closes from a submenu.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.3.1</h3>\n        <p className=\"text-muted-foreground\">\n          Toast timers now pause while the window is in the background.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.3.0</h3>\n        <p className=\"text-muted-foreground\">\n          Introduces AlertDialogMedia and the compact `sm` AlertDialog size.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.2.0</h3>\n        <p className=\"text-muted-foreground\">\n          Popover accepts `alignOffset`; Dropdown Menu supports checkbox and radio items.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.1.0</h3>\n        <p className=\"text-muted-foreground\">\n          Dark theme tokens rebuilt with OKLCH for more even contrast between steps.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.0.1</h3>\n        <p className=\"text-muted-foreground\">\n          Accordion triggers wrap long headings instead of truncating them.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.0.0</h3>\n        <p className=\"text-muted-foreground\">\n          Components move from Radix to Base UI. Replace `asChild` with the `render` prop.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">1.9.0</h3>\n        <p className=\"text-muted-foreground\">\n          Command gains `CommandDialog` with a visually hidden title and description.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">1.8.0</h3>\n        <p className=\"text-muted-foreground\">\n          Adds Kbd and KbdGroup for displaying keyboard shortcuts.\n        </p>\n      </article>\n    </div>\n    <SheetFooter>\n      <SheetClose render={<Button variant=\"outline\" />}>Close</SheetClose>\n    </SheetFooter>\n  </SheetContent>\n</Sheet>"
+     "code": "import { Accordion, AlertDialog, AlertDialogMedia, Button, Combobox, Command, CommandDialog, Kbd, KbdGroup, Popover, Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, Toast } from \"@ctrl-k/lapis\"\n\n<Sheet>\n  <SheetTrigger render={<Button variant=\"outline\" />}>View changelog</SheetTrigger>\n  <SheetContent>\n    <SheetHeader>\n      <SheetTitle>Changelog</SheetTitle>\n      <SheetDescription>Recent releases of the design system.</SheetDescription>\n    </SheetHeader>\n    <div\n      tabIndex={0}\n      aria-label=\"Changelog entries\"\n      className=\"flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/75\"\n    >\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.4.0</h3>\n        <p className=\"text-muted-foreground\">\n          Adds Combobox chips for multiple selection and a new `xs` Button size.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.3.2</h3>\n        <p className=\"text-muted-foreground\">\n          Fixes focus returning to the wrong element when a Sheet closes from a submenu.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.3.1</h3>\n        <p className=\"text-muted-foreground\">\n          Toast timers now pause while the window is in the background.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.3.0</h3>\n        <p className=\"text-muted-foreground\">\n          Introduces AlertDialogMedia and the compact `sm` AlertDialog size.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.2.0</h3>\n        <p className=\"text-muted-foreground\">\n          Popover accepts `alignOffset`; Dropdown Menu supports checkbox and radio items.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.1.0</h3>\n        <p className=\"text-muted-foreground\">\n          Dark theme tokens rebuilt with OKLCH for more even contrast between steps.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.0.1</h3>\n        <p className=\"text-muted-foreground\">\n          Accordion triggers wrap long headings instead of truncating them.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.0.0</h3>\n        <p className=\"text-muted-foreground\">\n          Components move from Radix to Base UI. Replace `asChild` with the `render` prop.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">1.9.0</h3>\n        <p className=\"text-muted-foreground\">\n          Command gains `CommandDialog` with a visually hidden title and description.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">1.8.0</h3>\n        <p className=\"text-muted-foreground\">\n          Adds Kbd and KbdGroup for displaying keyboard shortcuts.\n        </p>\n      </article>\n    </div>\n    <SheetFooter>\n      <SheetClose render={<Button variant=\"outline\" />}>Close</SheetClose>\n    </SheetFooter>\n  </SheetContent>\n</Sheet>"
     },
     {
      "id": "navigation",
@@ -12343,6 +12369,7 @@
      "In a range slider, each thumb's default `aria-valuetext` reads \"25 start range\" / \"75 end range\".",
      "The root renders `role=\"group\"`. `aria-labelledby` on `Slider` labels the group and is forwarded by Base UI to every thumb input; `aria-label` is applied to the group and passed to the thumb by Lapis.",
      "Range thumbs get `aria-label` \"Minimum\" / \"Maximum\" (or \"<aria-label> minimum\" / \"... maximum\" when `aria-label` is set), so each input has a distinct name inside the labelled group. Override with `getAriaLabel(index)`; add units with `getAriaValueText`.",
+     "`aria-describedby` and `aria-invalid` on `Slider` are set on every thumb input, the element that takes focus.",
      "When `disabled`, the inputs are disabled and the root gets `data-disabled`.",
      "`format` also sets each thumb's `aria-valuetext` (e.g. \"75%\"), unless `getAriaValueText` overrides it."
     ],
@@ -12984,7 +13011,7 @@
     "Use for tabular data that users compare across rows and columns. Use a list or cards for a single dimension.",
     "These are thin wrappers over native table elements. For sorting, filtering or pagination, drive them with a library such as TanStack Table.",
     "Right-align numeric columns (`className=\"text-right\"` on both `TableHead` and `TableCell`) so figures line up.",
-    "Wide tables scroll horizontally inside their container instead of breaking the layout.",
+    "Wide tables scroll horizontally inside their container instead of breaking the layout. While a table overflows, its container can be focused and scrolled with the arrow keys. Name it with a `TableCaption`, or `scrollLabel` if there is none.",
     "Add a `TableCaption` that says what the table contains; it doubles as its accessible name.",
     "Show status with a `Badge` in its own column rather than coloured text, and keep the status word visible.",
     "For row selection, put a `Checkbox` with an `aria-label` in the first cell, a select-all checkbox (with `indeterminate`) in the header, and set `data-state=\"selected\"` on selected rows.",
@@ -12993,7 +13020,7 @@
    "anatomy": [
     {
      "name": "Table",
-     "description": "Scroll container plus the `<table>` element."
+     "description": "Scroll container plus the `<table>` element. `className` and other props go to the `<table>`; `scrollLabel` names the scroll region."
     },
     {
      "name": "TableHeader / TableBody / TableFooter",
@@ -13020,18 +13047,24 @@
     "keyboard": [
      {
       "key": "Tab",
-      "action": "Moves between interactive elements inside cells (links, buttons, checkboxes). The table itself adds no keyboard behaviour."
+      "action": "Moves between interactive elements inside cells (links, buttons, checkboxes). While the table is wider than its container, the container is a tab stop too."
+     },
+     {
+      "key": "ArrowLeft / ArrowRight",
+      "action": "Scrolls the table when its container has focus."
      }
     ],
     "aria": [
      "Native `<table>`, `<thead>`, `<th>` and `<td>` elements give screen readers row/column navigation and header announcements for free.",
      "`TableCaption` renders a `<caption>`, which becomes the table's accessible name.",
+     "While the table overflows, its container has `tabindex=\"0\"` and `role=\"region\"`, named by `scrollLabel`, else the table's own name (`aria-labelledby`, `aria-label` or `TableCaption`), else \"Table\".",
      "`TableHead` renders `<th>`. Add `scope=\"col\"` (or `scope=\"row\"` for row headers in the first column) when the header relationship is ambiguous.",
      "Selected rows use `data-state=\"selected\"` for styling only. Expose selection with a checkbox or `aria-selected` in an interactive grid."
     ],
     "notes": [
      "WCAG 1.3.1 Info and Relationships: use `TableHead` for header cells, never bold `TableCell`s, so headers are programmatically associated with data.",
      "WCAG 1.3.2 Meaningful Sequence: don't use tables for page layout; screen readers announce them as data tables.",
+     "WCAG 2.1.1 Keyboard: an overflowing table is focusable, so it can be scrolled without a pointer. The container shows a focus ring.",
      "WCAG 1.4.10 Reflow: wide tables scroll horizontally inside their container, which is allowed for two-dimensional data. Keep the first column meaningful when scrolled.",
      "If you make the table sortable, put the sort control in a button inside `TableHead` and set `aria-sort` on that `<th>`."
     ]
@@ -13208,6 +13241,7 @@
      "WCAG 2.4.7 Focus Visible: the active panel is a Tab stop and shows a focus ring. Leave about 3px around it, or an `overflow-hidden` parent clips the ring.",
      "WCAG 1.4.11 Non-text Contrast: in the `line` variant the active tab is shown by a 2px bar in `--foreground` as well as text colour, so selection is not conveyed by colour alone.",
      "WCAG 4.1.2 Name, Role, Value: icon-only triggers must have an `aria-label`; the icon itself is decorative.",
+     "WCAG 1.4.10 Reflow: below the `sm` breakpoint (640px) a horizontal list that doesn't fit wraps its tabs onto more rows, so none are cut off at 320px or 400% zoom. To scroll one row instead, add `max-sm:flex-nowrap` and put the list in an `overflow-x-auto` container.",
      "WCAG 2.4.6 Headings and Labels: panels without a heading can feel orphaned to screen-reader users. Start panels with a heading when they hold substantial content.",
      "Don't use tabs for page navigation. Links between routes should be a nav landmark with `aria-current=\"page\"`, not `role=\"tab\"`."
     ]
@@ -13913,7 +13947,7 @@
   {
    "slug": "toast",
    "name": "Toast",
-   "description": "A brief, non-blocking notification that appears in a corner and dismisses itself.",
+   "description": "A brief, non-blocking notification that appears in a corner. Confirmations dismiss themselves; errors and toasts with an action stay until closed.",
    "category": "Feedback",
    "tags": [
     "notification",
@@ -13935,9 +13969,10 @@
     "Mount `<Toaster />` once near the app root, then call `toast.add({ title, description, type })` from anywhere.",
     "Use for confirmations and background events (\"Changes saved\", \"Upload failed\"). Errors that block a task belong inline or in an Alert.",
     "`type` picks the icon: `success`, `info`, `warning`, `error` or `loading`. `toast.promise()` drives loading → success/error from a promise.",
-    "Toasts close after 5 seconds by default. Pass `timeout: 0` for messages users must act on, and `priority: \"high\"` only for urgent ones.",
+    "Toasts close after 5 seconds by default, except `type: \"error\"` and toasts with `actionProps`, which stay until closed. The `timeout` prop on `Toaster` changes the 5 seconds; a `timeout` on the toast itself always wins (`0` keeps it open).",
+    "Use `priority: \"high\"` only for urgent messages.",
     "`toast.add` returns an id; use `toast.update(id, …)` or `toast.close(id)` to change or dismiss it.",
-    "Add a button with `actionProps: { children, onClick }` (for example Undo). Pair it with `timeout: 0` so the action doesn't vanish before users reach it.",
+    "Add a button with `actionProps: { children, onClick }` (for example Undo). The toast stays open after the action runs, so close it in `onClick` with `toast.close(id)`.",
     "`toast.promise(promise, { loading, success, error })` returns the original promise; `success` and `error` can be functions of the result or error. Handle the rejection yourself.",
     "There is no position prop: `Toaster` stacks toasts in the bottom-right corner (bottom-centre on small screens)."
    ],
@@ -13978,11 +14013,11 @@
      "Base UI sets `aria-hidden` on the close button until the stack is expanded (hover or F6) or the button itself has focus, and on a `priority: \"high\"` toast until it is focused. This is intentional: the content is already announced through the live region or the assertive `role=\"alert\"` copy, so screen readers don't hear the controls twice. Focusing via F6 or Tab removes `aria-hidden`, so the controls are never focused while hidden. Lapis does not add or override it."
     ],
     "notes": [
-     "WCAG 2.2.1 Timing Adjustable: toasts auto-dismiss after 5s, but timers pause on hover, on focus (F6) and when the window loses focus. Use `timeout: 0` for anything with an action.",
+     "WCAG 2.2.1 Timing Adjustable: errors and toasts with an action have no time limit by default. Other toasts close after 5s, so only use them for information the user can also find on the page. Timers pause on hover, on focus (F6) and when the window loses focus, but pausing alone doesn't satisfy this criterion. Setting a `timeout` on an error or an action brings the time limit back.",
      "WCAG 4.1.3 Status Messages: toasts are announced through the polite live region without moving focus. Don't put the only copy of important information in a toast.",
      "WCAG 2.4.7 Focus Visible: after F6, every toast in the region shows the focus ring; Tab then moves the ring to one toast.",
-     "WCAG 2.1.1 Keyboard: actions inside toasts are reachable with F6 then Tab. Make sure the same action is available elsewhere, since a toast may disappear before a user gets there.",
-     "WCAG 2.2.1 Timing Adjustable: `toast.promise` and `type: \"loading\"` toasts don't auto-dismiss while loading; the success or error update starts the normal timer.",
+     "WCAG 2.1.1 Keyboard: actions inside toasts are reachable with F6 then Tab. Make sure the same action is available elsewhere, since a user may close the toast first.",
+     "WCAG 2.2.1 Timing Adjustable: `toast.promise` and `type: \"loading\"` toasts don't auto-dismiss while loading; a success update then starts the normal timer, and an error stays open.",
      "WCAG 2.3.3 Animation from Interactions: toasts slide and scale in. Consider reducing transforms under `prefers-reduced-motion`."
     ]
    },
@@ -14015,7 +14050,7 @@
      "name": "timeout",
      "type": "number",
      "default": "0",
-     "description": "Auto-dismiss delay passed to `toast.add`. `0` keeps the toast open until it is closed."
+     "description": "Auto-dismiss delay passed to `toast.add`. `0` keeps the toast open until it is closed, the default for a toast with an action."
     },
     {
      "name": "priority",
@@ -14083,11 +14118,11 @@
        "label": "Timeout (ms)",
        "type": "number",
        "default": 0,
-       "description": "Auto-dismiss delay passed to `toast.add`. `0` keeps the toast open until it is closed.",
+       "description": "Auto-dismiss delay passed to `toast.add`. `0` keeps the toast open until it is closed, the default for a toast with an action.",
        "propType": "number"
       }
      ],
-     "code": "import { Button, Message, toast } from \"@ctrl-k/lapis\"\n\n<Button\n  variant=\"outline\"\n  onClick={() => {\n    const id = toast.add({\n      title: \"Message archived\",\n      description: \"Moved to Archive.\",\n      timeout: 0,\n      actionProps: {\n        children: \"Undo\",\n        onClick: () => {\n          toast.close(id)\n          toast.add({ title: \"Message restored\", type: \"success\" })\n        },\n      },\n    })\n  }}\n>\n  Archive message\n</Button>"
+     "code": "import { Button, Message, toast } from \"@ctrl-k/lapis\"\n\n<Button\n  variant=\"outline\"\n  onClick={() => {\n    const id = toast.add({\n      title: \"Message archived\",\n      description: \"Moved to Archive.\",\n      actionProps: {\n        children: \"Undo\",\n        onClick: () => {\n          toast.close(id)\n          toast.add({ title: \"Message restored\", type: \"success\" })\n        },\n      },\n    })\n  }}\n>\n  Archive message\n</Button>"
     },
     {
      "id": "promise",
@@ -14116,7 +14151,7 @@
     {
      "id": "high-priority",
      "name": "High priority error",
-     "description": "An urgent error with `priority: \"high\"`, announced assertively and kept open until dismissed.",
+     "description": "An urgent error with `priority: \"high\"`, announced assertively. Like every error, it stays open until dismissed.",
      "controls": [
       {
        "name": "priority",
@@ -14139,7 +14174,7 @@
        "propType": "ReactNode"
       }
      ],
-     "code": "import { Button, toast } from \"@ctrl-k/lapis\"\n\n<Button\n  variant=\"destructive\"\n  onClick={() =>\n    toast.add({\n      title: \"Payment failed\",\n      description: \"Your card was declined. Update your billing details to keep your plan.\",\n      type: \"error\",\n      priority: \"high\",\n      timeout: 0,\n    })}\n>\n  Simulate failed payment\n</Button>"
+     "code": "import { Button, toast } from \"@ctrl-k/lapis\"\n\n<Button\n  variant=\"destructive\"\n  onClick={() =>\n    toast.add({\n      title: \"Payment failed\",\n      description: \"Your card was declined. Update your billing details to keep your plan.\",\n      type: \"error\",\n      priority: \"high\",\n    })}\n>\n  Simulate failed payment\n</Button>"
     }
    ]
   },
@@ -14681,7 +14716,7 @@
        "propType": "—"
       }
      ],
-     "code": "import { useState } from \"react\"\nimport { ToggleGroup, ToggleGroupItem } from \"@ctrl-k/lapis\"\n\nconst [picked, setPicked] = useState<string[]>([\"r41\"])\n\n<ToggleGroup\n  variant=\"outline\"\n  aria-label=\"Releases in the pipeline\"\n  value={picked}\n  onValueChange={setPicked}\n>\n  <ToggleGroupItem value=\"r42\" tone={4}>\n    R42\n    <span className=\"font-normal\">5h</span>\n  </ToggleGroupItem>\n  <ToggleGroupItem value=\"r41\" tone={1}>\n    R41\n    <span className=\"font-normal\">1d</span>\n  </ToggleGroupItem>\n  <ToggleGroupItem value=\"r40\" tone={3}>\n    R40\n    <span className=\"font-normal\">3d</span>\n  </ToggleGroupItem>\n  <ToggleGroupItem value=\"r39\" tone={5}>\n    R39\n    <span className=\"font-normal\">6d</span>\n  </ToggleGroupItem>\n</ToggleGroup>"
+     "code": "import { useState } from \"react\"\nimport { ToggleGroup, ToggleGroupItem } from \"@ctrl-k/lapis\"\n\nconst [picked, setPicked] = useState<string[]>([\"r41\"])\n\n<ToggleGroup\n  variant=\"outline\"\n  className=\"flex-wrap\"\n  aria-label=\"Releases in the pipeline\"\n  value={picked}\n  onValueChange={setPicked}\n>\n  <ToggleGroupItem value=\"r42\" tone={4}>\n    R42\n    <span className=\"font-normal\">5h</span>\n  </ToggleGroupItem>\n  <ToggleGroupItem value=\"r41\" tone={1}>\n    R41\n    <span className=\"font-normal\">1d</span>\n  </ToggleGroupItem>\n  <ToggleGroupItem value=\"r40\" tone={3}>\n    R40\n    <span className=\"font-normal\">3d</span>\n  </ToggleGroupItem>\n  <ToggleGroupItem value=\"r39\" tone={5}>\n    R39\n    <span className=\"font-normal\">6d</span>\n  </ToggleGroupItem>\n</ToggleGroup>"
     },
     {
      "id": "multiple",
@@ -14780,7 +14815,7 @@
     "aria": [
      "Base UI (checked against 1.9) doesn't add `role=\"tooltip\"` or link the popup to the trigger with `aria-describedby`, and Lapis deliberately doesn't patch this in. Screen readers generally don't announce tooltip text, so tooltip content must be supplementary: a visual hint that repeats or adds to the trigger's own name, never the only source of information.",
      "Because of that, the trigger must carry its own accessible name: visible text, or `aria-label` on icon-only buttons (as in the On icon button scenario).",
-     "If the extra text matters to screen-reader users, add `aria-describedby` on the trigger pointing at visually hidden text, or show it inline.",
+     "If the tooltip says more than the trigger's name, repeat it in visually hidden text and point `aria-describedby` on the trigger at it (as in the first scenario), or show it inline. For a shortcut, set `aria-keyshortcuts` on the trigger.",
      "`Kbd` renders a `<kbd>` element; screen readers read the characters, so prefer spelled-out text (\"Ctrl\") over symbols when the shortcut is also announced elsewhere."
     ],
     "notes": [
@@ -14846,7 +14881,7 @@
     {
      "id": "default",
      "name": "Tooltip",
-     "description": "A tooltip on a text button. Hover or focus the button to show it.",
+     "description": "A tooltip on a text button. Hover or focus the button to show it. Hidden text linked with `aria-describedby` gives screen readers the same information.",
      "controls": [
       {
        "name": "content",
@@ -14899,7 +14934,7 @@
        "propType": "ReactNode"
       }
      ],
-     "code": "import { Button, Tooltip, TooltipContent, TooltipTrigger } from \"@ctrl-k/lapis\"\n\n<Tooltip>\n  <TooltipTrigger render={<Button variant=\"outline\" />}>Hover me</TooltipTrigger>\n  <TooltipContent>Add to library</TooltipContent>\n</Tooltip>"
+     "code": "import { Button, Tooltip, TooltipContent, TooltipTrigger } from \"@ctrl-k/lapis\"\n\n<Tooltip>\n  <TooltipTrigger\n    aria-describedby=\"library-hint\"\n    render={<Button variant=\"outline\" />}\n  >\n    Hover me\n  </TooltipTrigger>\n  <span id=\"library-hint\" className=\"sr-only\">Add to library</span>\n  <TooltipContent>Add to library</TooltipContent>\n</Tooltip>"
     },
     {
      "id": "on-icon-button",
@@ -14953,14 +14988,14 @@
     {
      "id": "with-kbd",
      "name": "With keyboard shortcut",
-     "description": "Shows the shortcut for an action next to its name using `Kbd`.",
+     "description": "Shows the shortcut for an action next to its name using `Kbd`. `aria-keyshortcuts` gives screen readers the shortcut.",
      "controls": [
       {
        "name": "content",
        "label": "Content",
        "type": "text",
        "default": "Save",
-       "description": "Action name shown before the shortcut.",
+       "description": "Action name, shown on the button and before the shortcut.",
        "propType": "ReactNode"
       },
       {
@@ -14995,7 +15030,7 @@
        "description": "Set on `TooltipContent`. Preferred side of the trigger; flips automatically when there isn't room. `inline-*` follow the writing direction."
       }
      ],
-     "code": "import { SaveIcon } from \"lucide-react\"\nimport { Button, Kbd, KbdGroup, Tooltip, TooltipContent, TooltipTrigger } from \"@ctrl-k/lapis\"\n\n<Tooltip>\n  <TooltipTrigger render={<Button variant=\"outline\" />}>\n    <SaveIcon data-icon=\"inline-start\" />\n    Save\n  </TooltipTrigger>\n  <TooltipContent>\n    Save\n    <KbdGroup>\n      <Kbd>⌘</Kbd>\n      <Kbd>S</Kbd>\n    </KbdGroup>\n  </TooltipContent>\n</Tooltip>"
+     "code": "import { SaveIcon } from \"lucide-react\"\nimport { Button, Kbd, KbdGroup, Tooltip, TooltipContent, TooltipTrigger } from \"@ctrl-k/lapis\"\n\n<Tooltip>\n  <TooltipTrigger\n    aria-keyshortcuts=\"Meta+S\"\n    render={<Button variant=\"outline\" />}\n  >\n    <SaveIcon data-icon=\"inline-start\" />\n    Save\n  </TooltipTrigger>\n  <TooltipContent>\n    Save\n    <KbdGroup>\n      <Kbd>⌘</Kbd>\n      <Kbd>S</Kbd>\n    </KbdGroup>\n  </TooltipContent>\n</Tooltip>"
     },
     {
      "id": "delay",
@@ -15024,7 +15059,7 @@
        "description": "Set on `Tooltip`. Prevents the tooltip from opening without changing the trigger."
       }
      ],
-     "code": "import { Button, Tooltip, TooltipContent, TooltipTrigger } from \"@ctrl-k/lapis\"\n\n<Tooltip>\n  <TooltipTrigger delay={600} render={<Button variant=\"outline\" />}>Hover and wait</TooltipTrigger>\n  <TooltipContent>Opens after 600ms</TooltipContent>\n</Tooltip>"
+     "code": "import { Button, Tooltip, TooltipContent, TooltipTrigger } from \"@ctrl-k/lapis\"\n\n<Tooltip>\n  <TooltipTrigger\n    delay={600}\n    aria-describedby=\"delay-hint\"\n    render={<Button variant=\"outline\" />}\n  >\n    Hover and wait\n  </TooltipTrigger>\n  <span id=\"delay-hint\" className=\"sr-only\">Opens after 600ms</span>\n  <TooltipContent>Opens after 600ms</TooltipContent>\n</Tooltip>"
     }
    ]
   }
@@ -15222,17 +15257,17 @@
     {
      "id": "pattern",
      "heading": "useForm and AppField",
-     "text": "Create the form, wrap it in form.AppForm, and render each value with form.AppField.\n\n```\nimport { z } from \"zod\"\nimport { Field, useForm } from \"@ctrl-k/lapis\"\n\nconst schema = z.object({\n  email: z.email(\"Enter a valid email address.\"),\n  password: z.string().min(8, \"Use at least 8 characters.\"),\n})\n\nexport function SignInForm() {\n  const form = useForm({\n    defaultValues: { email: \"\", password: \"\" },\n    validators: { onBlur: schema },\n    onSubmit: async ({ value }) => {\n      await signIn(value) // value is typed { email: string; password: string }\n    },\n  })\n\n  return (\n    <form.AppForm>\n      <form.Form aria-label=\"Sign in\">\n        <form.FormErrors />\n        <form.AppField\n          name=\"email\"\n          children={(field) => <field.TextField label=\"Email\" type=\"email\" autoComplete=\"email\" />}\n        />\n        <form.AppField\n          name=\"password\"\n          children={(field) => <field.TextField label=\"Password\" type=\"password\" />}\n        />\n        <Field orientation=\"horizontal\">\n          <form.SubmitButton pendingLabel=\"Signing in…\">Sign in</form.SubmitButton>\n        </Field>\n      </form.Form>\n    </form.AppForm>\n  )\n}\n```\n\nform.Form renders <form noValidate> with a FieldGroup inside, calls form.handleSubmit() and focuses the first invalid control if validation fails.\n\nField components: TextField, TextareaField, SelectField, RadioGroupField, CheckboxField, SwitchField and SliderField. Each takes label, an optional description, and the props of the underlying control.\n\nForm components inside form.AppForm: form.Form, form.SubmitButton and form.FormErrors.\n\nSplit large forms with withForm; the child gets a fully typed form prop."
+     "text": "Create the form, wrap it in form.AppForm, and render each value with form.AppField.\n\n```\nimport { z } from \"zod\"\nimport { Field, useForm } from \"@ctrl-k/lapis\"\n\nconst schema = z.object({\n  email: z.email(\"Enter a valid email address.\"),\n  password: z.string().min(8, \"Use at least 8 characters.\"),\n})\n\nexport function SignInForm() {\n  const form = useForm({\n    defaultValues: { email: \"\", password: \"\" },\n    validators: { onBlur: schema },\n    onSubmit: async ({ value }) => {\n      await signIn(value) // value is typed { email: string; password: string }\n    },\n  })\n\n  return (\n    <form.AppForm>\n      <form.Form aria-label=\"Sign in\">\n        <form.FormErrors />\n        <form.AppField\n          name=\"email\"\n          children={(field) => <field.TextField label=\"Email\" type=\"email\" autoComplete=\"email\" />}\n        />\n        <form.AppField\n          name=\"password\"\n          children={(field) => <field.TextField label=\"Password\" type=\"password\" autoComplete=\"current-password\" />}\n        />\n        <Field orientation=\"horizontal\">\n          <form.SubmitButton pendingLabel=\"Signing in…\">Sign in</form.SubmitButton>\n        </Field>\n      </form.Form>\n    </form.AppForm>\n  )\n}\n```\n\nform.Form renders <form noValidate> with a FieldGroup inside, calls form.handleSubmit() and focuses the first invalid control if validation fails.\n\nField components: TextField, TextareaField, SelectField, RadioGroupField, CheckboxField, SwitchField and SliderField. Each takes label, an optional description, and the props of the underlying control.\n\nForm components inside form.AppForm: form.Form, form.SubmitButton and form.FormErrors.\n\nSplit large forms with withForm; the child gets a fully typed form prop."
     },
     {
      "id": "validation",
      "heading": "Validation with zod",
-     "text": "Put a schema on the form, or validators on a single field.\n\nvalidators: { onSubmit: schema } validates when the form is submitted. onBlur checks a field when it loses focus; onChange checks while typing.\n\nErrors are shown once a field is touched. Submitting touches every field, so all errors appear together.\n\nAfter a submit attempt, the field components re-check the onSubmit schema on change and blur. An error stays until the value is valid, and comes back if it becomes invalid again. You don't need an extra onBlur schema for that.\n\nWrite messages that say how to fix the value: \"Use at least 8 characters.\", not \"Invalid\"."
+     "text": "Put a schema on the form, or validators on a single field.\n\nvalidators: { onSubmit: schema } validates when the form is submitted. onBlur checks a field when it loses focus; onChange checks while typing.\n\nErrors are shown once a field is touched. Submitting touches every field, so all errors appear together.\n\nAfter a submit attempt, the field components re-check the onSubmit schema on change. An error stays until the value is valid, and comes back if it becomes invalid again. You don't need an extra onBlur schema for that.\n\nWrite messages that say how to fix the value: \"Use at least 8 characters.\", not \"Invalid\"."
     },
     {
      "id": "async",
      "heading": "Async validation",
-     "text": "Debounced server checks, such as username availability.\n\n```\n<form.AppField\n  name=\"username\"\n  validators={{\n    onChange: z.string().min(3, \"Use at least 3 characters.\"),\n    onChangeAsyncDebounceMs: 300,\n    onChangeAsync: async ({ value }) =>\n      (await isUsernameTaken(value)) ? \"That username is taken.\" : undefined,\n  }}\n  children={(field) => (\n    <field.TextField label=\"Username\" validatingMessage=\"Checking availability…\" />\n  )}\n/>\n```\n\nSync validators run first; the async one runs only once they pass. validatingMessage is shown with a spinner in a role=\"status\" region while the check is pending."
+     "text": "Debounced server checks, such as username availability.\n\n```\n<form.AppField\n  name=\"username\"\n  validators={{\n    onChange: z.string().min(3, \"Use at least 3 characters.\"),\n    onChangeAsyncDebounceMs: 300,\n    onChangeAsync: async ({ value }) =>\n      (await isUsernameTaken(value)) ? \"That username is taken.\" : undefined,\n  }}\n  children={(field) => (\n    <field.TextField\n      label=\"Username\"\n      autoComplete=\"username\"\n      validatingMessage=\"Checking availability…\"\n    />\n  )}\n/>\n```\n\nSync validators run first; the async one runs only once they pass. validatingMessage is shown with a spinner in a role=\"status\" region while the check is pending."
     },
     {
      "id": "arrays",
@@ -15242,12 +15277,12 @@
     {
      "id": "server-errors",
      "heading": "Server errors",
-     "text": "```\nconst form = useForm({\n  defaultValues: { email: \"\", password: \"\" },\n  validators: {\n    onSubmitAsync: async ({ value }) => {\n      const error = await createAccount(value)\n      if (!error) return undefined\n      // form → form.FormErrors, fields → each field's FieldError\n      return { form: error.message, fields: { email: error.emailError } }\n    },\n  },\n})\n```\n\nReturn { form, fields } from onSubmitAsync. Include fields even when it's empty, or TanStack stores the whole object as the form error."
+     "text": "```\nconst form = useForm({\n  defaultValues: { email: \"\", password: \"\" },\n  validators: {\n    onSubmitAsync: async ({ value }) => {\n      const error = await createAccount(value)\n      if (!error) return undefined\n      // form → form.FormErrors, fields → each field's FieldError\n      return { form: error.message, fields: { email: error.emailError } }\n    },\n  },\n})\n```\n\nReturn { form, fields } from onSubmitAsync. Include fields even when it's empty, or TanStack stores the whole object as the form error. These errors stay when focus moves, and clear when a value changes or the form is submitted again."
     },
     {
      "id": "custom",
      "heading": "Custom controls",
-     "text": "```\nimport { Field, FieldError, FieldLabel, normalizeErrors } from \"@ctrl-k/lapis\"\n\n// A one-off control: use form.Field and compose the Field parts yourself.\n<form.Field\n  name=\"color\"\n  children={(field) => {\n    const errors = normalizeErrors(field.state.meta.errors)\n    const invalid = field.state.meta.isTouched && errors.length > 0\n    return (\n      <Field data-invalid={invalid || undefined}>\n        <FieldLabel htmlFor=\"color\">Brand color</FieldLabel>\n        <ColorPicker\n          id=\"color\"\n          value={field.state.value}\n          onChange={field.handleChange}\n          onBlur={field.handleBlur}\n          aria-invalid={invalid || undefined}\n          aria-describedby={invalid ? \"color-error\" : undefined}\n        />\n        {invalid && <FieldError id=\"color-error\" errors={errors} />}\n      </Field>\n    )\n  }}\n/>\n```\n\nA reusable control rendered inside form.AppField can call useFieldHandlers() for handleChange and handleBlur. They keep submit errors until the value is valid, as the built-in fields do."
+     "text": "```\nimport { Field, FieldError, FieldLabel, normalizeErrors } from \"@ctrl-k/lapis\"\n\n// A one-off control: use form.Field and compose the Field parts yourself.\n<form.Field\n  name=\"color\"\n  children={(field) => {\n    const errors = normalizeErrors(field.state.meta.errors)\n    const invalid = field.state.meta.isTouched && errors.length > 0\n    return (\n      <Field data-invalid={invalid || undefined}>\n        <FieldLabel htmlFor=\"color\">Brand color</FieldLabel>\n        <ColorPicker\n          id=\"color\"\n          value={field.state.value}\n          onChange={field.handleChange}\n          onBlur={field.handleBlur}\n          aria-invalid={invalid || undefined}\n          aria-describedby={invalid ? \"color-error\" : undefined}\n        />\n        {invalid && <FieldError id=\"color-error\" errors={errors} />}\n      </Field>\n    )\n  }}\n/>\n```\n\nA reusable control rendered inside form.AppField can call useFieldHandlers() for handleChange and handleBlur. They keep submit errors in place on blur, as the built-in fields do."
     },
     {
      "id": "accessibility",
@@ -15355,12 +15390,12 @@
     {
      "id": "focus",
      "heading": "Focus",
-     "text": "Every interactive component shows a focus ring on keyboard focus only (:focus-visible).\n\nThe ring is focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50: a solid --ring border (3:1 against the background) plus a softer 3px halo.\n\nDon't remove outlines or rings. Custom interactive elements should reuse the same classes.\n\nDialogs and sheets trap focus while open and return it to the trigger on close. Menus and toggle groups use roving focus with the arrow keys.\n\nKeep focus visible: the sticky header must not cover a focused element (WCAG 2.4.11)."
+     "text": "Every interactive component shows a focus ring on keyboard focus only (:focus-visible).\n\nThe ring is focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/75: a solid --ring border plus a 3px halo, each at least 3:1 against the background.\n\nDon't remove outlines or rings. Custom interactive elements should reuse the same classes.\n\nDialogs and sheets trap focus while open and return it to the trigger on close. Menus and toggle groups use roving focus with the arrow keys.\n\nKeep focus visible: the sticky header must not cover a focused element (WCAG 2.4.11)."
     },
     {
      "id": "labelling",
      "heading": "Labelling",
-     "text": "Components can't name themselves; you supply the text.\n\nEvery form control needs a visible label: FieldLabel with htmlFor. Placeholders aren't labels.\n\nIcon-only buttons and toggles need aria-label. Groups of toggles need a group label.\n\nDialog, Sheet and AlertDialog need a title, even if it is sr-only.\n\nShow errors with data-invalid on Field, aria-invalid on the control, and a FieldError message. Don't rely on color alone.\n\n```\n// Visible label, wired with htmlFor/id\n<Field>\n  <FieldLabel htmlFor=\"email\">Email</FieldLabel>\n  <Input id=\"email\" type=\"email\" />\n</Field>\n\n// Icon-only button: aria-label, plus a tooltip for pointer users\n<Tooltip>\n  <TooltipTrigger render={<Button size=\"icon\" variant=\"ghost\" aria-label=\"Delete file\" />}>\n    <Trash2Icon />\n  </TooltipTrigger>\n  <TooltipContent>Delete file</TooltipContent>\n</Tooltip>\n\n// Overlays always have a title (visually hidden if needed)\n<SheetContent>\n  <SheetHeader>\n    <SheetTitle className=\"sr-only\">Navigation</SheetTitle>\n  </SheetHeader>\n</SheetContent>\n```"
+     "text": "Components can't name themselves; you supply the text.\n\nEvery form control needs a visible label: FieldLabel with htmlFor. Placeholders aren't labels.\n\nFields that ask for the user's own details name their purpose with autoComplete (name, email, tel, current-password, new-password…) so browsers can fill them (WCAG 1.3.5).\n\nIcon-only buttons and toggles need aria-label. Groups of toggles need a group label.\n\nDialog, Sheet and AlertDialog need a title, even if it is sr-only.\n\nShow errors with data-invalid on Field, aria-invalid on the control, and a FieldError message. Don't rely on color alone.\n\n```\n// Visible label, wired with htmlFor/id\n<Field>\n  <FieldLabel htmlFor=\"email\">Email</FieldLabel>\n  <Input id=\"email\" type=\"email\" autoComplete=\"email\" />\n</Field>\n\n// Icon-only button: aria-label, plus a tooltip for pointer users\n<Tooltip>\n  <TooltipTrigger render={<Button size=\"icon\" variant=\"ghost\" aria-label=\"Delete file\" />}>\n    <Trash2Icon />\n  </TooltipTrigger>\n  <TooltipContent>Delete file</TooltipContent>\n</Tooltip>\n\n// Overlays always have a title (visually hidden if needed)\n<SheetContent>\n  <SheetHeader>\n    <SheetTitle className=\"sr-only\">Navigation</SheetTitle>\n  </SheetHeader>\n</SheetContent>\n```"
     },
     {
      "id": "motion",
@@ -15477,7 +15512,7 @@
     {
      "id": "semantic",
      "heading": "Semantic pairs",
-     "text": "Showing the light theme. Toggle the theme (or press d) to check the other. Text pairs need 4.5:1 (WCAG 1.4.3); UI pairs such as borders and focus rings need 3:1 against the background (WCAG 1.4.11).\n\nAa\n\nforeground / background\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nmuted-foreground / background\n\nfg oklch(0.52 0.018 260) bg oklch(1 0 0)\n\n5.51:1 AA Meets the 4.5:1 minimum.\n\nAa\n\ncard-foreground / card\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\npopover-foreground / popover\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nprimary-foreground / primary\n\nfg oklch(1 0 0) bg oklch(0.488 0.243 264)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsecondary-foreground / secondary\n\nfg oklch(0.21 0.014 260) bg oklch(0.967 0.004 260)\n\n16.10:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nmuted-foreground / muted\n\nfg oklch(0.52 0.018 260) bg oklch(0.967 0.004 260)\n\n5.00:1 AA Meets the 4.5:1 minimum.\n\nAa\n\naccent-foreground / accent\n\nfg oklch(0.379 0.146 264) bg oklch(0.97 0.014 264)\n\n9.51:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\ndestructive / background\n\nfg oklch(0.505 0.213 27.518) bg oklch(1 0 0)\n\n6.57:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsuccess / background\n\nfg oklch(0.448 0.119 151.328) bg oklch(1 0 0)\n\n7.09:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nwarning / background\n\nfg oklch(0.5 0.13 65) bg oklch(1 0 0)\n\n6.23:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nprimary / background\n\nfg oklch(0.488 0.243 264) bg oklch(1 0 0)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-foreground / sidebar\n\nfg oklch(0.14 0.01 260) bg oklch(0.985 0.002 260)\n\n19.07:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-primary-foreground / sidebar-primary\n\nfg oklch(1 0 0) bg oklch(0.488 0.243 264)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-accent-foreground / sidebar-accent\n\nfg oklch(0.21 0.014 260) bg oklch(0.967 0.004 260)\n\n16.10:1 AAA Meets the 4.5:1 minimum.\n\ninput / background\n\nfg oklch(0.64 0.016 260) bg oklch(1 0 0)\n\n3.36:1 UI Pass Meets the 3:1 minimum.\n\nring / background\n\nfg oklch(0.546 0.245 264) bg oklch(1 0 0)\n\n5.27:1 UI Pass Meets the 3:1 minimum.\n\nborder / background\n\nfg oklch(0.86 0.01 260) bg oklch(1 0 0)\n\n1.53:1 UI Fail Does not meet the 3:1 minimum."
+     "text": "Showing the light theme. Change the theme in the header to check the other. Text pairs need 4.5:1 (WCAG 1.4.3); UI pairs such as borders and focus rings need 3:1 against the background (WCAG 1.4.11).\n\nAa\n\nforeground / background\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nmuted-foreground / background\n\nfg oklch(0.52 0.018 260) bg oklch(1 0 0)\n\n5.51:1 AA Meets the 4.5:1 minimum.\n\nAa\n\ncard-foreground / card\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\npopover-foreground / popover\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nprimary-foreground / primary\n\nfg oklch(1 0 0) bg oklch(0.488 0.243 264)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsecondary-foreground / secondary\n\nfg oklch(0.21 0.014 260) bg oklch(0.967 0.004 260)\n\n16.10:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nmuted-foreground / muted\n\nfg oklch(0.52 0.018 260) bg oklch(0.967 0.004 260)\n\n5.00:1 AA Meets the 4.5:1 minimum.\n\nAa\n\naccent-foreground / accent\n\nfg oklch(0.379 0.146 264) bg oklch(0.97 0.014 264)\n\n9.51:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\ndestructive / background\n\nfg oklch(0.505 0.213 27.518) bg oklch(1 0 0)\n\n6.57:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsuccess / background\n\nfg oklch(0.448 0.119 151.328) bg oklch(1 0 0)\n\n7.09:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nwarning / background\n\nfg oklch(0.5 0.13 65) bg oklch(1 0 0)\n\n6.23:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nprimary / background\n\nfg oklch(0.488 0.243 264) bg oklch(1 0 0)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-foreground / sidebar\n\nfg oklch(0.14 0.01 260) bg oklch(0.985 0.002 260)\n\n19.07:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-primary-foreground / sidebar-primary\n\nfg oklch(1 0 0) bg oklch(0.488 0.243 264)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-accent-foreground / sidebar-accent\n\nfg oklch(0.21 0.014 260) bg oklch(0.967 0.004 260)\n\n16.10:1 AAA Meets the 4.5:1 minimum.\n\ninput / background\n\nfg oklch(0.64 0.016 260) bg oklch(1 0 0)\n\n3.36:1 UI Pass Meets the 3:1 minimum.\n\nring / background\n\nfg oklch(0.546 0.245 264) bg oklch(1 0 0)\n\n5.27:1 UI Pass Meets the 3:1 minimum.\n\nborder / background\n\nfg oklch(0.86 0.01 260) bg oklch(1 0 0)\n\n1.53:1 UI Fail Does not meet the 3:1 minimum."
     },
     {
      "id": "chart",
@@ -15786,7 +15821,22 @@
     {
      "id": "intro",
      "heading": "Overview",
-     "text": "June 2026 · all stores\n\nLoading state\n\nRevenue\n\nPatterns\n\nWeekly active customers\n\nThousands, weeks 18 to 24. Mobile rose from 3.2K to 4.9K.\n\nRecent orders\n\nSelect orders to export or refund them.\n\nAllFulfilledProcessingRefunded\n\nAll orders, page 1 of 3\n\n| Order | Customer | Status | Date | Amount\n\n| #3210 | Olivia Martin | Fulfilled | Jun 28 | $89.00\n\n| #3211 | Jackson Lee | Processing | Jun 26 | $130.00\n\n| #3212 | Isabella Nguyen | Fulfilled | Jun 24 | $171.00\n\n| #3213 | William Kim | Cancelled | Jun 22 | $212.00\n\n| #3214 | Sofia Davis | Fulfilled | Jun 20 | $253.00\n\n1–5 of 12 orders\n\nPreviousNext"
+     "text": "June 2026 · all stores\n\nLoading state\n\nRevenue\n\n+12.4%\n\n$84,320\n\nvs. $75,010 in May\n\nOrders\n\n+8.1%\n\n1,284\n\nvs. 1,188 in May\n\nConversion\n\n−0.3 pts\n\n3.42%\n\nvs. 3.72% in May\n\nActive customers\n\n+4.6%\n\n9,612\n\nvs. 9,190 in May"
+    },
+    {
+     "id": "revenue-by-channel",
+     "heading": "Revenue by channel",
+     "text": "Thousands of dollars, January to June. Online grew from $41K to $61K.\n\nPatterns"
+    },
+    {
+     "id": "weekly-active-customers",
+     "heading": "Weekly active customers",
+     "text": "Thousands, weeks 18 to 24. Mobile rose from 3.2K to 4.9K."
+    },
+    {
+     "id": "recent-orders",
+     "heading": "Recent orders",
+     "text": "Select orders to export or refund them.\n\nAllFulfilledProcessingRefunded\n\nAll orders, page 1 of 3\n\n| Order | Customer | Status | Date | Amount\n\n| #3210 | Olivia Martin | Fulfilled | Jun 28 | $89.00\n\n| #3211 | Jackson Lee | Processing | Jun 26 | $130.00\n\n| #3212 | Isabella Nguyen | Fulfilled | Jun 24 | $171.00\n\n| #3213 | William Kim | Cancelled | Jun 22 | $212.00\n\n| #3214 | Sofia Davis | Fulfilled | Jun 20 | $253.00\n\n1–5 of 12 orders\n\nPreviousNext"
     }
    ]
   },
@@ -15805,7 +15855,17 @@
     {
      "id": "intro",
      "heading": "Settings",
-     "text": "Manage your profile, notifications, billing and team.\n\nProfileNotificationsBillingTeam\n\nProfile\n\nHow you appear to your team and in receipts.\n\nFull name\n\nEmail\n\nUsed for sign-in and receipts.\n\nTimezone\nBerlin (UTC+2)\n\nBio\nRuns the Northwind web store.\nUp to 160 characters.\n\nSave profile\n\nDanger zone\n\nDeleting your account removes your profile and signs you out everywhere. Store data stays with the workspace.\n\nDelete account"
+     "text": "Manage your profile, notifications, billing and team.\n\nProfileNotificationsBillingTeam"
+    },
+    {
+     "id": "profile",
+     "heading": "Profile",
+     "text": "How you appear to your team and in receipts.\n\nFull name\n\nEmail\n\nUsed for sign-in and receipts.\n\nTimezone\nBerlin (UTC+2)\n\nBio\nRuns the Northwind web store.\nUp to 160 characters.\n\nSave profile"
+    },
+    {
+     "id": "danger-zone",
+     "heading": "Danger zone",
+     "text": "Deleting your account removes your profile and signs you out everywhere. Store data stays with the workspace.\n\nDelete account"
     }
    ]
   },
@@ -15856,7 +15916,7 @@
      "text": "Step 1 of 4\n\nx"
     },
     {
-     "id": "_R_1qq_",
+     "id": "_R_em_",
      "heading": "What's your store called?",
      "text": "Customers see this name in emails and at checkout.\n\nStore name\n\nSuggested by AI , show explanation High confidence Confirm\n\nContinue"
     }
@@ -16519,7 +16579,7 @@
    {
     "name": "log-ansi-red",
     "group": "color",
-    "light": "oklch(0.505 0.213 27.518)",
+    "light": "oklch(0.444 0.177 26.899)",
     "dark": "oklch(0.704 0.191 22.216)",
     "cssVar": "--log-ansi-red",
     "utilities": [
@@ -16531,7 +16591,7 @@
    {
     "name": "log-ansi-green",
     "group": "color",
-    "light": "oklch(0.448 0.119 151.328)",
+    "light": "oklch(0.393 0.095 152.535)",
     "dark": "oklch(0.723 0.219 149.579)",
     "cssVar": "--log-ansi-green",
     "utilities": [
@@ -16615,7 +16675,7 @@
    {
     "name": "log-ansi-bright-red",
     "group": "color",
-    "light": "oklch(0.577 0.245 27.325)",
+    "light": "oklch(0.505 0.213 27.518)",
     "dark": "oklch(0.808 0.114 19.571)",
     "cssVar": "--log-ansi-bright-red",
     "utilities": [
@@ -16627,7 +16687,7 @@
    {
     "name": "log-ansi-bright-green",
     "group": "color",
-    "light": "oklch(0.527 0.154 150.069)",
+    "light": "oklch(0.448 0.119 151.328)",
     "dark": "oklch(0.792 0.209 151.711)",
     "cssVar": "--log-ansi-bright-green",
     "utilities": [
@@ -17889,6 +17949,34 @@
    "docsPath": "/components/button"
   },
   {
+   "id": "accessibility/link-not-button",
+   "title": "Links styled as buttons stay links",
+   "summary": "Don't render `Button` as an anchor or router `Link`: Base UI gives it `role=\"button\"`, so it leaves link lists and is announced as a button. Put `buttonVariants()` on the `<a>` or `Link`.",
+   "severity": "error",
+   "category": "accessibility",
+   "checks": [
+    "review"
+   ],
+   "bad": "<Button nativeButton={false} render={<a href=\"/docs\" />}>Docs</Button>",
+   "good": "<a href=\"/docs\" className={buttonVariants()}>Docs</a>",
+   "source": "apps/docs/src/registry/components/button.tsx (a11y), WCAG 4.1.2",
+   "docsPath": "/components/button"
+  },
+  {
+   "id": "accessibility/widget-name",
+   "title": "Sliders, radio groups, progress bars and meters need a name",
+   "summary": "`Progress` and `Meter` take a `ProgressLabel`/`MeterLabel` or `aria-label`. `RadioGroup` takes `aria-labelledby`, `aria-label` or a surrounding `FieldSet` with `FieldLegend`. `Slider` takes `aria-label` or `aria-labelledby`; `FieldLabel htmlFor` does not reach its thumb.",
+   "severity": "error",
+   "category": "accessibility",
+   "checks": [
+    "review"
+   ],
+   "bad": "<Progress value={40} />",
+   "good": "<Progress value={40}>\n  <ProgressLabel>Uploading</ProgressLabel>\n</Progress>",
+   "source": "packages/react/src/components, WCAG 4.1.2",
+   "docsPath": "/guides/accessibility"
+  },
+  {
    "id": "icons/data-icon",
    "title": "Icons next to button text use data-icon",
    "summary": "An icon beside text inside `Button` takes `data-icon=\"inline-start\"` or `data-icon=\"inline-end\"` so the button spaces and sizes it.",
@@ -17926,7 +18014,7 @@
     "review"
    ],
    "bad": "<Input placeholder=\"Email\" />",
-   "good": "<Field>\n  <FieldLabel htmlFor=\"email\">Email</FieldLabel>\n  <Input id=\"email\" type=\"email\" />\n</Field>",
+   "good": "<Field>\n  <FieldLabel htmlFor=\"email\">Email</FieldLabel>\n  <Input id=\"email\" type=\"email\" autoComplete=\"email\" />\n</Field>",
    "source": ".agents/skills/shadcn/rules/forms.md, WCAG 1.3.1 / 4.1.2",
    "docsPath": "/components/field"
   },
@@ -17961,7 +18049,7 @@
   {
    "id": "composition/no-as-child",
    "title": "Use render, not asChild",
-   "summary": "Lapis is built on Base UI: replace a part's element with the `render` prop (`render={<a href=\"/\" />}`), not Radix's `asChild`. Add `nativeButton={false}` when a button renders a non-button.",
+   "summary": "Lapis is built on Base UI: replace a part's element with the `render` prop (`render={<Button />}`), not Radix's `asChild`. Don't render `Button` as a link; style the `<a>` with `buttonVariants()`.",
    "severity": "error",
    "category": "composition",
    "checks": [

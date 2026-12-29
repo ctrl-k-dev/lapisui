@@ -227,6 +227,12 @@ interface LogViewerOptions {
   initialLines?: number
   /** Announce "N new lines" every 5 s while follow is paused. @default true */
   announceNewLines?: boolean
+  /**
+   * Announced when the level filter, "show only matching lines" or its context
+   * changes the lines shown. `contextLines` is set while only matches show.
+   * @default "1,204 lines shown", "No lines match the filter"
+   */
+  filterStatusLabel?: (shown: number, contextLines?: number) => string
   /** Locale for numbers and times. */
   locale?: string
   /** Imperative handle. */
@@ -268,6 +274,8 @@ const LEVEL_NAME: Record<LogLevel, string> = {
   error: "Error",
   fatal: "Fatal",
 }
+/** The problem kind whose icon stands for a level. */
+const LEVEL_KIND: Partial<Record<LogLevel, LogMarkerKind>> = { warn: "warning", error: "error", fatal: "error" }
 
 const LEVEL_GROUPS: readonly LevelGroup[] = ["error", "warn", "info", "debug"]
 const GROUP_LEVELS: Record<LevelGroup, readonly LogLevelFilter[]> = {
@@ -468,6 +476,7 @@ function LogViewer(props: LogViewerProps) {
     onError,
     initialLines = 100,
     announceNewLines = true,
+    filterStatusLabel,
     locale,
     ref,
     onKeyDownCapture,
@@ -754,6 +763,34 @@ function LogViewer(props: LogViewerProps) {
     else store.setFilter({ levels: levelFilter, onlyMatches: matchFilter, context: matchFilter ? contextLines : 0 })
   }, [store, levels, onlyMatches, contextLines, query])
 
+  // Announce what a filter change leaves, once the engine has rebuilt the view.
+  // Only the user's changes count: lines that stream in later stay silent, and
+  // a new query has its own announcement.
+  const filterKey = `${levels.join()}|${onlyMatches ? contextLines : ""}`
+  const filterSeen = React.useRef(filterKey)
+  const filterPending = React.useRef(-1)
+  React.useEffect(() => {
+    if (filterSeen.current === filterKey) return
+    filterSeen.current = filterKey
+    filterPending.current = mirror.viewGeneration
+  }, [filterKey, mirror])
+  React.useEffect(() => {
+    if (filterPending.current < 0 || filterPending.current === mirror.viewGeneration || !mirror.viewDone) return
+    filterPending.current = -1
+    const shown = mirror.viewSize
+    const context = onlyMatches && query ? contextLines : undefined
+    announce(
+      filterStatusLabel
+        ? filterStatusLabel(shown, context)
+        : shown === 0 && mirror.filtered
+          ? "No lines match the filter"
+          : `${formatNumber(shown, locale)} ${shown === 1 ? "line" : "lines"} shown${
+              context === undefined ? "" : `, ${formatNumber(context, locale)} context ${context === 1 ? "line" : "lines"}`
+            }`,
+      "filter",
+    )
+  }, [mirror, version, onlyMatches, query, contextLines, filterStatusLabel, announce, locale])
+
   // --- problems ---
   const goToMarker = React.useCallback(
     (kinds: readonly LogMarkerKind[], dir: 1 | -1) => {
@@ -845,6 +882,23 @@ function LogViewer(props: LogViewerProps) {
     announce(`${formatNumber(newLines, locale)} new lines`, "new-lines", 5000)
   }, [announceNewLines, follow, newLines, announce, locale])
 
+  // --- follow state and stream errors ---
+  const live = !!storeProp && !mirror.ingest.ended
+  const followSeen = React.useRef(follow)
+  React.useEffect(() => {
+    if (followSeen.current === follow) return
+    followSeen.current = follow
+    if (live) announce(follow ? "Following new lines" : "Follow paused", "follow")
+  }, [follow, live, announce])
+
+  // Assertive: the log has stopped. An invalid regex is announced by search.
+  const streamError = store.error
+  const [alert, setAlert] = React.useState("")
+  React.useEffect(() => {
+    const message = streamError && streamError.message !== mirror.search.error ? streamError.message : ""
+    setAlert((prev) => (message && prev === message ? `${message} ` : message))
+  }, [streamError, mirror])
+
   // --- ⌘F ---
   const keymap = React.useMemo(() => resolveKeymap(keymapProp), [keymapProp])
   const findMatcher = React.useMemo(
@@ -926,7 +980,7 @@ function LogViewer(props: LogViewerProps) {
   const value: LogViewerContextValue = {
     id,
     store,
-    live: !!storeProp && !mirror.ingest.ended,
+    live,
     mirror,
     version,
     label,
@@ -1010,6 +1064,9 @@ function LogViewer(props: LogViewerProps) {
         {children ?? <LogViewerDefault />}
         <div role="status" aria-live="polite" aria-atomic="true" className="sr-only" data-slot="log-viewer-announcer">
           {status}
+        </div>
+        <div role="alert" className="sr-only" data-slot="log-viewer-alert">
+          {alert}
         </div>
       </div>
     </LogViewerContext.Provider>
@@ -1147,7 +1204,7 @@ function RunSpan({ run, text }: { run: RenderRun; text: string }) {
     <span
       data-tone={run.tone}
       className={cn(
-        run.tone && "text-tone",
+        run.tone && "text-log-tone",
         run.style?.color && "text-(--log-fg)",
         run.style?.backgroundColor && "bg-(--log-bg)",
         run.className,
@@ -1165,7 +1222,10 @@ function RunSpan({ run, text }: { run: RenderRun; text: string }) {
 
 const textWrapClass: Record<LogWrap, string> = {
   off: "whitespace-pre",
-  char: "[white-space:break-spaces] [word-break:break-all]",
+  // `line-break: anywhere` breaks at the edge whatever the character, as the
+  // row arithmetic assumes. `word-break: break-all` still keeps closing
+  // punctuation off the start of a row, which can add a row.
+  char: "[white-space:break-spaces] [line-break:anywhere]",
   word: "whitespace-pre-wrap [overflow-wrap:break-word]",
 }
 
@@ -1175,6 +1235,18 @@ const levelBarClass: Partial<Record<LogLevel, string>> = {
   warn: "bg-log-warning forced-colors:bg-[CanvasText]",
   debug: "bg-log-muted/40",
   trace: "bg-log-muted/40",
+}
+
+/**
+ * One tint per row, never stacked: every text colour is tested at 4.5:1 on
+ * each of these (packages/tokens/test/log-contrast.test.ts). They are faint,
+ * so the gutter bars are what marks the active and selected rows.
+ */
+function rowTint(p: { selected: boolean; active: boolean; level: LogLevel | null }): string | undefined {
+  if (p.selected) return "bg-primary/6 dark:bg-primary/15"
+  if (p.active) return "bg-foreground/5"
+  if (p.level === "error" || p.level === "fatal") return "bg-destructive/5"
+  if (p.level === "warn") return "bg-log-warning/5"
 }
 
 /**
@@ -1204,7 +1276,11 @@ const LogRow = React.memo(function LogRow(p: LogRowProps) {
   const { display, line } = p
   const kind = markerKind(p.markerCode)
   const label = kind ? (kind === "custom" ? "Marker" : MARKER_LABELS[kind]) : null
-  const Icon = kind ? KIND_ICON[kind] : null
+  // Without a marker (a `parseLine` level, or detectors off) the level still
+  // needs a shape, not only a colour. Continuation lines sit under their
+  // entry's icon.
+  const iconKind = kind ?? (p.continuation || !p.level ? null : (LEVEL_KIND[p.level] ?? null))
+  const Icon = iconKind ? KIND_ICON[iconKind] : null
   const wrapMode: LogWrap = p.wrap === "off" && p.expanded ? "char" : p.wrap
   const truncated = p.wrap === "off" && !p.expanded && display.text.length > p.truncateAt
   const hidden = truncated ? display.text.length - p.truncateAt : 0
@@ -1228,9 +1304,24 @@ const LogRow = React.memo(function LogRow(p: LogRowProps) {
         aria-hidden="true"
         className={cn("h-full w-[3px] shrink-0", p.level ? levelBarClass[p.level] : undefined)}
       />
+      {/* Inside the opaque gutter, which would cover a bar drawn by the row. */}
+      {p.active && (
+        <span
+          aria-hidden="true"
+          data-slot="log-viewer-active-bar"
+          className="absolute inset-y-0 left-1 w-0.5 bg-ring forced-colors:bg-[Highlight]"
+        />
+      )}
+      {p.selected && (
+        <span
+          aria-hidden="true"
+          data-slot="log-viewer-selection-bar"
+          className="absolute inset-y-0 right-0.5 w-0.5 bg-primary forced-colors:bg-[Highlight]"
+        />
+      )}
       <span className="ml-[3px] flex h-(--log-row-h) w-[14px] shrink-0 items-center">
         {Icon && (
-          <Icon aria-hidden="true" className={cn("size-3.5", kind && KIND_COLOR[kind])} />
+          <Icon aria-hidden="true" className={cn("size-3.5", iconKind && KIND_COLOR[iconKind])} />
         )}
       </span>
       {p.showNumbers && (
@@ -1355,9 +1446,10 @@ const LogRow = React.memo(function LogRow(p: LogRowProps) {
       data-selected={p.selected || undefined}
       className={cn(
         "absolute top-0 left-0 flex h-(--log-h) translate-y-(--log-top)",
-        p.wrap === "off" && !p.expanded && !p.grid ? "w-max min-w-full" : "w-full",
-        "data-[level=error]:bg-destructive/5 data-[level=fatal]:bg-destructive/5 data-[level=warn]:bg-log-warning/5",
-        "data-selected:bg-primary/15 data-active:bg-foreground/5 data-active:shadow-[inset_2px_0_0_var(--color-ring)] forced-colors:data-active:outline forced-colors:data-active:outline-1 forced-colors:data-selected:outline forced-colors:data-selected:outline-1",
+        // As wide as the content where it scrolls sideways, so the sticky gutter stays put.
+        p.grid || (p.wrap === "off" && !p.expanded) ? "w-max min-w-full" : "w-full",
+        rowTint(p),
+        "forced-colors:data-active:outline forced-colors:data-active:outline-1 forced-colors:data-selected:outline forced-colors:data-selected:outline-1",
       )}
       style={
         { "--log-top": px(p.top), "--log-h": px(p.height), "--log-row-h": px(p.rowHeight) } as React.CSSProperties
@@ -1402,9 +1494,10 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
   const ctx = useLogViewer("LogViewerContent")
   const { mirror, layout, wrap, id } = ctx
   const scrollRef = React.useRef<HTMLDivElement>(null)
+  const probeRef = React.useRef<HTMLSpanElement>(null)
 
   // --- metrics: font, advance width and box ---
-  const [font, setFont] = React.useState({ size: 12, family: "", advance: 7.2 })
+  const [font, setFont] = React.useState({ size: 12, family: "", advance: 7.2, letterSpacing: 0, wordSpacing: 0 })
   const [box, setBox] = React.useState({ width: 0, height: 0 })
   const rowHeight = Math.max(1, Math.round(font.size * (layout === "compact" ? 5 / 3 : 11 / 6)))
   const fallbackHeight = ctx.initialLines * rowHeight
@@ -1419,9 +1512,18 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
       const cs = getComputedStyle(el)
       const size = parseFloat(cs.fontSize) || 12
       const family = cs.fontFamily || '"JetBrains Mono Variable", monospace'
-      const advance = measureAdvance(`${size}px ${family}`, size * 0.6)
+      // The canvas ignores spacing set in CSS, by the app or by a reader's own styles (WCAG 1.4.12).
+      const letterSpacing = parseFloat(cs.letterSpacing) || 0
+      const wordSpacing = parseFloat(cs.wordSpacing) || 0
+      const advance = measureAdvance(`${size}px ${family}`, size * 0.6) + letterSpacing
       setFont((f) =>
-        f.size === size && f.family === family && Math.abs(f.advance - advance) < 0.0001 ? f : { size, family, advance },
+        f.size === size &&
+        f.family === family &&
+        f.letterSpacing === letterSpacing &&
+        f.wordSpacing === wordSpacing &&
+        Math.abs(f.advance - advance) < 0.0001
+          ? f
+          : { size, family, advance, letterSpacing, wordSpacing },
       )
     }
     const measureBox = () => {
@@ -1442,6 +1544,8 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
         measureFont()
       })
       ro.observe(el)
+      // Text spacing can change without resizing the grid; the probe's own width shows it.
+      if (probeRef.current) ro.observe(probeRef.current)
     }
     return () => {
       alive = false
@@ -1463,6 +1567,8 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
 
   // --- geometry ---
   const advance = font.advance
+  // `ch` widths leave room for word spacing: any character of a cell can be a space.
+  const cellAdvance = advance + Math.max(0, font.wordSpacing)
   const width = box.width > 0 ? box.width : 1024
   const lastLine = mirror.firstLine + Math.max(mirror.lineCount, ctx.ssrLines?.length ?? 0)
   const digits = Math.max(3, String(lastLine).length)
@@ -1470,7 +1576,7 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
   const extraWidth = ctx.renderGutter ? ctx.gutterWidth : 0
   const structured = ctx.format !== "text" || !!ctx.parseLine
   const showTime = !ctx.narrow && (ctx.showTimestamps ?? structured) && !ctx.columns
-  const timeWidth = showTime ? Math.ceil(12 * advance + 8) : 0
+  const timeWidth = showTime ? Math.ceil(12 * cellAdvance + 8) : 0
   const textWidth = Math.max(advance * 8, width - gutterPx - extraWidth - timeWidth - 8)
   const gridMode = !!ctx.columns?.length && ctx.format !== "text"
   const colGap = advance * 2
@@ -1479,7 +1585,7 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
     const cols = ctx.columns
     let fixed = 0
     const widths = cols.map((c, i) => {
-      const px = i === cols.length - 1 && !c.width ? null : cssLengthToPx(c.width, advance)
+      const px = i === cols.length - 1 && !c.width ? null : cssLengthToPx(c.width, cellAdvance)
       if (px !== null) fixed += px
       return px
     })
@@ -1487,7 +1593,7 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
     // the last), taken from the fill so the last column's wrap width is exact.
     const fill = Math.max(advance * 8, width - gutterPx - fixed - colGap * (cols.length - 1) - 8)
     return cols.map((c, i) => ({ header: c.header, width: widths[i] ?? fill, align: c.align ?? "start" }))
-  }, [gridMode, ctx.columns, advance, width, gutterPx, colGap])
+  }, [gridMode, ctx.columns, advance, cellAdvance, width, gutterPx, colGap])
   const wrapWidth = grid ? grid[grid.length - 1].width : textWidth
   const cpr = columnsPerRow(wrapWidth, advance)
 
@@ -1500,7 +1606,7 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
       }),
     [mirror],
   )
-  const heightsKey = `${wrap}|${rowHeight}|${cpr}|${grid ? 1 : 0}`
+  const heightsKey = `${wrap}|${rowHeight}|${cpr}|${grid ? 1 : 0}|${font.letterSpacing}|${font.wordSpacing}`
   heights.wrap = grid && wrap === "word" ? "char" : wrap
   heights.rowHeight = rowHeight
   heights.columnsPerRow = cpr
@@ -1852,11 +1958,11 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
   React.useEffect(() => {
     if (wrap !== "word") return
     let alive = true
-    const key = `${fontString}|${rowHeight}`
+    const key = `${fontString}|${rowHeight}|${font.letterSpacing}`
     if (wrapperRef.current?.key === key) return
     const locale = typeof document !== "undefined" ? document.documentElement.lang || undefined : undefined
     import("@ctrl-k/lapis-react/lib/log-wrap-word")
-      .then((m) => m.loadWordWrapper({ font: fontString, lineHeight: rowHeight }, locale))
+      .then((m) => m.loadWordWrapper({ font: fontString, lineHeight: rowHeight, letterSpacing: font.letterSpacing }, locale))
       .then((wrapper) => {
         if (!alive) return
         wrapperRef.current = { key, wrapper }
@@ -1867,7 +1973,7 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
     return () => {
       alive = false
     }
-  }, [wrap, fontString, rowHeight, heights])
+  }, [wrap, fontString, font.letterSpacing, rowHeight, heights])
   const wordTextFor = React.useCallback(
     (line: number) => {
       const cached = displayCache.current.get(line)
@@ -1880,7 +1986,20 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
   // Visible rows get exact word rows before paint.
   useIsoLayoutEffect(() => {
     const w = wrapperRef.current?.wrapper
-    if (wrap === "word" && w && !grid) {
+    if (font.wordSpacing !== 0) {
+      // Word spacing makes columns uneven, which neither the arithmetic nor
+      // Pretext covers. Only then, read the rows on screen from the DOM.
+      const el = scrollRef.current
+      for (const r of rows) {
+        if (!el || heights.wordRows.has(r.line) || (wrap === "off" && !heights.expanded.has(r.line))) continue
+        const text = el.querySelector(`[id="${id}-row-${r.line}"] ${r.display.kind === "grid" ? "> :last-child" : '[data-slot="log-viewer-text"]'}`)
+        if (!text) continue
+        const range = document.createRange()
+        range.selectNodeContents(text)
+        const n = Math.max(1, Math.ceil(range.getBoundingClientRect().height / rowHeight))
+        if (heights.setWordRows(r.line, n)) pendingResize.current.add(r.item.index)
+      }
+    } else if (wrap === "word" && w && !grid) {
       for (const r of rows) {
         if (heights.wordRows.has(r.line)) continue
         if (heights.setWordRows(r.line, w.rows(r.line, wordTextFor(r.line), wrapWidth))) pendingResize.current.add(r.item.index)
@@ -1897,7 +2016,7 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
   const centerPos = items.length ? items[Math.floor(items.length / 2)].index : 0
   React.useEffect(() => {
     const w = wrapperRef.current?.wrapper
-    if (wrap !== "word" || !w || grid) return
+    if (wrap !== "word" || !w || grid || font.wordSpacing !== 0) return
     const it = outward(centerPos, WORD_RADIUS, virtualizer.options.count)
     let cancelled = false
     let handle: ReturnType<typeof setTimeout> | undefined
@@ -1924,7 +2043,7 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
       cancelled = true
       clearTimeout(handle)
     }
-  }, [wrap, centerPos, pretextReady, wrapWidth, grid, mirror, heights, virtualizer, wordTextFor, effectiveCount, resizeRows])
+  }, [wrap, centerPos, pretextReady, wrapWidth, grid, mirror, heights, virtualizer, wordTextFor, effectiveCount, resizeRows, font.wordSpacing])
 
   // Remember the first visible line for eviction pinning.
   React.useEffect(() => {
@@ -2050,14 +2169,15 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
       for (const rowEl of el.querySelectorAll<HTMLElement>("[data-slot=log-viewer-row][data-line]")) {
         const line = Number(rowEl.dataset.line) - 1
         const text = rowEl.querySelector<HTMLElement>('[data-slot="log-viewer-text"]')
-        if (!text || text.offsetHeight === 0) continue
+        // `scrollHeight`: the text box is stretched to the row, so only overflow shows a wrong height.
+        if (!text || text.scrollHeight === 0) continue
         // Word rows are estimates until the word wrapper has measured the line.
         if (heights.wrap === "word" && !heights.wordRows.has(line)) continue
         const predicted = heights.rows(line) * rh
-        if (Math.abs(text.offsetHeight - predicted) > 1) {
+        if (text.scrollHeight - predicted > 1) {
           warnedHeight.current = true
           console.warn(
-            `LogViewer: line ${line + 1} rendered ${text.offsetHeight}px tall but its height was computed as ${predicted}px. ` +
+            `LogViewer: line ${line + 1} rendered ${text.scrollHeight}px tall but its height was computed as ${predicted}px. ` +
               "Something inside the line changes text width: padding, margin, border, font size or letter spacing on spans or highlight classes (design doc 3.3).",
           )
           break
@@ -2091,6 +2211,22 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
     ctx.setActiveLine(line)
     if (deltaRows < 0 && ctx.follow) ctx.setFollow(false)
     scrollToIndex(pos)
+  }
+
+  /** Scrolls a grid column into view, clear of the sticky gutter (column 0). */
+  const revealColumn = (col: number) => {
+    const el = scrollRef.current
+    if (!el || !grid) return
+    if (col === 0) {
+      el.scrollLeft = 0
+      return
+    }
+    // Offsets past the gutter, which covers the start of the viewport.
+    let start = 0
+    for (let c = 0; c < col - 1; c++) start += grid[c].width + colGap
+    const end = start + grid[col - 1].width - (width - gutterPx)
+    if (el.scrollLeft > start || end > start) el.scrollLeft = start
+    else if (el.scrollLeft < end) el.scrollLeft = end
   }
 
   const runAction = (action: LogViewerAction, spec: string): boolean => {
@@ -2129,8 +2265,9 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
       case "cellLeft":
       case "cellRight": {
         if (!grid) return false
-        const max = grid.length
-        setActiveCol((c) => Math.max(0, Math.min(max, c + (action === "cellRight" ? 1 : -1))))
+        const col = Math.max(0, Math.min(grid.length, activeCol + (action === "cellRight" ? 1 : -1)))
+        setActiveCol(col)
+        revealColumn(col)
         if (ctx.activeLine < 0) moveActive(0, false)
         return true
       }
@@ -2164,7 +2301,8 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
         return true
       case "toggleFollow":
         ctx.setFollow(!ctx.follow)
-        ctx.announce(ctx.follow ? "Follow paused" : "Following new lines", "follow")
+        // A live log announces every follow change, whatever caused it.
+        if (!ctx.live) ctx.announce(ctx.follow ? "Follow paused" : "Following new lines", "follow")
         return true
       case "toggleLayout":
         ctx.setLayout(ctx.layout === "compact" ? "inline" : "compact")
@@ -2269,9 +2407,10 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
   const selLo = ctx.selection ? Math.min(ctx.selection.anchor, ctx.selection.focus) : -1
   const selHi = ctx.selection ? Math.max(ctx.selection.anchor, ctx.selection.focus) : -1
   const rowIdFor = (line: number) => `${id}-row-${line}`
-  const activeRendered = ctx.activeLine >= 0 && rows.some((r) => r.line === ctx.activeLine)
-  const activeDescendant = activeRendered
-    ? grid && activeCol > 0
+  const activeRow = ctx.activeLine >= 0 ? rows.find((r) => r.line === ctx.activeLine) : undefined
+  const activeDescendant = activeRow
+    ? // A line that isn't valid JSON has no cells, so the row itself is active.
+      grid && activeCol > 0 && activeRow.display.kind === "grid"
       ? `${rowIdFor(ctx.activeLine)}-c${activeCol}`
       : rowIdFor(ctx.activeLine)
     : undefined
@@ -2342,15 +2481,18 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
         onWheel={onWheel}
         onCopy={onCopy}
       >
+        <span ref={probeRef} aria-hidden="true" className="pointer-events-none invisible absolute whitespace-pre">
+          0 0
+        </span>
         {grid && (
-          <div role="rowgroup" className="sticky top-0 z-20 bg-log-background">
+          <div role="rowgroup" className="sticky top-0 z-20 w-max min-w-full bg-log-background">
             <div
               role="row"
               aria-rowindex={1}
               data-slot="log-viewer-header"
               className="flex h-(--log-row-h) border-b font-sans text-xs font-medium text-log-muted"
             >
-              <div role="columnheader" aria-colindex={1} className="w-(--log-gutter-w) shrink-0">
+              <div role="columnheader" aria-colindex={1} className="sticky left-0 z-10 w-(--log-gutter-w) shrink-0 bg-log-background">
                 <span className="sr-only">Line</span>
               </div>
               {grid.map((col, c) => (
@@ -2461,13 +2603,9 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
                 )
               })}
           {actionsRow && (
-            <div
-              data-slot="log-viewer-line-actions"
-              className="absolute top-(--log-top) right-2 z-20 flex h-(--log-row-h) items-center font-sans"
-              style={{ "--log-top": px(actionsRow.item.start - offsetBase) } as React.CSSProperties}
-            >
+            <LineActions rowIndex={actionsRow.item.index + 1 + (grid ? 1 : 0)} top={actionsRow.item.start - offsetBase}>
               {ctx.lineActions!(actionsRow.line + 1)}
-            </div>
+            </LineActions>
           )}
         </div>
       </div>
@@ -2494,6 +2632,34 @@ function LogViewerContent({ className, style, ...props }: React.ComponentProps<"
           {mirror.filtered ? "No lines match the filter" : "No log output"}
         </div>
       )}
+    </div>
+  )
+}
+
+/** The active row's `lineActions`. A second row element with that row's index, so the buttons sit in a cell. */
+function LineActions({ rowIndex, top, children }: { rowIndex: number; top: number; children: React.ReactNode }) {
+  const { apiRef } = useLogViewer("LogViewerContent")
+  const ref = React.useRef<HTMLDivElement>(null)
+  // The row can scroll or be filtered away while a button has focus: hand
+  // focus to the grid before the button leaves the DOM.
+  useIsoLayoutEffect(() => {
+    const el = ref.current
+    return () => {
+      if (el?.contains(document.activeElement)) apiRef.current?.focus()
+    }
+  }, [apiRef])
+  return (
+    <div
+      ref={ref}
+      role="row"
+      aria-rowindex={rowIndex}
+      data-slot="log-viewer-line-actions"
+      className="absolute top-(--log-top) right-2 z-20 flex h-(--log-row-h) items-center font-sans"
+      style={{ "--log-top": px(top) } as React.CSSProperties}
+    >
+      <div role="gridcell" className="flex items-center">
+        {children}
+      </div>
     </div>
   )
 }
@@ -2577,7 +2743,7 @@ function LogViewerViewControls() {
     return keys.length ? keyLabel(keys[0]) : undefined
   }
   return (
-    <div className="flex items-center gap-1" data-slot="log-viewer-view-controls">
+    <div className="flex flex-wrap items-center gap-1" data-slot="log-viewer-view-controls">
       <Button
         type="button"
         variant="ghost"

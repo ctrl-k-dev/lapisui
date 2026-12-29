@@ -113,7 +113,7 @@ export const previewPath = (slug: string, scenarioId: string, theme = "light") =
 export type Offender = { selector: string; right: number; width: number };
 export type OverflowResult = {
   scrollWidth: number;
-  innerWidth: number;
+  viewportWidth: number;
   overflows: boolean;
   offenders: Offender[];
 };
@@ -121,10 +121,14 @@ export type OverflowResult = {
 /**
  * Page-level horizontal overflow. Offenders are the outermost elements that
  * extend past the viewport and are not clipped by a scrolling/hidden ancestor.
+ *
+ * Compares against the layout viewport, not `window.innerWidth`: under mobile
+ * emulation the page zooms out to fit wide content, so innerWidth grows with it
+ * and the check could never fail.
  */
 export async function checkOverflow(page: Page): Promise<OverflowResult> {
   return page.evaluate(() => {
-    const iw = window.innerWidth;
+    const iw = document.documentElement.clientWidth;
     const describe = (el: Element) => {
       const slot = el.getAttribute("data-slot");
       const tid = el.getAttribute("data-testid");
@@ -152,7 +156,7 @@ export async function checkOverflow(page: Page): Promise<OverflowResult> {
       if (offenders.length >= 10) break;
     }
     const sw = document.documentElement.scrollWidth;
-    return { scrollWidth: sw, innerWidth: iw, overflows: sw > iw, offenders };
+    return { scrollWidth: sw, viewportWidth: iw, overflows: sw > iw, offenders };
   });
 }
 
@@ -416,8 +420,9 @@ async function popupState(page: Page) {
     return {
       slot: el.getAttribute("data-slot") ?? "",
       box: { x: r.x, y: r.y, width: r.width, height: r.height },
-      iw: window.innerWidth,
-      ih: window.innerHeight,
+      // Layout viewport: innerWidth/innerHeight grow with overflowing content (see checkOverflow).
+      iw: document.documentElement.clientWidth,
+      ih: document.documentElement.clientHeight,
       sw: document.documentElement.scrollWidth,
     };
   }, POPUP_SELECTOR);
@@ -516,7 +521,7 @@ export async function checkOverlay(page: Page, slug: string): Promise<OverlayRes
         overflowY: getComputedStyle(el).overflowY,
         scrollable: scrollers.some((n) => n.contains(filler)),
         region: region === el ? "popup" : (region.getAttribute("data-slot") ?? region.tagName.toLowerCase()),
-        fits: r.top >= -1 && r.bottom <= window.innerHeight + 1,
+        fits: r.top >= -1 && r.bottom <= document.documentElement.clientHeight + 1,
       };
       filler.remove();
       return out;
@@ -585,7 +590,15 @@ export async function setRootFontSize(page: Page, px = 20) {
   await page.evaluate((v) => {
     document.documentElement.style.fontSize = `${v}px`;
   }, px);
-  await page.waitForTimeout(50);
+  // Sizes animate where a component has `transition-all`, and popups and charts
+  // re-measure after that: wait for the settled layout.
+  await page.evaluate(async () => {
+    const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await frames();
+    const transitions = document.getAnimations().filter((a) => a instanceof CSSTransition);
+    await Promise.allSettled(transitions.map((a) => a.finished));
+    await frames();
+  });
 }
 
 /* -------------------------------------------------------------------------- */
@@ -685,7 +698,7 @@ export async function checkDocsMobileUX(page: Page): Promise<UxCheck[]> {
       else await controls.waitFor({ state: "visible" });
       await toggle.tap();
       const ov = await checkOverflow(page);
-      assert(!ov.overflows, `page overflows: ${ov.scrollWidth} > ${ov.innerWidth}`);
+      assert(!ov.overflows, `page overflows: ${ov.scrollWidth} > ${ov.viewportWidth}`);
       // The preview must remain on screen (not pushed off by a side-by-side controls column).
       const prev = await page.getByTestId("playground-preview").boundingBox();
       assert(prev && prev.width >= vp.width * 0.5, `preview squeezed to ${prev?.width}px`);

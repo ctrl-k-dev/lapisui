@@ -222,6 +222,11 @@ export class LogMirror {
     return !this.viewIdentity;
   }
 
+  /** Changes when the view index is rebuilt (a new filter or, under one, a new search). */
+  get viewGeneration(): number {
+    return this.viewGen;
+  }
+
   /** Whether the view index is complete. */
   get viewDone(): boolean {
     return this.viewDoneFlag;

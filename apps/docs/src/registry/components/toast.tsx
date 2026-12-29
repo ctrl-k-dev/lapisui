@@ -18,7 +18,7 @@ function onClickCode(body: string[]) {
 export const toastDoc = defineComponent({
   slug: "toast",
   name: "Toast",
-  description: "A brief, non-blocking notification that appears in a corner and dismisses itself.",
+  description: "A brief, non-blocking notification that appears in a corner. Confirmations dismiss themselves; errors and toasts with an action stay until closed.",
   category: "Feedback",
   tags: ["notification", "snackbar", "alert", "message", "feedback", "sonner"],
   importPath: "@ctrl-k/lapis",
@@ -28,9 +28,10 @@ export const toastDoc = defineComponent({
     "Mount `<Toaster />` once near the app root, then call `toast.add({ title, description, type })` from anywhere.",
     "Use for confirmations and background events (\"Changes saved\", \"Upload failed\"). Errors that block a task belong inline or in an Alert.",
     "`type` picks the icon: `success`, `info`, `warning`, `error` or `loading`. `toast.promise()` drives loading → success/error from a promise.",
-    "Toasts close after 5 seconds by default. Pass `timeout: 0` for messages users must act on, and `priority: \"high\"` only for urgent ones.",
+    "Toasts close after 5 seconds by default, except `type: \"error\"` and toasts with `actionProps`, which stay until closed. The `timeout` prop on `Toaster` changes the 5 seconds; a `timeout` on the toast itself always wins (`0` keeps it open).",
+    "Use `priority: \"high\"` only for urgent messages.",
     "`toast.add` returns an id; use `toast.update(id, …)` or `toast.close(id)` to change or dismiss it.",
-    "Add a button with `actionProps: { children, onClick }` (for example Undo). Pair it with `timeout: 0` so the action doesn't vanish before users reach it.",
+    "Add a button with `actionProps: { children, onClick }` (for example Undo). The toast stays open after the action runs, so close it in `onClick` with `toast.close(id)`.",
     "`toast.promise(promise, { loading, success, error })` returns the original promise; `success` and `error` can be functions of the result or error. Handle the rejection yourself.",
     "There is no position prop: `Toaster` stacks toasts in the bottom-right corner (bottom-centre on small screens).",
   ],
@@ -102,7 +103,7 @@ export const toastDoc = defineComponent({
         control.number("timeout", "Timeout (ms)", 0, {
           min: 0,
           step: 1000,
-          description: "Auto-dismiss delay passed to `toast.add`. `0` keeps the toast open until it is closed.",
+          description: "Auto-dismiss delay passed to `toast.add`. `0` keeps the toast open until it is closed, the default for a toast with an action.",
           propType: "number",
         }),
       ],
@@ -136,7 +137,7 @@ export const toastDoc = defineComponent({
               "const id = toast.add({",
               `  title: "Message archived",`,
               `  description: "Moved to Archive.",`,
-              `  timeout: ${p.timeout},`,
+              ...(p.timeout ? [`  timeout: ${p.timeout},`] : []),
               "  actionProps: {",
               `    children: ${JSON.stringify(p.actionLabel)},`,
               "    onClick: () => {",
@@ -205,7 +206,7 @@ export const toastDoc = defineComponent({
     defineScenario({
       id: "high-priority",
       name: "High priority error",
-      description: "An urgent error with `priority: \"high\"`, announced assertively and kept open until dismissed.",
+      description: "An urgent error with `priority: \"high\"`, announced assertively. Like every error, it stays open until dismissed.",
       controls: [
         control.select("priority", "Priority", ["low", "high"] as const, "high", {
           description: "`high` uses `role=\"alertdialog\"` and an assertive announcement; `low` (default) is announced politely.",
@@ -225,7 +226,6 @@ export const toastDoc = defineComponent({
               description: "Your card was declined. Update your billing details to keep your plan.",
               type: "error",
               priority: p.priority,
-              timeout: 0,
             })
           }
         >
@@ -245,7 +245,6 @@ export const toastDoc = defineComponent({
                 `    description: "Your card was declined. Update your billing details to keep your plan.",`,
                 `    type: "error",`,
                 p.priority === "low" ? null : `    priority: "high",`,
-                "    timeout: 0,",
                 "  })",
               ]
                 .filter(Boolean)
@@ -270,11 +269,11 @@ export const toastDoc = defineComponent({
       "Base UI sets `aria-hidden` on the close button until the stack is expanded (hover or F6) or the button itself has focus, and on a `priority: \"high\"` toast until it is focused. This is intentional: the content is already announced through the live region or the assertive `role=\"alert\"` copy, so screen readers don't hear the controls twice. Focusing via F6 or Tab removes `aria-hidden`, so the controls are never focused while hidden. Lapis does not add or override it.",
     ],
     notes: [
-      "WCAG 2.2.1 Timing Adjustable: toasts auto-dismiss after 5s, but timers pause on hover, on focus (F6) and when the window loses focus. Use `timeout: 0` for anything with an action.",
+      "WCAG 2.2.1 Timing Adjustable: errors and toasts with an action have no time limit by default. Other toasts close after 5s, so only use them for information the user can also find on the page. Timers pause on hover, on focus (F6) and when the window loses focus, but pausing alone doesn't satisfy this criterion. Setting a `timeout` on an error or an action brings the time limit back.",
       "WCAG 4.1.3 Status Messages: toasts are announced through the polite live region without moving focus. Don't put the only copy of important information in a toast.",
       "WCAG 2.4.7 Focus Visible: after F6, every toast in the region shows the focus ring; Tab then moves the ring to one toast.",
-      "WCAG 2.1.1 Keyboard: actions inside toasts are reachable with F6 then Tab. Make sure the same action is available elsewhere, since a toast may disappear before a user gets there.",
-      "WCAG 2.2.1 Timing Adjustable: `toast.promise` and `type: \"loading\"` toasts don't auto-dismiss while loading; the success or error update starts the normal timer.",
+      "WCAG 2.1.1 Keyboard: actions inside toasts are reachable with F6 then Tab. Make sure the same action is available elsewhere, since a user may close the toast first.",
+      "WCAG 2.2.1 Timing Adjustable: `toast.promise` and `type: \"loading\"` toasts don't auto-dismiss while loading; a success update then starts the normal timer, and an error stays open.",
       "WCAG 2.3.3 Animation from Interactions: toasts slide and scale in. Consider reducing transforms under `prefers-reduced-motion`.",
     ],
   },

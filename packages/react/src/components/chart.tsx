@@ -46,9 +46,18 @@ function ChartContainer({
   config,
   initialDimension = INITIAL_DIMENSION,
   patterns = false,
+  "aria-label": ariaLabel,
+  "aria-labelledby": ariaLabelledby,
   ...props
 }: React.ComponentProps<"div"> & {
   config: ChartConfig
+  /**
+   * Names the chart. It goes on the chart surface, the element that takes
+   * keyboard focus, unless the chart inside has a name of its own.
+   */
+  "aria-label"?: string
+  /** Names the chart by the id of a visible title. See `aria-label`. */
+  "aria-labelledby"?: string
   /**
    * Render one SVG fill pattern per colored config key and expose it as
    * `--pattern-<key>` (use `chartPattern(key)` as a mark's `fill`). Patterns
@@ -66,6 +75,10 @@ function ChartContainer({
 }) {
   const uniqueId = React.useId()
   const chartId = `chart-${id ?? uniqueId.replace(/:/g, "")}`
+  const name = {
+    ...(ariaLabel && { "aria-label": ariaLabel }),
+    ...(ariaLabelledby && { "aria-labelledby": ariaLabelledby }),
+  }
 
   return (
     <ChartContext.Provider value={{ config, patterns }}>
@@ -73,9 +86,11 @@ function ChartContainer({
         data-slot="chart"
         data-chart={chartId}
         className={cn(
-          "flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden",
+          "flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden [&_:is(.recharts-surface,.recharts-layer):focus-visible]:outline-2 [&_:is(.recharts-surface,.recharts-layer):focus-visible]:outline-ring [&_:is(.recharts-surface,.recharts-layer):focus-visible]:outline-solid",
           className
         )}
+        // A div without a role can't have a name.
+        {...(props.role && name)}
         {...props}
       >
         <ChartStyle id={chartId} config={config} patterns={patterns} />
@@ -83,11 +98,20 @@ function ChartContainer({
         <RechartsPrimitive.ResponsiveContainer
           initialDimension={initialDimension}
         >
-          {children}
+          {nameChart(children, name)}
         </RechartsPrimitive.ResponsiveContainer>
       </div>
     </ChartContext.Provider>
   )
+}
+
+type ChartName = { "aria-label"?: string; "aria-labelledby"?: string }
+
+/** Recharts passes ARIA props of the chart element on to its focusable `<svg>`. */
+function nameChart(chart: React.ReactNode, name: ChartName) {
+  if (!Object.keys(name).length || !React.isValidElement<ChartName>(chart)) return chart
+  if (chart.props["aria-label"] || chart.props["aria-labelledby"]) return chart
+  return React.cloneElement(chart, name)
 }
 
 /* ------------------------------------------------------------------ */
@@ -534,7 +558,7 @@ function ChartLegendContent({
   return (
     <div
       className={cn(
-        "flex items-center justify-center gap-4",
+        "flex flex-wrap items-center justify-center gap-x-4 gap-y-1",
         verticalAlign === "top" ? "pb-3" : "pt-3",
         className
       )}

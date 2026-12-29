@@ -36,6 +36,8 @@ describe("ResponseFeedback", () => {
     expect(onReasonSubmit).toHaveBeenCalledWith({ value: "down", reason: "incomplete" });
     expect(screen.queryByRole("button", { name: "Send feedback" })).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Thanks for the feedback.");
+    // The form is gone: focus goes back to the thumb that opened it.
+    expect(screen.getByRole("button", { name: "Bad response" })).toHaveFocus();
   });
 
   it("skips the follow-up when reasons is empty and honours controlled value", () => {

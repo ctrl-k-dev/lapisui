@@ -3,11 +3,44 @@
 import * as React from "react"
 import { cn } from "cn"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+import { useOverflows } from "@ctrl-k/lapis-react/hooks/use-overflows"
+
+/**
+ * While the table is wider than its container, the container is a focusable,
+ * named scroll region so keyboard users can scroll it.
+ */
+function Table({
+  className,
+  scrollLabel,
+  ...props
+}: React.ComponentProps<"table"> & {
+  /**
+   * Accessible name of the scroll region. Defaults to the table's own name (its
+   * `aria-labelledby`, `aria-label` or `TableCaption`), then "Table".
+   */
+  scrollLabel?: string
+}) {
+  const containerRef = React.useRef<HTMLDivElement>(null)
+  const overflows = useOverflows(containerRef)
+  const [captionId, setCaptionId] = React.useState<string>()
+  React.useLayoutEffect(() => {
+    if (!overflows) return
+    setCaptionId(containerRef.current?.querySelector("table")?.caption?.id || undefined)
+  }, [overflows, props.children])
+  const label = scrollLabel ?? props["aria-label"]
+  const labelledBy =
+    scrollLabel != null ? undefined : (props["aria-labelledby"] ?? (label != null ? undefined : captionId))
   return (
     <div
+      ref={containerRef}
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      {...(overflows && {
+        tabIndex: 0,
+        role: "region",
+        "aria-label": labelledBy ? undefined : (label ?? "Table"),
+        "aria-labelledby": labelledBy,
+      })}
+      className="relative w-full overflow-x-auto outline-none focus-visible:ring-3 focus-visible:ring-ring/75"
     >
       <table
         data-slot="table"
@@ -94,8 +127,10 @@ function TableCaption({
   className,
   ...props
 }: React.ComponentProps<"caption">) {
+  const id = React.useId()
   return (
     <caption
+      id={id}
       data-slot="table-caption"
       className={cn("mt-4 text-sm text-muted-foreground", className)}
       {...props}

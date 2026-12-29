@@ -128,6 +128,45 @@ describe("Command", () => {
     expect(dialog.querySelectorAll("[data-slot=command]")).toHaveLength(1);
   });
 
+  it("names the input by aria-label, then the dialog title, then the placeholder", async () => {
+    const input = (props: { "aria-label"?: string }) => <CommandInput placeholder="Search pages" {...props} />;
+    const { rerender } = render(<Command>{input({})}</Command>);
+    expect(screen.getByRole("combobox")).toHaveAccessibleName("Search pages");
+    rerender(<Command>{input({ "aria-label": "Pages" })}</Command>);
+    expect(screen.getByRole("combobox")).toHaveAccessibleName("Pages");
+    rerender(<Command label="Commands">{input({})}</Command>);
+    expect(screen.getByRole("combobox")).toHaveAccessibleName("Commands");
+    rerender(<CommandDialog open title="Search docs">{input({})}</CommandDialog>);
+    expect(await screen.findByRole("combobox")).toHaveAccessibleName("Search docs");
+    rerender(<CommandDialog open title="Search docs">{input({ "aria-label": "Pages" })}</CommandDialog>);
+    expect(screen.getByRole("combobox")).toHaveAccessibleName("Pages");
+  });
+
+  it.each(["inside", "after"])("announces CommandEmpty placed %s the list from a persistent status", async (place) => {
+    const user = userEvent.setup();
+    const empty = <CommandEmpty>No results.</CommandEmpty>;
+    const { container } = render(
+      <Command>
+        <CommandInput placeholder="Search" />
+        <CommandList>
+          {place === "inside" && empty}
+          <CommandItem>Calendar</CommandItem>
+        </CommandList>
+        {place === "after" && empty}
+      </Command>
+    );
+    const status = screen.getByRole("status");
+    expect(status).toBeEmptyDOMElement();
+    expect(screen.getByRole("listbox")).not.toContainElement(status);
+    await user.type(screen.getByRole("combobox"), "zzz");
+    expect(screen.getByRole("status")).toBe(status);
+    expect(status).toHaveTextContent("No results.");
+    expect(screen.getByRole("listbox")).toHaveTextContent("");
+    await expectNoAxeViolations(container);
+    await user.clear(screen.getByRole("combobox"));
+    expect(status).toBeEmptyDOMElement();
+  });
+
   it("has no axe violations", async () => {
     const { container } = render(ui());
     await expectNoAxeViolations(container);

@@ -1,5 +1,6 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { useForm } from "@ctrl-k/lapis-react/components/form";
 import { QuestionnaireForm, type QuestionnaireStep } from "@ctrl-k/lapis-react/components/questionnaire-form";
@@ -15,8 +16,10 @@ function Intake({
   onSubmit = () => {},
   onAutosave,
   oneAtATime = true,
+  success,
 }: {
-  onSubmit?: (v: Values) => void;
+  onSubmit?: (v: Values) => void | Promise<void>;
+  success?: ReactNode;
   onAutosave?: (v: Values, step: string) => void;
   oneAtATime?: boolean;
 }) {
@@ -64,7 +67,7 @@ function Intake({
       review: [{ name: "name", label: "Your name" }],
     },
   ];
-  return <QuestionnaireForm form={form} steps={steps} title="Account setup" oneAtATime={oneAtATime} onAutosave={onAutosave} submitLabel="Create account" />;
+  return <QuestionnaireForm form={form} steps={steps} title="Account setup" oneAtATime={oneAtATime} onAutosave={onAutosave} submitLabel="Create account" success={success} />;
 }
 
 describe("QuestionnaireForm", () => {
@@ -113,6 +116,34 @@ describe("QuestionnaireForm", () => {
 
     await user.click(screen.getByRole("button", { name: "Create account" }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ kind: "business", company: "Acme Ltd", name: "" }));
+  });
+
+  it("keeps focus and blocks double submits while submitting, then focuses the success content", async () => {
+    const user = userEvent.setup();
+    let finish = () => {};
+    const onSubmit = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    const { container } = render(<Intake onSubmit={onSubmit} success={<p>All set.</p>} />);
+    await user.click(screen.getByRole("radio", { name: "Me" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await screen.findByRole("heading", { name: "What is your name?" });
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await screen.findByRole("heading", { name: "Check your answers" });
+
+    const status = screen.getByRole("status");
+    const button = screen.getByRole("button", { name: "Create account" });
+    await user.click(button);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(button).toHaveFocus();
+    expect(button).not.toHaveAttribute("disabled");
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(status).toHaveTextContent("Submitting…");
+    await user.click(button);
+    fireEvent.submit(container.querySelector("form")!);
+
+    finish();
+    await screen.findByText("All set.");
+    expect(container.querySelector("[data-slot=questionnaire-form]")).toHaveFocus();
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it("skips hidden branches", async () => {

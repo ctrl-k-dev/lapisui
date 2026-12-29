@@ -65,6 +65,41 @@ describe("AiPrefillField", () => {
     expect(wrapper).toHaveAttribute("data-state", "suggested");
   });
 
+  it("announces state changes and keeps focus in the row when Confirm or Revert unmounts", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Company />);
+    const status = screen.getByRole("status");
+    const meta = container.querySelector("[data-slot=ai-prefill-meta]");
+    expect(status).toBeEmptyDOMElement();
+
+    await user.click(screen.getByRole("button", { name: "Confirm Company name" }));
+    expect(screen.getByRole("status")).toBe(status);
+    expect(status).toHaveTextContent("Suggested by AI, checked");
+    expect(meta).toHaveFocus();
+
+    // Typing announces the change but leaves focus in the field.
+    const input = screen.getByRole("textbox", { name: "Company name" });
+    await user.type(input, "!");
+    expect(status).toHaveTextContent("Edited by you");
+    expect(input).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: "Revert Company name to AI suggestion" }));
+    expect(status).toHaveTextContent(/^Suggested by AI$/);
+    expect(meta).toHaveFocus();
+  });
+
+  it("leaves focus on the button when pressing it doesn't change the state", async () => {
+    const user = userEvent.setup();
+    render(
+      <AiPrefill label="Title" state="suggested" onVerify={() => {}} onRevert={() => {}}>
+        <input aria-label="Title" />
+      </AiPrefill>
+    );
+    const confirm = screen.getByRole("button", { name: "Confirm Title" });
+    await user.click(confirm);
+    expect(confirm).toHaveFocus();
+  });
+
   it("AiPrefill works without a form", async () => {
     const user = userEvent.setup();
     const onRevert = vi.fn();

@@ -1,3 +1,6 @@
+"use client"
+
+import * as React from "react"
 import { Slider as SliderPrimitive } from "@base-ui/react/slider"
 import { cn } from "cn"
 
@@ -8,6 +11,8 @@ function Slider({
   min = 0,
   max = 100,
   "aria-label": ariaLabel,
+  "aria-describedby": ariaDescribedby,
+  "aria-invalid": ariaInvalid,
   getAriaLabel,
   getAriaValueText,
   ...props
@@ -39,6 +44,17 @@ function Slider({
     return ariaLabel ? `${ariaLabel} ${part.toLowerCase()}` : part
   }
 
+  // `aria-describedby` and `aria-invalid` belong on the inputs too. The thumb
+  // forwards the first to its input but puts the second on its wrapper.
+  const inputRef = React.useCallback(
+    (input: HTMLInputElement | null) => {
+      if (!input || ariaInvalid == null) return
+      input.setAttribute("aria-invalid", String(ariaInvalid))
+      return () => input.removeAttribute("aria-invalid")
+    },
+    [ariaInvalid]
+  )
+
   return (
     <SliderPrimitive.Root
       className={cn("data-horizontal:w-full data-vertical:h-full", className)}
@@ -67,6 +83,8 @@ function Slider({
             key={index}
             index={index}
             aria-label={thumbAriaLabel(index)}
+            aria-describedby={ariaDescribedby}
+            inputRef={inputRef}
             getAriaValueText={getAriaValueText}
             className="relative block size-3 shrink-0 rounded-full border border-ring bg-white ring-ring/75 transition-[color,box-shadow] select-none after:absolute after:-inset-2 hover:ring-3 has-focus-visible:ring-3 has-focus-visible:outline-hidden active:ring-3 disabled:pointer-events-none disabled:opacity-60"
           />

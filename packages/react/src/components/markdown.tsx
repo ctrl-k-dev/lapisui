@@ -17,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@ctrl-k/lapis-react/components/table"
+import { useOverflows } from "@ctrl-k/lapis-react/hooks/use-overflows"
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -190,17 +191,7 @@ function MarkdownCopyButton({ value }: { value: string }) {
  */
 function MarkdownCodeBlock({ code, language }: MarkdownCodeProps) {
   const preRef = React.useRef<HTMLPreElement>(null)
-  const [overflows, setOverflows] = React.useState(false)
-  React.useLayoutEffect(() => {
-    const pre = preRef.current
-    if (!pre) return
-    const measure = () => setOverflows(pre.scrollWidth > pre.clientWidth + 1)
-    measure()
-    if (typeof ResizeObserver === "undefined") return
-    const observer = new ResizeObserver(measure)
-    observer.observe(pre)
-    return () => observer.disconnect()
-  }, [code])
+  const overflows = useOverflows(preRef, code)
 
   return (
     <div

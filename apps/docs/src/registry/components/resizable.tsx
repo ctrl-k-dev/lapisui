@@ -10,12 +10,12 @@ const FRAME = "h-56 w-full max-w-md rounded-lg border"
 
 function Pane({ label }: { label: string }) {
   return (
-    <div className="flex h-full items-center justify-center p-4 text-sm font-medium">{label}</div>
+    <div className="flex h-full items-center justify-center p-2 text-sm font-medium wrap-anywhere">{label}</div>
   )
 }
 
 const pane = (label: string) =>
-  jsx("div", { className: "flex h-full items-center justify-center p-4 text-sm font-medium" }, label)
+  jsx("div", { className: "flex h-full items-center justify-center p-2 text-sm font-medium wrap-anywhere" }, label)
 
 export const resizableDoc = defineComponent({
   slug: "resizable",

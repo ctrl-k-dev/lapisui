@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { AlertCircleIcon, DownloadIcon, FileSpreadsheetIcon, FileTextIcon, RotateCwIcon, XIcon } from "lucide-react"
 
 import {
@@ -72,6 +72,7 @@ export const attachmentDoc = defineComponent({
     "Wire `state` to the real upload status rather than adding your own spinner. `uploading` and `processing` shimmer the title automatically.",
     "Write the state in `AttachmentDescription` as well (\"Uploading… 60%\", \"Upload failed. File is over 20 MB.\"). The shimmer and the border colour are visual only.",
     "Name every icon action after its file: \"Remove q3-report.pdf\", \"Download q3-report.pdf\". Several \"Remove\" buttons in a row are indistinguishable to a screen reader.",
+    "When a file is removed, move focus to the next file's Remove button, or the previous one, or the group when none are left.",
     "Lay out several attachments with `AttachmentGroup`, a horizontally scrolling row. Give it `role=\"group\"` and an `aria-label` when it has more than one item.",
     "Use `AttachmentTrigger` to make the whole card open a preview. It covers the card, so give it an `aria-label`; `AttachmentActions` stay clickable above it.",
     "Say before sending where a file goes (\"This file will be sent to the model\"), in an `AiNotice` or the composer hint.",
@@ -82,7 +83,7 @@ export const attachmentDoc = defineComponent({
     { name: "AttachmentMedia", description: "`icon` (default) square for a file icon, or `image` for a thumbnail `img`." },
     { name: "AttachmentContent", description: "Holds the title and description." },
     { name: "AttachmentTitle", description: "File name, truncated. Shimmers while uploading or processing." },
-    { name: "AttachmentDescription", description: "Type, size or state as text." },
+    { name: "AttachmentDescription", description: "Type, size or state as text. Wraps instead of truncating, so errors stay readable." },
     { name: "AttachmentActions / AttachmentAction", description: "Ghost `icon-xs` buttons, e.g. remove, retry, download." },
     { name: "AttachmentTrigger", description: "Optional full-card button for opening a preview." },
   ],
@@ -140,7 +141,7 @@ export const attachmentDoc = defineComponent({
       id: "group",
       name: "Group in a composer",
       description:
-        "Several files in an `AttachmentGroup`: one done, one uploading, one failed with Retry. Remove buttons are named after their file.",
+        "Several files in an `AttachmentGroup`: one done, one uploading, one failed with Retry. Remove buttons are named after their file, and removing one moves focus to its neighbour.",
       controls: [
         control.select("groupSize", "Size", ["default", "sm", "xs"] as const, "sm", {
           description: "`size` of each attachment.",
@@ -245,11 +246,13 @@ export const attachmentDoc = defineComponent({
   ],
   a11y: {
     keyboard: [
-      { key: "Tab", action: "Moves to the `AttachmentTrigger` (if any), then to each action. The card itself is not focusable. In an overflowing `AttachmentGroup`, tabbing to an off-screen action scrolls it into view." },
+      { key: "Tab", action: "Moves to the `AttachmentTrigger` (if any), then to each action. The card itself is not focusable. An overflowing `AttachmentGroup` is a tab stop too, and tabbing to an off-screen action scrolls it into view." },
+      { key: "ArrowLeft / ArrowRight", action: "Scrolls an overflowing `AttachmentGroup` when it has focus." },
       { key: "Enter / Space", action: "Activates the focused trigger or action." },
     ],
     aria: [
       "All parts are plain `<div>`/`<span>` elements; the card is read as its title and description.",
+      "While `AttachmentGroup` overflows it has `tabindex=\"0\"` and `role=\"region\"` with the name \"Attachments\". Your own `role` and `aria-label` replace these.",
       "Upload state is exposed only through `data-state` and visual styles, so the description must say it in words. Announce completion or failure of a whole batch through a `role=\"status\"` (e.g. the chat's `ChatStatus` `message`) rather than making every card live.",
       "`AttachmentAction` is a Lapis Button; icon-only actions need an `aria-label` that includes the file name.",
       "`AttachmentTrigger` is a native `<button>` stretched over the card. Name it after the action and file (\"Preview revenue-chart.png\").",
@@ -258,6 +261,7 @@ export const attachmentDoc = defineComponent({
     notes: [
       "WCAG 1.4.1 Use of Color: the error border and the shimmer support the text, they don't replace it.",
       "WCAG 2.2.2 Pause, Stop, Hide: the title shimmer is static under `prefers-reduced-motion: reduce`.",
+      "WCAG 2.4.3 Focus Order: removing a file unmounts the focused button. Move focus yourself, or it falls back to the top of the page.",
       "WCAG 2.4.6 Headings and Labels / 2.4.9 Link Purpose: unique action names per file (\"Remove dashboard.png\").",
       "WCAG 2.1.1 Keyboard: provide an attach button (`PromptInputAttachButton`) as well as drag and drop.",
       "WCAG 3.3.1 Error Identification: an `error` attachment says what failed and what to do (\"File is over 20 MB\").",
@@ -279,10 +283,20 @@ const GROUP_FILES: { name: string; state: State; detail: string }[] = [
 
 function GroupDemo({ size }: { size: Size }) {
   const [files, setFiles] = useState(GROUP_FILES)
+  const groupRef = useRef<HTMLDivElement>(null)
+
+  function remove(index: number) {
+    // Move focus before the focused button unmounts: next file, previous file, then the group.
+    const buttons = groupRef.current?.querySelectorAll<HTMLElement>("[data-remove]")
+    const target = buttons?.[index + 1] ?? buttons?.[index - 1] ?? groupRef.current
+    target?.focus()
+    setFiles((all) => all.filter((_, i) => i !== index))
+  }
+
   return (
     <div className="w-full max-w-lg">
-      <AttachmentGroup role="group" aria-label="Attachments">
-        {files.map((file) => (
+      <AttachmentGroup ref={groupRef} tabIndex={-1} role="group" aria-label="Attachments">
+        {files.map((file, index) => (
           <Attachment key={file.name} size={size} state={file.state}>
             <AttachmentMedia>
               {file.state === "error" ? <AlertCircleIcon aria-hidden="true" /> : <FileTextIcon aria-hidden="true" />}
@@ -297,10 +311,7 @@ function GroupDemo({ size }: { size: Size }) {
                   <RotateCwIcon />
                 </AttachmentAction>
               )}
-              <AttachmentAction
-                aria-label={`Remove ${file.name}`}
-                onClick={() => setFiles((all) => all.filter((f) => f.name !== file.name))}
-              >
+              <AttachmentAction data-remove aria-label={`Remove ${file.name}`} onClick={() => remove(index)}>
                 <XIcon />
               </AttachmentAction>
             </AttachmentActions>
@@ -313,8 +324,18 @@ function GroupDemo({ size }: { size: Size }) {
 
 function groupCode(size: Size) {
   const sizeProp = size === "default" ? "" : ` size="${size}"`
-  return `<AttachmentGroup role="group" aria-label="Attachments">
-  {files.map((file) => (
+  return `const groupRef = useRef<HTMLDivElement>(null)
+
+function remove(index: number) {
+  // Move focus before the focused button unmounts: next file, previous file, then the group.
+  const buttons = groupRef.current?.querySelectorAll<HTMLElement>("[data-remove]")
+  const target = buttons?.[index + 1] ?? buttons?.[index - 1] ?? groupRef.current
+  target?.focus()
+  setFiles((all) => all.filter((_, i) => i !== index))
+}
+
+<AttachmentGroup ref={groupRef} tabIndex={-1} role="group" aria-label="Attachments">
+  {files.map((file, index) => (
     <Attachment key={file.name}${sizeProp} state={file.state}>
       <AttachmentMedia>
         <FileTextIcon aria-hidden="true" />
@@ -330,7 +351,7 @@ function groupCode(size: Size) {
             <RotateCwIcon />
           </AttachmentAction>
         )}
-        <AttachmentAction aria-label={\`Remove \${file.name}\`} onClick={() => remove(file)}>
+        <AttachmentAction data-remove aria-label={\`Remove \${file.name}\`} onClick={() => remove(index)}>
           <XIcon />
         </AttachmentAction>
       </AttachmentActions>

@@ -1,13 +1,84 @@
 "use client"
 
 import * as React from "react"
-import { Toast as ToastPrimitive } from "@base-ui/react/toast"
+import {
+  Toast as ToastPrimitive,
+  type ToastManager,
+  type ToastManagerUpdateOptions,
+} from "@base-ui/react/toast"
 import { cn } from "cn"
 
 import { Button } from "@ctrl-k/lapis-react/components/button"
 import { XIcon, CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
-const toast = ToastPrimitive.createToastManager()
+type ToastOptions = ToastManagerUpdateOptions<object> & {
+  /** Set when `timeout: 0` came from `withDefaultTimeout`, not the caller. */
+  persistent?: boolean
+}
+
+/**
+ * Errors and toasts with an action stay open unless the caller sets `timeout`:
+ * a time limit on reading or acting on them would fail WCAG 2.2.1.
+ */
+function withDefaultTimeout(options: ToastOptions, prev?: ToastOptions): ToastOptions {
+  const timeout =
+    "timeout" in options ? options.timeout : prev?.persistent ? undefined : prev?.timeout
+  if (timeout !== undefined) return { ...options, timeout, persistent: false }
+  const { type, actionProps } = { ...prev, ...options }
+  const persistent = type === "error" || actionProps != null
+  return { ...options, timeout: persistent ? 0 : undefined, persistent }
+}
+
+function withDefaultTimeouts<
+  Manager extends Pick<ToastManager, "add" | "update" | "promise">,
+>(manager: Manager): Manager {
+  const update: ToastManager["update"] = (id, updates) =>
+    manager.update(id, (prev) =>
+      withDefaultTimeout(typeof updates === "function" ? updates(prev as never) : updates, prev)
+    )
+
+  const add: ToastManager["add"] = (options) => {
+    // Re-adding an open toast's id updates it, so resolve against that toast.
+    let exists = false
+    if (options.id) {
+      const { id, transitionStatus: _, ...updates } = options
+      update(id!, () => {
+        exists = true
+        return updates
+      })
+    }
+    return exists ? options.id! : manager.add(withDefaultTimeout(options))
+  }
+
+  const promise: ToastManager["promise"] = (value, { loading, success, error }) => {
+    const toOptions = (options: string | ToastOptions): ToastOptions =>
+      typeof options === "string" ? { description: options } : options
+    const { actionProps } = toOptions(loading)
+    const settle = (type: string, options: string | ToastOptions) =>
+      withDefaultTimeout(
+        { timeout: undefined, ...toOptions(options), type },
+        { actionProps }
+      ) as ToastManagerUpdateOptions<never>
+    return manager.promise(value, {
+      loading,
+      success: (result) =>
+        settle("success", typeof success === "function" ? success(result) : success),
+      error: (reason) => settle("error", typeof error === "function" ? error(reason) : error),
+    })
+  }
+
+  return { ...manager, add, update, promise }
+}
+
+const createToastManager: typeof ToastPrimitive.createToastManager = () =>
+  withDefaultTimeouts(ToastPrimitive.createToastManager())
+
+const useToastManager: typeof ToastPrimitive.useToastManager = () => {
+  const manager = ToastPrimitive.useToastManager()
+  return React.useMemo(() => withDefaultTimeouts(manager), [manager])
+}
+
+const toast = createToastManager()
 
 function ToastProvider({ ...props }: ToastPrimitive.Provider.Props) {
   return <ToastPrimitive.Provider {...props} />
@@ -223,9 +294,6 @@ function Toaster({
     </ToastProvider>
   )
 }
-
-const createToastManager = ToastPrimitive.createToastManager
-const useToastManager = ToastPrimitive.useToastManager
 
 export {
   Toaster,

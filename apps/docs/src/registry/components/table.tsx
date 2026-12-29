@@ -119,14 +119,14 @@ export const tableDoc = defineComponent({
     "Use for tabular data that users compare across rows and columns. Use a list or cards for a single dimension.",
     "These are thin wrappers over native table elements. For sorting, filtering or pagination, drive them with a library such as TanStack Table.",
     "Right-align numeric columns (`className=\"text-right\"` on both `TableHead` and `TableCell`) so figures line up.",
-    "Wide tables scroll horizontally inside their container instead of breaking the layout.",
+    "Wide tables scroll horizontally inside their container instead of breaking the layout. While a table overflows, its container can be focused and scrolled with the arrow keys. Name it with a `TableCaption`, or `scrollLabel` if there is none.",
     "Add a `TableCaption` that says what the table contains; it doubles as its accessible name.",
     "Show status with a `Badge` in its own column rather than coloured text, and keep the status word visible.",
     "For row selection, put a `Checkbox` with an `aria-label` in the first cell, a select-all checkbox (with `indeterminate`) in the header, and set `data-state=\"selected\"` on selected rows.",
     "Adjust density with `className` on `TableHead` (`h-8`) and `TableCell` (`py-1`). Keep cells at least 24px tall so checkboxes and links stay usable.",
   ],
   anatomy: [
-    { name: "Table", description: "Scroll container plus the `<table>` element." },
+    { name: "Table", description: "Scroll container plus the `<table>` element. `className` and other props go to the `<table>`; `scrollLabel` names the scroll region." },
     { name: "TableHeader / TableBody / TableFooter", description: "`<thead>`, `<tbody>` and `<tfoot>` sections." },
     { name: "TableRow", description: "`<tr>`. Set `data-state=\"selected\"` to highlight a row." },
     { name: "TableHead", description: "`<th>` header cell." },
@@ -421,17 +421,20 @@ export const tableDoc = defineComponent({
   ],
   a11y: {
     keyboard: [
-      { key: "Tab", action: "Moves between interactive elements inside cells (links, buttons, checkboxes). The table itself adds no keyboard behaviour." },
+      { key: "Tab", action: "Moves between interactive elements inside cells (links, buttons, checkboxes). While the table is wider than its container, the container is a tab stop too." },
+      { key: "ArrowLeft / ArrowRight", action: "Scrolls the table when its container has focus." },
     ],
     aria: [
       "Native `<table>`, `<thead>`, `<th>` and `<td>` elements give screen readers row/column navigation and header announcements for free.",
       "`TableCaption` renders a `<caption>`, which becomes the table's accessible name.",
+      "While the table overflows, its container has `tabindex=\"0\"` and `role=\"region\"`, named by `scrollLabel`, else the table's own name (`aria-labelledby`, `aria-label` or `TableCaption`), else \"Table\".",
       "`TableHead` renders `<th>`. Add `scope=\"col\"` (or `scope=\"row\"` for row headers in the first column) when the header relationship is ambiguous.",
       "Selected rows use `data-state=\"selected\"` for styling only. Expose selection with a checkbox or `aria-selected` in an interactive grid.",
     ],
     notes: [
       "WCAG 1.3.1 Info and Relationships: use `TableHead` for header cells, never bold `TableCell`s, so headers are programmatically associated with data.",
       "WCAG 1.3.2 Meaningful Sequence: don't use tables for page layout; screen readers announce them as data tables.",
+      "WCAG 2.1.1 Keyboard: an overflowing table is focusable, so it can be scrolled without a pointer. The container shows a focus ring.",
       "WCAG 1.4.10 Reflow: wide tables scroll horizontally inside their container, which is allowed for two-dimensional data. Keep the first column meaningful when scrolled.",
       "If you make the table sortable, put the sort control in a button inside `TableHead` and set `aria-sort` on that `<th>`.",
     ],

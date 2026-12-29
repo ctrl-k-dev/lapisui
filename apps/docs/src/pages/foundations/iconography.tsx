@@ -1,3 +1,4 @@
+import { Fragment } from "react"
 import type { LucideIcon } from "lucide-react"
 import {
   ArrowLeftIcon,
@@ -183,8 +184,16 @@ export function IconographyPage() {
                   <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <Icon className="size-5" />
                     <div className="flex min-w-0 flex-col">
-                      <span className="truncate font-mono text-xs font-medium">{name}</span>
-                      <span className="truncate text-xs text-muted-foreground">{use}</span>
+                      <span className="font-mono text-xs font-medium wrap-break-word">
+                        {/* Long names wrap between words: MoreHorizontal|Icon. */}
+                        {name.split(/(?=[A-Z])/).map((word) => (
+                          <Fragment key={word}>
+                            {word}
+                            <wbr />
+                          </Fragment>
+                        ))}
+                      </span>
+                      <span className="text-xs text-muted-foreground">{use}</span>
                     </div>
                   </div>
                   <CopyButton
