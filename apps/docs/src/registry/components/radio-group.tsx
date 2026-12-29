@@ -314,9 +314,9 @@ export const radioGroupDoc = defineComponent({
     aria: [
       "`RadioGroup` renders `role=\"radiogroup\"` with `aria-required`, `aria-disabled` and `aria-readonly` reflecting its props.",
       "Each `RadioGroupItem` is a `<span role=\"radio\">` with `aria-checked`, plus a hidden `<input type=\"radio\">` that carries the `id` and submits the value.",
-      "Roving `tabIndex`: only one radio is in the tab order at a time, so the group is a single tab stop.",
+      "Roving `tabIndex`: only one radio is in the tab order at a time, so the group is a single tab stop. A disabled group leaves the tab order.",
       "`FieldSet`/`FieldLegend` render `<fieldset>`/`<legend>`, which name the group. Alternatively pass `aria-labelledby` to `RadioGroup`.",
-      "Disabled items are skipped by arrow-key navigation.",
+      "Disabled items are skipped by arrow-key navigation. If the checked item is the disabled one, Tab still lands on it, so the rest of the group stays reachable.",
     ],
     notes: [
       "WCAG 1.3.1 Info and Relationships: the question must be programmatically tied to the options, via `FieldLegend` or `aria-labelledby`.",

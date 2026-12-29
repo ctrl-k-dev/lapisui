@@ -77,10 +77,10 @@ interface TabOrderProps {
 }
 const EITHER: TabOrderProps = { disabled: true, tabIndex: true }
 const TAB_ORDER_PROPS: Record<string, TabOrderProps> = {
-  // A disabled radio in a group stays focusable.
+  // A disabled radio can still be the tab stop of an enabled group.
   RadioGroupItem: { tabIndex: true },
-  // tabIndex lands on the group, and the radios stay focusable even when it is disabled.
-  RadioGroup: {},
+  // tabIndex lands on the group, not on its radios.
+  RadioGroup: { disabled: true },
   // tabIndex lands on the root, not on the thumb's input.
   Slider: { disabled: true },
 }
@@ -384,6 +384,11 @@ export function runChecks(filename: string, code: string, context: CheckContext)
     const expression = value?.type === "JSXExpressionContainer" ? (value.expression as Node) : undefined
     return expression?.type === "UnaryExpression" && expression.operator === "-" && (expression.argument as Node & { value?: unknown }).value === 1
   }
+  /** The nearest RadioGroup around an element is certainly disabled. */
+  const inDisabledRadioGroup = (ancestors: Node[]) => {
+    const group = ancestors.findLast((node) => canonical(node) === "RadioGroup")
+    return !!group && isTrue(attributes(group).map.get("disabled"))
+  }
   /**
    * Whether an element needs no name because it is certainly hidden: a literal
    * aria-hidden on it or around it and, if it can take focus (`tabOrder`), out
@@ -401,7 +406,9 @@ export function runChecks(filename: string, code: string, context: CheckContext)
     const exempt =
       !tabOrder ||
       (!!tabOrder.disabled && isTrue(map.get("disabled")) && !map.has("focusableWhenDisabled")) ||
-      (!!tabOrder.tabIndex && isMinusOne(map.get("tabIndex")))
+      (!!tabOrder.tabIndex && isMinusOne(map.get("tabIndex"))) ||
+      // A disabled group takes its radios out with it.
+      (canonical(el) === "RadioGroupItem" && !map.has("tabIndex") && inDisabledRadioGroup(ancestors))
     return { exempt, why: exempt ? "" : " aria-hidden doesn't take it out of the tab order." }
   }
   const meaningfulChildren = (el: Node) =>

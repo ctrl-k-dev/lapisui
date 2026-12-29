@@ -274,6 +274,9 @@ describe("review_code accessible names and links", () => {
     `<div aria-hidden><Button size="icon" disabled><XIcon /></Button></div>`,
     `<Toggle aria-hidden tabIndex={"-1"}><BoldIcon /></Toggle>`,
     `<Slider aria-hidden disabled />`,
+    `<RadioGroup aria-hidden disabled />`,
+    `<RadioGroup aria-hidden disabled><RadioGroupItem value="a" /></RadioGroup>`,
+    `<div aria-hidden><RadioGroup disabled={true}><RadioGroupItem value="a" /></RadioGroup></div>`,
   ])("asks for no name on a hidden element: %s", async (code) => {
     expect(await unnamed(code)).toEqual([])
   })
@@ -313,7 +316,10 @@ describe("review_code accessible names and links", () => {
     [`<Slider aria-hidden />`, "accessibility/widget-name"],
     [`<Slider aria-hidden tabIndex={-1} />`, "accessibility/widget-name"],
     [`<RadioGroup aria-hidden tabIndex={-1} />`, "accessibility/widget-name"],
-    [`<RadioGroup aria-hidden disabled />`, "accessibility/widget-name"],
+    [`<RadioGroup aria-hidden disabled={pending} />`, "accessibility/widget-name"],
+    [`<RadioGroup aria-label="Plan" aria-hidden><RadioGroupItem disabled value="a" /></RadioGroup>`, "forms/control-label"],
+    [`<RadioGroup aria-label="Plan" aria-hidden disabled={pending}><RadioGroupItem value="a" /></RadioGroup>`, "forms/control-label"],
+    [`<RadioGroup aria-hidden disabled><RadioGroupItem tabIndex={0} value="a" /></RadioGroup>`, "forms/control-label"],
   ])("says why a hidden but focusable control needs a name: %s", async (code, ruleId) => {
     const findings = await unnamed(code)
     expect(findings.map((finding) => finding.ruleId)).toEqual([ruleId])
