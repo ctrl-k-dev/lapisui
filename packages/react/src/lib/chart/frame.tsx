@@ -259,7 +259,7 @@ export function useCartesianChart<T, C extends ChartCategoryKey<T>>(
   const valueTicks = React.useMemo(() => axisTicks(min, max), [min, max])
 
   const table: ChartTableData = {
-    headers: [humanizeKey(category), ...series.map((item) => item.label)],
+    headers: [rest.labels?.category ?? humanizeKey(category), ...series.map((item) => item.label)],
     rows: rows.slice(0, MAX_TABLE_ROWS).map((row) => [
       formatCategory(row.raw),
       ...series.map((item) => {

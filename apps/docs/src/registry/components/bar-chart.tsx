@@ -197,6 +197,7 @@ export const barChartDoc = defineComponent({
     aria: [
       ...SHARED_ARIA,
       "Reference lines are listed before the table, each with its label and its value or category. Set `labels.referenceLines` to translate the heading.",
+      "The first column of the table is headed by the `category` key in sentence case. Set `labels.category` to translate it; the other headings are the series' labels.",
       "Bars carry no entry animation, so there is nothing to disable for reduced motion.",
     ],
     notes: [

@@ -122,6 +122,7 @@ export const donutChartDoc = defineComponent({
     aria: [
       ...SHARED_ARIA,
       "The table lists every row, including those folded into Other, up to 100 rows.",
+      "The columns of the table are headed by the `category` and `value` keys in sentence case. Set `labels.category` and `labels.value` to translate them. `labels.value` is also the caption in the center, unless you set `total`.",
     ],
     notes: [
       "WCAG 1.1.1 Non-text Content: the hidden table gives the same rows as text. You still write the takeaway in `description`.",

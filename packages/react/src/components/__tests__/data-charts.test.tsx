@@ -248,6 +248,14 @@ describe.each(charts)("%s", (name, slot, chart) => {
     expect(screen.getByText("Leer")).toBeInTheDocument();
   });
 
+  it("translates the heading of the category column, which defaults to the key", () => {
+    const { rerender } = render(chart({ title: "T" }));
+    const heading = () => screen.getAllByRole("columnheader")[0];
+    expect(heading()).toHaveTextContent(name === "DonutChart" ? /^Browser$/ : /^Month$/);
+    rerender(chart({ title: "T", labels: { category: <abbr title="Kategorie">Kat.</abbr> } }));
+    expect(heading()).toHaveTextContent(/^Kat\.$/);
+  });
+
   it.each([
     ["top", "ltr", "top"],
     ["bottom", "ltr", "bottom"],
@@ -848,6 +856,21 @@ describe("DonutChart", () => {
     rerender(<DonutChart title="T" data={browsers} category="browser" value="visitors" total={false} />);
     expect(total(container)).toBeUndefined();
     rerender(<DonutChart title="T" data={browsers} category="browser" value="visitors" variant="pie" />);
+    expect(total(container)).toBeUndefined();
+  });
+
+  it("translates the value column, and the caption with it unless there is a total", () => {
+    const props = { title: "T", data: browsers, category: "browser", value: "visitors", locale: "en-US" } as const;
+    const headings = () => screen.getAllByRole("columnheader").map((heading) => heading.textContent);
+    const { container, rerender } = render(<DonutChart {...props} />);
+    expect(headings()).toEqual(["Browser", "Visitors"]);
+    rerender(<DonutChart {...props} labels={{ category: "Navigateur", value: "Visiteurs" }} />);
+    expect(headings()).toEqual(["Navigateur", "Visiteurs"]);
+    expect(total(container)).toBe("8,110Visiteurs");
+    rerender(<DonutChart {...props} labels={{ value: "Visiteurs" }} total="Total" />);
+    expect(headings()).toEqual(["Browser", "Visiteurs"]);
+    expect(total(container)).toBe("8,110Total");
+    rerender(<DonutChart {...props} labels={{ value: "Visiteurs" }} total={false} />);
     expect(total(container)).toBeUndefined();
   });
 

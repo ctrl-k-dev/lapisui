@@ -69,7 +69,7 @@ Charts used to be assembled by hand from Recharts and a set of themed parts. Thr
 | `categoryFormat` | `(value: T[category]) => string` | `String` | Axis, tooltip, legend (donut) and table. |
 | `locale` | `Intl.LocalesArgument` | runtime locale | |
 | `patterns` | `boolean` | `false` | Textured fills. Not on `LineChart`, which uses dashes and markers. |
-| `labels` | `{ loading, empty, error, retry, referenceLines }`, each `ReactNode`, and `truncated: (shown, total) => ReactNode` | English | For translation. `truncated` is the caption of a table that was cut short, and `referenceLines` the heading of their list. |
+| `labels` | `{ loading, empty, error, retry, category, referenceLines }`, each `ReactNode`, and `truncated: (shown, total) => ReactNode` | English | For translation. `truncated` is the caption of a table that was cut short, `category` the heading of its first column (by default the key in sentence case), and `referenceLines` the heading of their list. `DonutChart` also takes `other` and `value`, both strings. |
 | `className` | `string` | | Layout of the root. |
 | `chartClassName` | `string` | `h-64 w-full` | Size of the plot. Every state uses it, so nothing jumps. |
 
@@ -88,9 +88,9 @@ Charts used to be assembled by hand from Recharts and a set of themed parts. Thr
 | `BarChart` | `orientation="vertical" \| "horizontal"`, `stacked`, `valueLabels` (each bar's value, or the total of each stack) |
 | `LineChart` | `curve="smooth" \| "linear" \| "step"`, `markers` (default: on up to 30 points) |
 | `AreaChart` | `curve`, `stacked` (default `true`) |
-| `DonutChart` | `value` (instead of `series`), `variant="donut" \| "pie"`, `sliceLabels` (default `true`), `total` (`string` caption under the summed value, by default the `value` key in sentence case; `false` hides both) |
+| `DonutChart` | `value` (instead of `series`), `variant="donut" \| "pie"`, `sliceLabels` (default `true`), `total` (`string` caption under the summed value, by default `labels.value`, else the `value` key in sentence case; `false` hides both) |
 
-`DonutChart` draws at most five slices. With more rows it keeps the four largest, in data order, and sums the rest into "Other" (`labels.other`, a string), drawn in `--muted-foreground` so it never takes a real category's colour. Up to five rows, a slice's colour follows its row. Rows without a value above zero get no slice; if none has one, the chart is empty. Its legend defaults to `"bottom"` with two or more slices. Slices under 3% have their name and value in the legend rather than a label, and so do all slices when the plot is too narrow to show the values uncut. With the legend off, every slice keeps its label. The total turns compact when it does not fit the hole.
+`DonutChart` draws at most five slices. With more rows it keeps the four largest, in data order, and sums the rest into "Other" (`labels.other`, a string), drawn in `--muted-foreground` so it never takes a real category's colour. Up to five rows, a slice's colour follows its row. Rows without a value above zero get no slice; if none has one, the chart is empty. Its legend defaults to `"bottom"` with two or more slices. Slices under 3% have their name and value in the legend rather than a label, and so do all slices when the plot is too narrow to show the values uncut. With the legend off, every slice keeps its label. The total turns compact when it does not fit the hole. `labels.value` translates the heading of the value column in the table, and the caption with it.
 
 ### `referenceLines` (bar, line, area)
 
