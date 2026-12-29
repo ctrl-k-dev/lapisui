@@ -47,20 +47,38 @@ This applies to all trigger and close components: `DialogTrigger`, `SheetTrigger
 
 ## Button / trigger as non-button element (base only)
 
-When `render` changes an element to a non-button (`<a>`, `<span>`), add `nativeButton={false}`.
+When `render` changes an element to a non-button (`<span>`, `<div>`), add `nativeButton={false}`. Links are different, see below.
 
 **Incorrect (base):** missing `nativeButton={false}`.
 
 ```tsx
-<Button render={<a href="/docs" />}>Read the docs</Button>
+<Button render={<span />}>Upload</Button>
 ```
 
 **Correct (base):**
 
 ```tsx
+<Button render={<span />} nativeButton={false}>
+  Upload
+</Button>
+```
+
+**Links styled as buttons (base):** don't render `Button` as a link. It gives the `<a>` `role="button"` (WCAG 4.1.2). Style a real `<a>` or router `Link` with `buttonVariants()`.
+
+**Incorrect (base):**
+
+```tsx
 <Button render={<a href="/docs" />} nativeButton={false}>
   Read the docs
 </Button>
+```
+
+**Correct (base):**
+
+```tsx
+<a className={buttonVariants()} href="/docs">
+  Read the docs
+</a>
 ```
 
 **Correct (radix):**
