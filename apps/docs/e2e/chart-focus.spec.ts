@@ -4,7 +4,7 @@ import { gotoReady } from "./helpers";
 // Needs a real browser: the outline comes from :focus-visible and Recharts
 // decides which SVG elements take a tab stop.
 for (const path of [
-  ...["default", "line", "area", "pie-donut", "cvd-safe", "horizontal-bar"].map((scenario) => `chart/${scenario}`),
+  "chart/custom", // composed with ChartContainer
   ...["bar", "line", "area", "donut"].map((type) => `${type}-chart/default`),
 ]) {
   test(`${path}: one named tab stop, outlined even after Escape`, async ({ page }) => {
@@ -25,18 +25,14 @@ for (const path of [
   });
 }
 
-for (const [scenario, rows, cells] of [
-  ["default", 6, ["1,240", "860", "2,050", "1,420"]],
-  ["line", 7, ["182", "240", "310", "264"]],
-  ["area", 6, ["4.2", "6.1", "1.8", "2.9"]],
-] as const) {
-  test(`chart/${scenario}: a table holds the plotted values`, async ({ page }) => {
-    await gotoReady(page, `/preview/chart/${scenario}?theme=light`);
-    const table = page.getByRole("table");
-    await expect(table.getByRole("rowheader")).toHaveCount(rows);
-    for (const cell of cells) await expect(table.getByRole("cell", { name: cell, exact: true }).first()).toBeAttached();
-  });
-}
+test("chart/custom: a table holds the plotted values", async ({ page }) => {
+  await gotoReady(page, "/preview/chart/custom?theme=light");
+  const table = page.getByRole("table");
+  await expect(table.getByRole("rowheader")).toHaveCount(6);
+  for (const cell of ["320", "300", "538", "500"]) {
+    await expect(table.getByRole("cell", { name: cell, exact: true }).first()).toBeAttached();
+  }
+});
 
 test("dashboard example: both charts are named", async ({ page }) => {
   await gotoReady(page, "/examples/dashboard");

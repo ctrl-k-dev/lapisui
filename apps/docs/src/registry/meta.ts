@@ -251,7 +251,7 @@ export const registryMeta: ComponentMeta[] = [
   {
     "slug": "chart",
     "name": "Chart",
-    "description": "Bar, line, area and pie charts built on Recharts, themed with the Lapis chart tokens.",
+    "description": "Start here to pick a bar, line, area or donut chart. Also has the parts for a chart none of the four can draw.",
     "category": "Data display",
     "tags": [
       "chart",
@@ -260,11 +260,9 @@ export const registryMeta: ComponentMeta[] = [
       "data visualization",
       "dataviz",
       "recharts",
-      "bar",
-      "line",
-      "area",
-      "pie",
-      "donut"
+      "custom",
+      "combo",
+      "radar"
     ]
   },
   {

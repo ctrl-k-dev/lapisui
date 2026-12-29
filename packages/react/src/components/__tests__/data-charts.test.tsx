@@ -312,7 +312,107 @@ describe.each(charts)("%s", (name, slot, chart) => {
   });
 });
 
+// `categoryFormat` runs for every row of the table and every tick, so its calls
+// count the work of a redraw, and none means the chart was skipped.
+describe.each(charts)("redraws of %s", (name, _slot, chart) => {
+  const donut = name === "DonutChart";
+  const data = donut ? browsers : rows;
+  const categoryFormat = vi.fn(String);
+  const props = () => ({ title: "Sales", data, categoryFormat, legend: "start" });
+  const redraws = (update: () => void) => {
+    categoryFormat.mockClear();
+    update();
+    return categoryFormat.mock.calls.length > 0;
+  };
+
+  it("skips a render with equal props, also when they are written inline", () => {
+    const inline = () =>
+      chart({
+        ...props(),
+        ...(!donut && { series: ["new", { key: "returning", label: "Back", tone: 3 }] }),
+        valueFormat: { style: "currency", currency: "USD" },
+        locale: ["en-US", "de"],
+        labels: { empty: "Nothing" },
+        style: { maxWidth: 500 },
+      });
+    const { rerender } = render(chart(props()));
+    expect(redraws(() => rerender(chart(props())))).toBe(false);
+    expect(redraws(() => rerender(inline()))).toBe(true);
+    expect(redraws(() => rerender(inline()))).toBe(false);
+  });
+
+  it("redraws for changed options, a new array and a new function", () => {
+    const { container, rerender } = render(chart(props()));
+    const update = (next: object) => redraws(() => rerender(chart({ ...props(), ...next })));
+    expect(update({ valueFormat: { style: "percent" } })).toBe(true);
+    expect(update({ valueFormat: { style: "percent", minimumFractionDigits: 1 } })).toBe(true);
+    expect(update({ style: { maxWidth: 400 } })).toBe(true);
+    expect(container.querySelector("figure")).toHaveStyle({ maxWidth: "400px" });
+    expect(update({ data: [...data] })).toBe(true);
+    // Each function closes over another unit.
+    for (const unit of ["ms", "s"]) {
+      expect(update({ valueFormat: (n: number) => `${n} ${unit}` })).toBe(true);
+      expect(container.querySelector("td")).toHaveTextContent(new RegExp(`^\\d+ ${unit}$`));
+    }
+    const suffix = (text: string) => chart({ ...props(), categoryFormat: (c: string) => c + text });
+    rerender(suffix("?"));
+    rerender(suffix("!"));
+    expect(container.querySelector("tbody th")).toHaveTextContent(/!$/);
+  });
+
+  it("does not redraw for an inline onRetry, but calls the latest one", async () => {
+    const { rerender } = render(chart({ ...props(), onRetry() {} }));
+    expect(redraws(() => rerender(chart({ ...props(), onRetry() {} })))).toBe(false);
+    const rejected = Promise.reject(new Error("500"));
+    const [first, second] = [vi.fn(), vi.fn()];
+    rerender(chart({ ...props(), data: rejected, onRetry: () => first() }));
+    await screen.findByRole("alert");
+    expect(redraws(() => rerender(chart({ ...props(), data: rejected, onRetry: () => second() })))).toBe(false);
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledOnce();
+    rerender(chart({ ...props(), data: rejected }));
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("still draws a promise's answer and a new direction", async () => {
+    const { promise, resolve } = deferred<unknown[]>();
+    const element = (direction: "ltr" | "rtl") => (
+      <DirectionProvider direction={direction}>{chart({ ...props(), data: promise })}</DirectionProvider>
+    );
+    const { container, rerender } = render(element("ltr"));
+    rerender(element("ltr"));
+    await act(async () => resolve(data));
+    expect(screen.getAllByRole("row")).toHaveLength(4);
+    expect(legend(container)!.style.left).not.toBe("");
+    rerender(element("rtl"));
+    expect(legend(container)!.style.left).toBe("");
+    expect(legend(container)!.style.right).not.toBe("");
+  });
+
+  it("moves to a new ref", () => {
+    const [first, second] = [{ current: null }, { current: null }];
+    const { rerender } = render(chart({ ...props(), ref: first }));
+    expect(first.current).toBe(screen.getByRole("figure"));
+    rerender(chart({ ...props(), ref: second }));
+    expect(first.current).toBeNull();
+    expect(second.current).toBe(screen.getByRole("figure"));
+  });
+});
+
 describe("series charts", () => {
+  it.each(charts.slice(0, 3))("%s redraws for a changed label, tone or child", (_name, _slot, chart) => {
+    const { container, rerender } = render(chart({ title: "T", series: [{ key: "new", label: "A", tone: 1 }] }));
+    rerender(chart({ title: "T", series: [{ key: "new", label: "B", tone: 1 }] }));
+    expect(screen.getAllByRole("columnheader")[1]).toHaveTextContent("B");
+    rerender(chart({ title: "T", series: [{ key: "new", label: "B", tone: 2 }] }));
+    expect(css(container)).toContain("--color-s0: var(--chart-2);");
+    for (const goal of ["Goal 1", "Goal 2"]) {
+      rerender(chart({ title: "T", series: ["new"], children: <ReferenceLine y={1500} label={goal} /> }));
+      expect(screen.getByText(goal)).toBeInTheDocument();
+    }
+  });
+
   it("writes the table with formatted values and blank gaps", () => {
     render(
       <BarChart
@@ -450,6 +550,9 @@ describe("Chart parts", () => {
     rerender(composed({ orientation: "vertical" }, { valueFormatter: (n: number) => `${n} ms` }));
     expect(list().className).toBe("flex flex-col items-start gap-2");
     expect(tooltip()).toHaveTextContent("1240 ms");
+    // Only a bar, line or area chart: its tooltip follows the pointer.
+    fireEvent(container.querySelector(".recharts-surface")!, new Event("pointerover", { bubbles: true }));
+    expect(tooltip()).toHaveStyle({ pointerEvents: "none" });
   });
 });
 
@@ -567,6 +670,63 @@ describe("DonutChart", () => {
     expect(fills()).toEqual(["var(--pattern-s0)", "var(--pattern-s2)"]);
     expect(css(container)).toContain("--color-s2: var(--chart-3);");
     expect(texture()).toBe(before);
+  });
+
+  it("puts the values without a label in the legend", () => {
+    const data = [{ n: "a", v: 95 }, { n: "b", v: 104 }, { n: "c", v: 1 }];
+    const { container, rerender } = render(<DonutChart title="T" data={data} category="n" value="v" />);
+    // Too thin for a label.
+    expect(labels(container)).toEqual(["a95", "b104"]);
+    expect(legend(container)).toHaveTextContent(/^abc1$/);
+    // Values too long for the sides of the pie.
+    const long = (v: number) => `${v} ${"x".repeat(50)}`;
+    rerender(<DonutChart title="T" data={data} category="n" value="v" valueFormat={long} />);
+    expect(labels(container)).toEqual([]);
+    expect(legend(container)).toHaveTextContent(`a${long(95)}b${long(104)}c${long(1)}`);
+    // Without a legend, labels are all there is.
+    rerender(<DonutChart title="T" data={data} category="n" value="v" valueFormat={long} legend={false} />);
+    expect(labels(container)).toHaveLength(3);
+    // Not asked for.
+    rerender(<DonutChart title="T" data={data} category="n" value="v" sliceLabels={false} />);
+    expect(legend(container)).toHaveTextContent(/^abc$/);
+  });
+
+  it("keeps the tooltip while the pointer is on it, and closes it after", () => {
+    const { container } = render(<DonutChart title="T" data={browsers} category="browser" value="visitors" />);
+    const [first, second] = marks(container, ".recharts-pie-sector") as [Element, Element];
+    const tooltip = container.querySelector<HTMLElement>(".recharts-tooltip-wrapper")!;
+    const surface = container.querySelector(".recharts-surface")!;
+    const move = (from: Element, to: Element, pointerType = "mouse") => {
+      fireEvent(to, Object.assign(new Event("pointerover", { bubbles: true }), { pointerType }));
+      fireEvent.mouseOut(from, { relatedTarget: to });
+      fireEvent.mouseOver(to, { relatedTarget: from });
+    };
+    move(surface, first);
+    expect(tooltip).toHaveTextContent("Chrome");
+    expect(tooltip.style.pointerEvents).toBe("auto");
+    move(first, tooltip);
+    expect(tooltip).toHaveTextContent("Chrome");
+    move(tooltip, second);
+    expect(tooltip).toHaveTextContent("Safari");
+    move(second, tooltip);
+    move(tooltip, surface);
+    expect(tooltip).toBeEmptyDOMElement();
+
+    // The slice that Escape uncovers waits for the pointer to come back to it.
+    move(surface, first);
+    move(first, tooltip);
+    fireEvent.keyDown(document, { key: "Escape" });
+    move(tooltip, second);
+    expect(tooltip).not.toBeVisible();
+    move(second, surface);
+    move(surface, second);
+    expect(tooltip).toBeVisible();
+    expect(tooltip).toHaveTextContent("Safari");
+
+    // A finger taps through it.
+    move(second, first, "touch");
+    expect(tooltip).toHaveTextContent("Chrome");
+    expect(tooltip.style.pointerEvents).toBe("none");
   });
 
   it("ignores null and negative values, warns about negatives, and is empty without any slice", () => {

@@ -15,6 +15,7 @@ import {
   ChartFrame,
   ChartKey,
   ChartRowTooltip,
+  memoChart,
   useCartesianChart,
   type ChartSeriesProps,
 } from "@ctrl-k/lapis-react/lib/chart-frame"
@@ -49,7 +50,10 @@ const DASH_ICONS = DASHES.map((dash) => {
 })
 
 /** Shows change over time or another ordered category. Pass rows (or a promise) and the names of the columns. */
-function LineChart<T extends object, C extends ChartCategoryKey<T> = ChartCategoryKey<T>>({
+const LineChart = /* @__PURE__ */ memoChart(function LineChart<
+  T extends object,
+  C extends ChartCategoryKey<T> = ChartCategoryKey<T>,
+>({
   curve = "smooth",
   markers,
   children,
@@ -111,7 +115,7 @@ function LineChart<T extends object, C extends ChartCategoryKey<T> = ChartCatego
       </ChartContainer>
     </ChartFrame>
   )
-}
+})
 
 export { LineChart }
 export type { LineChartProps }

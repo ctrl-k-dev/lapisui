@@ -107,7 +107,7 @@ export const RULES = [
     id: "accessibility/widget-name",
     title: "Sliders, radio groups, progress bars and meters need a name",
     summary:
-      "`Progress` and `Meter` take a `ProgressLabel`/`MeterLabel` or `aria-label`. `RadioGroup` takes `aria-labelledby`, `aria-label` or a surrounding `FieldSet` with `FieldLegend`. `Slider` takes `aria-label` or `aria-labelledby`; `FieldLabel htmlFor` does not reach its thumb.",
+      "`Progress` and `Meter` take a `ProgressLabel`/`MeterLabel` or `aria-label`. `RadioGroup` takes `aria-labelledby`, `aria-label` or a surrounding `FieldSet` with `FieldLegend`. `Slider` takes `aria-label`, `aria-labelledby` or a `FieldLabel htmlFor` matching its `id`.",
     severity: "error",
     category: "accessibility",
     checks: ["review"],

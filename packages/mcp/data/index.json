@@ -1998,7 +1998,8 @@
     "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
     "Turn on `patterns` when the chart is printed in grayscale or read by people who can't tell the colors apart.",
     "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows, so position them by category and value.",
-    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself."
+    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself.",
+    "An inline formatter function or child redraws the chart on every render of the parent. Keep it stable with `useCallback` or `useMemo`, or use React Compiler."
    ],
    "anatomy": [
     {
@@ -2928,6 +2929,7 @@
     "With TanStack Query, pass `data={query.data}`. While it is `undefined` the chart shows its skeleton, and each refetch redraws it. It can't tell the chart about an error, so check `query.isError` yourself.",
     "In a right-to-left page, set `dir=\"rtl\"` and wrap the app in `<DirectionProvider direction=\"rtl\">`, so a legend at `start` is on the right.",
     "For live data, keep the rows in state and pass a new array for each update. The app owns the subscription and how many rows to keep. An array changed in place is not redrawn.",
+    "A chart redraws only when its props change. `series` and other plain options can be written inline. An inline formatter function or child redraws the chart on every render of the parent: keep it stable with `useCallback` or `useMemo`, or use React Compiler.",
     "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows: position them by category and value. For any other chart, compose `Chart` yourself."
    ],
    "anatomy": [
@@ -4467,7 +4469,7 @@
   {
    "slug": "chart",
    "name": "Chart",
-   "description": "Bar, line, area and pie charts built on Recharts, themed with the Lapis chart tokens.",
+   "description": "Start here to pick a bar, line, area or donut chart. Also has the parts for a chart none of the four can draw.",
    "category": "Data display",
    "tags": [
     "chart",
@@ -4476,11 +4478,9 @@
     "data visualization",
     "dataviz",
     "recharts",
-    "bar",
-    "line",
-    "area",
-    "pie",
-    "donut"
+    "custom",
+    "combo",
+    "radar"
    ],
    "importPath": "@ctrl-k/lapis",
    "subpath": "chart",
@@ -4497,36 +4497,36 @@
    "importLine": "import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent, chartPattern, chartMarkers, type ChartConfig } from \"@ctrl-k/lapis\"",
    "path": "/components/chart",
    "usage": [
-    "Start with `BarChart`, `LineChart`, `AreaChart` or `DonutChart`. They take rows and the names of the columns, and apply the rules below for you. Use this page for charts they don't cover, or to compose a chart yourself. There is a page for each of the four.",
-    "Compose Recharts primitives (`BarChart`, `LineChart`, `AreaChart`, `PieChart`) inside `ChartContainer`. It wraps them in a `ResponsiveContainer` and themes axes, grid and tooltip cursor.",
-    "Describe every series once in a `ChartConfig`: a `label` for the tooltip and legend, and a `color`. `ChartContainer` turns each entry into a scoped `--color-<key>` variable, so marks use `fill=\"var(--color-desktop)\"`.",
-    "Use the `--chart-1` to `--chart-5` tokens in order and never cycle them. They are five distinct hues, each at least 3:1 against the background in both themes. With more than five series, fold the tail into \"Other\" or split into small multiples.",
-    "Color follows the series, not its rank: if a filter hides a series, the others keep their colors. A single series uses `--chart-1` and needs no legend; the title names it.",
-    "Never rely on color alone. The chart tokens are tuned to stay apart under protanopia, deuteranopia and tritanopia, but about 1 in 12 men see color differently and charts get printed in grayscale. Add a second cue: `patterns` for filled marks, marker shapes and dashes for lines, direct labels for slices.",
-    "`<ChartContainer patterns>` adds one SVG pattern per colored config key (diagonal hatch, dots, crosshatch, horizontal lines, dense diagonal, in series order) and exposes it as `--pattern-<key>`. Use `fill={chartPattern(\"desktop\")}` on a `Bar`, `Area` or pie `Cell`. The legend swatch picks up the pattern.",
-    "For lines, give each series a `marker` in its config entry and pass the matching `chartMarkers` shape (`circle`, `square`, `triangle`, `diamond`) as `dot`; vary `strokeDasharray` too. The legend draws the marker shape.",
-    "`ChartContainer` needs a height. Set it with `className` (for example `h-64 w-full`); otherwise it falls back to `aspect-video`.",
-    "Pick the form from the data's job: bars for comparing amounts, lines for change over time, stacked areas for a total split into parts, donuts only for part-to-whole with six or fewer slices.",
-    "Keep marks thin and chrome quiet: horizontal grid lines only, no dashed rules, bars capped with `maxBarSize`, lines 2px. Label values selectively, never on every point.",
-    "Always pair a chart with a text alternative: a caption that states the takeaway, plus the numbers in a Table or list for anyone who cannot read the graphic.",
-    "Name every chart: pass `aria-label`, or `aria-labelledby` with the id of a visible title, to `ChartContainer`."
+    "Use `BarChart`, `LineChart`, `AreaChart` or `DonutChart` whenever one of them fits. They take rows and the names of the columns, and add the axes, legend, tooltip, accessible name and data table. Each has its own page with all its props.",
+    "To compare amounts across categories, or rank them, use [`BarChart`](/components/bar-chart).",
+    "To show change over time, use [`LineChart`](/components/line-chart).",
+    "To show a total and its parts over time, use [`AreaChart`](/components/area-chart).",
+    "To show the parts of one total, in five slices or fewer, use [`DonutChart`](/components/donut-chart).",
+    "To mark a threshold, pass a Recharts `ReferenceLine` as a child of the bar, line or area chart. That does not need a custom chart.",
+    "Lines differ by dash and marker, and donut slices are labeled. Set `patterns` on bar, area and donut charts to add a texture to each color.",
+    "Build a custom chart only if none of the four fits, such as bars with a line, or a radar chart. The rules below are only for custom charts.",
+    "Custom: put the Recharts chart inside `ChartContainer`, and set its height with `className`, such as `h-64 w-full`.",
+    "Custom: give each series a `label` and a `color` in `ChartConfig`, and draw it with `var(--color-<key>)`. Use `--chart-1` to `--chart-5` in order and don't repeat them.",
+    "Custom: name the chart with `aria-label` or `aria-labelledby` on `ChartContainer`, and put the same numbers in a table.",
+    "Custom: tell series apart by more than color. Use a different kind of mark, `chartPattern(key)` as the `fill` with `patterns` on `ChartContainer`, or a `chartMarkers` shape as the `dot`, with the same `marker` in the config so the legend shows it.",
+    "Custom: set `isAnimationActive={false}` on every mark. Keep one value axis, horizontal grid lines only, and bars at most 24px wide."
    ],
    "anatomy": [
     {
      "name": "ChartContainer",
-     "description": "Root `div` with `data-slot=\"chart\"`. Injects config colors as CSS variables and renders a Recharts `ResponsiveContainer`. Passes `aria-label` and `aria-labelledby` on to the chart surface inside."
+     "description": "Wraps one Recharts chart. Sets the colors from the config as CSS variables, sizes the chart, and passes `aria-label` and `aria-labelledby` on to the chart surface."
     },
     {
      "name": "ChartConfig",
-     "description": "Type for the `config` object: one entry per series key with `label`, and `color` or a per-theme `theme` map."
+     "description": "Type for the `config` object: one entry per series key with `label`, and `color` or a per-theme `theme` map. `marker` sets the shape in the legend."
     },
     {
      "name": "ChartTooltip / ChartTooltipContent",
-     "description": "Recharts `Tooltip` and a styled content component that reads labels and colors from the config."
+     "description": "Recharts `Tooltip`, and its content with labels and colors from the config."
     },
     {
      "name": "ChartLegend / ChartLegendContent",
-     "description": "Recharts `Legend` and a styled legend that shows a swatch and the config label per series."
+     "description": "Recharts `Legend`, and its content with a swatch or marker and the label of each series. For a pie, `valueKey` names the column to write after each label, and `valueFormatter` formats it."
     },
     {
      "name": "ChartStyle",
@@ -4534,214 +4534,103 @@
     },
     {
      "name": "chartPattern(key)",
-     "description": "Returns `var(--pattern-<key>)`, the `fill` for a patterned mark. Needs `<ChartContainer patterns>`; pattern ids are unique per chart instance."
+     "description": "The `fill` for a patterned mark. Needs `<ChartContainer patterns>`."
     },
     {
      "name": "chartMarkers",
-     "description": "Marker renderers for `Line`/`Area` `dot` and `activeDot`: `circle`, `square`, `triangle`, `diamond`. 8px, filled with the series color, with a 2px ring in the background color."
+     "description": "Shapes for `dot` and `activeDot`: `circle`, `square`, `triangle`, `diamond`."
     }
    ],
    "a11y": {
     "keyboard": [
      {
       "key": "Tab",
-      "action": "Moves focus to the chart surface (Recharts' `accessibilityLayer`, on by default in Recharts 3), which shows a focus outline."
+      "action": "Moves to the plot, which shows a focus outline. Each chart is one tab stop."
      },
      {
       "key": "ArrowLeft / ArrowRight",
-      "action": "With the chart focused, moves the tooltip to the previous or next data point. Recharts does not do this for pie charts, so label their slices directly."
+      "action": "With the plot focused, moves the tooltip to the previous or next point. Recharts does not do this for pies and donuts."
      },
      {
       "key": "Escape",
-      "action": "Hides the tooltip. Focus stays on the chart."
+      "action": "Hides the tooltip. Focus stays on the plot."
      }
     ],
     "aria": [
-     "The focusable chart surface has `role=\"application\"` and needs a name. Pass `aria-label` or `aria-labelledby` to `ChartContainer`, which puts it on the surface. If the chart is wrapped in a component of your own, that component must pass the ARIA props on; a name set directly on the Recharts chart wins.",
-     "`Pie` adds a second tab stop that does nothing. Set `rootTabIndex={-1}` on it to remove it.",
-     "Wrap each chart in a `<figure>` with a `<figcaption>` that names the chart and states the takeaway in words; the caption becomes the figure's accessible name.",
-     "Recharts renders an SVG whose shapes have no roles or names. Screen readers do not read the bars, lines or slices, so the caption and an accompanying data table carry the content.",
-     "`accessibilityLayer` (default `true` in the installed Recharts 3) makes the chart surface focusable and lets arrow keys step the tooltip through points. It does not expose the values to assistive technology; don't rely on it as the text alternative."
+     "`BarChart`, `LineChart`, `AreaChart` and `DonutChart` add the name, the data table and the single tab stop for you. The other points in this list are for custom charts.",
+     "The plot has `role=\"application\"` and needs a name. Pass `aria-label` or `aria-labelledby` to `ChartContainer`, which puts it on the plot. A name set on the Recharts chart wins. If you wrap the chart in your own component, pass the ARIA props on.",
+     "Screen readers can't read the bars, lines or slices, and the tooltip does not announce values. Put the numbers in a table: visible, behind a \"Show data\" toggle, or in an `sr-only` wrapper.",
+     "`Pie` adds a second tab stop that does nothing. Set `rootTabIndex={-1}` on it."
     ],
     "notes": [
-     "WCAG 1.1.1 Non-text Content: provide the data in text. Put the numbers in a [Table](/components/table) next to the chart or behind a \"Show data\" toggle, or list them in the caption for small sets.",
-     "WCAG 1.4.1 Use of Color: never rely on color alone. Show a legend whenever there are two or more series, use the config `label` in tooltips, and add a non-color cue: `patterns` on bars, areas and slices, `chartMarkers` shapes and dash patterns on lines, direct labels on pie and donut slices.",
-     "Color-vision deficiency: the five chart colors are ordered and stepped so every pair stays apart under simulated protanopia, deuteranopia and tritanopia (Machado 2009, full severity). The tokens package tests this on every build (`test/cvd.test.ts`): OKLab ΔE ≥ 8 and CIEDE2000 ≥ 12 for every pair under each simulation, ≥ 15 OKLab with normal vision, every color still ≥ 3:1 against the background under each simulation, and in grayscale each pair either differs in lightness by ≥ 0.08 or passes all three simulations. The [Colors](/foundations/colors) page shows the palette under each simulation.",
-     "Passing the simulation test does not make color enough on its own. Lightness is squeezed by the 3:1 rule, so several pairs look alike in grayscale and on poor displays; the patterns, markers and labels cover that.",
-     "Data-table alternative: put the same numbers in a [Table](/components/table) beside the chart or behind a \"Show data\" toggle. It is the one view that works for screen readers, colorblind readers and printouts alike.",
-     "WCAG 1.4.11 Non-text Contrast: `--chart-1` to `--chart-5` each reach at least 3:1 against the background in light and dark themes. Custom colors must meet the same bar. Pattern fills knock out at most a third of each tile in the background color, so the mark still reads as its series color.",
-     "Text in charts (axis ticks, value labels, the center label) uses text tokens such as `fill-foreground` and `fill-muted-foreground`, never the series color.",
-     "Disable animation (`isAnimationActive={false}`) when the user prefers reduced motion; tooltips and hover states remain usable without it."
+     "WCAG 1.1.1 Non-text Content: state the takeaway in words, in `description` or a caption. A custom chart also needs the numbers in a [Table](/components/table) or a hidden one.",
+     "WCAG 1.4.1 Use of Color: the five chart colors stay apart under simulated protanopia, deuteranopia and tritanopia, as the [Colors](/foundations/colors) page shows. Some pairs still look alike in grayscale, so add a second cue: a pattern, marker, dash, label or a different kind of mark.",
+     "WCAG 1.4.10 Reflow: a narrow chart cuts off labels beside a pie. `DonutChart` moves values without room to the legend. In a custom pie, hide the labels there and set `valueKey` on `ChartLegendContent`.",
+     "WCAG 1.4.11 Non-text Contrast: `--chart-1` to `--chart-5` reach 3:1 against the background in both themes. Your own colors must too.",
+     "WCAG 1.4.3 Contrast: draw text in a custom chart with `fill-foreground` or `fill-muted-foreground`, never the series color.",
+     "WCAG 1.4.13 Content on Hover or Focus: the tooltip of a pie or donut stays open while the pointer is on it, and Escape closes it. In bar, line and area charts it follows the pointer across the whole plot.",
+     "WCAG 2.3.3 Animation from Interactions: the four components don't animate on entry. In a custom chart, set `isAnimationActive={false}` on every mark."
     ]
    },
    "props": [
     {
      "name": "patterns",
      "type": "boolean",
-     "default": "true",
-     "description": "The `patterns` prop of `ChartContainer`. Fills each `Bar` with `chartPattern(key)` so series differ by texture as well as color."
-    },
-    {
-     "name": "curve",
-     "type": "\"monotone\" | \"linear\" | \"step\" | …",
-     "default": "\"monotone\"",
-     "description": "The `type` prop of `Line`. Use `monotone` or `linear` for continuous measures, `step` for values that change in discrete jumps."
-    },
-    {
-     "name": "innerRadius",
-     "type": "number | string",
-     "default": "55",
-     "description": "The `innerRadius` prop of `Pie`, in pixels. `0` draws a full pie (and drops the center label)."
+     "default": "false",
+     "description": "Makes a pattern for each color in the config. Use it with `fill={chartPattern(key)}` on the mark."
     }
    ],
    "scenarios": [
     {
      "id": "default",
      "name": "Bar chart",
-     "description": "Monthly visitors split into new and returning, grouped or stacked.",
-     "controls": [
-      {
-       "name": "showGrid",
-       "label": "Grid",
-       "type": "boolean",
-       "default": true,
-       "description": "Not a prop: renders a `CartesianGrid` with horizontal lines only.",
-       "propType": "—"
-      },
-      {
-       "name": "showLegend",
-       "label": "Legend",
-       "type": "boolean",
-       "default": true,
-       "description": "Not a prop: renders `ChartLegend` with `ChartLegendContent`.",
-       "propType": "—"
-      },
-      {
-       "name": "stacked",
-       "label": "Stacked",
-       "type": "boolean",
-       "default": false,
-       "description": "Not a prop: gives both `Bar`s the same `stackId`.",
-       "propType": "—"
-      },
-      {
-       "name": "patterns",
-       "label": "Patterns",
-       "type": "boolean",
-       "default": true,
-       "description": "The `patterns` prop of `ChartContainer`. Fills each `Bar` with `chartPattern(key)` so series differ by texture as well as color.",
-       "propType": "boolean"
-      }
-     ],
-     "code": "import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from \"recharts\"\nimport { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, chartPattern } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {month: \"Jan\", new: 1240, returning: 860},\n  {month: \"Feb\", new: 1380, returning: 920},\n  {month: \"Mar\", new: 1610, returning: 1050},\n  {month: \"Apr\", new: 1470, returning: 1180},\n  {month: \"May\", new: 1820, returning: 1290},\n  {month: \"Jun\", new: 2050, returning: 1420},\n]\n\nconst chartConfig = {\n  new: { label: \"New\", color: \"var(--chart-1)\" },\n  returning: { label: \"Returning\", color: \"var(--chart-2)\" },\n} satisfies ChartConfig\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Monthly visitors, January to June</span>\n    <span className=\"text-xs text-muted-foreground\">\n      New visitors rose from 1,240 in January to 2,050 in June; returning visitors grew from 860 to 1,420.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} aria-label=\"Monthly visitors, January to June\" className=\"h-64 w-full max-w-xl\" patterns>\n    <BarChart data={data} margin={{ left: 0, right: 8 }}>\n      <CartesianGrid vertical={false} />\n      <XAxis dataKey=\"month\" tickLine={false} axisLine={false} tickMargin={8} />\n      <YAxis tickLine={false} axisLine={false} width={40} ticks={[0, 500, 1000, 1500, 2000, 2500]} />\n      <ChartTooltip cursor={false} content={<ChartTooltipContent />} />\n      <ChartLegend itemSorter={null} content={<ChartLegendContent />} />\n      <Bar dataKey=\"new\" fill={chartPattern(\"new\")} radius={[4, 4, 0, 0]} maxBarSize={24} />\n      <Bar dataKey=\"returning\" fill={chartPattern(\"returning\")} radius={[4, 4, 0, 0]} maxBarSize={24} />\n    </BarChart>\n  </ChartContainer>\n  <div className=\"sr-only\">\n    <table>\n      <caption>Monthly visitors, January to June</caption>\n      <thead>\n        <tr>\n          <th scope=\"col\">Month</th>\n          <th scope=\"col\">New</th>\n          <th scope=\"col\">Returning</th>\n        </tr>\n      </thead>\n      <tbody>\n        {data.map((row) => (\n          <tr key={row.month}>\n            <th scope=\"row\">{row.month}</th>\n            <td>{row.new.toLocaleString()}</td>\n            <td>{row.returning.toLocaleString()}</td>\n          </tr>\n        ))}\n      </tbody>\n    </table>\n  </div>\n</figure>"
+     "description": "BarChart compares amounts across categories.",
+     "controls": [],
+     "code": "import { BarChart } from \"@ctrl-k/lapis\"\n\nconst visitors = [\n  {month: \"Jan\", new: 1240, returning: 860},\n  {month: \"Feb\", new: 1380, returning: 920},\n  {month: \"Mar\", new: 1610, returning: 1050},\n  {month: \"Apr\", new: 1470, returning: 1180},\n  {month: \"May\", new: 1820, returning: 1290},\n  {month: \"Jun\", new: 2050, returning: 1420},\n]\n\n<BarChart\n  title=\"Monthly visitors\"\n  description=\"New visitors rose from 1,240 in January to 2,050 in June.\"\n  data={visitors}\n  category=\"month\"\n  series={[\"new\", \"returning\"]}\n/>"
     },
     {
      "id": "line",
      "name": "Line chart",
-     "description": "Three services' daily p95 latency over a week.",
-     "controls": [
-      {
-       "name": "dots",
-       "label": "Markers",
-       "type": "boolean",
-       "default": true,
-       "description": "Not a prop: `dot={chartMarkers[shape]}` on each `Line`, a different shape per series (circle, square, triangle). Markers are 8px with a 2px ring in the background color.",
-       "propType": "—"
-      },
-      {
-       "name": "dashes",
-       "label": "Dashes",
-       "type": "boolean",
-       "default": true,
-       "description": "Not a prop: a different `strokeDasharray` per `Line` (solid, dashed, dotted), so lines differ without color.",
-       "propType": "—"
-      },
-      {
-       "name": "curve",
-       "label": "Curve",
-       "type": "select",
-       "default": "monotone",
-       "options": [
-        "monotone",
-        "linear",
-        "step"
-       ],
-       "description": "The `type` prop of `Line`. Use `monotone` or `linear` for continuous measures, `step` for values that change in discrete jumps.",
-       "propType": "\"monotone\" | \"linear\" | \"step\" | …"
-      }
-     ],
-     "code": "import { CartesianGrid, Line, LineChart, XAxis, YAxis } from \"recharts\"\nimport { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, chartMarkers } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {day: \"Mon\", api: 182, search: 240, checkout: 310},\n  {day: \"Tue\", api: 176, search: 228, checkout: 296},\n  {day: \"Wed\", api: 205, search: 262, checkout: 288},\n  {day: \"Thu\", api: 191, search: 251, checkout: 342},\n  {day: \"Fri\", api: 168, search: 219, checkout: 305},\n  {day: \"Sat\", api: 152, search: 197, checkout: 271},\n  {day: \"Sun\", api: 148, search: 190, checkout: 264},\n]\n\nconst chartConfig = {\n  api: { label: \"API\", color: \"var(--chart-1)\", marker: \"circle\" },\n  search: { label: \"Search\", color: \"var(--chart-2)\", marker: \"square\" },\n  checkout: { label: \"Checkout\", color: \"var(--chart-3)\", marker: \"triangle\" },\n} satisfies ChartConfig\n\nconst dashes = { api: undefined, search: \"6 3\", checkout: \"2 3\" }\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">p95 latency by service (ms), last 7 days</span>\n    <span className=\"text-xs text-muted-foreground\">\n      Checkout is the slowest service all week (264 to 342 ms, peaking Thursday). API stays fastest at 148 to 205 ms.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} aria-label=\"p95 latency by service (ms), last 7 days\" className=\"h-64 w-full max-w-xl\">\n    <LineChart data={data} margin={{ left: 0, right: 12, top: 8 }}>\n      <CartesianGrid vertical={false} />\n      <XAxis dataKey=\"day\" tickLine={false} axisLine={false} tickMargin={8} />\n      <YAxis tickLine={false} axisLine={false} width={40} />\n      <ChartTooltip content={<ChartTooltipContent indicator=\"line\" />} />\n      <ChartLegend itemSorter={null} content={<ChartLegendContent />} />\n      {([\"api\", \"search\", \"checkout\"] as const).map((key) => (\n        <Line\n          key={key}\n          dataKey={key}\n          type=\"monotone\"\n          stroke={`var(--color-${key})`}\n          strokeWidth={2}\n          strokeDasharray={dashes[key]}\n          dot={chartMarkers[chartConfig[key].marker]}\n          activeDot={chartMarkers[chartConfig[key].marker]}\n        />\n      ))}\n    </LineChart>\n  </ChartContainer>\n  <div className=\"sr-only\">\n    <table>\n      <caption>p95 latency by service (ms), last 7 days</caption>\n      <thead>\n        <tr>\n          <th scope=\"col\">Day</th>\n          <th scope=\"col\">API</th>\n          <th scope=\"col\">Search</th>\n          <th scope=\"col\">Checkout</th>\n        </tr>\n      </thead>\n      <tbody>\n        {data.map((row) => (\n          <tr key={row.day}>\n            <th scope=\"row\">{row.day}</th>\n            <td>{row.api.toLocaleString()}</td>\n            <td>{row.search.toLocaleString()}</td>\n            <td>{row.checkout.toLocaleString()}</td>\n          </tr>\n        ))}\n      </tbody>\n    </table>\n  </div>\n</figure>"
+     "description": "LineChart shows change over time.",
+     "controls": [],
+     "code": "import { LineChart } from \"@ctrl-k/lapis\"\n\nconst latency = [\n  {day: \"Mon\", api: 182, search: 240, checkout: 310},\n  {day: \"Tue\", api: 176, search: 228, checkout: 296},\n  {day: \"Wed\", api: 205, search: 262, checkout: 288},\n  {day: \"Thu\", api: 191, search: 251, checkout: 342},\n  {day: \"Fri\", api: 168, search: 219, checkout: 305},\n  {day: \"Sat\", api: 152, search: 197, checkout: 271},\n  {day: \"Sun\", api: 148, search: 190, checkout: 264},\n]\n\n<LineChart\n  title=\"p95 latency by service\"\n  description=\"Checkout is the slowest service every day. It peaked at 342 ms on Thursday.\"\n  data={latency}\n  category=\"day\"\n  series={[{ key: \"api\", label: \"API\" }, \"search\", \"checkout\"]}\n  valueFormat={{ style: \"unit\", unit: \"millisecond\" }}\n/>"
     },
     {
      "id": "area",
-     "name": "Stacked area",
-     "description": "Storage used per file type, stacked to show the total and each part.",
+     "name": "Area chart",
+     "description": "AreaChart shows a total and its parts over time.",
+     "controls": [],
+     "code": "import { AreaChart } from \"@ctrl-k/lapis\"\n\nconst storage = [\n  {quarter: \"Q1 2025\", images: 4.2, video: 6.1, documents: 1.8},\n  {quarter: \"Q2 2025\", images: 4.8, video: 7, documents: 2},\n  {quarter: \"Q3 2025\", images: 5.5, video: 8.4, documents: 2.1},\n  {quarter: \"Q4 2025\", images: 6.1, video: 9.2, documents: 2.4},\n  {quarter: \"Q1 2026\", images: 6.9, video: 10.5, documents: 2.6},\n  {quarter: \"Q2 2026\", images: 7.4, video: 11.8, documents: 2.9},\n]\n\n<AreaChart\n  title=\"Storage used by file type\"\n  description=\"Total storage grew from 12.1 TB to 22.1 TB. Video is the largest share.\"\n  data={storage}\n  category=\"quarter\"\n  series={[\"images\", \"video\", \"documents\"]}\n  valueFormat={{ style: \"unit\", unit: \"terabyte\", maximumFractionDigits: 1 }}\n/>"
+    },
+    {
+     "id": "donut",
+     "name": "Donut chart",
+     "description": "DonutChart shows the parts of one total.",
+     "controls": [],
+     "code": "import { DonutChart } from \"@ctrl-k/lapis\"\n\nconst browsers = [\n  {browser: \"Chrome\", visitors: 4620},\n  {browser: \"Safari\", visitors: 2310},\n  {browser: \"Firefox\", visitors: 1180},\n  {browser: \"Edge\", visitors: 940},\n  {browser: \"Other\", visitors: 450},\n]\n\n<DonutChart\n  title=\"Visitors by browser\"\n  description=\"Chrome brings in 4,620 of 9,500 visitors, about half.\"\n  data={browsers}\n  category=\"browser\"\n  value=\"visitors\"\n/>"
+    },
+    {
+     "id": "cvd-safe",
+     "name": "Patterns",
+     "description": "The patterns prop adds a texture to each color, for grayscale prints and for people who can't tell the colors apart. Bar and area charts take it too.",
+     "controls": [],
+     "code": "import { DonutChart } from \"@ctrl-k/lapis\"\n\nconst browsers = [\n  {browser: \"Chrome\", visitors: 4620},\n  {browser: \"Safari\", visitors: 2310},\n  {browser: \"Firefox\", visitors: 1180},\n  {browser: \"Edge\", visitors: 940},\n  {browser: \"Other\", visitors: 450},\n]\n\n<DonutChart\n  title=\"Visitors by browser\"\n  description=\"Chrome brings in 4,620 of 9,500 visitors, about half.\"\n  data={browsers}\n  category=\"browser\"\n  value=\"visitors\"\n  patterns\n/>"
+    },
+    {
+     "id": "custom",
+     "name": "Custom chart",
+     "description": "Only if none of the four fits. Bars with a line, built from Recharts parts in ChartContainer, with the name, table and second cue added by hand.",
      "controls": [
-      {
-       "name": "gradient",
-       "label": "Gradient fill",
-       "type": "boolean",
-       "default": true,
-       "description": "Not a prop: fills each `Area` with an SVG `linearGradient` that fades toward the baseline instead of a flat wash. Ignored when patterns are on.",
-       "propType": "—"
-      },
       {
        "name": "patterns",
        "label": "Patterns",
        "type": "boolean",
        "default": false,
-       "description": "The `patterns` prop of `ChartContainer`. Fills each `Area` with `chartPattern(key)` at full opacity, so stacked layers differ by texture as well as by the marker on their top edge.",
+       "description": "Makes a pattern for each color in the config. Use it with `fill={chartPattern(key)}` on the mark.",
        "propType": "boolean"
       }
      ],
-     "code": "import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from \"recharts\"\nimport { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, chartMarkers } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {quarter: \"Q1 2025\", images: 4.2, video: 6.1, documents: 1.8},\n  {quarter: \"Q2 2025\", images: 4.8, video: 7, documents: 2},\n  {quarter: \"Q3 2025\", images: 5.5, video: 8.4, documents: 2.1},\n  {quarter: \"Q4 2025\", images: 6.1, video: 9.2, documents: 2.4},\n  {quarter: \"Q1 2026\", images: 6.9, video: 10.5, documents: 2.6},\n  {quarter: \"Q2 2026\", images: 7.4, video: 11.8, documents: 2.9},\n]\n\nconst chartConfig = {\n  images: { label: \"Images\", color: \"var(--chart-1)\", marker: \"circle\" },\n  video: { label: \"Video\", color: \"var(--chart-2)\", marker: \"square\" },\n  documents: { label: \"Documents\", color: \"var(--chart-3)\", marker: \"triangle\" },\n} satisfies ChartConfig\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Storage used by file type (TB)</span>\n    <span className=\"text-xs text-muted-foreground\">\n      Total storage grew from 12.1 TB in Q1 2025 to 22.1 TB in Q2 2026. Video is the largest and fastest-growing share.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} aria-label=\"Storage used by file type (TB)\" className=\"h-64 w-full max-w-xl\">\n    <AreaChart data={data} margin={{ left: 0, right: 12, top: 8 }}>\n      <defs>\n        {Object.keys(chartConfig).map((key) => (\n          <linearGradient key={key} id={`fill-${key}`} x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n            <stop offset=\"5%\" stopColor={`var(--color-${key})`} stopOpacity={0.4} />\n            <stop offset=\"95%\" stopColor={`var(--color-${key})`} stopOpacity={0.05} />\n          </linearGradient>\n        ))}\n      </defs>\n      <CartesianGrid vertical={false} />\n      <XAxis dataKey=\"quarter\" tickLine={false} axisLine={false} tickMargin={8} />\n      <YAxis tickLine={false} axisLine={false} width={32} />\n      <ChartTooltip content={<ChartTooltipContent indicator=\"line\" />} />\n      <ChartLegend itemSorter={null} content={<ChartLegendContent />} />\n      {([\"documents\", \"images\", \"video\"] as const).map((key) => (\n        <Area\n          key={key}\n          dataKey={key}\n          type=\"monotone\"\n          stackId=\"storage\"\n          stroke={`var(--color-${key})`}\n          strokeWidth={2}\n          fill={`url(#fill-${key})`}\n          dot={chartMarkers[chartConfig[key].marker]}\n          activeDot={chartMarkers[chartConfig[key].marker]}\n        />\n      ))}\n    </AreaChart>\n  </ChartContainer>\n  <div className=\"sr-only\">\n    <table>\n      <caption>Storage used by file type (TB)</caption>\n      <thead>\n        <tr>\n          <th scope=\"col\">Quarter</th>\n          <th scope=\"col\">Images</th>\n          <th scope=\"col\">Video</th>\n          <th scope=\"col\">Documents</th>\n        </tr>\n      </thead>\n      <tbody>\n        {data.map((row) => (\n          <tr key={row.quarter}>\n            <th scope=\"row\">{row.quarter}</th>\n            <td>{row.images.toLocaleString()}</td>\n            <td>{row.video.toLocaleString()}</td>\n            <td>{row.documents.toLocaleString()}</td>\n          </tr>\n        ))}\n      </tbody>\n    </table>\n  </div>\n</figure>"
-    },
-    {
-     "id": "pie-donut",
-     "name": "Donut chart",
-     "description": "Visitors by browser as a donut with the total in the center.",
-     "controls": [
-      {
-       "name": "innerRadius",
-       "label": "Inner radius",
-       "type": "range",
-       "default": 55,
-       "description": "The `innerRadius` prop of `Pie`, in pixels. `0` draws a full pie (and drops the center label).",
-       "propType": "number | string"
-      },
-      {
-       "name": "labels",
-       "label": "Direct labels",
-       "type": "boolean",
-       "default": true,
-       "description": "Not a prop: `label` and `labelLine` on `Pie` put each slice's name and value at the end of a leader line, so the legend is not the only key.",
-       "propType": "—"
-      }
-     ],
-     "code": "import { Label, Pie, PieChart, type PieLabelRenderProps } from \"recharts\"\nimport { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {browser: \"chrome\", visitors: 4620, fill: \"var(--color-chrome)\"},\n  {browser: \"safari\", visitors: 2310, fill: \"var(--color-safari)\"},\n  {browser: \"firefox\", visitors: 1180, fill: \"var(--color-firefox)\"},\n  {browser: \"edge\", visitors: 940, fill: \"var(--color-edge)\"},\n  {browser: \"other\", visitors: 450, fill: \"var(--color-other)\"},\n]\nconst total = data.reduce((sum, row) => sum + row.visitors, 0)\n\nconst renderLabel = ({ x, y, textAnchor, value, payload }: PieLabelRenderProps) => (\n  <text x={x} y={y} textAnchor={textAnchor} dominantBaseline=\"central\" className=\"fill-foreground text-xs\">\n    <tspan className=\"fill-muted-foreground\">{chartConfig[payload.browser].label}</tspan>\n    <tspan dx={4} className=\"font-medium tabular-nums\">{value.toLocaleString()}</tspan>\n  </text>\n)\n\nconst chartConfig = {\n  visitors: { label: \"Visitors\" },\n  chrome: { label: \"Chrome\", color: \"var(--chart-1)\" },\n  safari: { label: \"Safari\", color: \"var(--chart-2)\" },\n  firefox: { label: \"Firefox\", color: \"var(--chart-3)\" },\n  edge: { label: \"Edge\", color: \"var(--chart-4)\" },\n  other: { label: \"Other\", color: \"var(--chart-5)\" },\n} satisfies ChartConfig\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Visitors by browser, June</span>\n    <span className=\"text-xs text-muted-foreground\">\n      Chrome accounts for half of 9,500 visitors (4,620). Safari has 2,310, Firefox 1,180, Edge 940 and other browsers 450.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} aria-label=\"Visitors by browser, June\" className=\"h-80 w-full max-w-xl\">\n    <PieChart>\n      <ChartTooltip content={<ChartTooltipContent nameKey=\"browser\" hideLabel />} />\n      <Pie\n        data={data}\n        dataKey=\"visitors\"\n        nameKey=\"browser\"\n        rootTabIndex={-1}\n        innerRadius={55}\n        outerRadius={90}\n        label={renderLabel}\n        labelLine={{ className: \"stroke-muted-foreground\" }}\n        stroke=\"var(--background)\"\n        strokeWidth={2}\n      >\n        <Label\n          content={({ viewBox }) =>\n            viewBox && \"cx\" in viewBox ? (\n              <text x={viewBox.cx} y={viewBox.cy} textAnchor=\"middle\" dominantBaseline=\"middle\">\n                <tspan x={viewBox.cx} dy=\"-0.4em\" className=\"fill-foreground text-xl font-semibold\">\n                  {total.toLocaleString()}\n                </tspan>\n                <tspan x={viewBox.cx} dy=\"1.6em\" className=\"fill-muted-foreground text-xs\">\n                  Visitors\n                </tspan>\n              </text>\n            ) : null\n          }\n        />\n      </Pie>\n      <ChartLegend itemSorter={null} content={<ChartLegendContent nameKey=\"browser\" />} />\n    </PieChart>\n  </ChartContainer>\n</figure>"
-    },
-    {
-     "id": "cvd-safe",
-     "name": "Color-vision safe",
-     "description": "All five chart colors with patterns, direct labels and a legend, so no series depends on color alone.",
-     "controls": [],
-     "code": "import { Pie, PieChart, type PieLabelRenderProps } from \"recharts\"\nimport { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, chartPattern } from \"@ctrl-k/lapis\"\n\nconst data = [\n  { channel: \"email\", tickets: 1840, fill: chartPattern(\"email\") },\n  { channel: \"chat\", tickets: 1320, fill: chartPattern(\"chat\") },\n  { channel: \"phone\", tickets: 760, fill: chartPattern(\"phone\") },\n  { channel: \"forum\", tickets: 540, fill: chartPattern(\"forum\") },\n  { channel: \"social\", tickets: 310, fill: chartPattern(\"social\") },\n]\n\nconst chartConfig = {\n  tickets: { label: \"Tickets\" },\n  email: { label: \"Email\", color: \"var(--chart-1)\" },\n  chat: { label: \"Chat\", color: \"var(--chart-2)\" },\n  phone: { label: \"Phone\", color: \"var(--chart-3)\" },\n  forum: { label: \"Forum\", color: \"var(--chart-4)\" },\n  social: { label: \"Social\", color: \"var(--chart-5)\" },\n} satisfies ChartConfig\n\nconst renderLabel = ({ x, y, textAnchor, value, payload }: PieLabelRenderProps) => (\n  <text x={x} y={y} textAnchor={textAnchor} dominantBaseline=\"central\" className=\"fill-foreground text-xs\">\n    <tspan className=\"fill-muted-foreground\">{chartConfig[payload.channel].label}</tspan>\n    <tspan dx={4} className=\"font-medium tabular-nums\">{value.toLocaleString()}</tspan>\n  </text>\n)\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Support tickets by channel, September</span>\n    <span className=\"text-xs text-muted-foreground\">\n      Email brings in 1,840 of 4,770 support tickets, then chat 1,320, phone 760, forum 540 and social 310.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} aria-label=\"Support tickets by channel, September\" className=\"h-80 w-full max-w-xl\" patterns>\n    <PieChart>\n      <ChartTooltip content={<ChartTooltipContent nameKey=\"channel\" hideLabel />} />\n      <Pie\n        data={data}\n        dataKey=\"tickets\"\n        nameKey=\"channel\"\n        rootTabIndex={-1}\n        innerRadius={50}\n        outerRadius={90}\n        stroke=\"var(--background)\"\n        strokeWidth={2}\n        label={renderLabel}\n        labelLine={{ className: \"stroke-muted-foreground\" }}\n      />\n      <ChartLegend itemSorter={null} content={<ChartLegendContent nameKey=\"channel\" />} />\n    </PieChart>\n  </ChartContainer>\n</figure>"
-    },
-    {
-     "id": "horizontal-bar",
-     "name": "Horizontal bar",
-     "description": "Categories ranked by value, one series, with the value at each bar's tip.",
-     "controls": [
-      {
-       "name": "showLabels",
-       "label": "Value labels",
-       "type": "boolean",
-       "default": true,
-       "description": "Not a prop: renders a `LabelList` at the end of each bar, in a text color rather than the series color.",
-       "propType": "—"
-      }
-     ],
-     "code": "import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from \"recharts\"\nimport { ChartContainer, ChartTooltip, ChartTooltipContent } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {language: \"TypeScript\", repos: 412},\n  {language: \"Python\", repos: 318},\n  {language: \"Go\", repos: 196},\n  {language: \"Rust\", repos: 141},\n  {language: \"Java\", repos: 87},\n  {language: \"Ruby\", repos: 42},\n]\n\nconst chartConfig = {\n  repos: { label: \"Repositories\", color: \"var(--chart-1)\" },\n} satisfies ChartConfig\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Repositories by primary language</span>\n    <span className=\"text-xs text-muted-foreground\">\n      TypeScript leads with 412 repositories, then Python 318, Go 196, Rust 141, Java 87 and Ruby 42.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} aria-label=\"Repositories by primary language\" className=\"h-64 w-full max-w-xl\">\n    <BarChart data={data} layout=\"vertical\" margin={{ left: 0, right: 40 }}>\n      <CartesianGrid horizontal={false} />\n      <YAxis dataKey=\"language\" type=\"category\" tickLine={false} axisLine={false} width={84} />\n      <XAxis type=\"number\" dataKey=\"repos\" tickLine={false} axisLine={false} />\n      <ChartTooltip cursor={false} content={<ChartTooltipContent />} />\n      <Bar dataKey=\"repos\" fill=\"var(--color-repos)\" radius={[0, 4, 4, 0]} maxBarSize={24}>\n        <LabelList dataKey=\"repos\" position=\"right\" offset={8} className=\"fill-foreground\" fontSize={12} />\n      </Bar>\n    </BarChart>\n  </ChartContainer>\n</figure>"
+     "code": "import { Bar, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from \"recharts\"\nimport { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, chartMarkers } from \"@ctrl-k/lapis\"\n\n// Only for a chart that the bar, line, area and donut charts can't draw.\nconst data = [\n  {month: \"Jan\", signups: 320, plan: 300},\n  {month: \"Feb\", signups: 345, plan: 340},\n  {month: \"Mar\", signups: 362, plan: 380},\n  {month: \"Apr\", signups: 398, plan: 420},\n  {month: \"May\", signups: 471, plan: 460},\n  {month: \"Jun\", signups: 538, plan: 500},\n]\n\nconst chartConfig = {\n  signups: { label: \"Signups\", color: \"var(--chart-1)\" },\n  plan: { label: \"Plan\", color: \"var(--chart-2)\", marker: \"circle\" },\n} satisfies ChartConfig\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Monthly signups and plan</span>\n    <span className=\"text-xs text-muted-foreground\">Signups passed the plan in May and June, after two months below it.</span>\n  </figcaption>\n  <ChartContainer config={chartConfig} aria-label=\"Monthly signups and plan\" className=\"h-64 w-full\">\n    <ComposedChart data={data}>\n      <CartesianGrid vertical={false} />\n      <XAxis dataKey=\"month\" tickLine={false} axisLine={false} tickMargin={8} />\n      <YAxis width=\"auto\" tickLine={false} axisLine={false} />\n      <ChartTooltip content={<ChartTooltipContent />} />\n      <ChartLegend itemSorter={null} content={<ChartLegendContent />} />\n      <Bar\n        dataKey=\"signups\"\n        fill=\"var(--color-signups)\"\n        radius={[4, 4, 0, 0]}\n        maxBarSize={24}\n        isAnimationActive={false}\n      />\n      <Line\n        dataKey=\"plan\"\n        stroke=\"var(--color-plan)\"\n        strokeWidth={2}\n        dot={chartMarkers.circle}\n        activeDot={chartMarkers.circle}\n        isAnimationActive={false}\n      />\n    </ComposedChart>\n  </ChartContainer>\n  <div className=\"sr-only\">\n    <table>\n      <caption>Monthly signups and plan</caption>\n      <thead>\n        <tr>\n          <th scope=\"col\">Month</th>\n          <th scope=\"col\">Signups</th>\n          <th scope=\"col\">Plan</th>\n        </tr>\n      </thead>\n      <tbody>\n        {data.map((row) => (\n          <tr key={row.month}>\n            <th scope=\"row\">{row.month}</th>\n            <td>{row.signups}</td>\n            <td>{row.plan}</td>\n          </tr>\n        ))}\n      </tbody>\n    </table>\n  </div>\n</figure>"
     }
    ]
   },
@@ -4764,9 +4653,10 @@
    "importPath": "@ctrl-k/lapis",
    "subpath": "chat-message",
    "imports": [
-    "ChatMessage"
+    "ChatMessage",
+    "Markdown"
    ],
-   "importLine": "import { ChatMessage } from \"@ctrl-k/lapis\"",
+   "importLine": "import { ChatMessage, Markdown } from \"@ctrl-k/lapis\"",
    "path": "/components/chat-message",
    "usage": [
     "`role` sets everything that depends on the speaker: `user` is right-aligned in a filled bubble, `assistant` is left-aligned on a ghost surface capped at prose width, `tool` is an outline bubble in monospace, and `system` renders as a centred `Marker` line.",
@@ -4823,6 +4713,7 @@
      "WCAG 1.3.1 Info and Relationships: the speaker is in the markup, not just implied by alignment or bubble colour.",
      "WCAG 4.1.3 Status Messages: use `ChatStatus` for \"Assistant is responding\" / \"Response complete\". Don't make the message or the thread `aria-live`.",
      "WCAG 2.2.2 Pause, Stop, Hide: offer Stop in the composer while a response streams. The pending shimmer is static under `prefers-reduced-motion`.",
+     "WCAG 1.4.3 Contrast: on the filled user bubble, the colour tokens (`--foreground`, `--muted`, `--ring` and so on) switch to the primary foreground, so `Markdown`, code, the pending indicator and focus rings stay readable. Don't nest a surface with its own background, such as a `Card`, in a user message without also setting its text colour.",
      "WCAG 1.4.1 Use of Color: errors use the destructive surface plus text that says what failed and what to do next.",
      "Don't give each message a heading; the speaker label is enough to navigate the transcript."
     ]
@@ -5044,6 +4935,13 @@
       }
      ],
      "code": "import { ChatMessage } from \"@ctrl-k/lapis\"\n\n<ChatMessage role=\"system\">Conversation started · Today</ChatMessage>\n<ChatMessage role=\"user\">Which plans include SSO?</ChatMessage>\n<ChatMessage role=\"tool\" name=\"search_docs\">search_docs(\"SSO plans\") → 3 results</ChatMessage>\n<ChatMessage role=\"assistant\" name=\"Lapis Assistant\">\n  SSO is included on the Team and Enterprise plans. On Team you can connect one identity provider; Enterprise supports several.\n</ChatMessage>"
+    },
+    {
+     "id": "rich-content",
+     "name": "Links, code and errors",
+     "description": "Markdown in a user bubble, pending indicators and a failed reply. Links, code and focus rings stay readable on every surface.",
+     "controls": [],
+     "code": "import { ChatMessage, Markdown } from \"@ctrl-k/lapis\"\n\nconst question = \"Why does [the export](#export) fail on `report.csv`?\\n\\n```sh\\nlapis export report.csv\\n```\"\n\n<ChatMessage role=\"user\">\n  <Markdown>{question}</Markdown>\n</ChatMessage>\n<ChatMessage\n  role=\"user\"\n  status=\"pending\"\n  pendingLabel=\"Uploading report.csv…\"\n/>\n<ChatMessage\n  role=\"tool\"\n  name=\"export\"\n  status=\"pending\"\n  pendingLabel=\"Exporting…\"\n/>\n<ChatMessage\n  role=\"assistant\"\n  status=\"error\"\n  content=\"The export stopped at `row 214`. Read [the export guide](#export), then try again.\"\n/>\n<ChatMessage role=\"user\" status=\"error\">\n  Not sent. <a className=\"underline\" href=\"#export\">Why messages fail</a> (<code>offline</code>)\n</ChatMessage>"
     }
    ]
   },
@@ -6631,10 +6529,11 @@
     "It draws at most five slices. With more rows it keeps the four largest, in data order, and sums the rest into \"Other\", drawn in gray so it never takes a real category's color. Set `labels.other` to translate it.",
     "Rows without a value above zero get no slice. A negative value is left out, with a development warning. If no row has a value, the chart is empty.",
     "`variant=\"donut\"` shows the sum in the center, with a caption from `total` (by default the `value` key in sentence case). `variant=\"pie\"` fills the center and has no total.",
-    "Slices are named and valued next to them by default. Slices under 3% are named by the legend instead, unless the legend is off.",
+    "Slices are named and valued next to them by default. Slices under 3% have their name and value in the legend instead, and so do all slices when the chart is too narrow for the values. Without a legend, every slice keeps its label, and a long name can be cut short.",
     "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
     "Turn on `patterns` when the chart is printed in grayscale or read by people who can't tell the colors apart.",
-    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself."
+    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself.",
+    "An inline formatter function redraws the chart on every render of the parent. Keep it stable with `useCallback`, or use React Compiler."
    ],
    "anatomy": [
     {
@@ -6663,6 +6562,8 @@
     "notes": [
      "WCAG 1.1.1 Non-text Content: the hidden table gives the same rows as text. You still write the takeaway in `description`.",
      "WCAG 1.4.1 Use of Color: slices are named and valued directly, and `patterns` adds a texture to each.",
+     "WCAG 1.4.10 Reflow: no name or value is lost in a narrow chart, as long as it has a legend. A name that is cut short beside its slice is in the legend in full.",
+     "WCAG 1.4.13 Content on Hover or Focus: the tooltip stays open while the pointer is on it, and Escape closes it.",
      "WCAG 1.4.11 Non-text Contrast: the `--chart-1` to `--chart-5` colors reach 3:1 against the background in both themes. Other uses `--muted-foreground`."
     ]
    },
@@ -6683,7 +6584,7 @@
      "name": "sliceLabels",
      "type": "boolean",
      "default": "true",
-     "description": "Write each slice's name and value beside it."
+     "description": "Write each slice's name and value beside it, or in the legend where there is no room."
     }
    ],
    "scenarios": [
@@ -6724,7 +6625,7 @@
        "label": "Slice labels",
        "type": "boolean",
        "default": true,
-       "description": "Write each slice's name and value beside it.",
+       "description": "Write each slice's name and value beside it, or in the legend where there is no room.",
        "propType": "boolean"
       }
      ],
@@ -7269,7 +7170,7 @@
    "path": "/components/field",
    "usage": [
     "Wrap every form control in a `Field`, and stack several Fields in a `FieldGroup`.",
-    "Connect `FieldLabel` to the control with `htmlFor` and `id`.",
+    "Connect `FieldLabel` to the control with `htmlFor` and `id`. On a `Slider` the `id` lands on the thumb's input, so this works there too.",
     "For errors, set `data-invalid` on Field and `aria-invalid` on the control, then render `FieldError`.",
     "Use `orientation=\"horizontal\"` for switches and checkboxes, and `responsive` to switch to horizontal at wider container widths.",
     "Use `FieldSet` with `FieldLegend` to group related checkboxes or radios. `variant=\"label\"` sizes the legend like a FieldLabel.",
@@ -8683,7 +8584,8 @@
     "Use `valueFormat` for units. It formats the tooltip, the labels and the table, and the axis in compact notation.",
     "`category` is treated as evenly spaced labels. Dates that are far apart are drawn as evenly as dates that are close.",
     "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows, so position them by category and value.",
-    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself."
+    "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself.",
+    "An inline formatter function or child redraws the chart on every render of the parent. Keep it stable with `useCallback` or `useMemo`, or use React Compiler."
    ],
    "anatomy": [
     {
@@ -12985,8 +12887,8 @@
     "Use for approximate values where the relative position matters (volume, opacity, price range). For exact numbers, use an Input or NumberField.",
     "Pass a number to `defaultValue` / `value` for a single thumb, or an array of two numbers for a range. A thumb is rendered per value.",
     "Set `min`, `max` and `step` to match the domain. Defaults are 0, 100 and 1.",
-    "Every slider needs an accessible name. Prefer a visible `FieldLabel` with an `id`, referenced by `aria-labelledby` on the Slider; use `aria-label` only when the purpose is visually obvious. Show the current value next to the label.",
-    "Range thumbs are named \"Minimum\" and \"Maximum\" by default (inside the labelled group). Override with `getAriaLabel(index)`.",
+    "Every slider needs an accessible name. Prefer a visible `FieldLabel`: pair its `htmlFor` with the Slider's `id`, or give the label an `id` and reference it with `aria-labelledby`. Use `aria-label` only when the purpose is visually obvious. Show the current value next to the label.",
+    "Range thumbs are named \"Minimum\" and \"Maximum\" by default (inside the labelled group); with `htmlFor` + `id` they read \"<label> minimum\" / \"<label> maximum\". Override with `getAriaLabel(index)`.",
     "Vertical sliders need a height on their container; the control has a `min-h-40` floor.",
     "Use `format` (Intl.NumberFormat options) so screen readers hear \"75%\" rather than \"75\". Scale labels under the track are visual only; mark them `aria-hidden`.",
     "In a range, `minStepsBetweenValues` keeps the thumbs a minimum number of steps apart."
@@ -13036,13 +12938,14 @@
      "Each thumb contains a visually hidden `<input type=\"range\">`, which exposes the `slider` role with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and `aria-orientation`.",
      "In a range slider, each thumb's default `aria-valuetext` reads \"25 start range\" / \"75 end range\".",
      "The root renders `role=\"group\"`. `aria-labelledby` on `Slider` labels the group and is forwarded by Base UI to every thumb input; `aria-label` is applied to the group and passed to the thumb by Lapis.",
+     "`id` on `Slider` is set on the first thumb's input (not the root), so `<FieldLabel htmlFor>` names it and clicking the label focuses it. In a range, Lapis also points every thumb and the group at that label with `aria-labelledby`. `aria-label`, `aria-labelledby` and `getAriaLabel` take precedence.",
      "Range thumbs get `aria-label` \"Minimum\" / \"Maximum\" (or \"<aria-label> minimum\" / \"... maximum\" when `aria-label` is set), so each input has a distinct name inside the labelled group. Override with `getAriaLabel(index)`; add units with `getAriaValueText`.",
      "`aria-describedby` and `aria-invalid` on `Slider` are set on every thumb input, the element that takes focus.",
      "When `disabled`, the inputs are disabled and the root gets `data-disabled`.",
      "`format` also sets each thumb's `aria-valuetext` (e.g. \"75%\"), unless `getAriaValueText` overrides it."
     ],
     "notes": [
-     "WCAG 4.1.2 Name, Role, Value / 1.3.1: a slider without a name fails axe `label` on the hidden range input. Always pass `aria-labelledby` (to a visible label) or `aria-label`.",
+     "WCAG 4.1.2 Name, Role, Value / 1.3.1: a slider without a name fails axe `label` on the hidden range input. Always pair a visible label (`htmlFor` + `id`, or `aria-labelledby`), or pass `aria-label`.",
      "WCAG 1.4.11 Non-text Contrast: the white thumb relies on its `border-ring` outline, and the `bg-primary` range on the `bg-muted` track. Both need 3:1 against adjacent colours, especially in dark mode.",
      "WCAG 2.5.7 Dragging Movements: clicking the track jumps the thumb there, which provides a single-pointer alternative to dragging.",
      "WCAG 2.5.8 Target Size: the thumb is 12px but has an invisible `after:-inset-2` hit area (28px). Keep at least 24px of spacing around it.",
@@ -13121,7 +13024,7 @@
        "description": "Prevents interaction and dims the control."
       }
      ],
-     "code": "import { useState } from \"react\"\nimport { Field, FieldLabel, Slider } from \"@ctrl-k/lapis\"\n\nconst [value, setValue] = useState(50)\n\n<Field className=\"max-w-sm\">\n  <div className=\"flex items-center justify-between gap-4\">\n    <FieldLabel id=\"volume-label\">Volume</FieldLabel>\n    <span className=\"text-sm text-muted-foreground tabular-nums\">{value}</span>\n  </div>\n  <Slider\n    value={value}\n    onValueChange={(v) => setValue(v as number)}\n    aria-labelledby=\"volume-label\"\n  />\n</Field>"
+     "code": "import { useState } from \"react\"\nimport { Field, FieldLabel, Slider } from \"@ctrl-k/lapis\"\n\nconst [value, setValue] = useState(50)\n\n<Field className=\"max-w-sm\">\n  <div className=\"flex items-center justify-between gap-4\">\n    <FieldLabel htmlFor=\"volume\">Volume</FieldLabel>\n    <span className=\"text-sm text-muted-foreground tabular-nums\">{value}</span>\n  </div>\n  <Slider\n    value={value}\n    onValueChange={(v) => setValue(v as number)}\n    id=\"volume\"\n  />\n</Field>"
     },
     {
      "id": "range",
@@ -13152,7 +13055,7 @@
        "description": "Prevents interaction and dims the control."
       }
      ],
-     "code": "import { useState } from \"react\"\nimport { Field, FieldLabel, Slider } from \"@ctrl-k/lapis\"\n\nconst [value, setValue] = useState([25, 75])\n\n<Field className=\"max-w-sm\">\n  <div className=\"flex items-center justify-between gap-4\">\n    <FieldLabel id=\"price-label\">Price range</FieldLabel>\n    <span className=\"text-sm text-muted-foreground tabular-nums\">${value[0]} – ${value[1]}</span>\n  </div>\n  <Slider\n    value={value}\n    onValueChange={(v) => setValue(v as number[])}\n    step={5}\n    aria-labelledby=\"price-label\"\n  />\n</Field>"
+     "code": "import { useState } from \"react\"\nimport { Field, FieldLabel, Slider } from \"@ctrl-k/lapis\"\n\nconst [value, setValue] = useState([25, 75])\n\n<Field className=\"max-w-sm\">\n  <div className=\"flex items-center justify-between gap-4\">\n    <FieldLabel htmlFor=\"price\">Price range</FieldLabel>\n    <span className=\"text-sm text-muted-foreground tabular-nums\">${value[0]} – ${value[1]}</span>\n  </div>\n  <Slider\n    value={value}\n    onValueChange={(v) => setValue(v as number[])}\n    step={5}\n    id=\"price\"\n  />\n</Field>"
     },
     {
      "id": "stepped",
@@ -15814,7 +15717,7 @@
     {
      "id": "dark-mode",
      "heading": "Dark mode",
-     "text": "Dark mode is class-based: .dark on <html> (or any ancestor) applies the .dark variable block, and the dark: variant matches the same class.\n\nDon't write dark: color overrides in components; semantic utilities such as bg-background already switch. Lapis ships the pieces that manage the class:\n\nThemeProvider stores the choice (light, dark or system) in localStorage under \"lapis-theme\", sets light or dark on <html>, follows the system setting live while the choice is system, and syncs across tabs. If storage is blocked (Safari private mode, Firefox with cookies blocked), the choice still works for the page.\n\nThe pre-paint script (<ThemeScript />, or the themeScript string) sets the class before the first paint, so a dark page never flashes light. It follows the same steps as the provider.\n\nThemeHtml renders <html> for apps that render the whole document with React, so hydration doesn't warn. See below.\n\nglobals.css sets color-scheme on :root and .dark, so scrollbars and native form controls follow the theme."
+     "text": "Dark mode is class-based: .dark on <html> (or any ancestor) applies the .dark variable block, and the dark: variant matches the same class.\n\nDon't write dark: color overrides in components; semantic utilities such as bg-background already switch. Lapis ships the pieces that manage the class:\n\nThemeProvider stores the choice (light, dark or system) in localStorage under \"lapis-theme\", sets light or dark on <html>, follows the system setting live while the choice is system, and syncs across tabs. If storage is blocked (Safari private mode, Firefox with cookies blocked), the choice still works for the page.\n\nThe pre-paint script (<ThemeScript />, or the themeScript string) sets the class before the first paint, so a dark page never flashes light. It follows the same steps as the provider.\n\nThemeHtml renders <html> for apps that render the whole document with React, so hydration doesn't warn. See below.\n\nglobals.css sets color-scheme on :root and .dark, so scrollbars and native form controls follow the theme.\n\nThe Dark Reader extension, and Website Dark Mode in Firefox for iOS, which uses the same engine, repaint pages that are already dark and hide patterned chart fills. If your app offers both themes, opt out with <meta name=\"darkreader-lock\"> in <head>."
     },
     {
      "id": "dark-mode-spa",
@@ -18581,7 +18484,7 @@
   {
    "id": "accessibility/widget-name",
    "title": "Sliders, radio groups, progress bars and meters need a name",
-   "summary": "`Progress` and `Meter` take a `ProgressLabel`/`MeterLabel` or `aria-label`. `RadioGroup` takes `aria-labelledby`, `aria-label` or a surrounding `FieldSet` with `FieldLegend`. `Slider` takes `aria-label` or `aria-labelledby`; `FieldLabel htmlFor` does not reach its thumb.",
+   "summary": "`Progress` and `Meter` take a `ProgressLabel`/`MeterLabel` or `aria-label`. `RadioGroup` takes `aria-labelledby`, `aria-label` or a surrounding `FieldSet` with `FieldLegend`. `Slider` takes `aria-label`, `aria-labelledby` or a `FieldLabel htmlFor` matching its `id`.",
    "severity": "error",
    "category": "accessibility",
    "checks": [

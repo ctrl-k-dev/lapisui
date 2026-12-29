@@ -69,7 +69,10 @@ for (const width of [1280, 375]) {
         for (const [name, tab] of [["API reference", "api"], ["Accessibility", "a11y"], ["Examples", "examples"]]) {
           await tabs.getByRole("tab", { name }).click();
           await expect(page).toHaveURL(new RegExp(`tab=${tab}`));
-          await expectNoViolations(page, `[role="tabpanel"][aria-labelledby="${await tabs.getByRole("tab", { name }).getAttribute("id")}"]`);
+          // The panel gets its name a moment after the URL changes.
+          const panel = `[role="tabpanel"][aria-labelledby="${await tabs.getByRole("tab", { name }).getAttribute("id")}"]`;
+          await page.locator(panel).waitFor();
+          await expectNoViolations(page, panel);
         }
       });
     }

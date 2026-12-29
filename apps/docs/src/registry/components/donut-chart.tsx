@@ -28,10 +28,11 @@ export const donutChartDoc = defineComponent({
     "It draws at most five slices. With more rows it keeps the four largest, in data order, and sums the rest into \"Other\", drawn in gray so it never takes a real category's color. Set `labels.other` to translate it.",
     "Rows without a value above zero get no slice. A negative value is left out, with a development warning. If no row has a value, the chart is empty.",
     "`variant=\"donut\"` shows the sum in the center, with a caption from `total` (by default the `value` key in sentence case). `variant=\"pie\"` fills the center and has no total.",
-    "Slices are named and valued next to them by default. Slices under 3% are named by the legend instead, unless the legend is off.",
+    "Slices are named and valued next to them by default. Slices under 3% have their name and value in the legend instead, and so do all slices when the chart is too narrow for the values. Without a legend, every slice keeps its label, and a long name can be cut short.",
     "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
     "Turn on `patterns` when the chart is printed in grayscale or read by people who can't tell the colors apart.",
     "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself.",
+    "An inline formatter function redraws the chart on every render of the parent. Keep it stable with `useCallback`, or use React Compiler.",
   ],
   anatomy: [
     { name: "DonutChart", description: "A `<figure>` with the title, description, legend and a hidden data table around a Recharts pie. It is one component: there are no parts to compose." },
@@ -51,7 +52,7 @@ export const donutChartDoc = defineComponent({
           propType: LEGEND_TYPE,
         }),
         control.boolean("sliceLabels", "Slice labels", true, {
-          description: "Write each slice's name and value beside it.",
+          description: "Write each slice's name and value beside it, or in the legend where there is no room.",
           propType: "boolean",
         }),
       ],
@@ -124,6 +125,8 @@ export const donutChartDoc = defineComponent({
     notes: [
       "WCAG 1.1.1 Non-text Content: the hidden table gives the same rows as text. You still write the takeaway in `description`.",
       "WCAG 1.4.1 Use of Color: slices are named and valued directly, and `patterns` adds a texture to each.",
+      "WCAG 1.4.10 Reflow: no name or value is lost in a narrow chart, as long as it has a legend. A name that is cut short beside its slice is in the legend in full.",
+      "WCAG 1.4.13 Content on Hover or Focus: the tooltip stays open while the pointer is on it, and Escape closes it.",
       "WCAG 1.4.11 Non-text Contrast: the `--chart-1` to `--chart-5` colors reach 3:1 against the background in both themes. Other uses `--muted-foreground`.",
     ],
   },

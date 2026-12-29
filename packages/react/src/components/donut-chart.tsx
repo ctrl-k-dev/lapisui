@@ -31,6 +31,7 @@ import {
 import {
   ChartFrame,
   ChartKey,
+  memoChart,
   useChartBase,
   useChartWarning,
   type ChartBaseProps,
@@ -52,7 +53,7 @@ type DonutChartProps<T extends object, C extends ChartCategoryKey<T> = ChartCate
   value: ChartValueKey<T>
   /** `pie` fills the center, and has no total. @default "donut" */
   variant?: "donut" | "pie"
-  /** Write each slice's name and value beside it. @default true */
+  /** Write each slice's name and value beside it, or in the legend where there is no room. @default true */
   sliceLabels?: boolean
   /**
    * Caption under the sum in the center of a donut; `false` hides both.
@@ -72,7 +73,10 @@ type Slice = { id: string; name: string; value: number; fill: string }
  * Shows the parts of a whole, in at most five slices. Pass rows (or a promise),
  * the column that names each slice and the one that sizes it.
  */
-function DonutChart<T extends object, C extends ChartCategoryKey<T> = ChartCategoryKey<T>>({
+const DonutChart = /* @__PURE__ */ memoChart(function DonutChart<
+  T extends object,
+  C extends ChartCategoryKey<T> = ChartCategoryKey<T>,
+>({
   value,
   variant = "donut",
   sliceLabels = true,
@@ -146,12 +150,11 @@ function DonutChart<T extends object, C extends ChartCategoryKey<T> = ChartCateg
             total={variant === "donut" && total !== false ? (total ?? valueLabel) : undefined}
             format={format}
           />
-          <ChartKey position={legend} nameKey="id" />
         </PieChart>
       </ChartContainer>
     </ChartFrame>
   )
-}
+})
 
 /** Average width of a 12px character, enough to keep text inside the plot. */
 const CHARACTER = 6.5
@@ -162,18 +165,21 @@ const MIN_LABELED_SHARE = 0.03
 /** What a legend beside the plot takes at most, with its padding. */
 const SIDE_LEGEND = 144
 const MIN_RADIUS = 48
+/** The shortest a name is cut to beside its slice: a letter and an ellipsis. */
+const MIN_NAME = 2
 /** Hole of a donut, as a share of its radius. */
 const HOLE = 0.6
 
 /**
- * The pie sized to leave room for its labels. It reads the container's width,
+ * The pie sized to leave room for its labels, and the legend, which has the
+ * value of every slice that gets no label. It reads the container's width,
  * never the plot area: that depends on the legend's size, the legend re-renders
  * whenever the pie does, and the two would update each other forever.
  */
 function DonutPlot({
   slices,
   donut,
-  sliceLabels,
+  sliceLabels: wantsLabels,
   legend,
   total,
   format,
@@ -187,6 +193,12 @@ function DonutPlot({
 }) {
   const width = (useChartWidth() ?? 0) - (legend === "start" || legend === "end" ? SIDE_LEGEND : 0)
   const height = useChartHeight() ?? 0
+
+  // Values are never cut. A plot too narrow for them leaves them to the legend.
+  const longestValue = Math.max(...slices.map((slice) => format.value(slice.value).length))
+  const narrow =
+    width / 2 - LEADER - MIN_RADIUS < (MIN_NAME + 1 + longestValue) * CHARACTER
+  const sliceLabels = wantsLabels && !(narrow && legend)
 
   // A share of the plot's shorter half, which only Recharts knows, unless the
   // labels need more room at the sides than that leaves.
@@ -234,6 +246,14 @@ function DonutPlot({
           format={format}
         />
       )}
+      <ChartKey
+        position={legend}
+        nameKey="id"
+        valueKey={wantsLabels ? "value" : undefined}
+        valueFormatter={(value) =>
+          sliceLabels && value / sum >= MIN_LABELED_SHARE ? null : format.value(value)
+        }
+      />
     </>
   )
 }
@@ -258,7 +278,7 @@ function SliceLabel({
   const text = format.value(slice.value)
   const edge = Number(x) - plot.x
   const room = textAnchor === "start" ? plot.width - edge : textAnchor === "end" ? edge : plot.width
-  const fits = Math.max(2, Math.floor(room / CHARACTER) - text.length - 1)
+  const fits = Math.max(MIN_NAME, Math.floor(room / CHARACTER) - text.length - 1)
   return (
     <text
       data-slot="chart-slice-label"

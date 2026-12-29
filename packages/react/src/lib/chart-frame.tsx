@@ -30,6 +30,8 @@ import {
   formatCategory,
   humanizeKey,
   resolveSeries,
+  sameChartProps,
+  usesFontFace,
   type ChartCategoryKey,
   type ChartData,
   type ChartRow,
@@ -125,6 +127,26 @@ export interface ChartSeriesProps<T, C extends ChartCategoryKey<T>> extends Char
 /* Hooks                                                               */
 /* ------------------------------------------------------------------ */
 
+/**
+ * `React.memo` for a chart, which keeps its generic type. An inline `onRetry`
+ * does not redraw the chart: nothing is drawn from it, so the chart gets a
+ * stable function that calls the latest one.
+ */
+export function memoChart<Chart extends (props: never) => React.ReactNode>(chart: Chart): Chart {
+  type Props = { onRetry?: () => void }
+  const MemoChart = React.memo(chart as unknown as React.FunctionComponent<Props>, sameChartProps)
+  function StableChart({ onRetry, ...props }: Props) {
+    const latest = React.useRef(onRetry)
+    React.useLayoutEffect(() => {
+      latest.current = onRetry
+    })
+    const retry = React.useCallback(() => latest.current?.(), [])
+    return <MemoChart {...props} onRetry={onRetry && retry} />
+  }
+  StableChart.displayName = chart.name
+  return StableChart as unknown as Chart
+}
+
 /** Logs once per message, in development only. */
 export function useChartWarning(message: string | false) {
   React.useEffect(() => {
@@ -132,16 +154,30 @@ export function useChartWarning(message: string | false) {
   }, [message])
 }
 
-/** Counts finished font loads, so text measured in a fallback font can be measured again. */
-function useFontLoads() {
+/**
+ * Counts loads of the font that the value axis labels use, so labels measured
+ * in a fallback font can be measured again. Other fonts don't count: the first
+ * tooltip on a page loads the monospace font, and measuring is slow. `marker`
+ * goes on an element in the plot.
+ */
+function useAxisFontLoads(marker: React.RefObject<SVGElement | null>) {
   const [loads, setLoads] = React.useState(0)
   React.useLayoutEffect(() => {
     const fonts = document.fonts as FontFaceSet | undefined // not in jsdom
     if (!fonts) return
-    const onLoad = () => setLoads((count) => count + 1)
+    // `fontfaces` leaves out fonts that failed, so it can be empty.
+    const onLoad = ({ fontfaces }: FontFaceSetLoadEvent) => {
+      if (!fontfaces.length) return
+      const labels = marker.current?.ownerSVGElement?.querySelectorAll(".recharts-yAxis-tick-labels text")
+      if (!labels?.length) return
+      const text = Array.from(labels, (label) => label.textContent).join("")
+      if (usesFontFace(getComputedStyle(labels[0]!).fontFamily, text, fontfaces)) {
+        setLoads((count) => count + 1)
+      }
+    }
     fonts.addEventListener("loadingdone", onLoad)
     return () => fonts.removeEventListener("loadingdone", onLoad)
-  }, [])
+  }, [marker])
   return loads
 }
 
@@ -546,12 +582,14 @@ export function ChartAxes({
 }) {
   // Recharts measures an "auto" width again when the ticks change, but not when
   // a web font arrives. Its wider labels would be cut off, so a new key does it.
-  const fontLoads = useFontLoads()
+  const marker = React.useRef<SVGGElement>(null)
+  const fontLoads = useAxisFontLoads(marker)
   const bare = { tickLine: false, axisLine: false } as const
   // Round steps (0, 500, 1,000), which stay exact in compact notation.
   const value = { ...bare, type: "number", niceTicks: "snap125", tickCount: 6, tickFormatter: formatValue } as const
   return horizontal ? (
     <>
+      <g ref={marker} />
       <CartesianGrid horizontal={false} />
       <YAxis
         key={fontLoads}
@@ -565,6 +603,7 @@ export function ChartAxes({
     </>
   ) : (
     <>
+      <g ref={marker} />
       <CartesianGrid vertical={false} />
       <XAxis
         {...bare}
@@ -619,13 +658,12 @@ const LEGEND_LAYOUT = {
 export function ChartKey({
   position,
   patterns = false,
-  nameKey,
+  ...content
 }: {
   position: ChartLegendPosition
   /** Swatches show the pattern even where the mark's stroke is a plain color. */
   patterns?: boolean
-  nameKey?: string
-}) {
+} & Pick<React.ComponentProps<typeof ChartLegendContent>, "nameKey" | "valueKey" | "valueFormatter">) {
   const rtl = useDirection() === "rtl"
   if (!position) return null
   const side = position === "start" || position === "end"
@@ -638,7 +676,7 @@ export function ChartKey({
       itemSorter={null}
       content={
         <ChartKeyContent
-          nameKey={nameKey}
+          {...content}
           patterns={patterns}
           orientation={side ? "vertical" : "horizontal"}
           className={side ? cn("max-w-36", position === "start" ? "pe-4" : "ps-4") : undefined}

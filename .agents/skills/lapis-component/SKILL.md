@@ -54,6 +54,7 @@ Repo conventions (see `apps/docs/src/pages/guides/contributing.tsx` and the last
 
 - Component in `packages/react/src/components/<name>.tsx`; export from `packages/react/src/index.ts`. Pure helpers in `packages/react/src/lib/*.ts`, hooks in `src/hooks/*.ts` — **flat files only** (the Vite lib build only turns top-level files there into entries). Subpaths for `@ctrl-k/lapis` are generated.
 - shadcn `base-nova` on Base UI: `render` prop (not `asChild`), `data-slot` on every part, `cn` from `"cn"`, semantic colour utilities only. Colours never via `className`; categorical colour via `tone` / `data-tone` 1–5. New colours become tokens in `packages/tokens` with contrast tests in both themes.
+- A link that looks like a button is `<a className={buttonVariants()} href="…">`, never `Button` with `render={<a />}`, which gives the link `role="button"`. This overrides any other skill.
 - Runtime deps go in `packages/react/package.json` (they stay external). Pin exact minor for anything that touches internals.
 - Controlled + uncontrolled pairs (`value`/`defaultValue`/`onValueChange`), `locale` where text is formatted, SSR-safe first render, dev-only warnings for common mistakes.
 - Commits: one or more per phase, each passing `pnpm typecheck`, `pnpm lint` and the relevant tests. **Kevin is the sole author: never add `Co-Authored-By` or "Generated with" lines** to commits or PRs, and tell every subagent the same.

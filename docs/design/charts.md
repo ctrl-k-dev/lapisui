@@ -92,7 +92,7 @@ Three things follow:
 | `AreaChart` | `curve`, `stacked` (default `true`) |
 | `DonutChart` | `value` (instead of `series`), `variant="donut" \| "pie"`, `sliceLabels` (default `true`), `total` (`ReactNode` caption under the summed value, by default the `value` key in sentence case; `false` hides both) |
 
-`DonutChart` draws at most five slices. With more rows it keeps the four largest, in data order, and sums the rest into "Other" (`labels.other`, a string), drawn in `--muted-foreground` so it never takes a real category's colour. Up to five rows, a slice's colour follows its row. Rows without a value above zero get no slice; if none has one, the chart is empty. Its legend defaults to `"bottom"` with two or more slices. Slices under 3% are named by the legend rather than a label, unless the legend is off, and the total turns compact when it does not fit the hole.
+`DonutChart` draws at most five slices. With more rows it keeps the four largest, in data order, and sums the rest into "Other" (`labels.other`, a string), drawn in `--muted-foreground` so it never takes a real category's colour. Up to five rows, a slice's colour follows its row. Rows without a value above zero get no slice; if none has one, the chart is empty. Its legend defaults to `"bottom"` with two or more slices. Slices under 3% have their name and value in the legend rather than a label, and so do all slices when the plot is too narrow to show the values uncut. With the legend off, every slice keeps its label. The total turns compact when it does not fit the hole.
 
 ### Escape hatches
 
@@ -147,6 +147,7 @@ useEffect(
 ```
 
 - **New array, every time.** `rows.push(sample)` changes the same array, so nothing is redrawn.
+- **Only the chart that changed.** The other charts on the page keep their rows, so they are skipped. See "Performance".
 - **Axes** fit the new values and labels.
 - **An open tooltip** shows the current row at its position. When the number of rows changes, it keeps its row number until the pointer moves.
 - **Colours** follow `series`, so they don't change with the rows. In a donut they follow the row, up to five rows. With more, the four largest can change and take each other's colours, so group the rows first.
@@ -160,8 +161,9 @@ useEffect(
 - **Internal keys:** series and slices are `s0`, `s1`… in the `ChartConfig`, and the rows are copied into `{ category, s0, s1… }` for Recharts. `ChartContainer` writes config keys into a `<style>` element and CSS variable names, so a column called `p95 (ms)` would break and a category from user data must never get there. Copying the rows, rather than reading the caller's through accessor functions, also keeps Recharts from reading dots in a column name as a path, and from spreading a column called `fill` or `style` into the marks, which it does with every row it draws.
 - **Promises:** the chart calls `then(onOk, onError)` once, in a layout effect, and never chains it, because `then` on a promise from a Server Component returns nothing. The answer is drawn with `flushSync`, so rows that are already there replace the skeleton before the first paint. On the server the skeleton is rendered. `use()` is not used, because an error would then need the caller's error boundary.
 - **Repeated categories:** Recharts looks up the hovered row by its category, so the tooltip would show the first "Mon" for every "Mon". The axis switches to row indexes when values repeat.
-- **Small additions to the parts:** `ChartTooltipContent` gets `valueFormatter`, and `ChartLegendContent` `orientation="vertical"`. Existing output is unchanged.
-- **Axis width:** Recharts' `width="auto"`, so callers don't measure labels. It is measured again when the ticks change, and when a font loads. Horizontal bars shorten category names past 24 characters on the axis; the tooltip and table have them in full. Value ticks use round steps (`niceTicks="snap125"`).
+- **Small additions to the parts:** `ChartTooltipContent` gets `valueFormatter`, and `ChartLegendContent` `orientation="vertical"`, `valueKey` and `valueFormatter`. Existing output is unchanged.
+- **Tooltip of a pie:** Recharts closes it when the pointer leaves the slice, so nobody could move onto it (WCAG 1.4.13). `ChartTooltip` makes it part of the slice: it holds back the slice's `mouseout` while the pointer is on the tooltip, and sends it once the pointer leaves the tooltip. An invisible edge covers the 10px between the two. While the pointer is on the tooltip, the slices below it don't react. Touch is unchanged.
+- **Axis width:** Recharts' `width="auto"`, so callers don't measure labels. It is measured again when the ticks change, and when the font of the labels loads. Horizontal bars shorten category names past 24 characters on the axis; the tooltip and table have them in full. Value ticks use round steps (`niceTicks="snap125"`).
 - **Direction:** the plot is always drawn left to right, and only the legend and the text around it follow the page. SVG text anchors flip in a right-to-left page, which would put the axis labels over the plot.
 - **Donut size:** the radius comes from the container's width and height, not Recharts' plot area. The plot area depends on the legend's size, and the legend re-renders with the pie, so reading it there loops forever.
 
@@ -175,9 +177,35 @@ useEffect(
 
 ## Performance
 
+A chart redraws only when its props change, so a render of its parent costs almost nothing.
+
+| Prop | Compared | Written inline |
+|---|---|---|
+| `series`, `labels`, `style`, and options for `valueFormat` and `locale` | by value | Fine |
+| `onRetry` | not at all; Retry calls the latest one | Fine |
+| `data` | by identity | Redraws. Keep rows in state or `useMemo` |
+| `valueFormat` or `categoryFormat` as a function, any other function, also in `labels` | by identity | Redraws |
+| `children`, and elements in `title`, `description` or `labels` | by identity | Redraws |
+
+An inline function or element is new on every render, and the chart can't tell whether it does the same, so it redraws rather than show something stale. To avoid that, define it outside the component, use `useCallback` or `useMemo`, or use React Compiler. A promise that settles and a new direction from `DirectionProvider` still redraw the chart.
+
+An axis is measured again when the font of its labels loads, but not for other fonts. The first tooltip on a page loads the monospace font, and that used to measure every axis on the page again.
+
+CPU time on the main thread for a page with 100 charts (25 of each kind, 30 rows, three series), production build, busy Apple silicon laptop, headless Chromium, median of five runs:
+
+| | Before | After |
+|---|---|---|
+| Parent renders, nothing changed | 806 ms | 1 ms |
+| Parent renders, with inline `series`, `valueFormat` options and `onRetry` | 1,290 ms | 1 ms |
+| Parent renders, with an inline `valueFormat` function on the 75 charts with axes | 1,238 ms | 1,186 ms |
+| One chart gets new rows | 779 ms | 15 ms |
+| All charts get new rows | 882 ms | 892 ms |
+| First tooltip | 1,156 ms | 86 ms |
+
+About 70 ms of the first tooltip is the browser laying out the page again for the new font. It is the same without any font listener.
+
 Each chart does one pass over the rows for each new `data`. "Live updates" has the cost of a redraw. Above that, cost is Recharts' and matches the composed version. Importing one chart must not pull in the others, and `Button` alone must still not pull in Recharts; `bundle-check.mjs` covers both.
 
 ## Open questions
 
 1. **Growing windows.** While a live window fills up, a still pointer can end up over another row than the tooltip shows. Recharts only looks again when the pointer moves.
-2. **Chart page.** Its bar, line, area and donut examples are assembled by hand, although the four components now cover them. Should it send people to those first?

@@ -261,7 +261,7 @@
   },
   {
     "slug": "chart",
-    "scenarioId": "pie-donut"
+    "scenarioId": "donut"
   },
   {
     "slug": "chart",
@@ -269,7 +269,7 @@
   },
   {
     "slug": "chart",
-    "scenarioId": "horizontal-bar"
+    "scenarioId": "custom"
   },
   {
     "slug": "chat-message",
@@ -286,6 +286,10 @@
   {
     "slug": "chat-message",
     "scenarioId": "tool-and-system"
+  },
+  {
+    "slug": "chat-message",
+    "scenarioId": "rich-content"
   },
   {
     "slug": "chat-panel",

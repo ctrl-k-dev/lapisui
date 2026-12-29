@@ -86,7 +86,7 @@ function ChartContainer({
         data-slot="chart"
         data-chart={chartId}
         className={cn(
-          "flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden [&_:is(.recharts-surface,.recharts-layer):focus-visible]:outline-2 [&_:is(.recharts-surface,.recharts-layer):focus-visible]:outline-ring [&_:is(.recharts-surface,.recharts-layer):focus-visible]:outline-solid",
+          "flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden [&_.recharts-tooltip-wrapper]:before:absolute [&_.recharts-tooltip-wrapper]:before:inset-0 [&_.recharts-tooltip-wrapper]:before:-z-1 [&_.recharts-tooltip-wrapper-bottom]:before:-top-2.5 [&_.recharts-tooltip-wrapper-left]:before:-right-2.5 [&_.recharts-tooltip-wrapper-right]:before:-left-2.5 [&_.recharts-tooltip-wrapper-top]:before:-bottom-2.5 [&_:is(.recharts-surface,.recharts-layer):focus-visible]:outline-2 [&_:is(.recharts-surface,.recharts-layer):focus-visible]:outline-ring [&_:is(.recharts-surface,.recharts-layer):focus-visible]:outline-solid",
           className
         )}
         // A div without a role can't have a name.
@@ -347,6 +347,67 @@ ${colorConfig
   )
 }
 
+const PIE_SLICE = ".recharts-pie-sector"
+
+// WCAG 1.4.13: a pie's tooltip must stay open while the pointer is on it. Bar,
+// line and area charts follow the pointer anywhere in the plot, but a pie closes
+// its tooltip as soon as the pointer leaves the slice. So the tooltip counts as
+// part of its slice: Recharts hears that the slice was left only once the pointer
+// leaves the tooltip too. React derives `onMouseLeave` from `mouseout`, so that is
+// the event to hold back. Returns whether the tooltip should take the pointer.
+function useHoverablePieTooltip(anchor: React.RefObject<SVGGElement | null>) {
+  const [hoverable, setHoverable] = React.useState(false)
+
+  React.useEffect(() => {
+    const chart = anchor.current?.closest(".recharts-wrapper")
+    if (!chart) return
+    const find = (target: EventTarget | null, selector: string) => {
+      const match = target instanceof Element ? target.closest(selector) : null
+      return match && chart.contains(match) ? match : null
+    }
+    /** The slice whose tooltip the pointer is on. */
+    let slice: Element | null = null
+
+    // Touch has no hover: taps keep going through the tooltip.
+    const onPointerOver = (event: Event) => {
+      if ((event as PointerEvent).pointerType === "touch") setHoverable(false)
+      else if (find(event.target, PIE_SLICE)) setHoverable(true)
+    }
+    const onMouseOut = (event: Event) => {
+      const { target, relatedTarget } = event as MouseEvent
+      const from = find(target, ".recharts-tooltip-wrapper")
+      const to = find(relatedTarget, ".recharts-tooltip-wrapper")
+      if (!from) {
+        const left = find(target, PIE_SLICE)
+        if (left && to) {
+          slice = left
+          event.stopPropagation()
+        }
+      } else if (slice && !to) {
+        event.stopPropagation()
+        // After Escape the pointer is on whatever was under the tooltip. That
+        // must not open the next tooltip before the pointer has moved there.
+        const dismissed = getComputedStyle(from).visibility === "hidden"
+        if (!dismissed || !find(relatedTarget, PIE_SLICE)) {
+          // New data can remove the slice. Leaving any other one closes the tooltip too.
+          const mark = slice.isConnected ? slice : chart.querySelector(PIE_SLICE)
+          mark?.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget }))
+        }
+        slice = null
+      }
+    }
+    chart.addEventListener("pointerover", onPointerOver)
+    // While capturing, because React listens on this element too (the tooltip is a portal in it).
+    chart.addEventListener("mouseout", onMouseOut, true)
+    return () => {
+      chart.removeEventListener("pointerover", onPointerOver)
+      chart.removeEventListener("mouseout", onMouseOut, true)
+    }
+  }, [anchor])
+
+  return hoverable
+}
+
 // Recharts animates the tooltip box with a CSS transform whenever
 // `isAnimationActive && active`. On first activation the box is still at its
 // initial/stale translate, so it would slide in from the chart's top-left
@@ -357,10 +418,13 @@ ${colorConfig
 // next appearance snaps again. An explicit `isAnimationActive` is honored.
 function ChartTooltip({
   isAnimationActive,
+  wrapperStyle,
   ...props
 }: React.ComponentProps<typeof RechartsPrimitive.Tooltip>) {
   const active = RechartsPrimitive.useIsTooltipActive()
   const [settled, setSettled] = React.useState(false)
+  const anchor = React.useRef<SVGGElement>(null)
+  const hoverable = useHoverablePieTooltip(anchor)
 
   React.useEffect(() => {
     if (!active) return
@@ -378,7 +442,16 @@ function ChartTooltip({
         ? "auto"
         : false
 
-  return <RechartsPrimitive.Tooltip {...props} isAnimationActive={resolved} />
+  return (
+    <>
+      <g ref={anchor} />
+      <RechartsPrimitive.Tooltip
+        {...props}
+        isAnimationActive={resolved}
+        wrapperStyle={hoverable ? { pointerEvents: "auto", ...wrapperStyle } : wrapperStyle}
+      />
+    </>
+  )
 }
 
 function ChartTooltipContent({
@@ -553,10 +626,22 @@ function ChartLegendContent({
   payload,
   verticalAlign = "bottom",
   nameKey,
+  valueKey,
+  valueFormatter = (value) => value.toLocaleString(),
   orientation = "horizontal",
 }: React.ComponentProps<"div"> & {
   hideIcon?: boolean
   nameKey?: string
+  /**
+   * The column to write after each label, for a pie whose slices have no room
+   * for their values. Only a pie has a row per legend item.
+   */
+  valueKey?: string
+  /**
+   * Formats the value from `valueKey`. Return `null` to leave one out.
+   * @default toLocaleString
+   */
+  valueFormatter?: (value: number) => React.ReactNode
   /**
    * `vertical` stacks the items in a list, for a legend beside the plot. Use
    * it with `layout="vertical"` and `align` on `ChartLegend`.
@@ -587,6 +672,9 @@ function ChartLegendContent({
         .map((item, index) => {
           const key = `${nameKey ?? item.dataKey ?? "value"}`
           const itemConfig = getPayloadConfigFromPayload(config, item, key)
+          const row = item.payload as Record<string, unknown> | undefined
+          const number = valueKey ? row?.[valueKey] : undefined
+          const value = typeof number === "number" ? valueFormatter(number) : null
 
           return (
             <div
@@ -620,6 +708,11 @@ function ChartLegendContent({
                 />
               )}
               {itemConfig?.label}
+              {value != null && (
+                <span data-slot="chart-legend-value" className="font-medium tabular-nums">
+                  {value}
+                </span>
+              )}
             </div>
           )
         })}
