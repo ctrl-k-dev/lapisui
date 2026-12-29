@@ -219,7 +219,8 @@ export const responseFeedbackDoc = defineComponent({
     notes: [
       "WCAG 4.1.2 Name, Role, Value: the pressed state is exposed by `aria-pressed`, not only by the filled icon.",
       "WCAG 1.4.1 Use of Color: the pressed thumb is filled as well as highlighted, so the state doesn't rely on color.",
-      "WCAG 4.1.3 Status Messages: the confirmation is announced without moving focus.",
+      "WCAG 4.1.3 Status Messages: the confirmation is announced through the status region, without receiving focus.",
+      "WCAG 2.4.3 Focus Order: sending the reason removes the form, so focus moves back to the thumbs down.",
       "WCAG 2.5.3 Label in Name: tooltip text and accessible name are the same.",
       "Send feedback stays disabled until a reason is picked. After sending, the form is removed and the thanks text replaces it.",
     ],

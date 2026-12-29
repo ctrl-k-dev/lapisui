@@ -14,6 +14,21 @@ describe("tokenizeLine", () => {
       { text: "c" },
     ]);
   });
+  it("puts the log background colour on every theme fill, whatever text colour was asked for", () => {
+    const cls = (codes: string) => tokenizeLine(`${E}${codes}mx`)[0]!.className;
+    expect(cls("41")).toBe("text-log-background bg-log-ansi-red");
+    expect(cls("31;40")).toBe("text-log-background bg-log-ansi-black");
+    expect(cls("2;37;107")).toBe("text-log-background bg-log-ansi-bright-white");
+    // Inverse: the text colour becomes the fill.
+    expect(cls("7")).toBe("text-log-background bg-log-foreground");
+    expect(cls("7;32")).toBe("text-log-background bg-log-ansi-green");
+    expect(cls("7;41")).toBe("text-log-background bg-log-foreground");
+  });
+  it("does not fade coloured dim text in theme mode", () => {
+    expect(tokenizeLine(`${E}2;32mx`)[0]!.className).toBe("text-log-ansi-green");
+    expect(tokenizeLine(`${E}2mx`)[0]!.className).toBe("text-log-muted");
+    expect(tokenizeLine(`${E}2;32mx`, { ansi: "raw" })[0]!.className).toBe("opacity-75");
+  });
   it("uses inline style in raw mode and nothing in strip mode", () => {
     const raw = tokenizeLine(`${E}38;2;1;2;3mx`, { ansi: "raw" });
     expect(raw).toEqual([{ text: "x", style: { color: "rgb(1 2 3)" } }]);

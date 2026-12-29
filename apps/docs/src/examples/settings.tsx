@@ -105,7 +105,9 @@ function ProfileTab() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Profile</CardTitle>
+        <CardTitle>
+          <h2>Profile</h2>
+        </CardTitle>
         <CardDescription>How you appear to your team and in receipts.</CardDescription>
       </CardHeader>
       <CardContent>
@@ -136,7 +138,9 @@ function NotificationsTab() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Notifications</CardTitle>
+        <CardTitle>
+          <h2>Notifications</h2>
+        </CardTitle>
         <CardDescription>Choose what we email you about.</CardDescription>
       </CardHeader>
       <CardContent>
@@ -177,7 +181,9 @@ function BillingTab() {
     <div className="flex flex-col gap-6">
       <Card>
         <CardHeader>
-          <CardTitle>Team plan</CardTitle>
+          <CardTitle>
+            <h2>Team plan</h2>
+          </CardTitle>
           <CardDescription>{cycle === "yearly" ? "$4,700 per year, saving 20%" : "$490 per month"}, renews on July 1, 2026.</CardDescription>
           <CardAction>
             <Badge variant="secondary">Current plan</Badge>
@@ -208,7 +214,9 @@ function BillingTab() {
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>Invoices</CardTitle>
+          <CardTitle>
+            <h2>Invoices</h2>
+          </CardTitle>
           <CardDescription>Download receipts for your records.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -246,7 +254,9 @@ function TeamTab() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Team</CardTitle>
+        <CardTitle>
+          <h2>Team</h2>
+        </CardTitle>
         <CardDescription>3 members · 7 seats left on your plan.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
@@ -309,7 +319,9 @@ function DangerZone() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Danger zone</CardTitle>
+        <CardTitle>
+          <h2>Danger zone</h2>
+        </CardTitle>
         <CardDescription>Deleting your account removes your profile and signs you out everywhere. Store data stays with the workspace.</CardDescription>
       </CardHeader>
       <CardFooter>

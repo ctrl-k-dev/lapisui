@@ -148,8 +148,9 @@ export function Playground({ doc }: { doc: ComponentDoc }) {
 
   return (
     <PlaygroundView
-      // Reset control state whenever the component or scenario changes.
-      key={`${doc.slug}:${scenario.id}`}
+      // Not keyed by scenario: that would remount the select and drop its focus.
+      // `usePlaygroundState` resets what belongs to a scenario.
+      key={doc.slug}
       doc={doc}
       scenario={scenario}
       onScenarioChange={setScenario}
@@ -159,6 +160,35 @@ export function Playground({ doc }: { doc: ComponentDoc }) {
       onShareApplied={consumeShare}
     />
   )
+}
+
+interface PlaygroundState {
+  scenarioId: string
+  values: ControlValues
+  /**
+   * `null`: rendered in the page from the control values. A string: the user
+   * edited the code, and it runs in the sandboxed frame.
+   */
+  customCode: string | null
+  shareLink: string | null
+}
+
+/** Control values and edited code. Starts over (from `share`, if any) when the scenario changes. */
+function usePlaygroundState(scenario: Scenario, share: DetailShare | null) {
+  const initial = (): PlaygroundState => ({
+    scenarioId: scenario.id,
+    values: sharedValues(scenario.controls, share?.props),
+    customCode: share?.code ?? null,
+    shareLink: null,
+  })
+  const [stored, setState] = useState(initial)
+  let state = stored
+  if (stored.scenarioId !== scenario.id) {
+    // Adjusted during render, so a scenario never renders with another one's values.
+    state = initial()
+    setState(state)
+  }
+  return [state, (patch: Partial<PlaygroundState>) => setState((current) => ({ ...current, ...patch }))] as const
 }
 
 function PlaygroundView({
@@ -175,20 +205,16 @@ function PlaygroundView({
   onScenarioChange: (id: string) => void
   controlsOpen: boolean
   onControlsOpenChange: (open: boolean) => void
-  /** State from a share link, applied on mount. */
+  /** State from a share link, applied when its scenario first shows. */
   share: DetailShare | null
   onShareApplied: () => void
 }) {
-  const [values, setValues] = useState<ControlValues>(() => sharedValues(scenario.controls, share?.props))
-  // "controls": rendered in the page from the control values (as before).
-  // "custom": the user edited the code; it runs in the sandboxed frame.
-  const [customCode, setCustomCode] = useState<string | null>(() => share?.code ?? null)
+  const [{ values, customCode, shareLink }, update] = usePlaygroundState(scenario, share)
   const custom = customCode !== null
   const { theme, forcedTheme } = useTheme()
   // Re-sharing during a shared-theme visit keeps the theme being shown.
   const shareTheme: ShareTheme = forcedTheme ?? theme
   const navigate = useNavigate()
-  const [shareLink, setShareLink] = useState<string | null>(null)
   const idPrefix = useId()
   const controlsId = `${idPrefix}-controls`
   const headingId = `${idPrefix}-heading`
@@ -200,11 +226,11 @@ function PlaygroundView({
   useEffect(() => {
     if (share) onShareApplied()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, after the shared state is applied
-  }, [])
+  }, [share])
 
   function onCodeChange(next: string) {
     if (!custom && next === generated) return
-    setCustomCode(next)
+    update({ customCode: next })
   }
 
   function shareState(): DetailShare {
@@ -215,7 +241,7 @@ function PlaygroundView({
   async function copyLink() {
     const search = scenario.id === doc.scenarios[0].id ? "" : `?scenario=${encodeURIComponent(scenario.id)}`
     const url = await copyShareLink(`/components/${doc.slug}${search}`, shareState())
-    if (url) setShareLink(url)
+    if (url) update({ shareLink: url })
   }
 
   function openInPlayground() {
@@ -252,7 +278,7 @@ function PlaygroundView({
           data-mode="controls"
           className="flex min-h-80 flex-1 items-center justify-center overflow-auto bg-background p-8 outline-none focus-visible:ring-3 focus-visible:ring-ring/75 focus-visible:ring-inset"
         >
-          <PreviewErrorBoundary>{scenario.render(values)}</PreviewErrorBoundary>
+          <PreviewErrorBoundary key={scenario.id}>{scenario.render(values)}</PreviewErrorBoundary>
         </div>
       )}
       {scenario.description && (
@@ -283,6 +309,8 @@ function PlaygroundView({
             <CopyButton value={code} />
           </div>
           <LazyCodeEditor
+            // Its undo history belongs to one scenario.
+            key={scenario.id}
             value={code}
             onChange={onCodeChange}
             label={`${scenario.name} code`}
@@ -318,7 +346,7 @@ function PlaygroundView({
                     value={values[control.name] ?? control.defaultValue}
                     idPrefix={idPrefix}
                     onChange={(value) =>
-                      setValues((current) => ({ ...current, [control.name]: value }))
+                      update({ values: { ...values, [control.name]: value } })
                     }
                   />
                 ))}
@@ -374,7 +402,7 @@ function PlaygroundView({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setCustomCode(null)}
+            onClick={() => update({ customCode: null })}
             data-testid="playground-reset-to-controls"
           >
             <RotateCcwIcon data-icon="inline-start" />
@@ -424,7 +452,7 @@ function PlaygroundView({
                   size="icon-sm"
                   aria-label="Reset controls"
                   disabled={!hasControls || custom}
-                  onClick={() => setValues(defaultValues(scenario.controls))}
+                  onClick={() => update({ values: defaultValues(scenario.controls) })}
                 />
               }
             >

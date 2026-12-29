@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import { ArrowLeftIcon, EyeIcon, EyeOffIcon, GemIcon, MailCheckIcon } from "lucide-react"
 import { z } from "zod"
 
@@ -154,7 +154,7 @@ function SignIn({ go }: { go: (view: View) => void }) {
         <p className="flex flex-wrap items-center justify-center gap-1 text-sm text-muted-foreground">
           New to Northwind?
           <Button variant="link" size="sm" onClick={() => go("sign-up")}>
-            Create an account
+            <span className="underline">Create an account</span>
           </Button>
         </p>
       </CardFooter>
@@ -196,7 +196,7 @@ function SignUp({ go }: { go: (view: View) => void }) {
         <p className="flex flex-wrap items-center justify-center gap-1 text-sm text-muted-foreground">
           Already have an account?
           <Button variant="link" size="sm" onClick={() => go("sign-in")}>
-            Sign in
+            <span className="underline">Sign in</span>
           </Button>
         </p>
       </CardFooter>
@@ -240,6 +240,9 @@ function Forgot({ go }: { go: (view: View) => void }) {
 }
 
 function Sent({ go }: { go: (view: View) => void }) {
+  // The submit button is gone: focus the heading, so the result is announced.
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => headingRef.current?.focus(), [])
   return (
     <Card className="w-full max-w-sm">
       <CardContent>
@@ -248,8 +251,10 @@ function Sent({ go }: { go: (view: View) => void }) {
             <EmptyMedia variant="icon">
               <MailCheckIcon />
             </EmptyMedia>
-            <EmptyTitle role="heading" aria-level={1}>
-              Check your email
+            <EmptyTitle>
+              <h1 ref={headingRef} tabIndex={-1} className="outline-none">
+                Check your email
+              </h1>
             </EmptyTitle>
             <EmptyDescription>We sent you a link. It works for 30 minutes. Didn't get it? Check your spam folder.</EmptyDescription>
           </EmptyHeader>

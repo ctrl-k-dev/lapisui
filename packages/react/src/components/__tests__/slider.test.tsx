@@ -68,6 +68,31 @@ describe("Slider", () => {
     expect(screen.getByRole("slider", { hidden: true })).toHaveAttribute("aria-valuetext", "40 percent");
   });
 
+  it("puts aria-invalid and aria-describedby on every input and clears them", () => {
+    const ui = (invalid: boolean) => (
+      <>
+        <Slider
+          aria-label="Price"
+          defaultValue={[20, 80]}
+          aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? "error" : undefined}
+        />
+        <p id="error">Too wide.</p>
+      </>
+    );
+    const { container, rerender } = render(ui(true));
+    for (const input of screen.getAllByRole("slider", { hidden: true })) {
+      expect(input).toHaveAttribute("aria-invalid", "true");
+      expect(input).toHaveAttribute("aria-describedby", "error");
+    }
+    expect(container.querySelector("[data-slot=slider]")).not.toHaveAttribute("aria-invalid");
+    rerender(ui(false));
+    for (const input of screen.getAllByRole("slider", { hidden: true })) {
+      expect(input).not.toHaveAttribute("aria-invalid");
+      expect(input).not.toHaveAttribute("aria-describedby");
+    }
+  });
+
   it("has no axe violations", async () => {
     const { container } = render(<Slider aria-label="Volume" defaultValue={[20, 80]} />);
     await expectNoAxeViolations(container);

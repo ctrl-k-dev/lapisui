@@ -191,7 +191,7 @@ export default function CodeEditor({ value, onChange, label, fill = false, class
       <div
         ref={hostRef}
         className={cn(
-          "min-h-0 min-w-0 text-base sm:text-sm focus-within:ring-3 focus-within:ring-ring/50 focus-within:ring-inset",
+          "min-h-0 min-w-0 text-base sm:text-sm focus-within:ring-3 focus-within:ring-ring/75 focus-within:ring-inset",
           fill ? "flex-1 overflow-hidden" : "max-h-[32rem] overflow-auto [&_.cm-editor]:h-auto"
         )}
       />

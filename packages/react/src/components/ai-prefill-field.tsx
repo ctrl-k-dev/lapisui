@@ -17,6 +17,12 @@ const CONFIDENCE: Record<AiConfidence, { label: string; Icon: typeof CircleCheck
   low: { label: "Low confidence", Icon: CircleAlertIcon },
 }
 
+const STATE_TEXT: Record<AiPrefillState, string> = {
+  suggested: "Suggested by AI",
+  verified: "Suggested by AI, checked",
+  edited: "Edited by you",
+}
+
 type AiPrefillProps = Omit<React.ComponentProps<"div">, "children"> & {
   /** The field label, used in button names ("Revert Company name to AI suggestion"). */
   label: string
@@ -40,6 +46,8 @@ type AiPrefillProps = Omit<React.ComponentProps<"div">, "children"> & {
  * Presentational "suggested by AI, verify" wrapper. Marks an AI-filled field
  * with the AI label, a 2px gradient edge and `data-ai-generated`; offers
  * Confirm while unchecked and Revert once the user has changed the value.
+ * State changes are announced; Confirm and Revert unmount with their state, so
+ * focus then moves to the row they sat in.
  * For TanStack Form fields use `AiPrefillField`, which derives `state` for you.
  */
 function AiPrefill({
@@ -55,6 +63,24 @@ function AiPrefill({
   ...props
 }: AiPrefillProps) {
   const conf = confidence ? CONFIDENCE[confidence] : null
+
+  // Announce changes only, not the state the field starts in.
+  const [previous, setPrevious] = React.useState(state)
+  const [changed, setChanged] = React.useState(false)
+  if (state !== previous) {
+    setPrevious(state)
+    setChanged(true)
+  }
+
+  const metaRef = React.useRef<HTMLDivElement>(null)
+  const pressed = React.useRef(false)
+  React.useEffect(() => {
+    const meta = metaRef.current
+    if (!pressed.current || !meta) return
+    pressed.current = false
+    const active = meta.ownerDocument.activeElement
+    if (!active || active === meta.ownerDocument.body) meta.focus()
+  }, [state])
   return (
     <div
       data-slot="ai-prefill"
@@ -69,15 +95,26 @@ function AiPrefill({
       {...props}
     >
       {children}
-      <div data-slot="ai-prefill-meta" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+      <span role="status" className="sr-only">
+        {changed && STATE_TEXT[state]}
+      </span>
+      <div
+        ref={metaRef}
+        tabIndex={-1}
+        data-slot="ai-prefill-meta"
+        className="flex w-fit flex-wrap items-center gap-x-2 gap-y-1 rounded-md text-xs text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/75"
+      >
         {state === "edited" ? (
           <>
-            <span>Edited by you</span>
+            <span>{STATE_TEXT.edited}</span>
             <Button
               type="button"
               variant="ghost"
               size="xs"
-              onClick={onRevert}
+              onClick={() => {
+                pressed.current = true
+                onRevert()
+              }}
               aria-label={`Revert ${label} to AI suggestion`}
             >
               <Undo2Icon data-icon="inline-start" />
@@ -87,7 +124,7 @@ function AiPrefill({
         ) : (
           <>
             <AiLabel variant="default" explainer={explainer}>
-              {state === "verified" ? "Suggested by AI, checked" : "Suggested by AI"}
+              {STATE_TEXT[state]}
             </AiLabel>
             {conf && (
               <span data-slot="ai-prefill-confidence" className="inline-flex items-center gap-1">
@@ -100,7 +137,10 @@ function AiPrefill({
                 type="button"
                 variant="outline"
                 size="xs"
-                onClick={onVerify}
+                onClick={() => {
+                  pressed.current = true
+                  onVerify()
+                }}
                 aria-label={`Confirm ${label}`}
               >
                 <CheckIcon data-icon="inline-start" />

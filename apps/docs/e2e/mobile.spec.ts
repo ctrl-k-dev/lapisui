@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures";
 import { loadScenarios, previewUrl } from "./manifest";
 import {
+  DOCS_PAGES,
   OVERLAY_SLUGS,
   VIEWPORTS,
   checkDocsMobileUX,
@@ -103,6 +104,36 @@ test.describe("docs mobile UX @375", () => {
       const r = await checkOverflow(page);
       await ctx.close();
       expect(r.overflows, JSON.stringify(r.offenders)).toBe(false);
+    });
+  }
+});
+
+test.describe("docs pages reflow @320", () => {
+  useViewport(VIEWPORTS.se);
+  // DOCS_PAGES holds every static route but these two; component pages are sampled.
+  for (const path of [...DOCS_PAGES, "/guides/ai", "/guides/linting"]) {
+    test(`fits: ${path}`, async ({ page }) => {
+      await gotoReady(page, path);
+      const { scrollWidth, offenders } = await checkOverflow(page);
+      // Not `overflows`: with `isMobile`, innerWidth grows to fit wide content.
+      expect(scrollWidth, JSON.stringify(offenders)).toBeLessThanOrEqual(VIEWPORTS.se.width);
+      // Controls cut off by an `overflow: hidden` ancestor, which can't be scrolled to.
+      const clipped = await page.evaluate(() =>
+        [...document.querySelectorAll("button, a[href], input, [role=tab]")]
+          .filter((el) => {
+            const { left, right, width } = el.getBoundingClientRect();
+            if (width <= 1 || el.closest("[inert], [aria-hidden=true]")) return false;
+            for (let p = el.parentElement; p; p = p.parentElement) {
+              const { overflowX } = getComputedStyle(p);
+              if (overflowX === "auto" || overflowX === "scroll") return false;
+              const box = p.getBoundingClientRect();
+              if (overflowX !== "visible" && (right > box.right + 1 || left < box.left - 1)) return true;
+            }
+            return false;
+          })
+          .map((el) => el.textContent),
+      );
+      expect(clipped).toEqual([]);
     });
   }
 });

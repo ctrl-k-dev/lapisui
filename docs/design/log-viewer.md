@@ -132,7 +132,7 @@ The rule that makes wrapping cheap at scale: **a line's height is computed from 
 
 **`off`.** One visual row per line. The content scrolls horizontally. Lines longer than `maxRenderedLineLength` (default 10,000 characters) render truncated with a "+2.4 MB" chip that expands the line in place (it becomes a wrapped row). This keeps one minified-JSON line from stalling layout.
 
-**`char`** (terminal-style, the default when wrapping is on). CSS `white-space: pre-wrap; word-break: break-all`, so a line breaks at whatever column hits the edge, like a terminal. In a monospace font the row count is arithmetic:
+**`char`** (terminal-style, the default when wrapping is on). CSS `white-space: break-spaces; line-break: anywhere` (`word-break: break-all` still keeps closing punctuation off the start of a row, which can add a row the arithmetic does not count), so a line breaks at whatever column hits the edge, like a terminal. In a monospace font the row count is arithmetic:
 
 ```
 visualRows = max(1, ceil(displayColumns ÷ columnsPerRow))
@@ -155,6 +155,7 @@ columnsPerRow = floor(contentWidth ÷ advanceWidth)   // advance measured once p
 
 - Log text uses one named font (`JetBrains Mono`, never `system-ui` or `monospace`), with `font-variant-ligatures: none` and `tab-size: 8`.
 - Wrapping waits for `document.fonts.load('12px "JetBrains Mono"')`. When fonts or zoom change, `clearCache()` runs, `advanceWidth` is re-measured and heights are recomputed.
+- **Letter and word spacing count** (WCAG 1.4.12). The canvas ignores both, so `advanceWidth` adds the computed `letter-spacing`, and Pretext gets it as an option. Fixed column widths (`ch`) also add `word-spacing` per character. A hidden probe in the grid, watched by the grid's `ResizeObserver`, notices spacing that changes later. Word spacing makes columns uneven, so while it is not zero the rows on screen are read from the DOM, once per line and width. That is the one exception to "never measured"; without word spacing nothing is read.
 - **Inline decorations never change width.** ANSI bold, search marks and highlight rules style colour, background, `box-shadow`, `outline` and font weight (JetBrains Mono keeps the same advance width in every weight) only: no padding, margin, border or font-size changes inside a line. (The mockup's padded highlight chips break this and must not ship.)
 - `maxWidth` is the content width as a CSS number (viewport width minus gutter and timestamp columns), not a rounded `getBoundingClientRect` read-back.
 - `\r` is resolved before measuring (2.2), since Pretext treats a lone `\r` as a break and browsers don't.
@@ -273,13 +274,13 @@ Search is kept out of the row cache on purpose: matches change on every keystrok
 
 `parseLine` (overridable) detects the level from common shapes: `ERROR`/`WARN`/`INFO`/`DEBUG`/`TRACE` tokens near the start, bracketed (`[error]`), logfmt (`level=warn`), JSON lines (`"level":"error"`), and GitHub Actions commands (`::error::`). It also pulls a leading ISO-8601 or epoch timestamp into the timestamp column.
 
-The level shows as a 3 px gutter bar and, for errors and warnings, a faint row tint. Colour is never the only signal: the level word stays in the text, and the gutter bar has an accessible name on the row.
+The level shows as a 3 px gutter bar and, for errors and warnings, a faint row tint. Colour is never the only signal: the gutter bar has an accessible name on the row, and error and warning rows carry an icon. The icon is the marker's (section 5); a row with a level but no marker (a `parseLine` level, or detectors turned off) shows the level's icon instead. Continuation lines share the bar and tint but not the icon.
 
 ### 6.2 ANSI
 
 - Parses SGR sequences: bold, dim, italic, underline, inverse, the 16 basic colours, 256-colour and truecolor. Other escape sequences are stripped. A `\r` keeps only the text after the last one, which handles most progress bars.
-- `ansi="theme"` (default) maps the 16 basic colours to **new tokens** `--log-ansi-{black…white}` and their bright forms. They are added to `@ctrl-k/lapis-tokens` with the same contrast tests as the chart and tone colours (4.5:1 as text on the log background, both themes). 256-colour and truecolor values snap to the nearest of those 16, so contrast holds.
-- `ansi="raw"` uses the exact colours (for apps that own their theme). `ansi="strip"` removes styling.
+- `ansi="theme"` (default) maps the 16 basic colours to **new tokens** `--log-ansi-{black…white}` and their bright forms. They are added to `@ctrl-k/lapis-tokens` with the same contrast tests as the chart and tone colours (4.5:1 as text on the log background, both themes). 256-colour and truecolor values snap to the nearest of those 16, so contrast holds. The tokens also hold 4.5:1 on each row tint (10.5). On an ANSI background or in inverse, the text is always `--log-background`: a token that reaches 4.5:1 on it as text reaches it as a fill, and arbitrary pairs (red on black) do not. Dim turns default text to `--log-muted` and leaves coloured text at full strength, since the tokens have no contrast to spare for an opacity.
+- `ansi="raw"` uses the exact colours and fades dim text (for apps that own their theme and its contrast). `ansi="strip"` removes styling.
 - State resets at each line. Carrying state across lines would force a sequential scan from the top to render any row, which defeats virtualization. This is a documented limitation; nearly all tools reset per line in practice.
 
 ### 6.3 Rules
@@ -292,7 +293,7 @@ The level shows as a 3 px gutter bar and, for errors and warnings, a faint row t
 ]} />
 ```
 
-- Colours come from the existing categorical **tones** (`data-tone` 1–5), which already meet text contrast in both themes. No raw colours through `className` (the Lapis lint rule applies).
+- Colours come from the existing categorical **tones** (`data-tone` 1–5), mixed with 15% `--log-foreground` (`text-log-tone`) so they meet text contrast on row tints in both themes. No raw colours through `className` (the Lapis lint rule applies).
 - Rules run only on visible lines, inside the tokenizer, so cost does not grow with log size.
 - Overlaps resolve by priority: search match over rule over ANSI.
 
@@ -372,7 +373,7 @@ For JSON-lines logs, `columns` turns each line into a row of cells:
 - `path` is a dotted path with array indexes (`user.id`, `items[0].sku`). A missing value renders as an empty cell.
 - `format`: `"text"` (default), `"time"`, `"number"`, `"json"` (compact JSON for objects).
 - Widths are fixed (`ch` or `px`), so row heights stay computable. The last column without a width fills the rest, and only it wraps when wrapping is on.
-- The header row is sticky. The grid keeps `role="grid"`: the header row has `role="row"` with `columnheader` cells, and each row has one `gridcell` per column. Arrow keys still move by row. ←/→ move between cells only when `columns` is set.
+- The header row is sticky. The grid keeps `role="grid"`: the header row has `role="row"` with `columnheader` cells, and each row has one `gridcell` per column. Arrow keys still move by row. ←/→ move between cells only when `columns` is set, and scroll the active cell into view, clear of the sticky gutter. The offset comes from the column widths, so no cell is measured. Rows are as wide as their columns (`w-max`), so the gutter stays pinned while scrolling sideways.
 - Parsing happens on the main thread for visible rows only (`JSON.parse` of one line, cached with the row). The engine (in the worker) parses only what filtering, the level sniff and search need. Lines that aren't valid JSON render as plain text spanning all columns.
 - `columns` also works with `format="logfmt"` (paths are key names).
 - Search runs over the raw line text, so it finds values in any field, not just the visible columns.
@@ -409,7 +410,7 @@ The scroll container is one tab stop. It uses `role="grid"` with `aria-rowcount`
 
 - On by default for streamed sources. While the bottom is in view, new lines keep it in view (TanStack 3.22 has `anchorTo: "end"` and `followOnAppend`; use them if they behave with scaled scrolling, else drive `scrollToIndex(last)` per flush).
 - Scrolling up pauses follow. A "↓ 1,204 new lines" pill appears; clicking it or pressing `f`/End resumes.
-- New lines are **not** announced row by row (a `role="log"` live region on a fast stream floods screen readers). The status region announces "1,204 new lines" at most every 5 seconds while follow is paused.
+- New lines are **not** announced row by row (a `role="log"` live region on a fast stream floods screen readers). The status region announces "1,204 new lines" at most every 5 seconds while follow is paused. On a live log it also announces every follow change ("Follow paused", "Following new lines"), whatever caused it.
 
 ---
 
@@ -478,6 +479,7 @@ Key props on `LogViewer`:
 | `engine` | `() => Worker` | shipped worker |
 | `lineActions`, `renderGutter` | render props | — |
 | `onError` | `(error) => void` | — |
+| `filterStatusLabel` | `(shown, contextLines?) => string` | "1,204 lines shown" |
 
 ### 8.1 Developer experience
 
@@ -500,7 +502,7 @@ The aim: the one-liner is right for most apps, and every step beyond it is a pro
 
 **Customizing without forking.**
 - Every part has a `data-slot` and every row has `data-line`, `data-level`, `data-active`, so apps style with Tailwind and tests query with `[data-line="1204"]`.
-- `lineActions={(line) => <MessageActions … />}` renders a hover/focus toolbar for the active row only ("Copy link", "Open trace").
+- `lineActions={(line) => <MessageActions … />}` renders a hover/focus toolbar for the active row only ("Copy link", "Open trace"). The buttons sit in their own `row`/`gridcell` with the active row's index. When the row leaves the DOM while a button has focus, focus goes to the grid.
 - `renderGutter` adds a column (a status icon, a step number) with a declared fixed width, so wrap maths stays exact.
 - Theming through the `--log-*` tokens; no colours in `className` (the lint rule applies).
 
@@ -569,15 +571,18 @@ Target: WCAG 2.2 AA, checked with axe in CI and a manual screen reader pass per 
 - One tab stop for the grid; Tab moves on to the next control (no trap). Esc in search closes it and returns focus to the grid on the same line.
 - Every pointer action has a key: overview ruler and problems list → `]`/`[`/`w`, "new lines" pill → `f`/End, line-number click → ⇧↑/⇧↓.
 - Single-letter shortcuts only work while the grid has focus, which meets WCAG 2.1.4. `keyboardShortcuts={false}` and `keymap` let users and apps turn them off or remap them.
-- The focus indicator is a 2 px ring on the grid plus a visible active-row style; both meet 3:1 (WCAG 2.4.11 / 1.4.11).
+- The focus indicator is a 2 px ring on the grid plus a 2 px bar on the active row; both meet 3:1 (WCAG 2.4.11 / 1.4.11). The bar is drawn inside the gutter, right of the level bar, because the sticky gutter is opaque and covers anything the row paints there. Selected rows have their own 2 px bar at the text side of the gutter, so an active selected row shows both.
 
 ### 10.3 Announcements
 
-One polite `role="status"` region, shared and throttled, so it never floods:
+One polite `role="status"` region, shared and throttled, so it never floods, plus an empty `role="alert"` for errors:
 
 - Search: "4,381 matches" when a scan finishes, "No matches", or the regex error. While a long scan runs, at most once per second.
 - Navigation: "Error 3 of 12, line 48,213" when jumping between problems ("Test failed 1 of 2, line 9,031").
 - Streaming: no per-line announcements (no `role="log"`). With follow paused: "1,204 new lines", at most every 5 seconds. `announceNewLines={false}` silences it.
+- Filters: "1,204 lines shown" or "No lines match the filter" after the user changes a level, "show only matches" or its context ("14 lines shown, 2 context lines"). Said once, when the engine has rebuilt the view; lines that stream in later do not repeat it. `filterStatusLabel` translates it.
+- Follow: "Follow paused" and "Following new lines" on a live log.
+- Errors: a stream or worker error, in the `role="alert"` region. An invalid regex stays with search.
 - Loading: "Loading 41%" every 10%, then "Loaded 5,000,000 lines".
 
 ### 10.4 Search controls
@@ -589,10 +594,11 @@ One polite `role="status"` region, shared and throttled, so it never floods:
 ### 10.5 Vision
 
 - Contrast: log text, ANSI tokens and highlight tones meet 4.5:1 on the log background in both themes (tokens contrast tests). Gutter level bars meet 3:1 as graphics.
+- Row tints (error, warning, active, selected) never stack: selected wins over active, active over the level. Each stays faint enough for every text colour to reach 4.5:1, so the tint supports the bars and icons and does not replace them.
 - Colour is never the only signal: levels are words in the text, the current match has an outline as well as a fill, each problem kind has its own icon shape.
 - **Forced colours** (Windows High Contrast): matches use the system `Mark`/`Highlight` colours, level bars and focus use `CanvasText`/`Highlight`, and ANSI colours give way to system colours.
 - **Text zoom to 200%**: row height is in `rem`, so heights are recomputed when the font size changes (3.3).
-- **Reflow** (1.4.10): below 480 px wide the viewer turns `char` wrap on by default and hides the timestamp column, so nothing scrolls in two directions at 320 px. Users can still turn wrap off.
+- **Reflow** (1.4.10): below 480 px wide the viewer turns `char` wrap on by default and hides the timestamp column, so nothing scrolls in two directions at 320 px. Users can still turn wrap off. The toolbar's view controls wrap onto a second row.
 
 ### 10.6 Motion and pointer
 

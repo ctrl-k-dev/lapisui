@@ -177,6 +177,9 @@ function ProblemsList({ kinds, onPick }: { kinds: readonly LogMarkerKind[]; onPi
                 onClick={() => pick(r.line)}
                 onMouseMove={() => setActiveIndex(item.index)}
               >
+                {item.index === activeIndex && (
+                  <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-ring" />
+                )}
                 <Icon aria-hidden="true" className={cn("size-3.5 shrink-0", KIND_COLOR[r.kind])} />
                 <span className="min-w-0 flex-1 truncate font-mono">{text}</span>
                 <span className="shrink-0 text-muted-foreground tabular-nums">{lineNo}</span>
