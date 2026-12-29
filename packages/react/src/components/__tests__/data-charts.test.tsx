@@ -312,7 +312,107 @@ describe.each(charts)("%s", (name, slot, chart) => {
   });
 });
 
+// `categoryFormat` runs for every row of the table and every tick, so its calls
+// count the work of a redraw, and none means the chart was skipped.
+describe.each(charts)("redraws of %s", (name, _slot, chart) => {
+  const donut = name === "DonutChart";
+  const data = donut ? browsers : rows;
+  const categoryFormat = vi.fn(String);
+  const props = () => ({ title: "Sales", data, categoryFormat, legend: "start" });
+  const redraws = (update: () => void) => {
+    categoryFormat.mockClear();
+    update();
+    return categoryFormat.mock.calls.length > 0;
+  };
+
+  it("skips a render with equal props, also when they are written inline", () => {
+    const inline = () =>
+      chart({
+        ...props(),
+        ...(!donut && { series: ["new", { key: "returning", label: "Back", tone: 3 }] }),
+        valueFormat: { style: "currency", currency: "USD" },
+        locale: ["en-US", "de"],
+        labels: { empty: "Nothing" },
+        style: { maxWidth: 500 },
+      });
+    const { rerender } = render(chart(props()));
+    expect(redraws(() => rerender(chart(props())))).toBe(false);
+    expect(redraws(() => rerender(inline()))).toBe(true);
+    expect(redraws(() => rerender(inline()))).toBe(false);
+  });
+
+  it("redraws for changed options, a new array and a new function", () => {
+    const { container, rerender } = render(chart(props()));
+    const update = (next: object) => redraws(() => rerender(chart({ ...props(), ...next })));
+    expect(update({ valueFormat: { style: "percent" } })).toBe(true);
+    expect(update({ valueFormat: { style: "percent", minimumFractionDigits: 1 } })).toBe(true);
+    expect(update({ style: { maxWidth: 400 } })).toBe(true);
+    expect(container.querySelector("figure")).toHaveStyle({ maxWidth: "400px" });
+    expect(update({ data: [...data] })).toBe(true);
+    // Each function closes over another unit.
+    for (const unit of ["ms", "s"]) {
+      expect(update({ valueFormat: (n: number) => `${n} ${unit}` })).toBe(true);
+      expect(container.querySelector("td")).toHaveTextContent(new RegExp(`^\\d+ ${unit}$`));
+    }
+    const suffix = (text: string) => chart({ ...props(), categoryFormat: (c: string) => c + text });
+    rerender(suffix("?"));
+    rerender(suffix("!"));
+    expect(container.querySelector("tbody th")).toHaveTextContent(/!$/);
+  });
+
+  it("does not redraw for an inline onRetry, but calls the latest one", async () => {
+    const { rerender } = render(chart({ ...props(), onRetry() {} }));
+    expect(redraws(() => rerender(chart({ ...props(), onRetry() {} })))).toBe(false);
+    const rejected = Promise.reject(new Error("500"));
+    const [first, second] = [vi.fn(), vi.fn()];
+    rerender(chart({ ...props(), data: rejected, onRetry: () => first() }));
+    await screen.findByRole("alert");
+    expect(redraws(() => rerender(chart({ ...props(), data: rejected, onRetry: () => second() })))).toBe(false);
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledOnce();
+    rerender(chart({ ...props(), data: rejected }));
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("still draws a promise's answer and a new direction", async () => {
+    const { promise, resolve } = deferred<unknown[]>();
+    const element = (direction: "ltr" | "rtl") => (
+      <DirectionProvider direction={direction}>{chart({ ...props(), data: promise })}</DirectionProvider>
+    );
+    const { container, rerender } = render(element("ltr"));
+    rerender(element("ltr"));
+    await act(async () => resolve(data));
+    expect(screen.getAllByRole("row")).toHaveLength(4);
+    expect(legend(container)!.style.left).not.toBe("");
+    rerender(element("rtl"));
+    expect(legend(container)!.style.left).toBe("");
+    expect(legend(container)!.style.right).not.toBe("");
+  });
+
+  it("moves to a new ref", () => {
+    const [first, second] = [{ current: null }, { current: null }];
+    const { rerender } = render(chart({ ...props(), ref: first }));
+    expect(first.current).toBe(screen.getByRole("figure"));
+    rerender(chart({ ...props(), ref: second }));
+    expect(first.current).toBeNull();
+    expect(second.current).toBe(screen.getByRole("figure"));
+  });
+});
+
 describe("series charts", () => {
+  it.each(charts.slice(0, 3))("%s redraws for a changed label, tone or child", (_name, _slot, chart) => {
+    const { container, rerender } = render(chart({ title: "T", series: [{ key: "new", label: "A", tone: 1 }] }));
+    rerender(chart({ title: "T", series: [{ key: "new", label: "B", tone: 1 }] }));
+    expect(screen.getAllByRole("columnheader")[1]).toHaveTextContent("B");
+    rerender(chart({ title: "T", series: [{ key: "new", label: "B", tone: 2 }] }));
+    expect(css(container)).toContain("--color-s0: var(--chart-2);");
+    for (const goal of ["Goal 1", "Goal 2"]) {
+      rerender(chart({ title: "T", series: ["new"], children: <ReferenceLine y={1500} label={goal} /> }));
+      expect(screen.getByText(goal)).toBeInTheDocument();
+    }
+  });
+
   it("writes the table with formatted values and blank gaps", () => {
     render(
       <BarChart

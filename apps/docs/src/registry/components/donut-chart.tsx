@@ -32,6 +32,7 @@ export const donutChartDoc = defineComponent({
     "Pass `title` and `description`: the title names the chart, and the description states the takeaway. In a Card that already has a title, pass `aria-label` or `aria-labelledby` instead.",
     "Turn on `patterns` when the chart is printed in grayscale or read by people who can't tell the colors apart.",
     "To draw from a request, pass a promise for the rows as `data`. To update the chart, pass a new array. Both work as on `BarChart`. For any other chart, compose `Chart` yourself.",
+    "An inline formatter function redraws the chart on every render of the parent. Keep it stable with `useCallback`, or use React Compiler.",
   ],
   anatomy: [
     { name: "DonutChart", description: "A `<figure>` with the title, description, legend and a hidden data table around a Recharts pie. It is one component: there are no parts to compose." },

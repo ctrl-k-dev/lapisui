@@ -63,6 +63,7 @@ export const barChartDoc = defineComponent({
     "With TanStack Query, pass `data={query.data}`. While it is `undefined` the chart shows its skeleton, and each refetch redraws it. It can't tell the chart about an error, so check `query.isError` yourself.",
     "In a right-to-left page, set `dir=\"rtl\"` and wrap the app in `<DirectionProvider direction=\"rtl\">`, so a legend at `start` is on the right.",
     "For live data, keep the rows in state and pass a new array for each update. The app owns the subscription and how many rows to keep. An array changed in place is not redrawn.",
+    "A chart redraws only when its props change. `series` and other plain options can be written inline. An inline formatter function or child redraws the chart on every render of the parent: keep it stable with `useCallback` or `useMemo`, or use React Compiler.",
     "Pass Recharts elements, such as a `ReferenceLine`, as children. They share the axes but not the rows: position them by category and value. For any other chart, compose `Chart` yourself.",
   ],
   anatomy: [
