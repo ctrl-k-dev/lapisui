@@ -450,6 +450,9 @@ describe("Chart parts", () => {
     rerender(composed({ orientation: "vertical" }, { valueFormatter: (n: number) => `${n} ms` }));
     expect(list().className).toBe("flex flex-col items-start gap-2");
     expect(tooltip()).toHaveTextContent("1240 ms");
+    // Only a bar, line or area chart: its tooltip follows the pointer.
+    fireEvent(container.querySelector(".recharts-surface")!, new Event("pointerover", { bubbles: true }));
+    expect(tooltip()).toHaveStyle({ pointerEvents: "none" });
   });
 });
 
@@ -567,6 +570,44 @@ describe("DonutChart", () => {
     expect(fills()).toEqual(["var(--pattern-s0)", "var(--pattern-s2)"]);
     expect(css(container)).toContain("--color-s2: var(--chart-3);");
     expect(texture()).toBe(before);
+  });
+
+  it("keeps the tooltip while the pointer is on it, and closes it after", () => {
+    const { container } = render(<DonutChart title="T" data={browsers} category="browser" value="visitors" />);
+    const [first, second] = marks(container, ".recharts-pie-sector") as [Element, Element];
+    const tooltip = container.querySelector<HTMLElement>(".recharts-tooltip-wrapper")!;
+    const surface = container.querySelector(".recharts-surface")!;
+    const move = (from: Element, to: Element, pointerType = "mouse") => {
+      fireEvent(to, Object.assign(new Event("pointerover", { bubbles: true }), { pointerType }));
+      fireEvent.mouseOut(from, { relatedTarget: to });
+      fireEvent.mouseOver(to, { relatedTarget: from });
+    };
+    move(surface, first);
+    expect(tooltip).toHaveTextContent("Chrome");
+    expect(tooltip.style.pointerEvents).toBe("auto");
+    move(first, tooltip);
+    expect(tooltip).toHaveTextContent("Chrome");
+    move(tooltip, second);
+    expect(tooltip).toHaveTextContent("Safari");
+    move(second, tooltip);
+    move(tooltip, surface);
+    expect(tooltip).toBeEmptyDOMElement();
+
+    // The slice that Escape uncovers waits for the pointer to come back to it.
+    move(surface, first);
+    move(first, tooltip);
+    fireEvent.keyDown(document, { key: "Escape" });
+    move(tooltip, second);
+    expect(tooltip).not.toBeVisible();
+    move(second, surface);
+    move(surface, second);
+    expect(tooltip).toBeVisible();
+    expect(tooltip).toHaveTextContent("Safari");
+
+    // A finger taps through it.
+    move(second, first, "touch");
+    expect(tooltip).toHaveTextContent("Chrome");
+    expect(tooltip.style.pointerEvents).toBe("none");
   });
 
   it("ignores null and negative values, warns about negatives, and is empty without any slice", () => {

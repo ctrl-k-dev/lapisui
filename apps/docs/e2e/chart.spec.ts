@@ -224,3 +224,80 @@ test.describe("live updates", () => {
     expect(painted.skeleton).toBe(0);
   });
 });
+
+/* ------------------------------------------------------------------ */
+/* Pies                                                                 */
+/* ------------------------------------------------------------------ */
+
+// WCAG 1.4.13: the tooltip stays while the pointer is on it. Needs a real
+// browser, which decides what is under the pointer.
+for (const path of ["chart/pie-donut", "chart/cvd-safe", "donut-chart/default"]) {
+  test(`${path}: the pointer can move onto the tooltip`, async ({ page }) => {
+    await gotoReady(page, `/preview/${path}?theme=light`);
+    const tooltip = page.locator(".recharts-tooltip-wrapper");
+    const slices = page.locator(".recharts-pie-sector");
+    /** The point of a slice that is nearest to its middle. */
+    const middle = (index: number) =>
+      slices.nth(index).evaluate((slice) => {
+        const { left, top, right, bottom } = slice.getBoundingClientRect();
+        const points: { x: number; y: number }[] = [];
+        for (let x = left; x < right; x += 2) {
+          for (let y = top; y < bottom; y += 2) {
+            if (slice.contains(document.elementFromPoint(x, y))) points.push({ x, y });
+          }
+        }
+        const mean = (axis: "x" | "y") => points.reduce((sum, point) => sum + point[axis], 0) / points.length;
+        const [x, y] = [mean("x"), mean("y")];
+        const distance = (point: { x: number; y: number }) => Math.hypot(point.x - x, point.y - y);
+        return points.reduce((best, point) => (distance(point) < distance(best) ? point : best));
+      });
+    const names = await page.locator(".recharts-legend-wrapper").innerText().then((text) => text.match(/[A-Z][a-z]+/g)!);
+    expect(names).toHaveLength(5);
+
+    for (const [index, name] of names.entries()) {
+      await page.mouse.move(2, 2);
+      await expect(tooltip).toBeHidden();
+      const start = await middle(index);
+      await page.mouse.move(start.x, start.y);
+      await expect(tooltip).toContainText(name);
+      // Clicking gives the chart keyboard focus, which must not close it either.
+      if (index % 2) await page.mouse.click(start.x, start.y);
+
+      // Slowly, so that no pixel on the way is skipped, and over the whole tooltip.
+      const box = (await tooltip.boundingBox())!;
+      const corners = [
+        [box.x + 2, box.y + 2],
+        [box.x + box.width - 2, box.y + 2],
+        [box.x + 2, box.y + box.height - 2],
+        [box.x + box.width - 2, box.y + box.height - 2],
+      ] as const;
+      const near = [...corners].sort((a, b) => Math.hypot(a[0] - start.x, a[1] - start.y) - Math.hypot(b[0] - start.x, b[1] - start.y));
+      for (const [x, y] of near) {
+        await page.mouse.move(x, y, { steps: 40 });
+        await expect(tooltip).toBeVisible();
+        await expect(tooltip).toContainText(name);
+      }
+      await page.waitForTimeout(200);
+      await expect(tooltip).toContainText(name);
+
+      // Escape closes it, and the slice that was below it doesn't open its own.
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(100);
+      await expect(tooltip).toBeHidden();
+    }
+
+    // Straight from one slice to the next, and then off the pie.
+    for (const [index, name] of names.entries()) {
+      const { x, y } = await middle(index);
+      await page.mouse.move(2, 2);
+      await page.mouse.move(x, y, { steps: 3 });
+      await expect(tooltip).toContainText(name);
+    }
+    const pie = (await page.locator(".recharts-pie").boundingBox())!;
+    for (let sweep = 0; sweep < 6; sweep++) {
+      await page.mouse.move(pie.x + (sweep % 2 ? 0 : pie.width), pie.y + (pie.height * sweep) / 6, { steps: 5 });
+    }
+    await page.mouse.move(2, 2);
+    await expect(tooltip).toBeHidden();
+  });
+}
