@@ -50,9 +50,9 @@ const latencyConfig = {
 const LATENCY_DASHES = { api: undefined, search: "6 3", checkout: "2 3" } as const
 
 const storageConfig = {
-  images: { label: "Images", color: "var(--chart-1)" },
-  video: { label: "Video", color: "var(--chart-2)" },
-  documents: { label: "Documents", color: "var(--chart-3)" },
+  images: { label: "Images", color: "var(--chart-1)", marker: "circle" },
+  video: { label: "Video", color: "var(--chart-2)", marker: "square" },
+  documents: { label: "Documents", color: "var(--chart-3)", marker: "triangle" },
 } satisfies ChartConfig
 
 const BROWSERS = [
@@ -142,6 +142,70 @@ function ChartFigure({ title, summary, children }: { title: string; summary: str
   )
 }
 
+/** The plotted values as a table for screen readers. The wrapper keeps a wide table from growing the page. */
+function ChartData({ title, rowKey, rowHeader, config, rows }: ChartDataProps) {
+  const series = Object.entries(config)
+  return (
+    <div className="sr-only">
+      <table>
+        <caption>{title}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{rowHeader}</th>
+            {series.map(([key, { label }]) => (
+              <th key={key} scope="col">
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row[rowKey]}>
+              <th scope="row">{row[rowKey]}</th>
+              {series.map(([key]) => (
+                <td key={key}>{row[key]?.toLocaleString("en-US")}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+type ChartDataProps = {
+  title: string
+  /** The column that names each row, and its header. */
+  rowKey: string
+  rowHeader: string
+  config: ChartConfig
+  rows: readonly Record<string, string | number>[]
+}
+
+const TABLE_CODE = ({ title, rowKey, rowHeader, config }: Omit<ChartDataProps, "rows">) =>
+  [
+    `<div className="sr-only">`,
+    `  <table>`,
+    `    <caption>${title}</caption>`,
+    `    <thead>`,
+    `      <tr>`,
+    `        <th scope="col">${rowHeader}</th>`,
+    ...Object.values(config).map(({ label }) => `        <th scope="col">${String(label)}</th>`),
+    `      </tr>`,
+    `    </thead>`,
+    `    <tbody>`,
+    `      {data.map((row) => (`,
+    `        <tr key={row.${rowKey}}>`,
+    `          <th scope="row">{row.${rowKey}}</th>`,
+    ...Object.keys(config).map((key) => `          <td>{row.${key}.toLocaleString()}</td>`),
+    `        </tr>`,
+    `      ))}`,
+    `    </tbody>`,
+    `  </table>`,
+    `</div>`,
+  ].join("\n")
+
 const FIGURE_CODE = (title: string, summary: string, body: string) =>
   [
     `<figure className="flex w-full max-w-xl flex-col gap-3">`,
@@ -220,9 +284,10 @@ export const chartDoc = defineComponent({
     "Pick the form from the data's job: bars for comparing amounts, lines for change over time, stacked areas for a total split into parts, donuts only for part-to-whole with six or fewer slices.",
     "Keep marks thin and chrome quiet: horizontal grid lines only, no dashed rules, bars capped with `maxBarSize`, lines 2px. Label values selectively, never on every point.",
     "Always pair a chart with a text alternative: a caption that states the takeaway, plus the numbers in a Table or list for anyone who cannot read the graphic.",
+    "Name every chart: pass `aria-label`, or `aria-labelledby` with the id of a visible title, to `ChartContainer`.",
   ],
   anatomy: [
-    { name: "ChartContainer", description: "Root `div` with `data-slot=\"chart\"`. Injects config colors as CSS variables and renders a Recharts `ResponsiveContainer`." },
+    { name: "ChartContainer", description: "Root `div` with `data-slot=\"chart\"`. Injects config colors as CSS variables and renders a Recharts `ResponsiveContainer`. Passes `aria-label` and `aria-labelledby` on to the chart surface inside." },
     { name: "ChartConfig", description: "Type for the `config` object: one entry per series key with `label`, and `color` or a per-theme `theme` map." },
     { name: "ChartTooltip / ChartTooltipContent", description: "Recharts `Tooltip` and a styled content component that reads labels and colors from the config." },
     { name: "ChartLegend / ChartLegendContent", description: "Recharts `Legend` and a styled legend that shows a swatch and the config label per series." },
@@ -248,14 +313,14 @@ export const chartDoc = defineComponent({
           description: "Not a prop: gives both `Bar`s the same `stackId`.",
           propType: "—",
         }),
-        control.boolean("patterns", "Patterns", false, {
+        control.boolean("patterns", "Patterns", true, {
           description: "The `patterns` prop of `ChartContainer`. Fills each `Bar` with `chartPattern(key)` so series differ by texture as well as color.",
           propType: "boolean",
         }),
       ],
       render: (p) => (
         <ChartFigure title="Monthly visitors, January to June" summary={VISITORS_SUMMARY}>
-          <ChartContainer config={visitorsConfig} className={CHART_CLASS} patterns={p.patterns}>
+          <ChartContainer config={visitorsConfig} aria-label="Monthly visitors, January to June" className={CHART_CLASS} patterns={p.patterns}>
             <BarChart data={VISITORS} margin={{ left: 0, right: 8 }}>
               {p.showGrid && <CartesianGrid vertical={false} />}
               <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
@@ -284,6 +349,7 @@ export const chartDoc = defineComponent({
               />
             </BarChart>
           </ChartContainer>
+          <ChartData title="Monthly visitors, January to June" rowKey="month" rowHeader="Month" config={visitorsConfig} rows={VISITORS} />
         </ChartFigure>
       ),
       code: (p) => {
@@ -298,7 +364,7 @@ export const chartDoc = defineComponent({
             "Monthly visitors, January to June",
             VISITORS_SUMMARY,
             [
-              `<ChartContainer config={chartConfig} className="${CHART_CLASS}"${p.patterns ? " patterns" : ""}>`,
+              `<ChartContainer config={chartConfig} aria-label="Monthly visitors, January to June" className="${CHART_CLASS}"${p.patterns ? " patterns" : ""}>`,
               `  <BarChart data={data} margin={{ left: 0, right: 8 }}>`,
               p.showGrid ? `    <CartesianGrid vertical={false} />` : null,
               `    <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />`,
@@ -309,6 +375,7 @@ export const chartDoc = defineComponent({
               `    <Bar dataKey="returning" fill=${fill("returning")}${stack} radius={[4, 4, 0, 0]} maxBarSize={24} />`,
               `  </BarChart>`,
               `</ChartContainer>`,
+              TABLE_CODE({ title: "Monthly visitors, January to June", rowKey: "month", rowHeader: "Month", config: visitorsConfig }),
             ]
               .filter((line) => line !== null)
               .join("\n")
@@ -336,7 +403,7 @@ export const chartDoc = defineComponent({
       ],
       render: (p) => (
         <ChartFigure title="p95 latency by service (ms), last 7 days" summary={LATENCY_SUMMARY}>
-          <ChartContainer config={latencyConfig} className={CHART_CLASS}>
+          <ChartContainer config={latencyConfig} aria-label="p95 latency by service (ms), last 7 days" className={CHART_CLASS}>
             <LineChart data={LATENCY} margin={{ left: 0, right: 12, top: 8 }}>
               <CartesianGrid vertical={false} />
               <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={8} />
@@ -361,6 +428,7 @@ export const chartDoc = defineComponent({
               })}
             </LineChart>
           </ChartContainer>
+          <ChartData title="p95 latency by service (ms), last 7 days" rowKey="day" rowHeader="Day" config={latencyConfig} rows={LATENCY} />
         </ChartFigure>
       ),
       code: (p) => {
@@ -375,7 +443,7 @@ export const chartDoc = defineComponent({
             "p95 latency by service (ms), last 7 days",
             LATENCY_SUMMARY,
             [
-              `<ChartContainer config={chartConfig} className="${CHART_CLASS}">`,
+              `<ChartContainer config={chartConfig} aria-label="p95 latency by service (ms), last 7 days" className="${CHART_CLASS}">`,
               `  <LineChart data={data} margin={{ left: 0, right: 12, top: 8 }}>`,
               `    <CartesianGrid vertical={false} />`,
               `    <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={8} />`,
@@ -396,6 +464,7 @@ export const chartDoc = defineComponent({
               `    ))}`,
               `  </LineChart>`,
               `</ChartContainer>`,
+              TABLE_CODE({ title: "p95 latency by service (ms), last 7 days", rowKey: "day", rowHeader: "Day", config: latencyConfig }),
             ].join("\n")
           ),
         ].join("\n")
@@ -411,13 +480,13 @@ export const chartDoc = defineComponent({
           propType: "—",
         }),
         control.boolean("patterns", "Patterns", false, {
-          description: "The `patterns` prop of `ChartContainer`. Fills each `Area` with `chartPattern(key)` at full opacity, so stacked layers differ by texture as well as color.",
+          description: "The `patterns` prop of `ChartContainer`. Fills each `Area` with `chartPattern(key)` at full opacity, so stacked layers differ by texture as well as by the marker on their top edge.",
           propType: "boolean",
         }),
       ],
       render: (p) => (
         <ChartFigure title="Storage used by file type (TB)" summary={STORAGE_SUMMARY}>
-          <ChartContainer config={storageConfig} className={CHART_CLASS} patterns={p.patterns}>
+          <ChartContainer config={storageConfig} aria-label="Storage used by file type (TB)" className={CHART_CLASS} patterns={p.patterns}>
             <AreaChart data={STORAGE} margin={{ left: 0, right: 12, top: 8 }}>
               {p.gradient && !p.patterns && (
                 <defs>
@@ -450,11 +519,14 @@ export const chartDoc = defineComponent({
                   strokeWidth={2}
                   fill={p.patterns ? chartPattern(key) : p.gradient ? `url(#fill-${key})` : `var(--color-${key})`}
                   fillOpacity={p.patterns || p.gradient ? 1 : 0.12}
+                  dot={chartMarkers[storageConfig[key].marker]}
+                  activeDot={chartMarkers[storageConfig[key].marker]}
                   isAnimationActive={false}
                 />
               ))}
             </AreaChart>
           </ChartContainer>
+          <ChartData title="Storage used by file type (TB)" rowKey="quarter" rowHeader="Quarter" config={storageConfig} rows={STORAGE} />
         </ChartFigure>
       ),
       code: (p) => {
@@ -468,7 +540,7 @@ export const chartDoc = defineComponent({
             "Storage used by file type (TB)",
             STORAGE_SUMMARY,
             [
-              `<ChartContainer config={chartConfig} className="${CHART_CLASS}"${p.patterns ? " patterns" : ""}>`,
+              `<ChartContainer config={chartConfig} aria-label="Storage used by file type (TB)" className="${CHART_CLASS}"${p.patterns ? " patterns" : ""}>`,
               `  <AreaChart data={data} margin={{ left: 0, right: 12, top: 8 }}>`,
               ...(gradient
                 ? [
@@ -500,10 +572,13 @@ export const chartDoc = defineComponent({
                 : gradient
                   ? "        fill={`url(#fill-${key})`}"
                   : "        fill={`var(--color-${key})`}\n        fillOpacity={0.12}",
+              "        dot={chartMarkers[chartConfig[key].marker]}",
+              "        activeDot={chartMarkers[chartConfig[key].marker]}",
               `      />`,
               `    ))}`,
               `  </AreaChart>`,
               `</ChartContainer>`,
+              TABLE_CODE({ title: "Storage used by file type (TB)", rowKey: "quarter", rowHeader: "Quarter", config: storageConfig }),
             ].join("\n")
           ),
         ].join("\n")
@@ -528,13 +603,14 @@ export const chartDoc = defineComponent({
       ],
       render: (p) => (
         <ChartFigure title="Visitors by browser, June" summary={BROWSERS_SUMMARY}>
-          <ChartContainer config={browsersConfig} className={PIE_CLASS}>
+          <ChartContainer config={browsersConfig} aria-label="Visitors by browser, June" className={PIE_CLASS}>
             <PieChart>
               <ChartTooltip content={<ChartTooltipContent nameKey="browser" hideLabel />} />
               <Pie
                 data={BROWSERS}
                 dataKey="visitors"
                 nameKey="browser"
+                rootTabIndex={-1}
                 innerRadius={p.innerRadius}
                 outerRadius={90}
                 label={p.labels ? pieLabel(browsersConfig, "browser") : false}
@@ -583,13 +659,14 @@ export const chartDoc = defineComponent({
             "Visitors by browser, June",
             BROWSERS_SUMMARY,
             [
-              `<ChartContainer config={chartConfig} className="${PIE_CLASS}">`,
+              `<ChartContainer config={chartConfig} aria-label="Visitors by browser, June" className="${PIE_CLASS}">`,
               `  <PieChart>`,
               `    <ChartTooltip content={<ChartTooltipContent nameKey="browser" hideLabel />} />`,
               `    <Pie`,
               `      data={data}`,
               `      dataKey="visitors"`,
               `      nameKey="browser"`,
+              `      rootTabIndex={-1}`,
               `      innerRadius={${p.innerRadius}}`,
               `      outerRadius={90}`,
               ...(p.labels ? [`      label={renderLabel}`, `      labelLine={{ className: "stroke-muted-foreground" }}`] : []),
@@ -629,13 +706,14 @@ export const chartDoc = defineComponent({
       controls: [],
       render: () => (
         <ChartFigure title="Support tickets by channel, September" summary={TICKETS_SUMMARY}>
-          <ChartContainer config={ticketsConfig} className={PIE_CLASS} patterns>
+          <ChartContainer config={ticketsConfig} aria-label="Support tickets by channel, September" className={PIE_CLASS} patterns>
             <PieChart>
               <ChartTooltip content={<ChartTooltipContent nameKey="channel" hideLabel />} />
               <Pie
                 data={TICKETS}
                 dataKey="tickets"
                 nameKey="channel"
+                rootTabIndex={-1}
                 innerRadius={50}
                 outerRadius={90}
                 stroke="var(--background)"
@@ -667,13 +745,14 @@ export const chartDoc = defineComponent({
             "Support tickets by channel, September",
             TICKETS_SUMMARY,
             [
-              `<ChartContainer config={chartConfig} className="${PIE_CLASS}" patterns>`,
+              `<ChartContainer config={chartConfig} aria-label="Support tickets by channel, September" className="${PIE_CLASS}" patterns>`,
               `  <PieChart>`,
               `    <ChartTooltip content={<ChartTooltipContent nameKey="channel" hideLabel />} />`,
               `    <Pie`,
               `      data={data}`,
               `      dataKey="tickets"`,
               `      nameKey="channel"`,
+              `      rootTabIndex={-1}`,
               `      innerRadius={50}`,
               `      outerRadius={90}`,
               `      stroke="var(--background)"`,
@@ -700,7 +779,7 @@ export const chartDoc = defineComponent({
       ],
       render: (p) => (
         <ChartFigure title="Repositories by primary language" summary={LANGUAGES_SUMMARY}>
-          <ChartContainer config={languagesConfig} className={CHART_CLASS}>
+          <ChartContainer config={languagesConfig} aria-label="Repositories by primary language" className={CHART_CLASS}>
             <BarChart data={LANGUAGES} layout="vertical" margin={{ left: 0, right: 40 }}>
               <CartesianGrid horizontal={false} />
               <YAxis dataKey="language" type="category" tickLine={false} axisLine={false} width={84} />
@@ -725,7 +804,7 @@ export const chartDoc = defineComponent({
             "Repositories by primary language",
             LANGUAGES_SUMMARY,
             [
-              `<ChartContainer config={chartConfig} className="${CHART_CLASS}">`,
+              `<ChartContainer config={chartConfig} aria-label="Repositories by primary language" className="${CHART_CLASS}">`,
               `  <BarChart data={data} layout="vertical" margin={{ left: 0, right: 40 }}>`,
               `    <CartesianGrid horizontal={false} />`,
               `    <YAxis dataKey="language" type="category" tickLine={false} axisLine={false} width={84} />`,
@@ -747,10 +826,13 @@ export const chartDoc = defineComponent({
   ],
   a11y: {
     keyboard: [
-      { key: "Tab", action: "Moves focus to the chart surface (Recharts' `accessibilityLayer`, on by default in Recharts 3)." },
-      { key: "ArrowLeft / ArrowRight", action: "With the chart focused, moves the tooltip to the previous or next data point." },
+      { key: "Tab", action: "Moves focus to the chart surface (Recharts' `accessibilityLayer`, on by default in Recharts 3), which shows a focus outline." },
+      { key: "ArrowLeft / ArrowRight", action: "With the chart focused, moves the tooltip to the previous or next data point. Recharts does not do this for pie charts, so label their slices directly." },
+      { key: "Escape", action: "Hides the tooltip. Focus stays on the chart." },
     ],
     aria: [
+      "The focusable chart surface has `role=\"application\"` and needs a name. Pass `aria-label` or `aria-labelledby` to `ChartContainer`, which puts it on the surface. If the chart is wrapped in a component of your own, that component must pass the ARIA props on; a name set directly on the Recharts chart wins.",
+      "`Pie` adds a second tab stop that does nothing. Set `rootTabIndex={-1}` on it to remove it.",
       "Wrap each chart in a `<figure>` with a `<figcaption>` that names the chart and states the takeaway in words; the caption becomes the figure's accessible name.",
       "Recharts renders an SVG whose shapes have no roles or names. Screen readers do not read the bars, lines or slices, so the caption and an accompanying data table carry the content.",
       "`accessibilityLayer` (default `true` in the installed Recharts 3) makes the chart surface focusable and lets arrow keys step the tooltip through points. It does not expose the values to assistive technology; don't rely on it as the text alternative.",

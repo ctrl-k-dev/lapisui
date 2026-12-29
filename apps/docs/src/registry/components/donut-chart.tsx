@@ -6,6 +6,7 @@ import {
   LEGEND_OPTIONS,
   LEGEND_TYPE,
   SHARED_ARIA,
+  SHARED_KEYBOARD,
   dataCode,
   legendProp,
   legendValue,
@@ -115,7 +116,7 @@ export const donutChartDoc = defineComponent({
     }),
   ],
   a11y: {
-    keyboard: [{ key: "Tab", action: "Moves to the Retry button when the chart shows an error and you pass `onRetry`. The plot itself is not focusable." }],
+    keyboard: SHARED_KEYBOARD.filter((item) => !item.key.startsWith("Arrow")),
     aria: [
       ...SHARED_ARIA,
       "The table lists every row, including those folded into Other, up to 100 rows.",

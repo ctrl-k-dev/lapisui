@@ -108,6 +108,7 @@ function MotionDemo() {
             variant="outline"
             size="sm"
             aria-label="Duration"
+            className="flex-wrap"
             value={[durationName]}
             onValueChange={(value) => value[0] && setDurationName(value[0] as DurationName)}
           >
@@ -121,6 +122,7 @@ function MotionDemo() {
             variant="outline"
             size="sm"
             aria-label="Easing"
+            className="flex-wrap"
             value={[easingName]}
             onValueChange={(value) => value[0] && setEasingName(value[0] as EasingName)}
           >

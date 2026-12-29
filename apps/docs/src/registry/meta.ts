@@ -950,7 +950,7 @@ export const registryMeta: ComponentMeta[] = [
   {
     "slug": "toast",
     "name": "Toast",
-    "description": "A brief, non-blocking notification that appears in a corner and dismisses itself.",
+    "description": "A brief, non-blocking notification that appears in a corner. Confirmations dismiss themselves; errors and toasts with an action stay until closed.",
     "category": "Feedback",
     "tags": [
       "notification",

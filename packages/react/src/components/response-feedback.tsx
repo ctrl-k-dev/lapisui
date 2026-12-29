@@ -77,6 +77,7 @@ function ResponseFeedback({
   const [sent, setSent] = React.useState(false)
   const [announce, setAnnounce] = React.useState("")
   const id = React.useId()
+  const downRef = React.useRef<HTMLButtonElement>(null)
 
   const setValue = (next: FeedbackValue) => {
     if (valueProp === undefined) setUncontrolled(next)
@@ -96,6 +97,7 @@ function ResponseFeedback({
         <TooltipTrigger
           render={
             <Toggle
+              ref={which === "down" ? downRef : undefined}
               data-slot="response-feedback-toggle"
               data-value={which}
               size="sm"
@@ -129,6 +131,8 @@ function ResponseFeedback({
             onReasonSubmit?.({ value: "down", reason })
             setSent(true)
             setAnnounce(thanksText)
+            // The form is about to unmount, and focus with it.
+            downRef.current?.focus()
           }}
         >
           <p id={`${id}-purpose`} className="text-sm text-muted-foreground">

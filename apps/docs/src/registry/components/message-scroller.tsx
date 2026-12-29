@@ -233,17 +233,17 @@ function QuestionIndex({ questions }) {
     keyboard: [
       { key: "Tab", action: "Focuses the viewport (it has `tabIndex=0`), then the interactive content inside the messages, then the jump button when it is visible." },
       { key: "Arrow keys / Page Up / Page Down / Home / End / Space", action: "Scroll the focused viewport. Any of these keys stops auto-follow, like a wheel or touch scroll." },
-      { key: "Enter / Space", action: "On the jump button: scrolls to the latest message." },
+      { key: "Enter / Space", action: "On the jump button: scrolls to the latest message and moves focus to the viewport." },
     ],
     aria: [
       "`MessageScrollerViewport` is `role=\"region\"` with `aria-label` (default \"Messages\") and is focusable, so keyboard users can scroll it (WCAG 2.1.1).",
       "`MessageScrollerContent` is `role=\"log\"` with `aria-relevant=\"additions\"`, which is implicitly `aria-live=\"polite\"`: whole new messages are announced. Set `aria-live=\"off\"` while a response streams so partial text isn't read, and use `ChatStatus` for \"Assistant is responding\" / \"Response complete\".",
       "`MessageScrollerButton` is named \"Scroll to end\" (visually hidden text). While the latest message is already in view it is `inert` and out of the tab order.",
-      "After the jump button is used it blurs itself; focus returns to the document. Keep a predictable next stop, such as the composer, right after the scroller.",
+      "When the jump button is used from the keyboard, focus moves to the viewport, because the button becomes `inert` once the latest message is in view. A mouse click leaves focus where it was, such as the composer.",
       "Each `MessageScrollerItem` is a plain `<div>` with `data-message-id`; the message inside supplies the speaker text.",
     ],
     notes: [
-      "WCAG 2.4.3 Focus Order: new content never moves focus. Auto-scroll only follows when the user is already at the bottom.",
+      "WCAG 2.4.3 Focus Order: new content never moves focus, and the jump button hands focus to the viewport instead of dropping it. Auto-scroll only follows when the user is already at the bottom.",
       "WCAG 2.2.2 Pause, Stop, Hide: the user can stop the auto-scroll at any time by scrolling, and Stop in the composer halts the stream.",
       "WCAG 1.4.10 Reflow: the viewport scrolls vertically only; long words and code should wrap or scroll inside their own block.",
       "Don't add `aria-atomic=\"true\"` to the log: every change would re-read the whole transcript.",

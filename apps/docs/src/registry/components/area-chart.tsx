@@ -4,6 +4,7 @@ import {
   LEGEND_OPTIONS,
   LEGEND_TYPE,
   SHARED_ARIA,
+  SHARED_KEYBOARD,
   STORAGE,
   dataCode,
   legendProp,
@@ -95,7 +96,7 @@ export const areaChartDoc = defineComponent({
     }),
   ],
   a11y: {
-    keyboard: [{ key: "Tab", action: "Moves to the Retry button when the chart shows an error and you pass `onRetry`. The plot itself is not focusable." }],
+    keyboard: SHARED_KEYBOARD,
     aria: [
       ...SHARED_ARIA,
       "Children such as a `ReferenceLine` are drawn in the SVG and are not in the table. State what they mean in `description`.",

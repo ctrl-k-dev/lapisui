@@ -210,6 +210,8 @@ function DonutPlot({
         data={slices}
         dataKey="value"
         nameKey="id"
+        // Recharts gives a pie a tab stop of its own, which does nothing.
+        rootTabIndex={-1}
         innerRadius={donut ? inner : 0}
         outerRadius={outer}
         label={

@@ -153,7 +153,7 @@ function AlertDialogAction({
   return (
     <Button
       data-slot="alert-dialog-action"
-      className={cn(className)}
+      className={cn("aria-disabled:opacity-60", className)}
       {...props}
     />
   )

@@ -266,8 +266,9 @@ describe.each(charts)("%s", (name, slot, chart) => {
   it("caps the table at 100 rows and says so", () => {
     const many = Array.from({ length: 250 }, (_, i) => ({ month: `m${i}`, browser: `b${i}`, new: i, returning: 1, visitors: i }));
     const { rerender } = render(chart({ title: "T", data: many }));
-    const table = screen.getByRole("table", { name: "T" });
-    expect(within(table).getAllByRole("row")).toHaveLength(101);
+    // Role queries over 1,000 cells take seconds in jsdom.
+    const table = document.querySelector("table")!;
+    expect(table.rows).toHaveLength(101);
     expect(within(table).getByText("First 100 of 250 rows")).toBeInTheDocument();
     expect(table.parentElement).toHaveClass("sr-only");
     rerender(chart({ title: "T", data: many, labels: { truncated: (a: number, b: number) => `${a}/${b}` } }));

@@ -9,6 +9,7 @@ import {
   PROMISES,
   PROMISE_STATES,
   SHARED_ARIA,
+  SHARED_KEYBOARD,
   VISITORS,
   dataCode,
   legendProp,
@@ -188,7 +189,7 @@ export const barChartDoc = defineComponent({
     }),
   ],
   a11y: {
-    keyboard: [{ key: "Tab", action: "Moves to the Retry button when the chart shows an error and you pass `onRetry`. The plot itself is not focusable." }],
+    keyboard: SHARED_KEYBOARD,
     aria: [
       ...SHARED_ARIA,
       "Bars carry no entry animation, so there is nothing to disable for reduced motion.",

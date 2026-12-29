@@ -113,3 +113,9 @@ export const SHARED_ARIA = [
   "While loading, the chart shows a skeleton with `role=\"status\"`. A rejected promise uses `role=\"alert\"`, with a Retry button when you pass `onRetry`. While a new promise is pending, the figure has `aria-busy`.",
   "New rows are not announced and don't move focus. The table always has the rows that are drawn.",
 ]
+
+export const SHARED_KEYBOARD = [
+  { key: "Tab", action: "Moves to the plot, which shows a focus outline, then to the Retry button when there is one." },
+  { key: "ArrowLeft / ArrowRight", action: "With the plot focused, moves the tooltip to the previous or next row." },
+  { key: "Escape", action: "Hides the tooltip. Focus stays on the plot." },
+]

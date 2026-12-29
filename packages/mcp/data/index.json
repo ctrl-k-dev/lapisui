@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-28T23:43:06.390Z",
+ "generatedAt": "2026-12-28T22:10:13.080Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.8.0"
@@ -1762,7 +1762,8 @@
     "Render the trigger with `render={<Button />}` instead of nesting a button inside it.",
     "Use the default action variant for reversible confirmations (\"Publish\") and `variant=\"destructive\"` only when data is lost.",
     "For high-impact deletions, list what will be lost so users can judge the consequence before confirming.",
-    "`AlertDialogAction` doesn't close the dialog by itself. For async work, control `open`, show a Spinner in the action while pending, and close when the request finishes."
+    "`AlertDialogAction` doesn't close the dialog by itself. For async work, control `open`, show a Spinner in the action while pending, and close when the request succeeds. If it fails, clear the pending state so the user can retry or cancel.",
+    "Give an action that is disabled while pending `focusableWhenDisabled`. Without it the browser drops focus from the disabled button, and Tab can reach the page behind the dialog."
    ],
    "anatomy": [
     {
@@ -1814,7 +1815,7 @@
      },
      {
       "key": "Escape",
-      "action": "Closes the dialog, the same as Cancel."
+      "action": "Closes the dialog, the same as Cancel. In the Async action scenario it does nothing while the request runs."
      }
     ],
     "aria": [
@@ -1824,10 +1825,10 @@
      "Content outside the dialog is made inert, so screen readers can't reach it while it is open."
     ],
     "notes": [
-     "WCAG 2.4.3 Focus Order: focus stays inside the dialog and returns to the trigger on close. Don't unmount the trigger as part of the action, or focus has nowhere to go back to.",
+     "WCAG 2.4.3 Focus Order: focus stays inside the dialog and returns to the trigger on close. Set `focusableWhenDisabled` on an action you disable while it runs, so it keeps focus. Don't unmount the trigger as part of the action, or focus has nowhere to go back to.",
      "WCAG 3.3.4 Error Prevention: use an alert dialog to confirm deletions and other irreversible actions, and say what will be lost.",
-     "WCAG 2.1.2 No Keyboard Trap: Escape and Cancel always provide a way out.",
-     "WCAG 4.1.3 Status Messages: while an async action runs, disable both buttons and change the action label (\"Deleting…\"), so the state isn't conveyed by the spinner alone.",
+     "WCAG 2.1.2 No Keyboard Trap: Escape and Cancel provide a way out. If you block them while a request runs, unblock them when it succeeds or fails.",
+     "WCAG 4.1.3 Status Messages: while an async action runs, disable both buttons and change the action label (\"Deleting…\"), so the state isn't conveyed by the spinner alone. Hide the Spinner with `aria-hidden`, or the button is named \"Loading Deleting…\".",
      "Keep the description short. Screen readers announce it along with the title when the dialog opens."
     ]
    },
@@ -1958,7 +1959,7 @@
        "propType": "—"
       }
      ],
-     "code": "import { useState } from \"react\"\nimport { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, Button, Spinner } from \"@ctrl-k/lapis\"\n\nconst [open, setOpen] = useState(false)\nconst [pending, setPending] = useState(false)\n\nasync function handleDelete() {\n  setPending(true)\n  await deleteBranch() // ~1500ms\n  setPending(false)\n  setOpen(false)\n}\n\n<AlertDialog\n  open={open}\n  onOpenChange={(next) => !pending && setOpen(next)}\n>\n  <AlertDialogTrigger render={<Button variant=\"outline\" />}>Delete branch</AlertDialogTrigger>\n  <AlertDialogContent>\n    <AlertDialogHeader>\n      <AlertDialogTitle>Delete the feature/tokens branch?</AlertDialogTitle>\n      <AlertDialogDescription>\n        The branch is deleted on the server. Open pull requests from it will be closed.\n      </AlertDialogDescription>\n    </AlertDialogHeader>\n    <AlertDialogFooter>\n      <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>\n      <AlertDialogAction\n        variant=\"destructive\"\n        disabled={pending}\n        onClick={handleDelete}\n      >\n        {pending && <Spinner data-icon=\"inline-start\" />}\n        {pending ? \"Deleting…\" : \"Delete branch\"}\n      </AlertDialogAction>\n    </AlertDialogFooter>\n  </AlertDialogContent>\n</AlertDialog>"
+     "code": "import { useState } from \"react\"\nimport { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, Button, Spinner } from \"@ctrl-k/lapis\"\n\nconst [open, setOpen] = useState(false)\nconst [pending, setPending] = useState(false)\n\nasync function handleDelete() {\n  setPending(true)\n  try {\n    await deleteBranch() // ~1500ms\n    setOpen(false)\n  } finally {\n    setPending(false)\n  }\n}\n\n<AlertDialog\n  open={open}\n  onOpenChange={(next) => !pending && setOpen(next)}\n>\n  <AlertDialogTrigger render={<Button variant=\"outline\" />}>Delete branch</AlertDialogTrigger>\n  <AlertDialogContent>\n    <AlertDialogHeader>\n      <AlertDialogTitle>Delete the feature/tokens branch?</AlertDialogTitle>\n      <AlertDialogDescription>\n        The branch is deleted on the server. Open pull requests from it will be closed.\n      </AlertDialogDescription>\n    </AlertDialogHeader>\n    <AlertDialogFooter>\n      <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>\n      <AlertDialogAction\n        variant=\"destructive\"\n        disabled={pending}\n        focusableWhenDisabled\n        onClick={handleDelete}\n      >\n        {pending && <Spinner data-icon=\"inline-start\" aria-hidden=\"true\" />}\n        {pending ? \"Deleting…\" : \"Delete branch\"}\n      </AlertDialogAction>\n    </AlertDialogFooter>\n  </AlertDialogContent>\n</AlertDialog>"
     }
    ]
   },
@@ -2006,7 +2007,15 @@
     "keyboard": [
      {
       "key": "Tab",
-      "action": "Moves to the Retry button when the chart shows an error and you pass `onRetry`. The plot itself is not focusable."
+      "action": "Moves to the plot, which shows a focus outline, then to the Retry button when there is one."
+     },
+     {
+      "key": "ArrowLeft / ArrowRight",
+      "action": "With the plot focused, moves the tooltip to the previous or next row."
+     },
+     {
+      "key": "Escape",
+      "action": "Hides the tooltip. Focus stays on the plot."
      }
     ],
     "aria": [
@@ -2139,6 +2148,7 @@
     "Wire `state` to the real upload status rather than adding your own spinner. `uploading` and `processing` shimmer the title automatically.",
     "Write the state in `AttachmentDescription` as well (\"Uploading… 60%\", \"Upload failed. File is over 20 MB.\"). The shimmer and the border colour are visual only.",
     "Name every icon action after its file: \"Remove q3-report.pdf\", \"Download q3-report.pdf\". Several \"Remove\" buttons in a row are indistinguishable to a screen reader.",
+    "When a file is removed, move focus to the next file's Remove button, or the previous one, or the group when none are left.",
     "Lay out several attachments with `AttachmentGroup`, a horizontally scrolling row. Give it `role=\"group\"` and an `aria-label` when it has more than one item.",
     "Use `AttachmentTrigger` to make the whole card open a preview. It covers the card, so give it an `aria-label`; `AttachmentActions` stay clickable above it.",
     "Say before sending where a file goes (\"This file will be sent to the model\"), in an `AiNotice` or the composer hint."
@@ -2198,6 +2208,7 @@
     "notes": [
      "WCAG 1.4.1 Use of Color: the error border and the shimmer support the text, they don't replace it.",
      "WCAG 2.2.2 Pause, Stop, Hide: the title shimmer is static under `prefers-reduced-motion: reduce`.",
+     "WCAG 2.4.3 Focus Order: removing a file unmounts the focused button. Move focus yourself, or it falls back to the top of the page.",
      "WCAG 2.4.6 Headings and Labels / 2.4.9 Link Purpose: unique action names per file (\"Remove dashboard.png\").",
      "WCAG 2.1.1 Keyboard: provide an attach button (`PromptInputAttachButton`) as well as drag and drop.",
      "WCAG 3.3.1 Error Identification: an `error` attachment says what failed and what to do (\"File is over 20 MB\")."
@@ -2293,7 +2304,7 @@
     {
      "id": "group",
      "name": "Group in a composer",
-     "description": "Several files in an `AttachmentGroup`: one done, one uploading, one failed with Retry. Remove buttons are named after their file.",
+     "description": "Several files in an `AttachmentGroup`: one done, one uploading, one failed with Retry. Remove buttons are named after their file, and removing one moves focus to its neighbour.",
      "controls": [
       {
        "name": "groupSize",
@@ -2309,7 +2320,7 @@
        "propType": "\"default\" | \"sm\" | \"xs\""
       }
      ],
-     "code": "import { FileTextIcon, RotateCwIcon, XIcon } from \"lucide-react\"\nimport { Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription, AttachmentGroup, AttachmentMedia, AttachmentTitle } from \"@ctrl-k/lapis\"\n\n<AttachmentGroup role=\"group\" aria-label=\"Attachments\">\n  {files.map((file) => (\n    <Attachment key={file.name} size=\"sm\" state={file.state}>\n      <AttachmentMedia>\n        <FileTextIcon aria-hidden=\"true\" />\n      </AttachmentMedia>\n      <AttachmentContent>\n        <AttachmentTitle>{file.name}</AttachmentTitle>\n        {/* \"Uploading… 40%\", \"Upload failed. Try again.\" */}\n        <AttachmentDescription>{file.detail}</AttachmentDescription>\n      </AttachmentContent>\n      <AttachmentActions>\n        {file.state === \"error\" && (\n          <AttachmentAction aria-label={`Retry ${file.name}`} onClick={() => retry(file)}>\n            <RotateCwIcon />\n          </AttachmentAction>\n        )}\n        <AttachmentAction aria-label={`Remove ${file.name}`} onClick={() => remove(file)}>\n          <XIcon />\n        </AttachmentAction>\n      </AttachmentActions>\n    </Attachment>\n  ))}\n</AttachmentGroup>"
+     "code": "import { useRef } from \"react\"\nimport { FileTextIcon, RotateCwIcon, XIcon } from \"lucide-react\"\nimport { Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription, AttachmentGroup, AttachmentMedia, AttachmentTitle } from \"@ctrl-k/lapis\"\n\nconst groupRef = useRef<HTMLDivElement>(null)\n\nfunction remove(index: number) {\n  // Move focus before the focused button unmounts: next file, previous file, then the group.\n  const buttons = groupRef.current?.querySelectorAll<HTMLElement>(\"[data-remove]\")\n  const target = buttons?.[index + 1] ?? buttons?.[index - 1] ?? groupRef.current\n  target?.focus()\n  setFiles((all) => all.filter((_, i) => i !== index))\n}\n\n<AttachmentGroup ref={groupRef} tabIndex={-1} role=\"group\" aria-label=\"Attachments\">\n  {files.map((file, index) => (\n    <Attachment key={file.name} size=\"sm\" state={file.state}>\n      <AttachmentMedia>\n        <FileTextIcon aria-hidden=\"true\" />\n      </AttachmentMedia>\n      <AttachmentContent>\n        <AttachmentTitle>{file.name}</AttachmentTitle>\n        {/* \"Uploading… 40%\", \"Upload failed. Try again.\" */}\n        <AttachmentDescription>{file.detail}</AttachmentDescription>\n      </AttachmentContent>\n      <AttachmentActions>\n        {file.state === \"error\" && (\n          <AttachmentAction aria-label={`Retry ${file.name}`} onClick={() => retry(file)}>\n            <RotateCwIcon />\n          </AttachmentAction>\n        )}\n        <AttachmentAction data-remove aria-label={`Remove ${file.name}`} onClick={() => remove(index)}>\n          <XIcon />\n        </AttachmentAction>\n      </AttachmentActions>\n    </Attachment>\n  ))}\n</AttachmentGroup>"
     },
     {
      "id": "image",
@@ -2919,7 +2930,15 @@
     "keyboard": [
      {
       "key": "Tab",
-      "action": "Moves to the Retry button when the chart shows an error and you pass `onRetry`. The plot itself is not focusable."
+      "action": "Moves to the plot, which shows a focus outline, then to the Retry button when there is one."
+     },
+     {
+      "key": "ArrowLeft / ArrowRight",
+      "action": "With the plot focused, moves the tooltip to the previous or next row."
+     },
+     {
+      "key": "Escape",
+      "action": "Hides the tooltip. Focus stays on the plot."
      }
     ],
     "aria": [
@@ -4479,12 +4498,13 @@
     "`ChartContainer` needs a height. Set it with `className` (for example `h-64 w-full`); otherwise it falls back to `aspect-video`.",
     "Pick the form from the data's job: bars for comparing amounts, lines for change over time, stacked areas for a total split into parts, donuts only for part-to-whole with six or fewer slices.",
     "Keep marks thin and chrome quiet: horizontal grid lines only, no dashed rules, bars capped with `maxBarSize`, lines 2px. Label values selectively, never on every point.",
-    "Always pair a chart with a text alternative: a caption that states the takeaway, plus the numbers in a Table or list for anyone who cannot read the graphic."
+    "Always pair a chart with a text alternative: a caption that states the takeaway, plus the numbers in a Table or list for anyone who cannot read the graphic.",
+    "Name every chart: pass `aria-label`, or `aria-labelledby` with the id of a visible title, to `ChartContainer`."
    ],
    "anatomy": [
     {
      "name": "ChartContainer",
-     "description": "Root `div` with `data-slot=\"chart\"`. Injects config colors as CSS variables and renders a Recharts `ResponsiveContainer`."
+     "description": "Root `div` with `data-slot=\"chart\"`. Injects config colors as CSS variables and renders a Recharts `ResponsiveContainer`. Passes `aria-label` and `aria-labelledby` on to the chart surface inside."
     },
     {
      "name": "ChartConfig",
@@ -4515,14 +4535,20 @@
     "keyboard": [
      {
       "key": "Tab",
-      "action": "Moves focus to the chart surface (Recharts' `accessibilityLayer`, on by default in Recharts 3)."
+      "action": "Moves focus to the chart surface (Recharts' `accessibilityLayer`, on by default in Recharts 3), which shows a focus outline."
      },
      {
       "key": "ArrowLeft / ArrowRight",
-      "action": "With the chart focused, moves the tooltip to the previous or next data point."
+      "action": "With the chart focused, moves the tooltip to the previous or next data point. Recharts does not do this for pie charts, so label their slices directly."
+     },
+     {
+      "key": "Escape",
+      "action": "Hides the tooltip. Focus stays on the chart."
      }
     ],
     "aria": [
+     "The focusable chart surface has `role=\"application\"` and needs a name. Pass `aria-label` or `aria-labelledby` to `ChartContainer`, which puts it on the surface. If the chart is wrapped in a component of your own, that component must pass the ARIA props on; a name set directly on the Recharts chart wins.",
+     "`Pie` adds a second tab stop that does nothing. Set `rootTabIndex={-1}` on it to remove it.",
      "Wrap each chart in a `<figure>` with a `<figcaption>` that names the chart and states the takeaway in words; the caption becomes the figure's accessible name.",
      "Recharts renders an SVG whose shapes have no roles or names. Screen readers do not read the bars, lines or slices, so the caption and an accompanying data table carry the content.",
      "`accessibilityLayer` (default `true` in the installed Recharts 3) makes the chart surface focusable and lets arrow keys step the tooltip through points. It does not expose the values to assistive technology; don't rely on it as the text alternative."
@@ -4542,7 +4568,7 @@
     {
      "name": "patterns",
      "type": "boolean",
-     "default": "false",
+     "default": "true",
      "description": "The `patterns` prop of `ChartContainer`. Fills each `Bar` with `chartPattern(key)` so series differ by texture as well as color."
     },
     {
@@ -4592,12 +4618,12 @@
        "name": "patterns",
        "label": "Patterns",
        "type": "boolean",
-       "default": false,
+       "default": true,
        "description": "The `patterns` prop of `ChartContainer`. Fills each `Bar` with `chartPattern(key)` so series differ by texture as well as color.",
        "propType": "boolean"
       }
      ],
-     "code": "import { BarChart, ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {month: \"Jan\", new: 1240, returning: 860},\n  {month: \"Feb\", new: 1380, returning: 920},\n  {month: \"Mar\", new: 1610, returning: 1050},\n  {month: \"Apr\", new: 1470, returning: 1180},\n  {month: \"May\", new: 1820, returning: 1290},\n  {month: \"Jun\", new: 2050, returning: 1420},\n]\n\nconst chartConfig = {\n  new: { label: \"New\", color: \"var(--chart-1)\" },\n  returning: { label: \"Returning\", color: \"var(--chart-2)\" },\n} satisfies ChartConfig\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Monthly visitors, January to June</span>\n    <span className=\"text-xs text-muted-foreground\">\n      New visitors rose from 1,240 in January to 2,050 in June; returning visitors grew from 860 to 1,420.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} className=\"h-64 w-full max-w-xl\">\n    <BarChart data={data} margin={{ left: 0, right: 8 }}>\n      <CartesianGrid vertical={false} />\n      <XAxis dataKey=\"month\" tickLine={false} axisLine={false} tickMargin={8} />\n      <YAxis tickLine={false} axisLine={false} width={40} ticks={[0, 500, 1000, 1500, 2000, 2500]} />\n      <ChartTooltip cursor={false} content={<ChartTooltipContent />} />\n      <ChartLegend itemSorter={null} content={<ChartLegendContent />} />\n      <Bar dataKey=\"new\" fill=\"var(--color-new)\" radius={[4, 4, 0, 0]} maxBarSize={24} />\n      <Bar dataKey=\"returning\" fill=\"var(--color-returning)\" radius={[4, 4, 0, 0]} maxBarSize={24} />\n    </BarChart>\n  </ChartContainer>\n</figure>"
+     "code": "import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from \"recharts\"\nimport { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, chartPattern } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {month: \"Jan\", new: 1240, returning: 860},\n  {month: \"Feb\", new: 1380, returning: 920},\n  {month: \"Mar\", new: 1610, returning: 1050},\n  {month: \"Apr\", new: 1470, returning: 1180},\n  {month: \"May\", new: 1820, returning: 1290},\n  {month: \"Jun\", new: 2050, returning: 1420},\n]\n\nconst chartConfig = {\n  new: { label: \"New\", color: \"var(--chart-1)\" },\n  returning: { label: \"Returning\", color: \"var(--chart-2)\" },\n} satisfies ChartConfig\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Monthly visitors, January to June</span>\n    <span className=\"text-xs text-muted-foreground\">\n      New visitors rose from 1,240 in January to 2,050 in June; returning visitors grew from 860 to 1,420.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} aria-label=\"Monthly visitors, January to June\" className=\"h-64 w-full max-w-xl\" patterns>\n    <BarChart data={data} margin={{ left: 0, right: 8 }}>\n      <CartesianGrid vertical={false} />\n      <XAxis dataKey=\"month\" tickLine={false} axisLine={false} tickMargin={8} />\n      <YAxis tickLine={false} axisLine={false} width={40} ticks={[0, 500, 1000, 1500, 2000, 2500]} />\n      <ChartTooltip cursor={false} content={<ChartTooltipContent />} />\n      <ChartLegend itemSorter={null} content={<ChartLegendContent />} />\n      <Bar dataKey=\"new\" fill={chartPattern(\"new\")} radius={[4, 4, 0, 0]} maxBarSize={24} />\n      <Bar dataKey=\"returning\" fill={chartPattern(\"returning\")} radius={[4, 4, 0, 0]} maxBarSize={24} />\n    </BarChart>\n  </ChartContainer>\n  <div className=\"sr-only\">\n    <table>\n      <caption>Monthly visitors, January to June</caption>\n      <thead>\n        <tr>\n          <th scope=\"col\">Month</th>\n          <th scope=\"col\">New</th>\n          <th scope=\"col\">Returning</th>\n        </tr>\n      </thead>\n      <tbody>\n        {data.map((row) => (\n          <tr key={row.month}>\n            <th scope=\"row\">{row.month}</th>\n            <td>{row.new.toLocaleString()}</td>\n            <td>{row.returning.toLocaleString()}</td>\n          </tr>\n        ))}\n      </tbody>\n    </table>\n  </div>\n</figure>"
     },
     {
      "id": "line",
@@ -4634,7 +4660,7 @@
        "propType": "\"monotone\" | \"linear\" | \"step\" | …"
       }
      ],
-     "code": "import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, LineChart, chartMarkers } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {day: \"Mon\", api: 182, search: 240, checkout: 310},\n  {day: \"Tue\", api: 176, search: 228, checkout: 296},\n  {day: \"Wed\", api: 205, search: 262, checkout: 288},\n  {day: \"Thu\", api: 191, search: 251, checkout: 342},\n  {day: \"Fri\", api: 168, search: 219, checkout: 305},\n  {day: \"Sat\", api: 152, search: 197, checkout: 271},\n  {day: \"Sun\", api: 148, search: 190, checkout: 264},\n]\n\nconst chartConfig = {\n  api: { label: \"API\", color: \"var(--chart-1)\", marker: \"circle\" },\n  search: { label: \"Search\", color: \"var(--chart-2)\", marker: \"square\" },\n  checkout: { label: \"Checkout\", color: \"var(--chart-3)\", marker: \"triangle\" },\n} satisfies ChartConfig\n\nconst dashes = { api: undefined, search: \"6 3\", checkout: \"2 3\" }\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">p95 latency by service (ms), last 7 days</span>\n    <span className=\"text-xs text-muted-foreground\">\n      Checkout is the slowest service all week (264 to 342 ms, peaking Thursday). API stays fastest at 148 to 205 ms.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} className=\"h-64 w-full max-w-xl\">\n    <LineChart data={data} margin={{ left: 0, right: 12, top: 8 }}>\n      <CartesianGrid vertical={false} />\n      <XAxis dataKey=\"day\" tickLine={false} axisLine={false} tickMargin={8} />\n      <YAxis tickLine={false} axisLine={false} width={40} />\n      <ChartTooltip content={<ChartTooltipContent indicator=\"line\" />} />\n      <ChartLegend itemSorter={null} content={<ChartLegendContent />} />\n      {([\"api\", \"search\", \"checkout\"] as const).map((key) => (\n        <Line\n          key={key}\n          dataKey={key}\n          type=\"monotone\"\n          stroke={`var(--color-${key})`}\n          strokeWidth={2}\n          strokeDasharray={dashes[key]}\n          dot={chartMarkers[chartConfig[key].marker]}\n          activeDot={chartMarkers[chartConfig[key].marker]}\n        />\n      ))}\n    </LineChart>\n  </ChartContainer>\n</figure>"
+     "code": "import { CartesianGrid, Line, LineChart, XAxis, YAxis } from \"recharts\"\nimport { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, chartMarkers } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {day: \"Mon\", api: 182, search: 240, checkout: 310},\n  {day: \"Tue\", api: 176, search: 228, checkout: 296},\n  {day: \"Wed\", api: 205, search: 262, checkout: 288},\n  {day: \"Thu\", api: 191, search: 251, checkout: 342},\n  {day: \"Fri\", api: 168, search: 219, checkout: 305},\n  {day: \"Sat\", api: 152, search: 197, checkout: 271},\n  {day: \"Sun\", api: 148, search: 190, checkout: 264},\n]\n\nconst chartConfig = {\n  api: { label: \"API\", color: \"var(--chart-1)\", marker: \"circle\" },\n  search: { label: \"Search\", color: \"var(--chart-2)\", marker: \"square\" },\n  checkout: { label: \"Checkout\", color: \"var(--chart-3)\", marker: \"triangle\" },\n} satisfies ChartConfig\n\nconst dashes = { api: undefined, search: \"6 3\", checkout: \"2 3\" }\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">p95 latency by service (ms), last 7 days</span>\n    <span className=\"text-xs text-muted-foreground\">\n      Checkout is the slowest service all week (264 to 342 ms, peaking Thursday). API stays fastest at 148 to 205 ms.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} aria-label=\"p95 latency by service (ms), last 7 days\" className=\"h-64 w-full max-w-xl\">\n    <LineChart data={data} margin={{ left: 0, right: 12, top: 8 }}>\n      <CartesianGrid vertical={false} />\n      <XAxis dataKey=\"day\" tickLine={false} axisLine={false} tickMargin={8} />\n      <YAxis tickLine={false} axisLine={false} width={40} />\n      <ChartTooltip content={<ChartTooltipContent indicator=\"line\" />} />\n      <ChartLegend itemSorter={null} content={<ChartLegendContent />} />\n      {([\"api\", \"search\", \"checkout\"] as const).map((key) => (\n        <Line\n          key={key}\n          dataKey={key}\n          type=\"monotone\"\n          stroke={`var(--color-${key})`}\n          strokeWidth={2}\n          strokeDasharray={dashes[key]}\n          dot={chartMarkers[chartConfig[key].marker]}\n          activeDot={chartMarkers[chartConfig[key].marker]}\n        />\n      ))}\n    </LineChart>\n  </ChartContainer>\n  <div className=\"sr-only\">\n    <table>\n      <caption>p95 latency by service (ms), last 7 days</caption>\n      <thead>\n        <tr>\n          <th scope=\"col\">Day</th>\n          <th scope=\"col\">API</th>\n          <th scope=\"col\">Search</th>\n          <th scope=\"col\">Checkout</th>\n        </tr>\n      </thead>\n      <tbody>\n        {data.map((row) => (\n          <tr key={row.day}>\n            <th scope=\"row\">{row.day}</th>\n            <td>{row.api.toLocaleString()}</td>\n            <td>{row.search.toLocaleString()}</td>\n            <td>{row.checkout.toLocaleString()}</td>\n          </tr>\n        ))}\n      </tbody>\n    </table>\n  </div>\n</figure>"
     },
     {
      "id": "area",
@@ -4654,11 +4680,11 @@
        "label": "Patterns",
        "type": "boolean",
        "default": false,
-       "description": "The `patterns` prop of `ChartContainer`. Fills each `Area` with `chartPattern(key)` at full opacity, so stacked layers differ by texture as well as color.",
+       "description": "The `patterns` prop of `ChartContainer`. Fills each `Area` with `chartPattern(key)` at full opacity, so stacked layers differ by texture as well as by the marker on their top edge.",
        "propType": "boolean"
       }
      ],
-     "code": "import { AreaChart, ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {quarter: \"Q1 2025\", images: 4.2, video: 6.1, documents: 1.8},\n  {quarter: \"Q2 2025\", images: 4.8, video: 7, documents: 2},\n  {quarter: \"Q3 2025\", images: 5.5, video: 8.4, documents: 2.1},\n  {quarter: \"Q4 2025\", images: 6.1, video: 9.2, documents: 2.4},\n  {quarter: \"Q1 2026\", images: 6.9, video: 10.5, documents: 2.6},\n  {quarter: \"Q2 2026\", images: 7.4, video: 11.8, documents: 2.9},\n]\n\nconst chartConfig = {\n  images: { label: \"Images\", color: \"var(--chart-1)\" },\n  video: { label: \"Video\", color: \"var(--chart-2)\" },\n  documents: { label: \"Documents\", color: \"var(--chart-3)\" },\n} satisfies ChartConfig\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Storage used by file type (TB)</span>\n    <span className=\"text-xs text-muted-foreground\">\n      Total storage grew from 12.1 TB in Q1 2025 to 22.1 TB in Q2 2026. Video is the largest and fastest-growing share.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} className=\"h-64 w-full max-w-xl\">\n    <AreaChart data={data} margin={{ left: 0, right: 12, top: 8 }}>\n      <defs>\n        {Object.keys(chartConfig).map((key) => (\n          <linearGradient key={key} id={`fill-${key}`} x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n            <stop offset=\"5%\" stopColor={`var(--color-${key})`} stopOpacity={0.4} />\n            <stop offset=\"95%\" stopColor={`var(--color-${key})`} stopOpacity={0.05} />\n          </linearGradient>\n        ))}\n      </defs>\n      <CartesianGrid vertical={false} />\n      <XAxis dataKey=\"quarter\" tickLine={false} axisLine={false} tickMargin={8} />\n      <YAxis tickLine={false} axisLine={false} width={32} />\n      <ChartTooltip content={<ChartTooltipContent indicator=\"line\" />} />\n      <ChartLegend itemSorter={null} content={<ChartLegendContent />} />\n      {([\"documents\", \"images\", \"video\"] as const).map((key) => (\n        <Area\n          key={key}\n          dataKey={key}\n          type=\"monotone\"\n          stackId=\"storage\"\n          stroke={`var(--color-${key})`}\n          strokeWidth={2}\n          fill={`url(#fill-${key})`}\n        />\n      ))}\n    </AreaChart>\n  </ChartContainer>\n</figure>"
+     "code": "import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from \"recharts\"\nimport { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, chartMarkers } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {quarter: \"Q1 2025\", images: 4.2, video: 6.1, documents: 1.8},\n  {quarter: \"Q2 2025\", images: 4.8, video: 7, documents: 2},\n  {quarter: \"Q3 2025\", images: 5.5, video: 8.4, documents: 2.1},\n  {quarter: \"Q4 2025\", images: 6.1, video: 9.2, documents: 2.4},\n  {quarter: \"Q1 2026\", images: 6.9, video: 10.5, documents: 2.6},\n  {quarter: \"Q2 2026\", images: 7.4, video: 11.8, documents: 2.9},\n]\n\nconst chartConfig = {\n  images: { label: \"Images\", color: \"var(--chart-1)\", marker: \"circle\" },\n  video: { label: \"Video\", color: \"var(--chart-2)\", marker: \"square\" },\n  documents: { label: \"Documents\", color: \"var(--chart-3)\", marker: \"triangle\" },\n} satisfies ChartConfig\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Storage used by file type (TB)</span>\n    <span className=\"text-xs text-muted-foreground\">\n      Total storage grew from 12.1 TB in Q1 2025 to 22.1 TB in Q2 2026. Video is the largest and fastest-growing share.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} aria-label=\"Storage used by file type (TB)\" className=\"h-64 w-full max-w-xl\">\n    <AreaChart data={data} margin={{ left: 0, right: 12, top: 8 }}>\n      <defs>\n        {Object.keys(chartConfig).map((key) => (\n          <linearGradient key={key} id={`fill-${key}`} x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n            <stop offset=\"5%\" stopColor={`var(--color-${key})`} stopOpacity={0.4} />\n            <stop offset=\"95%\" stopColor={`var(--color-${key})`} stopOpacity={0.05} />\n          </linearGradient>\n        ))}\n      </defs>\n      <CartesianGrid vertical={false} />\n      <XAxis dataKey=\"quarter\" tickLine={false} axisLine={false} tickMargin={8} />\n      <YAxis tickLine={false} axisLine={false} width={32} />\n      <ChartTooltip content={<ChartTooltipContent indicator=\"line\" />} />\n      <ChartLegend itemSorter={null} content={<ChartLegendContent />} />\n      {([\"documents\", \"images\", \"video\"] as const).map((key) => (\n        <Area\n          key={key}\n          dataKey={key}\n          type=\"monotone\"\n          stackId=\"storage\"\n          stroke={`var(--color-${key})`}\n          strokeWidth={2}\n          fill={`url(#fill-${key})`}\n          dot={chartMarkers[chartConfig[key].marker]}\n          activeDot={chartMarkers[chartConfig[key].marker]}\n        />\n      ))}\n    </AreaChart>\n  </ChartContainer>\n  <div className=\"sr-only\">\n    <table>\n      <caption>Storage used by file type (TB)</caption>\n      <thead>\n        <tr>\n          <th scope=\"col\">Quarter</th>\n          <th scope=\"col\">Images</th>\n          <th scope=\"col\">Video</th>\n          <th scope=\"col\">Documents</th>\n        </tr>\n      </thead>\n      <tbody>\n        {data.map((row) => (\n          <tr key={row.quarter}>\n            <th scope=\"row\">{row.quarter}</th>\n            <td>{row.images.toLocaleString()}</td>\n            <td>{row.video.toLocaleString()}</td>\n            <td>{row.documents.toLocaleString()}</td>\n          </tr>\n        ))}\n      </tbody>\n    </table>\n  </div>\n</figure>"
     },
     {
      "id": "pie-donut",
@@ -4682,14 +4708,14 @@
        "propType": "—"
       }
      ],
-     "code": "import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, Label } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {browser: \"chrome\", visitors: 4620, fill: \"var(--color-chrome)\"},\n  {browser: \"safari\", visitors: 2310, fill: \"var(--color-safari)\"},\n  {browser: \"firefox\", visitors: 1180, fill: \"var(--color-firefox)\"},\n  {browser: \"edge\", visitors: 940, fill: \"var(--color-edge)\"},\n  {browser: \"other\", visitors: 450, fill: \"var(--color-other)\"},\n]\nconst total = data.reduce((sum, row) => sum + row.visitors, 0)\n\nconst renderLabel = ({ x, y, textAnchor, value, payload }: PieLabelRenderProps) => (\n  <text x={x} y={y} textAnchor={textAnchor} dominantBaseline=\"central\" className=\"fill-foreground text-xs\">\n    <tspan className=\"fill-muted-foreground\">{chartConfig[payload.browser].label}</tspan>\n    <tspan dx={4} className=\"font-medium tabular-nums\">{value.toLocaleString()}</tspan>\n  </text>\n)\n\nconst chartConfig = {\n  visitors: { label: \"Visitors\" },\n  chrome: { label: \"Chrome\", color: \"var(--chart-1)\" },\n  safari: { label: \"Safari\", color: \"var(--chart-2)\" },\n  firefox: { label: \"Firefox\", color: \"var(--chart-3)\" },\n  edge: { label: \"Edge\", color: \"var(--chart-4)\" },\n  other: { label: \"Other\", color: \"var(--chart-5)\" },\n} satisfies ChartConfig\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Visitors by browser, June</span>\n    <span className=\"text-xs text-muted-foreground\">\n      Chrome accounts for half of 9,500 visitors (4,620). Safari has 2,310, Firefox 1,180, Edge 940 and other browsers 450.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} className=\"h-80 w-full max-w-xl\">\n    <PieChart>\n      <ChartTooltip content={<ChartTooltipContent nameKey=\"browser\" hideLabel />} />\n      <Pie\n        data={data}\n        dataKey=\"visitors\"\n        nameKey=\"browser\"\n        innerRadius={55}\n        outerRadius={90}\n        label={renderLabel}\n        labelLine={{ className: \"stroke-muted-foreground\" }}\n        stroke=\"var(--background)\"\n        strokeWidth={2}\n      >\n        <Label\n          content={({ viewBox }) =>\n            viewBox && \"cx\" in viewBox ? (\n              <text x={viewBox.cx} y={viewBox.cy} textAnchor=\"middle\" dominantBaseline=\"middle\">\n                <tspan x={viewBox.cx} dy=\"-0.4em\" className=\"fill-foreground text-xl font-semibold\">\n                  {total.toLocaleString()}\n                </tspan>\n                <tspan x={viewBox.cx} dy=\"1.6em\" className=\"fill-muted-foreground text-xs\">\n                  Visitors\n                </tspan>\n              </text>\n            ) : null\n          }\n        />\n      </Pie>\n      <ChartLegend itemSorter={null} content={<ChartLegendContent nameKey=\"browser\" />} />\n    </PieChart>\n  </ChartContainer>\n</figure>"
+     "code": "import { Label, Pie, PieChart, type PieLabelRenderProps } from \"recharts\"\nimport { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {browser: \"chrome\", visitors: 4620, fill: \"var(--color-chrome)\"},\n  {browser: \"safari\", visitors: 2310, fill: \"var(--color-safari)\"},\n  {browser: \"firefox\", visitors: 1180, fill: \"var(--color-firefox)\"},\n  {browser: \"edge\", visitors: 940, fill: \"var(--color-edge)\"},\n  {browser: \"other\", visitors: 450, fill: \"var(--color-other)\"},\n]\nconst total = data.reduce((sum, row) => sum + row.visitors, 0)\n\nconst renderLabel = ({ x, y, textAnchor, value, payload }: PieLabelRenderProps) => (\n  <text x={x} y={y} textAnchor={textAnchor} dominantBaseline=\"central\" className=\"fill-foreground text-xs\">\n    <tspan className=\"fill-muted-foreground\">{chartConfig[payload.browser].label}</tspan>\n    <tspan dx={4} className=\"font-medium tabular-nums\">{value.toLocaleString()}</tspan>\n  </text>\n)\n\nconst chartConfig = {\n  visitors: { label: \"Visitors\" },\n  chrome: { label: \"Chrome\", color: \"var(--chart-1)\" },\n  safari: { label: \"Safari\", color: \"var(--chart-2)\" },\n  firefox: { label: \"Firefox\", color: \"var(--chart-3)\" },\n  edge: { label: \"Edge\", color: \"var(--chart-4)\" },\n  other: { label: \"Other\", color: \"var(--chart-5)\" },\n} satisfies ChartConfig\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Visitors by browser, June</span>\n    <span className=\"text-xs text-muted-foreground\">\n      Chrome accounts for half of 9,500 visitors (4,620). Safari has 2,310, Firefox 1,180, Edge 940 and other browsers 450.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} aria-label=\"Visitors by browser, June\" className=\"h-80 w-full max-w-xl\">\n    <PieChart>\n      <ChartTooltip content={<ChartTooltipContent nameKey=\"browser\" hideLabel />} />\n      <Pie\n        data={data}\n        dataKey=\"visitors\"\n        nameKey=\"browser\"\n        rootTabIndex={-1}\n        innerRadius={55}\n        outerRadius={90}\n        label={renderLabel}\n        labelLine={{ className: \"stroke-muted-foreground\" }}\n        stroke=\"var(--background)\"\n        strokeWidth={2}\n      >\n        <Label\n          content={({ viewBox }) =>\n            viewBox && \"cx\" in viewBox ? (\n              <text x={viewBox.cx} y={viewBox.cy} textAnchor=\"middle\" dominantBaseline=\"middle\">\n                <tspan x={viewBox.cx} dy=\"-0.4em\" className=\"fill-foreground text-xl font-semibold\">\n                  {total.toLocaleString()}\n                </tspan>\n                <tspan x={viewBox.cx} dy=\"1.6em\" className=\"fill-muted-foreground text-xs\">\n                  Visitors\n                </tspan>\n              </text>\n            ) : null\n          }\n        />\n      </Pie>\n      <ChartLegend itemSorter={null} content={<ChartLegendContent nameKey=\"browser\" />} />\n    </PieChart>\n  </ChartContainer>\n</figure>"
     },
     {
      "id": "cvd-safe",
      "name": "Color-vision safe",
      "description": "All five chart colors with patterns, direct labels and a legend, so no series depends on color alone.",
      "controls": [],
-     "code": "import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, chartPattern } from \"@ctrl-k/lapis\"\n\nconst data = [\n  { channel: \"email\", tickets: 1840, fill: chartPattern(\"email\") },\n  { channel: \"chat\", tickets: 1320, fill: chartPattern(\"chat\") },\n  { channel: \"phone\", tickets: 760, fill: chartPattern(\"phone\") },\n  { channel: \"forum\", tickets: 540, fill: chartPattern(\"forum\") },\n  { channel: \"social\", tickets: 310, fill: chartPattern(\"social\") },\n]\n\nconst chartConfig = {\n  tickets: { label: \"Tickets\" },\n  email: { label: \"Email\", color: \"var(--chart-1)\" },\n  chat: { label: \"Chat\", color: \"var(--chart-2)\" },\n  phone: { label: \"Phone\", color: \"var(--chart-3)\" },\n  forum: { label: \"Forum\", color: \"var(--chart-4)\" },\n  social: { label: \"Social\", color: \"var(--chart-5)\" },\n} satisfies ChartConfig\n\nconst renderLabel = ({ x, y, textAnchor, value, payload }: PieLabelRenderProps) => (\n  <text x={x} y={y} textAnchor={textAnchor} dominantBaseline=\"central\" className=\"fill-foreground text-xs\">\n    <tspan className=\"fill-muted-foreground\">{chartConfig[payload.channel].label}</tspan>\n    <tspan dx={4} className=\"font-medium tabular-nums\">{value.toLocaleString()}</tspan>\n  </text>\n)\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Support tickets by channel, September</span>\n    <span className=\"text-xs text-muted-foreground\">\n      Email brings in 1,840 of 4,770 support tickets, then chat 1,320, phone 760, forum 540 and social 310.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} className=\"h-80 w-full max-w-xl\" patterns>\n    <PieChart>\n      <ChartTooltip content={<ChartTooltipContent nameKey=\"channel\" hideLabel />} />\n      <Pie\n        data={data}\n        dataKey=\"tickets\"\n        nameKey=\"channel\"\n        innerRadius={50}\n        outerRadius={90}\n        stroke=\"var(--background)\"\n        strokeWidth={2}\n        label={renderLabel}\n        labelLine={{ className: \"stroke-muted-foreground\" }}\n      />\n      <ChartLegend itemSorter={null} content={<ChartLegendContent nameKey=\"channel\" />} />\n    </PieChart>\n  </ChartContainer>\n</figure>"
+     "code": "import { Pie, PieChart, type PieLabelRenderProps } from \"recharts\"\nimport { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, chartPattern } from \"@ctrl-k/lapis\"\n\nconst data = [\n  { channel: \"email\", tickets: 1840, fill: chartPattern(\"email\") },\n  { channel: \"chat\", tickets: 1320, fill: chartPattern(\"chat\") },\n  { channel: \"phone\", tickets: 760, fill: chartPattern(\"phone\") },\n  { channel: \"forum\", tickets: 540, fill: chartPattern(\"forum\") },\n  { channel: \"social\", tickets: 310, fill: chartPattern(\"social\") },\n]\n\nconst chartConfig = {\n  tickets: { label: \"Tickets\" },\n  email: { label: \"Email\", color: \"var(--chart-1)\" },\n  chat: { label: \"Chat\", color: \"var(--chart-2)\" },\n  phone: { label: \"Phone\", color: \"var(--chart-3)\" },\n  forum: { label: \"Forum\", color: \"var(--chart-4)\" },\n  social: { label: \"Social\", color: \"var(--chart-5)\" },\n} satisfies ChartConfig\n\nconst renderLabel = ({ x, y, textAnchor, value, payload }: PieLabelRenderProps) => (\n  <text x={x} y={y} textAnchor={textAnchor} dominantBaseline=\"central\" className=\"fill-foreground text-xs\">\n    <tspan className=\"fill-muted-foreground\">{chartConfig[payload.channel].label}</tspan>\n    <tspan dx={4} className=\"font-medium tabular-nums\">{value.toLocaleString()}</tspan>\n  </text>\n)\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Support tickets by channel, September</span>\n    <span className=\"text-xs text-muted-foreground\">\n      Email brings in 1,840 of 4,770 support tickets, then chat 1,320, phone 760, forum 540 and social 310.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} aria-label=\"Support tickets by channel, September\" className=\"h-80 w-full max-w-xl\" patterns>\n    <PieChart>\n      <ChartTooltip content={<ChartTooltipContent nameKey=\"channel\" hideLabel />} />\n      <Pie\n        data={data}\n        dataKey=\"tickets\"\n        nameKey=\"channel\"\n        rootTabIndex={-1}\n        innerRadius={50}\n        outerRadius={90}\n        stroke=\"var(--background)\"\n        strokeWidth={2}\n        label={renderLabel}\n        labelLine={{ className: \"stroke-muted-foreground\" }}\n      />\n      <ChartLegend itemSorter={null} content={<ChartLegendContent nameKey=\"channel\" />} />\n    </PieChart>\n  </ChartContainer>\n</figure>"
     },
     {
      "id": "horizontal-bar",
@@ -4705,7 +4731,7 @@
        "propType": "—"
       }
      ],
-     "code": "import { BarChart, ChartContainer, ChartTooltip, ChartTooltipContent } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {language: \"TypeScript\", repos: 412},\n  {language: \"Python\", repos: 318},\n  {language: \"Go\", repos: 196},\n  {language: \"Rust\", repos: 141},\n  {language: \"Java\", repos: 87},\n  {language: \"Ruby\", repos: 42},\n]\n\nconst chartConfig = {\n  repos: { label: \"Repositories\", color: \"var(--chart-1)\" },\n} satisfies ChartConfig\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Repositories by primary language</span>\n    <span className=\"text-xs text-muted-foreground\">\n      TypeScript leads with 412 repositories, then Python 318, Go 196, Rust 141, Java 87 and Ruby 42.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} className=\"h-64 w-full max-w-xl\">\n    <BarChart data={data} layout=\"vertical\" margin={{ left: 0, right: 40 }}>\n      <CartesianGrid horizontal={false} />\n      <YAxis dataKey=\"language\" type=\"category\" tickLine={false} axisLine={false} width={84} />\n      <XAxis type=\"number\" dataKey=\"repos\" tickLine={false} axisLine={false} />\n      <ChartTooltip cursor={false} content={<ChartTooltipContent />} />\n      <Bar dataKey=\"repos\" fill=\"var(--color-repos)\" radius={[0, 4, 4, 0]} maxBarSize={24}>\n        <LabelList dataKey=\"repos\" position=\"right\" offset={8} className=\"fill-foreground\" fontSize={12} />\n      </Bar>\n    </BarChart>\n  </ChartContainer>\n</figure>"
+     "code": "import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from \"recharts\"\nimport { ChartContainer, ChartTooltip, ChartTooltipContent } from \"@ctrl-k/lapis\"\n\nconst data = [\n  {language: \"TypeScript\", repos: 412},\n  {language: \"Python\", repos: 318},\n  {language: \"Go\", repos: 196},\n  {language: \"Rust\", repos: 141},\n  {language: \"Java\", repos: 87},\n  {language: \"Ruby\", repos: 42},\n]\n\nconst chartConfig = {\n  repos: { label: \"Repositories\", color: \"var(--chart-1)\" },\n} satisfies ChartConfig\n\n<figure className=\"flex w-full max-w-xl flex-col gap-3\">\n  <figcaption className=\"flex flex-col gap-1\">\n    <span className=\"text-sm font-medium\">Repositories by primary language</span>\n    <span className=\"text-xs text-muted-foreground\">\n      TypeScript leads with 412 repositories, then Python 318, Go 196, Rust 141, Java 87 and Ruby 42.\n    </span>\n  </figcaption>\n  <ChartContainer config={chartConfig} aria-label=\"Repositories by primary language\" className=\"h-64 w-full max-w-xl\">\n    <BarChart data={data} layout=\"vertical\" margin={{ left: 0, right: 40 }}>\n      <CartesianGrid horizontal={false} />\n      <YAxis dataKey=\"language\" type=\"category\" tickLine={false} axisLine={false} width={84} />\n      <XAxis type=\"number\" dataKey=\"repos\" tickLine={false} axisLine={false} />\n      <ChartTooltip cursor={false} content={<ChartTooltipContent />} />\n      <Bar dataKey=\"repos\" fill=\"var(--color-repos)\" radius={[0, 4, 4, 0]} maxBarSize={24}>\n        <LabelList dataKey=\"repos\" position=\"right\" offset={8} className=\"fill-foreground\" fontSize={12} />\n      </Bar>\n    </BarChart>\n  </ChartContainer>\n</figure>"
     }
    ]
   },
@@ -6606,7 +6632,11 @@
     "keyboard": [
      {
       "key": "Tab",
-      "action": "Moves to the Retry button when the chart shows an error and you pass `onRetry`. The plot itself is not focusable."
+      "action": "Moves to the plot, which shows a focus outline, then to the Retry button when there is one."
+     },
+     {
+      "key": "Escape",
+      "action": "Hides the tooltip. Focus stays on the plot."
      }
     ],
     "aria": [
@@ -8649,7 +8679,15 @@
     "keyboard": [
      {
       "key": "Tab",
-      "action": "Moves to the Retry button when the chart shows an error and you pass `onRetry`. The plot itself is not focusable."
+      "action": "Moves to the plot, which shows a focus outline, then to the Retry button when there is one."
+     },
+     {
+      "key": "ArrowLeft / ArrowRight",
+      "action": "With the plot focused, moves the tooltip to the previous or next row."
+     },
+     {
+      "key": "Escape",
+      "action": "Hides the tooltip. Focus stays on the plot."
      }
     ],
     "aria": [
@@ -8745,7 +8783,7 @@
        "propType": "—"
       }
      ],
-     "code": "import { Alert, LineChart } from \"@ctrl-k/lapis\"\n\nconst latency = [\n  {day: \"Mon\", api: 182, search: 240, checkout: 310},\n  {day: \"Tue\", api: 176, search: 228, checkout: 296},\n  {day: \"Wed\", api: 205, search: 262, checkout: 288},\n  {day: \"Thu\", api: 191, search: 251, checkout: 342},\n  {day: \"Fri\", api: 168, search: 219, checkout: 305},\n  {day: \"Sat\", api: 152, search: 197, checkout: 271},\n  {day: \"Sun\", api: 148, search: 190, checkout: 264},\n]\n\n<LineChart\n  title=\"p95 latency by service\"\n  description=\"The gray line marks the alert threshold.\"\n  data={latency}\n  category=\"day\"\n  series={[{ key: \"api\", label: \"API\" }, \"search\", \"checkout\"]}\n  valueFormat={{ style: \"unit\", unit: \"millisecond\" }}\n>\n  <ReferenceLine\n    y={350}\n    stroke=\"var(--muted-foreground)\"\n    strokeWidth={1.5}\n    label={{ value: \"Alert at 350 ms\", position: \"insideTopRight\", fill: \"var(--muted-foreground)\", fontSize: 12 }}\n  />\n</LineChart>"
+     "code": "import { ReferenceLine } from \"recharts\"\nimport { Alert, LineChart } from \"@ctrl-k/lapis\"\n\nconst latency = [\n  {day: \"Mon\", api: 182, search: 240, checkout: 310},\n  {day: \"Tue\", api: 176, search: 228, checkout: 296},\n  {day: \"Wed\", api: 205, search: 262, checkout: 288},\n  {day: \"Thu\", api: 191, search: 251, checkout: 342},\n  {day: \"Fri\", api: 168, search: 219, checkout: 305},\n  {day: \"Sat\", api: 152, search: 197, checkout: 271},\n  {day: \"Sun\", api: 148, search: 190, checkout: 264},\n]\n\n<LineChart\n  title=\"p95 latency by service\"\n  description=\"The gray line marks the alert threshold.\"\n  data={latency}\n  category=\"day\"\n  series={[{ key: \"api\", label: \"API\" }, \"search\", \"checkout\"]}\n  valueFormat={{ style: \"unit\", unit: \"millisecond\" }}\n>\n  <ReferenceLine\n    y={350}\n    stroke=\"var(--muted-foreground)\"\n    strokeWidth={1.5}\n    label={{ value: \"Alert at 350 ms\", position: \"insideTopRight\", fill: \"var(--muted-foreground)\", fontSize: 12 }}\n  />\n</LineChart>"
     }
    ]
   },
@@ -8941,14 +8979,16 @@
      "The log is one `role=\"grid\"` with an accessible name (`label`), `aria-rowcount` set to the number of lines in the view, and one tab stop. Each rendered row is `role=\"row\"` with `aria-rowindex` and a `gridcell`, so a screen reader says \"line 48,213 of 5,000,000\" although only about a hundred rows are in the DOM.",
      "The active line is tracked with `aria-activedescendant` on the grid, so focus never sits on a row that gets virtualized away. A row reads as \"Line 1919, error, build failed\", then its time and message: the line number, the level, and the problem kind when it says more than the level. Problems list options read \"Build failed, line 1,919: <text>\".",
      "One polite `role=\"status\"` region announces search results (\"4,381 matches\", \"No matches\"), jumps between problems (\"Error 3 of 12, line 48,213\") and loading progress. Streamed lines are not announced one by one; while follow is paused it says \"1,204 new lines\" at most every five seconds.",
+     "The same region says what a level filter, \"Show only matching lines\" or a context change leaves (\"1,204 lines shown\", \"No lines match the filter\"; translate it with `filterStatusLabel`) and when follow pauses or resumes on a live log. A stream error goes to a separate `role=\"alert\"`, so it is read at once.",
      "The search input is named \"Search log\" and linked to its count with `aria-describedby`. An invalid regex sets `aria-invalid` and links the error text. Match case, whole word, regex and filter are buttons with `aria-pressed`. The current match has `aria-current=\"true\"`.",
-     "With `columns`, the grid keeps `role=\"grid\"`: the header row has `columnheader` cells and each row has one `gridcell` per column.",
+     "With `columns`, the grid keeps `role=\"grid\"`: the header row has `columnheader` cells and each row has one `gridcell` per column. The left and right arrows move between cells and scroll the active one into view.",
+     "`lineActions` buttons sit in a `gridcell` of a row with the active line's `aria-rowindex`. If that line scrolls away or is filtered out while a button has focus, focus returns to the log.",
      "The overview ruler is `aria-hidden`. The problems list is a real `listbox`, and every pointer action has a key."
     ],
     "notes": [
      "WCAG 2.1.1 Keyboard and 2.1.4 Character Key Shortcuts: single-letter keys (`j`, `k`, `n`, `]`, `f`, `z`, …) only work while the log itself has focus, never in an input or with a modifier held. `keyboardShortcuts={false}` turns them off and `keymap` remaps them. The arrows, Page Up/Down, Home and End always work.",
      "Tab leaves the log: there is no focus trap. Escape in search closes it and returns focus to the log on the same line.",
-     "WCAG 1.4.1 Use of Color: levels are words in the text, the current search match has an outline as well as a fill, and each problem kind has its own icon shape. ANSI colours map to tokens that reach 4.5:1 on the log background in both themes.",
+     "WCAG 1.4.1 Use of Color: error and warning rows have an icon as well as a coloured bar, also when the level comes from `parseLine`, the current search match has an outline as well as a fill, and each problem kind has its own icon shape. ANSI colours map to tokens that reach 4.5:1 on the log background in both themes.",
      "WCAG 1.4.4 Resize Text and 1.4.10 Reflow: row heights are in `rem` and recomputed when the font size changes. Under 480 px the viewer wraps by character and hides the time column, so nothing scrolls in two directions at 320 px. Users can still turn wrap off.",
      "WCAG 2.5.8 Target Size: toolbar and search controls are at least 24 by 24 px.",
      "WCAG 2.3.3 Animation from Interactions: with reduced motion all programmatic scrolling is instant.",
@@ -9982,18 +10022,18 @@
      },
      {
       "key": "Enter / Space",
-      "action": "On the jump button: scrolls to the latest message."
+      "action": "On the jump button: scrolls to the latest message and moves focus to the viewport."
      }
     ],
     "aria": [
      "`MessageScrollerViewport` is `role=\"region\"` with `aria-label` (default \"Messages\") and is focusable, so keyboard users can scroll it (WCAG 2.1.1).",
      "`MessageScrollerContent` is `role=\"log\"` with `aria-relevant=\"additions\"`, which is implicitly `aria-live=\"polite\"`: whole new messages are announced. Set `aria-live=\"off\"` while a response streams so partial text isn't read, and use `ChatStatus` for \"Assistant is responding\" / \"Response complete\".",
      "`MessageScrollerButton` is named \"Scroll to end\" (visually hidden text). While the latest message is already in view it is `inert` and out of the tab order.",
-     "After the jump button is used it blurs itself; focus returns to the document. Keep a predictable next stop, such as the composer, right after the scroller.",
+     "When the jump button is used from the keyboard, focus moves to the viewport, because the button becomes `inert` once the latest message is in view. A mouse click leaves focus where it was, such as the composer.",
      "Each `MessageScrollerItem` is a plain `<div>` with `data-message-id`; the message inside supplies the speaker text."
     ],
     "notes": [
-     "WCAG 2.4.3 Focus Order: new content never moves focus. Auto-scroll only follows when the user is already at the bottom.",
+     "WCAG 2.4.3 Focus Order: new content never moves focus, and the jump button hands focus to the viewport instead of dropping it. Auto-scroll only follows when the user is already at the bottom.",
      "WCAG 2.2.2 Pause, Stop, Hide: the user can stop the auto-scroll at any time by scrolling, and Stop in the composer halts the stream.",
      "WCAG 1.4.10 Reflow: the viewport scrolls vertically only; long words and code should wrap or scroll inside their own block.",
      "Don't add `aria-atomic=\"true\"` to the log: every change would re-read the whole transcript.",
@@ -11724,7 +11764,8 @@
     "notes": [
      "WCAG 4.1.2 Name, Role, Value: the pressed state is exposed by `aria-pressed`, not only by the filled icon.",
      "WCAG 1.4.1 Use of Color: the pressed thumb is filled as well as highlighted, so the state doesn't rely on color.",
-     "WCAG 4.1.3 Status Messages: the confirmation is announced without moving focus.",
+     "WCAG 4.1.3 Status Messages: the confirmation is announced through the status region, without receiving focus.",
+     "WCAG 2.4.3 Focus Order: sending the reason removes the form, so focus moves back to the thumbs down.",
      "WCAG 2.5.3 Label in Name: tooltip text and accessible name are the same.",
      "Send feedback stays disabled until a reason is picked. After sending, the form is removed and the thanks text replaces it."
     ]
@@ -14545,7 +14586,7 @@
   {
    "slug": "toast",
    "name": "Toast",
-   "description": "A brief, non-blocking notification that appears in a corner and dismisses itself.",
+   "description": "A brief, non-blocking notification that appears in a corner. Confirmations dismiss themselves; errors and toasts with an action stay until closed.",
    "category": "Feedback",
    "tags": [
     "notification",
@@ -14567,9 +14608,10 @@
     "Mount `<Toaster />` once near the app root, then call `toast.add({ title, description, type })` from anywhere.",
     "Use for confirmations and background events (\"Changes saved\", \"Upload failed\"). Errors that block a task belong inline or in an Alert.",
     "`type` picks the icon: `success`, `info`, `warning`, `error` or `loading`. `toast.promise()` drives loading → success/error from a promise.",
-    "Toasts close after 5 seconds by default. Pass `timeout: 0` for messages users must act on, and `priority: \"high\"` only for urgent ones.",
+    "Toasts close after 5 seconds by default, except `type: \"error\"` and toasts with `actionProps`, which stay until closed. The `timeout` prop on `Toaster` changes the 5 seconds; a `timeout` on the toast itself always wins (`0` keeps it open).",
+    "Use `priority: \"high\"` only for urgent messages.",
     "`toast.add` returns an id; use `toast.update(id, …)` or `toast.close(id)` to change or dismiss it.",
-    "Add a button with `actionProps: { children, onClick }` (for example Undo). Pair it with `timeout: 0` so the action doesn't vanish before users reach it.",
+    "Add a button with `actionProps: { children, onClick }` (for example Undo). The toast stays open after the action runs, so close it in `onClick` with `toast.close(id)`.",
     "`toast.promise(promise, { loading, success, error })` returns the original promise; `success` and `error` can be functions of the result or error. Handle the rejection yourself.",
     "There is no position prop: `Toaster` stacks toasts in the bottom-right corner (bottom-centre on small screens)."
    ],
@@ -14610,10 +14652,10 @@
      "Base UI sets `aria-hidden` on the close button until the stack is expanded (hover or F6) or the button itself has focus, and on a `priority: \"high\"` toast until it is focused. This is intentional: the content is already announced through the live region or the assertive `role=\"alert\"` copy, so screen readers don't hear the controls twice. Focusing via F6 or Tab removes `aria-hidden`, so the controls are never focused while hidden. Lapis does not add or override it."
     ],
     "notes": [
-     "WCAG 2.2.1 Timing Adjustable: toasts auto-dismiss after 5s, but timers pause on hover, on focus (F6) and when the window loses focus. Use `timeout: 0` for anything with an action.",
+     "WCAG 2.2.1 Timing Adjustable: errors and toasts with an action have no time limit by default. Other toasts close after 5s, so only use them for information the user can also find on the page. Timers pause on hover, on focus (F6) and when the window loses focus, but pausing alone doesn't satisfy this criterion. Setting a `timeout` on an error or an action brings the time limit back.",
      "WCAG 4.1.3 Status Messages: toasts are announced through the polite live region without moving focus. Don't put the only copy of important information in a toast.",
-     "WCAG 2.1.1 Keyboard: actions inside toasts are reachable with F6 then Tab. Make sure the same action is available elsewhere, since a toast may disappear before a user gets there.",
-     "WCAG 2.2.1 Timing Adjustable: `toast.promise` and `type: \"loading\"` toasts don't auto-dismiss while loading; the success or error update starts the normal timer.",
+     "WCAG 2.1.1 Keyboard: actions inside toasts are reachable with F6 then Tab. Make sure the same action is available elsewhere, since a user may close the toast first.",
+     "WCAG 2.2.1 Timing Adjustable: `toast.promise` and `type: \"loading\"` toasts don't auto-dismiss while loading; a success update then starts the normal timer, and an error stays open.",
      "WCAG 2.3.3 Animation from Interactions: toasts slide and scale in. Consider reducing transforms under `prefers-reduced-motion`."
     ]
    },
@@ -14646,7 +14688,7 @@
      "name": "timeout",
      "type": "number",
      "default": "0",
-     "description": "Auto-dismiss delay passed to `toast.add`. `0` keeps the toast open until it is closed."
+     "description": "Auto-dismiss delay passed to `toast.add`. `0` keeps the toast open until it is closed, the default for a toast with an action."
     },
     {
      "name": "priority",
@@ -14714,11 +14756,11 @@
        "label": "Timeout (ms)",
        "type": "number",
        "default": 0,
-       "description": "Auto-dismiss delay passed to `toast.add`. `0` keeps the toast open until it is closed.",
+       "description": "Auto-dismiss delay passed to `toast.add`. `0` keeps the toast open until it is closed, the default for a toast with an action.",
        "propType": "number"
       }
      ],
-     "code": "import { Button, Message, toast } from \"@ctrl-k/lapis\"\n\n<Button\n  variant=\"outline\"\n  onClick={() => {\n    const id = toast.add({\n      title: \"Message archived\",\n      description: \"Moved to Archive.\",\n      timeout: 0,\n      actionProps: {\n        children: \"Undo\",\n        onClick: () => {\n          toast.close(id)\n          toast.add({ title: \"Message restored\", type: \"success\" })\n        },\n      },\n    })\n  }}\n>\n  Archive message\n</Button>"
+     "code": "import { Button, Message, toast } from \"@ctrl-k/lapis\"\n\n<Button\n  variant=\"outline\"\n  onClick={() => {\n    const id = toast.add({\n      title: \"Message archived\",\n      description: \"Moved to Archive.\",\n      actionProps: {\n        children: \"Undo\",\n        onClick: () => {\n          toast.close(id)\n          toast.add({ title: \"Message restored\", type: \"success\" })\n        },\n      },\n    })\n  }}\n>\n  Archive message\n</Button>"
     },
     {
      "id": "promise",
@@ -14747,7 +14789,7 @@
     {
      "id": "high-priority",
      "name": "High priority error",
-     "description": "An urgent error with `priority: \"high\"`, announced assertively and kept open until dismissed.",
+     "description": "An urgent error with `priority: \"high\"`, announced assertively. Like every error, it stays open until dismissed.",
      "controls": [
       {
        "name": "priority",
@@ -14770,7 +14812,7 @@
        "propType": "ReactNode"
       }
      ],
-     "code": "import { Button, toast } from \"@ctrl-k/lapis\"\n\n<Button\n  variant=\"destructive\"\n  onClick={() =>\n    toast.add({\n      title: \"Payment failed\",\n      description: \"Your card was declined. Update your billing details to keep your plan.\",\n      type: \"error\",\n      priority: \"high\",\n      timeout: 0,\n    })}\n>\n  Simulate failed payment\n</Button>"
+     "code": "import { Button, toast } from \"@ctrl-k/lapis\"\n\n<Button\n  variant=\"destructive\"\n  onClick={() =>\n    toast.add({\n      title: \"Payment failed\",\n      description: \"Your card was declined. Update your billing details to keep your plan.\",\n      type: \"error\",\n      priority: \"high\",\n    })}\n>\n  Simulate failed payment\n</Button>"
     }
    ]
   },
@@ -15411,7 +15453,7 @@
     "aria": [
      "Base UI (checked against 1.9) doesn't add `role=\"tooltip\"` or link the popup to the trigger with `aria-describedby`, and Lapis deliberately doesn't patch this in. Screen readers generally don't announce tooltip text, so tooltip content must be supplementary: a visual hint that repeats or adds to the trigger's own name, never the only source of information.",
      "Because of that, the trigger must carry its own accessible name: visible text, or `aria-label` on icon-only buttons (as in the On icon button scenario).",
-     "If the extra text matters to screen-reader users, add `aria-describedby` on the trigger pointing at visually hidden text, or show it inline.",
+     "If the tooltip says more than the trigger's name, repeat it in visually hidden text and point `aria-describedby` on the trigger at it (as in the first scenario), or show it inline. For a shortcut, set `aria-keyshortcuts` on the trigger.",
      "`Kbd` renders a `<kbd>` element; screen readers read the characters, so prefer spelled-out text (\"Ctrl\") over symbols when the shortcut is also announced elsewhere."
     ],
     "notes": [
@@ -15477,7 +15519,7 @@
     {
      "id": "default",
      "name": "Tooltip",
-     "description": "A tooltip on a text button. Hover or focus the button to show it.",
+     "description": "A tooltip on a text button. Hover or focus the button to show it. Hidden text linked with `aria-describedby` gives screen readers the same information.",
      "controls": [
       {
        "name": "content",
@@ -15530,7 +15572,7 @@
        "propType": "ReactNode"
       }
      ],
-     "code": "import { Button, Tooltip, TooltipContent, TooltipTrigger } from \"@ctrl-k/lapis\"\n\n<Tooltip>\n  <TooltipTrigger render={<Button variant=\"outline\" />}>Hover me</TooltipTrigger>\n  <TooltipContent>Add to library</TooltipContent>\n</Tooltip>"
+     "code": "import { Button, Tooltip, TooltipContent, TooltipTrigger } from \"@ctrl-k/lapis\"\n\n<Tooltip>\n  <TooltipTrigger\n    aria-describedby=\"library-hint\"\n    render={<Button variant=\"outline\" />}\n  >\n    Hover me\n  </TooltipTrigger>\n  <span id=\"library-hint\" className=\"sr-only\">Add to library</span>\n  <TooltipContent>Add to library</TooltipContent>\n</Tooltip>"
     },
     {
      "id": "on-icon-button",
@@ -15584,14 +15626,14 @@
     {
      "id": "with-kbd",
      "name": "With keyboard shortcut",
-     "description": "Shows the shortcut for an action next to its name using `Kbd`.",
+     "description": "Shows the shortcut for an action next to its name using `Kbd`. `aria-keyshortcuts` gives screen readers the shortcut.",
      "controls": [
       {
        "name": "content",
        "label": "Content",
        "type": "text",
        "default": "Save",
-       "description": "Action name shown before the shortcut.",
+       "description": "Action name, shown on the button and before the shortcut.",
        "propType": "ReactNode"
       },
       {
@@ -15626,7 +15668,7 @@
        "description": "Set on `TooltipContent`. Preferred side of the trigger; flips automatically when there isn't room. `inline-*` follow the writing direction."
       }
      ],
-     "code": "import { SaveIcon } from \"lucide-react\"\nimport { Button, Kbd, KbdGroup, Tooltip, TooltipContent, TooltipTrigger } from \"@ctrl-k/lapis\"\n\n<Tooltip>\n  <TooltipTrigger render={<Button variant=\"outline\" />}>\n    <SaveIcon data-icon=\"inline-start\" />\n    Save\n  </TooltipTrigger>\n  <TooltipContent>\n    Save\n    <KbdGroup>\n      <Kbd>⌘</Kbd>\n      <Kbd>S</Kbd>\n    </KbdGroup>\n  </TooltipContent>\n</Tooltip>"
+     "code": "import { SaveIcon } from \"lucide-react\"\nimport { Button, Kbd, KbdGroup, Tooltip, TooltipContent, TooltipTrigger } from \"@ctrl-k/lapis\"\n\n<Tooltip>\n  <TooltipTrigger\n    aria-keyshortcuts=\"Meta+S\"\n    render={<Button variant=\"outline\" />}\n  >\n    <SaveIcon data-icon=\"inline-start\" />\n    Save\n  </TooltipTrigger>\n  <TooltipContent>\n    Save\n    <KbdGroup>\n      <Kbd>⌘</Kbd>\n      <Kbd>S</Kbd>\n    </KbdGroup>\n  </TooltipContent>\n</Tooltip>"
     },
     {
      "id": "delay",
@@ -15655,7 +15697,7 @@
        "description": "Set on `Tooltip`. Prevents the tooltip from opening without changing the trigger."
       }
      ],
-     "code": "import { Button, Tooltip, TooltipContent, TooltipTrigger } from \"@ctrl-k/lapis\"\n\n<Tooltip>\n  <TooltipTrigger delay={600} render={<Button variant=\"outline\" />}>Hover and wait</TooltipTrigger>\n  <TooltipContent>Opens after 600ms</TooltipContent>\n</Tooltip>"
+     "code": "import { Button, Tooltip, TooltipContent, TooltipTrigger } from \"@ctrl-k/lapis\"\n\n<Tooltip>\n  <TooltipTrigger\n    delay={600}\n    aria-describedby=\"delay-hint\"\n    render={<Button variant=\"outline\" />}\n  >\n    Hover and wait\n  </TooltipTrigger>\n  <span id=\"delay-hint\" className=\"sr-only\">Opens after 600ms</span>\n  <TooltipContent>Opens after 600ms</TooltipContent>\n</Tooltip>"
     }
    ]
   }
@@ -16108,7 +16150,7 @@
     {
      "id": "semantic",
      "heading": "Semantic pairs",
-     "text": "Showing the light theme. Toggle the theme (or press d) to check the other. Text pairs need 4.5:1 (WCAG 1.4.3); UI pairs such as borders and focus rings need 3:1 against the background (WCAG 1.4.11).\n\nAa\n\nforeground / background\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nmuted-foreground / background\n\nfg oklch(0.52 0.018 260) bg oklch(1 0 0)\n\n5.51:1 AA Meets the 4.5:1 minimum.\n\nAa\n\ncard-foreground / card\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\npopover-foreground / popover\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nprimary-foreground / primary\n\nfg oklch(1 0 0) bg oklch(0.488 0.243 264)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsecondary-foreground / secondary\n\nfg oklch(0.21 0.014 260) bg oklch(0.967 0.004 260)\n\n16.10:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nmuted-foreground / muted\n\nfg oklch(0.52 0.018 260) bg oklch(0.967 0.004 260)\n\n5.00:1 AA Meets the 4.5:1 minimum.\n\nAa\n\naccent-foreground / accent\n\nfg oklch(0.379 0.146 264) bg oklch(0.97 0.014 264)\n\n9.51:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\ndestructive / background\n\nfg oklch(0.505 0.213 27.518) bg oklch(1 0 0)\n\n6.57:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsuccess / background\n\nfg oklch(0.448 0.119 151.328) bg oklch(1 0 0)\n\n7.09:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nwarning / background\n\nfg oklch(0.5 0.13 65) bg oklch(1 0 0)\n\n6.23:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nprimary / background\n\nfg oklch(0.488 0.243 264) bg oklch(1 0 0)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-foreground / sidebar\n\nfg oklch(0.14 0.01 260) bg oklch(0.985 0.002 260)\n\n19.07:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-primary-foreground / sidebar-primary\n\nfg oklch(1 0 0) bg oklch(0.488 0.243 264)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-accent-foreground / sidebar-accent\n\nfg oklch(0.21 0.014 260) bg oklch(0.967 0.004 260)\n\n16.10:1 AAA Meets the 4.5:1 minimum.\n\ninput / background\n\nfg oklch(0.64 0.016 260) bg oklch(1 0 0)\n\n3.36:1 UI Pass Meets the 3:1 minimum.\n\nring / background\n\nfg oklch(0.546 0.245 264) bg oklch(1 0 0)\n\n5.27:1 UI Pass Meets the 3:1 minimum.\n\nborder / background\n\nfg oklch(0.86 0.01 260) bg oklch(1 0 0)\n\n1.53:1 UI Fail Does not meet the 3:1 minimum."
+     "text": "Showing the light theme. Change the theme in the header to check the other. Text pairs need 4.5:1 (WCAG 1.4.3); UI pairs such as borders and focus rings need 3:1 against the background (WCAG 1.4.11).\n\nAa\n\nforeground / background\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nmuted-foreground / background\n\nfg oklch(0.52 0.018 260) bg oklch(1 0 0)\n\n5.51:1 AA Meets the 4.5:1 minimum.\n\nAa\n\ncard-foreground / card\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\npopover-foreground / popover\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nprimary-foreground / primary\n\nfg oklch(1 0 0) bg oklch(0.488 0.243 264)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsecondary-foreground / secondary\n\nfg oklch(0.21 0.014 260) bg oklch(0.967 0.004 260)\n\n16.10:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nmuted-foreground / muted\n\nfg oklch(0.52 0.018 260) bg oklch(0.967 0.004 260)\n\n5.00:1 AA Meets the 4.5:1 minimum.\n\nAa\n\naccent-foreground / accent\n\nfg oklch(0.379 0.146 264) bg oklch(0.97 0.014 264)\n\n9.51:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\ndestructive / background\n\nfg oklch(0.505 0.213 27.518) bg oklch(1 0 0)\n\n6.57:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsuccess / background\n\nfg oklch(0.448 0.119 151.328) bg oklch(1 0 0)\n\n7.09:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nwarning / background\n\nfg oklch(0.5 0.13 65) bg oklch(1 0 0)\n\n6.23:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nprimary / background\n\nfg oklch(0.488 0.243 264) bg oklch(1 0 0)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-foreground / sidebar\n\nfg oklch(0.14 0.01 260) bg oklch(0.985 0.002 260)\n\n19.07:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-primary-foreground / sidebar-primary\n\nfg oklch(1 0 0) bg oklch(0.488 0.243 264)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-accent-foreground / sidebar-accent\n\nfg oklch(0.21 0.014 260) bg oklch(0.967 0.004 260)\n\n16.10:1 AAA Meets the 4.5:1 minimum.\n\ninput / background\n\nfg oklch(0.64 0.016 260) bg oklch(1 0 0)\n\n3.36:1 UI Pass Meets the 3:1 minimum.\n\nring / background\n\nfg oklch(0.546 0.245 264) bg oklch(1 0 0)\n\n5.27:1 UI Pass Meets the 3:1 minimum.\n\nborder / background\n\nfg oklch(0.86 0.01 260) bg oklch(1 0 0)\n\n1.53:1 UI Fail Does not meet the 3:1 minimum."
     },
     {
      "id": "chart",
@@ -16417,7 +16459,22 @@
     {
      "id": "intro",
      "heading": "Overview",
-     "text": "June 2026 · all stores\n\nLoading state\n\nRevenue\n\nPatterns\n\nMonth | Online | Retail\n\nJan | $41K | $22K\n\nFeb | $44K | $21K\n\nMar | $52K | $24K\n\nApr | $49K | $27K\n\nMay | $55K | $26K\n\nJun | $61K | $29K\n\nWeekly active customers\n\nThousands, weeks 18 to 24. Mobile rose from 3.2K to 4.9K.\n\nWeek | Web | Mobile app\n\nW18 | 6.1 | 3.2\n\nW19 | 6.4 | 3.5\n\nW20 | 6.2 | 3.9\n\nW21 | 6.8 | 4.1\n\nW22 | 7.1 | 4\n\nW23 | 7 | 4.6\n\nW24 | 7.4 | 4.9\n\nRecent orders\n\nSelect orders to export or refund them.\n\nAllFulfilledProcessingRefunded\n\nAll orders, page 1 of 3\n\n| Order | Customer | Status | Date | Amount\n\n| #3210 | Olivia Martin | Fulfilled | Jun 28 | $89.00\n\n| #3211 | Jackson Lee | Processing | Jun 26 | $130.00\n\n| #3212 | Isabella Nguyen | Fulfilled | Jun 24 | $171.00\n\n| #3213 | William Kim | Cancelled | Jun 22 | $212.00\n\n| #3214 | Sofia Davis | Fulfilled | Jun 20 | $253.00\n\n1–5 of 12 orders\n\nPreviousNext"
+     "text": "June 2026 · all stores\n\nLoading state\n\nRevenue\n\n+12.4%\n\n$84,320\n\nvs. $75,010 in May\n\nOrders\n\n+8.1%\n\n1,284\n\nvs. 1,188 in May\n\nConversion\n\n−0.3 pts\n\n3.42%\n\nvs. 3.72% in May\n\nActive customers\n\n+4.6%\n\n9,612\n\nvs. 9,190 in May"
+    },
+    {
+     "id": "revenue-by-channel",
+     "heading": "Revenue by channel",
+     "text": "Thousands of dollars, January to June. Online grew from $41K to $61K.\n\nPatterns\n\nMonth | Online | Retail\n\nJan | $41K | $22K\n\nFeb | $44K | $21K\n\nMar | $52K | $24K\n\nApr | $49K | $27K\n\nMay | $55K | $26K\n\nJun | $61K | $29K"
+    },
+    {
+     "id": "weekly-active-customers",
+     "heading": "Weekly active customers",
+     "text": "Thousands, weeks 18 to 24. Mobile rose from 3.2K to 4.9K.\n\nWeek | Web | Mobile app\n\nW18 | 6.1 | 3.2\n\nW19 | 6.4 | 3.5\n\nW20 | 6.2 | 3.9\n\nW21 | 6.8 | 4.1\n\nW22 | 7.1 | 4\n\nW23 | 7 | 4.6\n\nW24 | 7.4 | 4.9"
+    },
+    {
+     "id": "recent-orders",
+     "heading": "Recent orders",
+     "text": "Select orders to export or refund them.\n\nAllFulfilledProcessingRefunded\n\nAll orders, page 1 of 3\n\n| Order | Customer | Status | Date | Amount\n\n| #3210 | Olivia Martin | Fulfilled | Jun 28 | $89.00\n\n| #3211 | Jackson Lee | Processing | Jun 26 | $130.00\n\n| #3212 | Isabella Nguyen | Fulfilled | Jun 24 | $171.00\n\n| #3213 | William Kim | Cancelled | Jun 22 | $212.00\n\n| #3214 | Sofia Davis | Fulfilled | Jun 20 | $253.00\n\n1–5 of 12 orders\n\nPreviousNext"
     }
    ]
   },
@@ -16436,7 +16493,17 @@
     {
      "id": "intro",
      "heading": "Settings",
-     "text": "Manage your profile, notifications, billing and team.\n\nProfileNotificationsBillingTeam\n\nProfile\n\nHow you appear to your team and in receipts.\n\nFull name\n\nEmail\n\nUsed for sign-in and receipts.\n\nTimezone\nBerlin (UTC+2)\n\nBio\nRuns the Northwind web store.\nUp to 160 characters.\n\nSave profile\n\nDanger zone\n\nDeleting your account removes your profile and signs you out everywhere. Store data stays with the workspace.\n\nDelete account"
+     "text": "Manage your profile, notifications, billing and team.\n\nProfileNotificationsBillingTeam"
+    },
+    {
+     "id": "profile",
+     "heading": "Profile",
+     "text": "How you appear to your team and in receipts.\n\nFull name\n\nEmail\n\nUsed for sign-in and receipts.\n\nTimezone\nBerlin (UTC+2)\n\nBio\nRuns the Northwind web store.\nUp to 160 characters.\n\nSave profile"
+    },
+    {
+     "id": "danger-zone",
+     "heading": "Danger zone",
+     "text": "Deleting your account removes your profile and signs you out everywhere. Store data stays with the workspace.\n\nDelete account"
     }
    ]
   },
@@ -16487,7 +16554,7 @@
      "text": "Step 1 of 4\n\nx"
     },
     {
-     "id": "_R_1qq_",
+     "id": "_R_em_",
      "heading": "What's your store called?",
      "text": "Customers see this name in emails and at checkout.\n\nStore name\n\nSuggested by AI , show explanation High confidence Confirm\n\nContinue"
     }

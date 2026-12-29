@@ -101,7 +101,7 @@ export default function App() {
       </CardHeader>
       <CardContent>
         <BarChart
-          aria-label="Revenue by month"
+          aria-label="Revenue by month, first half of 2026"
           data={data}
           category="month"
           series={[{ key: "revenue", label: "Revenue (k€)" }]}
