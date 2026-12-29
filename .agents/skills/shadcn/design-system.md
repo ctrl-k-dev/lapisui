@@ -350,7 +350,7 @@ Copy the helpers from `assets/showcase/` (`preview-states.css`, `state-matrix.ts
 | `Resizable`         | react-resizable-panels v4 dropped `direction` and numeric sizes.            | `orientation="horizontal"`, `defaultSize="40%"`.                            |
 | `DirectionProvider` | Provider alone doesn't flip layout.                                         | Also set `dir="rtl"` on the wrapper.                                        |
 | `NavigationMenu`    | The content is clipped by the example frame.                                | Leave bottom padding in that frame.                                         |
-| Header nav links    | `Button` renders a `<button>`.                                              | Base: `nativeButton={false} render={<a href="#…" />}`. Radix: `asChild`.    |
+| Header nav links    | `Button` renders a `<button>`.                                              | Base: `<a className={buttonVariants()} href="#…">`. Radix: `asChild`.       |
 
 ### Coverage check
 
