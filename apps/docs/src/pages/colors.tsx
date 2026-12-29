@@ -59,8 +59,7 @@ export function ColorsPage() {
           </h2>
           <p className="text-sm text-muted-foreground">
             Showing the <strong className="font-medium text-foreground">{resolvedTheme}</strong> theme.
-            Toggle the theme (or press <kbd className="font-mono">d</kbd>) to check the other. Text
-            pairs need 4.5:1 (WCAG 1.4.3); UI pairs such as borders and focus rings need 3:1 against
+            Change the theme in the header to check the other. Text pairs need 4.5:1 (WCAG 1.4.3); UI pairs such as borders and focus rings need 3:1 against
             the background (WCAG 1.4.11).
           </p>
         </div>
@@ -245,7 +244,9 @@ function VisionStrip({ theme }: { theme: "light" | "dark" }) {
   return (
     <Card size="sm" className="w-full">
       <CardHeader>
-        <CardTitle>{theme === "dark" ? "Dark" : "Light"} theme</CardTitle>
+        <CardTitle>
+          <h4>{theme === "dark" ? "Dark" : "Light"} theme</h4>
+        </CardTitle>
         <CardDescription>
           Swatches drawn on the {theme} background ({background}).
         </CardDescription>

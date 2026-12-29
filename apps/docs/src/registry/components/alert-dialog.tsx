@@ -29,9 +29,12 @@ function AsyncDeleteDemo(p: { delay: number }) {
 
   async function handleDelete() {
     setPending(true)
-    await new Promise((resolve) => setTimeout(resolve, p.delay))
-    setPending(false)
-    setOpen(false)
+    try {
+      await new Promise((resolve) => setTimeout(resolve, p.delay))
+      setOpen(false)
+    } finally {
+      setPending(false)
+    }
   }
 
   return (
@@ -46,8 +49,8 @@ function AsyncDeleteDemo(p: { delay: number }) {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" disabled={pending} onClick={handleDelete}>
-            {pending && <Spinner data-icon="inline-start" />}
+          <AlertDialogAction variant="destructive" disabled={pending} focusableWhenDisabled onClick={handleDelete}>
+            {pending && <Spinner data-icon="inline-start" aria-hidden="true" />}
             {pending ? "Deleting…" : "Delete branch"}
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -86,7 +89,8 @@ export const alertDialogDoc = defineComponent({
     "Render the trigger with `render={<Button />}` instead of nesting a button inside it.",
     "Use the default action variant for reversible confirmations (\"Publish\") and `variant=\"destructive\"` only when data is lost.",
     "For high-impact deletions, list what will be lost so users can judge the consequence before confirming.",
-    "`AlertDialogAction` doesn't close the dialog by itself. For async work, control `open`, show a Spinner in the action while pending, and close when the request finishes.",
+    "`AlertDialogAction` doesn't close the dialog by itself. For async work, control `open`, show a Spinner in the action while pending, and close when the request succeeds. If it fails, clear the pending state so the user can retry or cancel.",
+    "Give an action that is disabled while pending `focusableWhenDisabled`. Without it the browser drops focus from the disabled button, and Tab can reach the page behind the dialog.",
   ],
   anatomy: [
     { name: "AlertDialog", description: "Root. Controls the open state." },
@@ -287,9 +291,12 @@ export const alertDialogDoc = defineComponent({
           "",
           "async function handleDelete() {",
           "  setPending(true)",
-          `  await deleteBranch() // ~${p.delay}ms`,
-          "  setPending(false)",
-          "  setOpen(false)",
+          "  try {",
+          `    await deleteBranch() // ~${p.delay}ms`,
+          "    setOpen(false)",
+          "  } finally {",
+          "    setPending(false)",
+          "  }",
           "}",
           "",
           jsx("AlertDialog", { open: expr("open"), onOpenChange: expr("(next) => !pending && setOpen(next)") }, [
@@ -307,8 +314,8 @@ export const alertDialogDoc = defineComponent({
                 jsx("AlertDialogCancel", { disabled: expr("pending") }, "Cancel"),
                 jsx(
                   "AlertDialogAction",
-                  { variant: "destructive", disabled: expr("pending"), onClick: expr("handleDelete") },
-                  [`{pending && <Spinner data-icon="inline-start" />}`, `{pending ? "Deleting…" : "Delete branch"}`]
+                  { variant: "destructive", disabled: expr("pending"), focusableWhenDisabled: true, onClick: expr("handleDelete") },
+                  [`{pending && <Spinner data-icon="inline-start" aria-hidden="true" />}`, `{pending ? "Deleting…" : "Delete branch"}`]
                 ),
               ]),
             ]),
@@ -320,7 +327,7 @@ export const alertDialogDoc = defineComponent({
     keyboard: [
       { key: "Enter / Space", action: "On the trigger, opens the dialog." },
       { key: "Tab / Shift+Tab", action: "Cycles focus between the buttons inside the dialog. Focus is trapped while it is open." },
-      { key: "Escape", action: "Closes the dialog, the same as Cancel." },
+      { key: "Escape", action: "Closes the dialog, the same as Cancel. In the Async action scenario it does nothing while the request runs." },
     ],
     aria: [
       "The popup has `role=\"alertdialog\"` and `aria-modal=\"true\"`.",
@@ -329,10 +336,10 @@ export const alertDialogDoc = defineComponent({
       "Content outside the dialog is made inert, so screen readers can't reach it while it is open.",
     ],
     notes: [
-      "WCAG 2.4.3 Focus Order: focus stays inside the dialog and returns to the trigger on close. Don't unmount the trigger as part of the action, or focus has nowhere to go back to.",
+      "WCAG 2.4.3 Focus Order: focus stays inside the dialog and returns to the trigger on close. Set `focusableWhenDisabled` on an action you disable while it runs, so it keeps focus. Don't unmount the trigger as part of the action, or focus has nowhere to go back to.",
       "WCAG 3.3.4 Error Prevention: use an alert dialog to confirm deletions and other irreversible actions, and say what will be lost.",
-      "WCAG 2.1.2 No Keyboard Trap: Escape and Cancel always provide a way out.",
-      "WCAG 4.1.3 Status Messages: while an async action runs, disable both buttons and change the action label (\"Deleting…\"), so the state isn't conveyed by the spinner alone.",
+      "WCAG 2.1.2 No Keyboard Trap: Escape and Cancel provide a way out. If you block them while a request runs, unblock them when it succeeds or fails.",
+      "WCAG 4.1.3 Status Messages: while an async action runs, disable both buttons and change the action label (\"Deleting…\"), so the state isn't conveyed by the spinner alone. Hide the Spinner with `aria-hidden`, or the button is named \"Loading Deleting…\".",
       "Keep the description short. Screen readers announce it along with the title when the dialog opens.",
     ],
   },

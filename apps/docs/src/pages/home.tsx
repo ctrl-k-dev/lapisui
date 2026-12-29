@@ -200,8 +200,8 @@ export function HomePage() {
             Live specimens
           </h2>
           <p className="text-sm text-muted-foreground">
-            Real components, not screenshots. Toggle the theme (or press{" "}
-            <Kbd>D</Kbd>) to see dark mode.
+            Real components, not screenshots. Change the theme in the header to see
+            dark mode.
           </p>
         </div>
         <Specimens />

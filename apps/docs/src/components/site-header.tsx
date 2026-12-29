@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type Ref } from "react"
 import { CodeXmlIcon, GemIcon, MenuIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, SearchIcon } from "lucide-react"
 import { useLocation } from "react-router"
 
@@ -24,10 +24,12 @@ export function SiteHeader({
   onOpenSearch,
   navCollapsed,
   onToggleNav,
+  navToggleRef,
 }: {
   onOpenSearch: () => void
   navCollapsed: boolean
   onToggleNav: () => void
+  navToggleRef: Ref<HTMLButtonElement>
 }) {
   const { pathname } = useLocation()
   // The menu belongs to the route it was opened on, so any navigation (links,
@@ -59,6 +61,7 @@ export function SiteHeader({
       {/* Desktop sidebar toggle. Below lg the Sheet above replaces the sidebar. */}
       <Tooltip>
         <TooltipTrigger
+          ref={navToggleRef}
           render={
             <Button
               variant="ghost"
@@ -67,7 +70,7 @@ export function SiteHeader({
               aria-label={navCollapsed ? "Show navigation" : "Hide navigation"}
               aria-expanded={!navCollapsed}
               aria-controls={SITE_NAV_ID}
-              aria-keyshortcuts="["
+              aria-keyshortcuts="Meta+B Control+B"
               data-testid="nav-toggle"
               onClick={onToggleNav}
             />
@@ -77,7 +80,10 @@ export function SiteHeader({
         </TooltipTrigger>
         <TooltipContent>
           {navCollapsed ? "Show navigation" : "Hide navigation"}
-          <Kbd>[</Kbd>
+          <KbdGroup>
+            <Kbd>{modKey}</Kbd>
+            <Kbd>B</Kbd>
+          </KbdGroup>
         </TooltipContent>
       </Tooltip>
 
@@ -101,7 +107,7 @@ export function SiteHeader({
         </ButtonLink>
         <Button
           variant="outline"
-          className="justify-between pointer-coarse:min-h-11 pointer-coarse:min-w-11 md:w-64"
+          className="justify-between pointer-coarse:min-h-11 pointer-coarse:min-w-11 md:min-w-64"
           onClick={onOpenSearch}
           aria-label="Search documentation"
           aria-keyshortcuts="Meta+K Control+K"

@@ -23,6 +23,12 @@ const sideOffset = control.number("sideOffset", "Side offset", 4, {
   description: "Set on `TooltipContent`. Gap in px between trigger and tooltip.",
 })
 
+/** `aria-keyshortcuts` names for the symbols shown in `Kbd`. */
+const KEY_NAMES: Record<string, string> = { "⌘": "Meta", "⌃": "Control", Ctrl: "Control", "⌥": "Alt", "⇧": "Shift" }
+
+const keyShortcuts = (p: { modifier: string; shortcutKey: string }) =>
+  [KEY_NAMES[p.modifier] ?? p.modifier, p.shortcutKey].filter(Boolean).join("+") || undefined
+
 const ICONS = {
   settings: { icon: SettingsIcon, name: "SettingsIcon", label: "Settings" },
   copy: { icon: CopyIcon, name: "CopyIcon", label: "Copy link" },
@@ -56,7 +62,7 @@ export const tooltipDoc = defineComponent({
     defineScenario({
       id: "default",
       name: "Tooltip",
-      description: "A tooltip on a text button. Hover or focus the button to show it.",
+      description: "A tooltip on a text button. Hover or focus the button to show it. Hidden text linked with `aria-describedby` gives screen readers the same information.",
       controls: [
         control.text("content", "Content", "Add to library", {
           description: "Tooltip text, the children of `TooltipContent`.",
@@ -72,7 +78,12 @@ export const tooltipDoc = defineComponent({
       ],
       render: (p) => (
         <Tooltip>
-          <TooltipTrigger render={<Button variant="outline" />}>{p.triggerLabel}</TooltipTrigger>
+          <TooltipTrigger aria-describedby="library-hint" render={<Button variant="outline" />}>
+            {p.triggerLabel}
+          </TooltipTrigger>
+          <span id="library-hint" className="sr-only">
+            {p.content}
+          </span>
           <TooltipContent side={p.side} align={p.align} sideOffset={p.sideOffset}>
             {p.content}
           </TooltipContent>
@@ -80,7 +91,12 @@ export const tooltipDoc = defineComponent({
       ),
       code: (p) =>
         jsx("Tooltip", {}, [
-          jsx("TooltipTrigger", { render: expr(`<Button variant="outline" />`) }, p.triggerLabel),
+          jsx(
+            "TooltipTrigger",
+            { "aria-describedby": "library-hint", render: expr(`<Button variant="outline" />`) },
+            p.triggerLabel
+          ),
+          jsx("span", { id: "library-hint", className: "sr-only" }, p.content),
           jsx(
             "TooltipContent",
             {
@@ -137,10 +153,10 @@ export const tooltipDoc = defineComponent({
     defineScenario({
       id: "with-kbd",
       name: "With keyboard shortcut",
-      description: "Shows the shortcut for an action next to its name using `Kbd`.",
+      description: "Shows the shortcut for an action next to its name using `Kbd`. `aria-keyshortcuts` gives screen readers the shortcut.",
       controls: [
         control.text("content", "Content", "Save", {
-          description: "Action name shown before the shortcut.",
+          description: "Action name, shown on the button and before the shortcut.",
           propType: "ReactNode",
         }),
         control.text("modifier", "Modifier", "⌘", {
@@ -155,9 +171,9 @@ export const tooltipDoc = defineComponent({
       ],
       render: (p) => (
         <Tooltip>
-          <TooltipTrigger render={<Button variant="outline" />}>
+          <TooltipTrigger aria-keyshortcuts={keyShortcuts(p)} render={<Button variant="outline" />}>
             <SaveIcon data-icon="inline-start" />
-            Save
+            {p.content}
           </TooltipTrigger>
           <TooltipContent side={p.side}>
             {p.content}
@@ -174,9 +190,9 @@ export const tooltipDoc = defineComponent({
       ),
       code: (p) =>
         jsx("Tooltip", {}, [
-          jsx("TooltipTrigger", { render: expr(`<Button variant="outline" />`) }, [
+          jsx("TooltipTrigger", { "aria-keyshortcuts": keyShortcuts(p), render: expr(`<Button variant="outline" />`) }, [
             `<SaveIcon data-icon="inline-start" />`,
-            "Save",
+            p.content,
           ]),
           jsx("TooltipContent", { side: nd(p.side, "top") }, [
             p.content,
@@ -213,10 +229,14 @@ export const tooltipDoc = defineComponent({
           <TooltipTrigger
             delay={p.delay}
             closeDelay={p.closeDelay}
+            aria-describedby="delay-hint"
             render={<Button variant="outline" />}
           >
             Hover and wait
           </TooltipTrigger>
+          <span id="delay-hint" className="sr-only">
+            Opens after {p.delay}ms
+          </span>
           <TooltipContent>Opens after {p.delay}ms</TooltipContent>
         </Tooltip>
       ),
@@ -227,10 +247,12 @@ export const tooltipDoc = defineComponent({
             {
               delay: p.delay,
               closeDelay: nd(p.closeDelay, 0),
+              "aria-describedby": "delay-hint",
               render: expr(`<Button variant="outline" />`),
             },
             "Hover and wait"
           ),
+          jsx("span", { id: "delay-hint", className: "sr-only" }, `Opens after ${p.delay}ms`),
           `<TooltipContent>Opens after ${p.delay}ms</TooltipContent>`,
         ]),
     }),
@@ -244,7 +266,7 @@ export const tooltipDoc = defineComponent({
     aria: [
       "Base UI (checked against 1.9) doesn't add `role=\"tooltip\"` or link the popup to the trigger with `aria-describedby`, and Lapis deliberately doesn't patch this in. Screen readers generally don't announce tooltip text, so tooltip content must be supplementary: a visual hint that repeats or adds to the trigger's own name, never the only source of information.",
       "Because of that, the trigger must carry its own accessible name: visible text, or `aria-label` on icon-only buttons (as in the On icon button scenario).",
-      "If the extra text matters to screen-reader users, add `aria-describedby` on the trigger pointing at visually hidden text, or show it inline.",
+      "If the tooltip says more than the trigger's name, repeat it in visually hidden text and point `aria-describedby` on the trigger at it (as in the first scenario), or show it inline. For a shortcut, set `aria-keyshortcuts` on the trigger.",
       "`Kbd` renders a `<kbd>` element; screen readers read the characters, so prefer spelled-out text (\"Ctrl\") over symbols when the shortcut is also announced elsewhere.",
     ],
     notes: [

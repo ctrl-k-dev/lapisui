@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Outlet, ScrollRestoration, useLocation } from "react-router"
 
 import { cn } from "@ctrl-k/lapis-react/lib/utils"
@@ -12,12 +12,12 @@ import { BREAKPOINTS } from "@/hooks/use-media-query"
 
 export const NAV_COLLAPSED_STORAGE_KEY = "lapis-nav-collapsed"
 
-/** Typing targets where single-key shortcuts must not fire. */
+/** Text fields and code editors, where Mod+B is an editing command. */
 function isEditable(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false
   return (
     target.isContentEditable ||
-    target.closest("input, textarea, select, [contenteditable]:not([contenteditable=false]), [role=combobox], [role=textbox]") !== null
+    target.closest("input, textarea, select, [contenteditable]:not([contenteditable=false]), [role=textbox]") !== null
   )
 }
 
@@ -25,6 +25,8 @@ export function DocsLayout() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [navCollapsed, setNavCollapsed] = useLocalStorage(NAV_COLLAPSED_STORAGE_KEY, false)
   const mainRef = useRef<HTMLElement>(null)
+  const sidebarRef = useRef<HTMLElement>(null)
+  const navToggleRef = useRef<HTMLButtonElement>(null)
   const { pathname, hash } = useLocation()
 
   // From lg up `<main>` is the scroll container, not the window, so
@@ -34,6 +36,12 @@ export function DocsLayout() {
     if (!hash) mainRef.current?.scrollTo(0, 0)
   }, [pathname, hash])
 
+  const toggleNav = useCallback(() => {
+    // The sidebar turns inert when it closes: hand focus to the toggle, not <body>.
+    if (sidebarRef.current?.contains(document.activeElement)) navToggleRef.current?.focus()
+    setNavCollapsed((collapsed) => !collapsed)
+  }, [setNavCollapsed])
+
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey)) {
@@ -41,25 +49,26 @@ export function DocsLayout() {
         setSearchOpen((open) => !open)
         return
       }
-      // `[` toggles the desktop sidebar. No modifiers, not while typing, and only
-      // where the sidebar exists (below lg the nav lives in a Sheet).
+      // Mod+B toggles the desktop sidebar. Not while typing, and only where the
+      // sidebar exists (below lg the nav lives in a Sheet).
       if (
-        event.key === "[" &&
-        !event.metaKey &&
-        !event.ctrlKey &&
+        event.key.toLowerCase() === "b" &&
+        (event.metaKey || event.ctrlKey) &&
         !event.altKey &&
+        !event.shiftKey &&
+        !event.repeat &&
         !event.defaultPrevented &&
         !event.isComposing &&
         !isEditable(event.target) &&
         window.matchMedia(BREAKPOINTS.lg).matches
       ) {
         event.preventDefault()
-        setNavCollapsed((collapsed) => !collapsed)
+        toggleNav()
       }
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [setNavCollapsed])
+  }, [toggleNav])
 
   return (
     // From lg up the page is a fixed viewport frame: header on top, nav and
@@ -73,12 +82,14 @@ export function DocsLayout() {
       <SiteHeader
         onOpenSearch={() => setSearchOpen(true)}
         navCollapsed={navCollapsed}
-        onToggleNav={() => setNavCollapsed((collapsed) => !collapsed)}
+        onToggleNav={toggleNav}
+        navToggleRef={navToggleRef}
       />
       <div className="flex flex-1 lg:min-h-0">
         {/* Collapsed: zero width, `inert` (out of the tab order and the
             accessibility tree) and `invisible` once the width transition ends. */}
         <aside
+          ref={sidebarRef}
           data-collapsed={navCollapsed || undefined}
           inert={navCollapsed}
           className={cn(
