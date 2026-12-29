@@ -11,6 +11,7 @@ import {
   ChartReferenceLines,
   ChartRowTooltip,
   chartMarkers,
+  roomForLastName,
   type ChartConfig,
   type ChartMarkerShape,
 } from "../lib/chart/plot"
@@ -80,7 +81,7 @@ const LineChart = /* @__PURE__ */ memoChart(function LineChart<
   return (
     <ChartFrame slot="line-chart" {...chart.frame}>
       <ChartPlot config={config} className={chart.plotClassName}>
-        <RechartsLineChart {...chart.name} data={rows} margin={{ left: 0, right: 12, top: 8 }}>
+        <RechartsLineChart {...chart.name} data={rows} margin={{ left: 0, right: roomForLastName(chart.lastName), top: 8 }}>
           <ChartAxes {...chart.axes} />
           <ChartRowTooltip
             indicator="line"

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { fitName } from "../names";
+import { fitName, textWidth } from "../names";
+
+it("estimates the width of a label", () => {
+  expect(textWidth("")).toBe(0);
+  expect(textWidth("2,050")).toBe(32);
+  expect(textWidth("5万")).toBe(19);
+});
 
 describe("fitName", () => {
   // Widths are estimates: 4px for a narrow character or a space, 7 for most, 9 for a capital, 12 for a wide one.

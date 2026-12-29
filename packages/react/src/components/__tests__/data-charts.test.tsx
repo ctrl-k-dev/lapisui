@@ -17,6 +17,7 @@ import {
   barLabels,
   bars,
   gridLines,
+  leaderLines,
   legendSide,
   lines,
   mockChartLayout,
@@ -620,8 +621,8 @@ describe("value axis", () => {
     const { container } = render(
       <BarChart {...one} orientation="horizontal" valueFormat={(n) => `${n} ${"x".repeat(24)}`} />
     );
-    // 600px, less the names and half of the last label.
-    expect(ticks(container, "x").map((tick) => parseInt(tick!))).toEqual([0, 2]);
+    // 600px, less the names and half of the last label, which is always drawn.
+    expect(ticks(container, "x").map((tick) => parseInt(tick!))).toEqual([1, 3]);
     expect(gridLines(container, "vertical")).toHaveLength(4);
   });
 
@@ -829,6 +830,61 @@ describe("BarChart", () => {
     expect(ticks(container, "y")).toEqual(["Jan", "Feb", "Mar"]);
   });
 
+  describe("value labels", () => {
+    const draw = (count: number, props: object) =>
+      barLabels(
+        render(
+          <BarChart
+            title="T"
+            data={Array.from({ length: count }, (_, i) => ({ t: `t${i}`, v: 1000 + i, w: 2000 + i }))}
+            category="t"
+            series={["v", "w"]}
+            valueLabels
+            {...props}
+          />
+        ).container
+      ).length;
+
+    it.each([
+      ["columns with room", 5, {}, 10],
+      ["narrow columns", 10, {}, 0],
+      ["stacks as wide as two of those columns", 10, { stacked: true }, 10],
+      ["horizontal bars with room", 7, { orientation: "horizontal" }, 14],
+      ["low horizontal bars", 10, { orientation: "horizontal" }, 0],
+      ["low stacks as high as two of those bars", 10, { orientation: "horizontal", stacked: true }, 10],
+    ])("are all drawn or none: %s", (_, count, props, expected) => {
+      expect(draw(count, props)).toBe(expected);
+    });
+  });
+
+  describe("names of many horizontal bars", () => {
+    const many = (count: number, props?: object) => {
+      const data = Array.from({ length: count }, (_, i) => ({ t: `t${i}`, v: i }));
+      const { container } = render(
+        <BarChart title="T" data={data} category="t" series={["v"]} orientation="horizontal" {...props} />
+      );
+      return container;
+    };
+    const plot = (root: Element) => root.querySelector<HTMLElement>("[data-slot=chart]")!;
+
+    // jsdom has no styles, so the plot is 300px high whatever the class says.
+    it("are drawn while a line fits in a row, and then evenly", () => {
+      expect(ticks(many(18), "y")).toHaveLength(18);
+      expect(ticks(many(40), "y").slice(0, 3)).toEqual(["t0", "t3", "t6"]);
+    });
+
+    it("make the plot higher, unless the caller sets a height", () => {
+      const height = (root: Element) => plot(root).style.getPropertyValue("--plot-height");
+      const pixels = (root: Element) => Number(height(root).match(/(\d+)px/)![1]);
+      expect(pixels(many(20)) - pixels(many(10))).toBe(240);
+      expect(pixels(many(10, { series: ["v", "v", "v"], valueLabels: true }))).toBeGreaterThan(500);
+      expect(plot(many(20))).toHaveClass("h-(--plot-height)", "w-full");
+      expect(plot(many(20, { chartClassName: "h-80" }))).toHaveClass("h-80", "w-full");
+      expect(plot(many(20, { chartClassName: "h-80" }))).not.toHaveClass("h-(--plot-height)");
+      expect(plot(many(20, { orientation: "vertical" }))).toHaveClass("h-64");
+    });
+  });
+
   describe("long names beside horizontal bars", () => {
     // The chart is 600px wide here, so a line has 200px, and about 260px high.
     const chart = (names: string[]) => (
@@ -962,6 +1018,22 @@ describe("BarChart", () => {
   });
 });
 
+describe("names below the plot", () => {
+  it.each([
+    ["LineChart", LineChart],
+    ["AreaChart", AreaChart],
+    ["BarChart", BarChart],
+  ])("are evenly spaced where they don't all fit: %s", (_, Chart) => {
+    // 14 names of 70px in 600px.
+    const data = Array.from({ length: 14 }, (_, i) => ({ t: `January ${i + 10}`, v: i }));
+    const { container } = render(<Chart title="T" data={data} category="t" series={["v"]} />);
+    const drawn = ticks(container, "x").map((tick) => data.findIndex(({ t }) => t === tick));
+    const step = drawn[1]! - drawn[0]!;
+    expect(step).toBeGreaterThan(1);
+    expect(drawn).toEqual(Array.from({ length: Math.ceil(14 / step) }, (_, i) => i * step));
+  });
+});
+
 describe("LineChart", () => {
   const long = Array.from({ length: 31 }, (_, i) => ({ x: i, a: i, b: 31 - i }));
 
@@ -1062,6 +1134,7 @@ describe("DonutChart", () => {
     const { container, rerender } = render(<DonutChart title="T" data={data} category="n" value="v" />);
     // Too thin for a label.
     expect(labels(container)).toEqual(["a95", "b104"]);
+    expect(leaderLines(container)).toHaveLength(2);
     expect(legend(container)).toHaveTextContent(/^abc1$/);
     // Values too long for the sides of the pie.
     const long = (v: number) => `${v} ${"x".repeat(50)}`;
@@ -1071,6 +1144,7 @@ describe("DonutChart", () => {
     // Without a legend, labels are all there is.
     rerender(<DonutChart title="T" data={data} category="n" value="v" valueFormat={long} legend={false} />);
     expect(labels(container)).toHaveLength(3);
+    expect(leaderLines(container)).toHaveLength(3);
     // Not asked for.
     rerender(<DonutChart title="T" data={data} category="n" value="v" sliceLabels={false} />);
     expect(legend(container)).toHaveTextContent(/^abc$/);
