@@ -252,6 +252,73 @@ describe("review_code accessible names and links", () => {
     expect(await found(code, "accessibility/widget-name")).toEqual([])
   })
 
+  const NAME_RULES = ["accessibility/widget-name", "forms/control-label", "accessibility/icon-button-label"]
+  const unnamed = async (code: string) =>
+    (await review({ code })).findings.filter((finding) => NAME_RULES.includes(finding.ruleId))
+
+  it.each([
+    // Meter and Progress can't take focus.
+    `<Meter aria-hidden value={1} max={2} />`,
+    `<Meter aria-hidden="true" value={1} />`,
+    `<Progress aria-hidden={true} value={40} />`,
+    `<Progress aria-hidden={"true"} value={40} />`,
+    `<div aria-hidden><Meter value={1} /></div>`,
+    `<div aria-hidden><div aria-hidden={false}><Progress value={40} /></div></div>`,
+    // Controls must be out of the tab order as well.
+    `<Input aria-hidden disabled />`,
+    `<Input aria-hidden tabIndex={-1} />`,
+    `<div aria-hidden><Checkbox disabled={true} /></div>`,
+    `<Switch aria-hidden tabIndex="-1" />`,
+    `<RadioGroupItem aria-hidden tabIndex={-1} value="a" />`,
+    `<Button size="icon" aria-hidden tabIndex={-1}><XIcon /></Button>`,
+    `<div aria-hidden><Button size="icon" disabled><XIcon /></Button></div>`,
+    `<Toggle aria-hidden tabIndex={"-1"}><BoldIcon /></Toggle>`,
+    `<Slider aria-hidden disabled />`,
+  ])("asks for no name on a hidden element: %s", async (code) => {
+    expect(await unnamed(code)).toEqual([])
+  })
+
+  it.each([
+    [`<Meter aria-hidden={false} value={1} />`, "accessibility/widget-name"],
+    [`<Meter aria-hidden="false" value={1} />`, "accessibility/widget-name"],
+    [`<Meter aria-hidden={decorative} value={1} />`, "accessibility/widget-name"],
+    [`<Progress aria-hidden={a || true} value={40} />`, "accessibility/widget-name"],
+    [`<div aria-hidden={false}><Meter value={1} /></div>`, "accessibility/widget-name"],
+    [`<div aria-hidden={decorative}><Progress value={40} /></div>`, "accessibility/widget-name"],
+    [`<Input aria-hidden={false} disabled />`, "forms/control-label"],
+    [`<Input aria-hidden={decorative} tabIndex={-1} />`, "forms/control-label"],
+    [`<div aria-hidden={false}><Checkbox disabled /></div>`, "forms/control-label"],
+    [`<Button size="icon" aria-hidden={false} tabIndex={-1}><XIcon /></Button>`, "accessibility/icon-button-label"],
+    [`<Button size="icon" aria-hidden={decorative} disabled><XIcon /></Button>`, "accessibility/icon-button-label"],
+    [`<Slider aria-hidden={"false"} disabled />`, "accessibility/widget-name"],
+    [`<RadioGroup aria-hidden={decorative} />`, "accessibility/widget-name"],
+  ])("still asks for a name when not certainly hidden: %s", async (code, ruleId) => {
+    const findings = await unnamed(code)
+    expect(findings.map((finding) => finding.ruleId)).toEqual([ruleId])
+    expect(findings[0]!.message).not.toContain("tab order")
+  })
+
+  it.each([
+    [`<Input aria-hidden />`, "forms/control-label"],
+    [`<div aria-hidden><Checkbox /></div>`, "forms/control-label"],
+    [`<Input aria-hidden disabled={false} />`, "forms/control-label"],
+    [`<Input aria-hidden disabled={pending} />`, "forms/control-label"],
+    [`<Input aria-hidden tabIndex={index} />`, "forms/control-label"],
+    [`<Switch aria-hidden tabIndex={0} />`, "forms/control-label"],
+    [`<div tabIndex={-1} aria-hidden><Input /></div>`, "forms/control-label"],
+    [`<RadioGroupItem aria-hidden disabled value="a" />`, "forms/control-label"],
+    [`<Button size="icon" aria-hidden><XIcon /></Button>`, "accessibility/icon-button-label"],
+    [`<Button size="icon" aria-hidden disabled focusableWhenDisabled><XIcon /></Button>`, "accessibility/icon-button-label"],
+    [`<Slider aria-hidden />`, "accessibility/widget-name"],
+    [`<Slider aria-hidden tabIndex={-1} />`, "accessibility/widget-name"],
+    [`<RadioGroup aria-hidden tabIndex={-1} />`, "accessibility/widget-name"],
+    [`<RadioGroup aria-hidden disabled />`, "accessibility/widget-name"],
+  ])("says why a hidden but focusable control needs a name: %s", async (code, ruleId) => {
+    const findings = await unnamed(code)
+    expect(findings.map((finding) => finding.ruleId)).toEqual([ruleId])
+    expect(findings[0]!.message).toContain("aria-hidden doesn't take it out of the tab order")
+  })
+
   it.each([
     `<Combobox><ComboboxInput placeholder="Fruit" /></Combobox>`,
     `<Combobox multiple><ComboboxChips><ComboboxChipsInput /></ComboboxChips></Combobox>`,
