@@ -188,6 +188,7 @@ useEffect(
 - **Value labels that don't fit:** horizontal bars leave out every second or third tick label, so the rest stay evenly spaced. Every tick keeps its grid line.
 - **Room for value labels:** a bar can end at the end of the axis, so its label is past it. A margin holds the labels above zero, and padding on the axis the ones below, which would otherwise cover the category names.
 - **Direction:** the plot is always drawn left to right, and only the legend and the text around it follow the page. SVG text anchors flip in a right-to-left page, which would put the axis labels over the plot.
+- **Arrow keys in horizontal bars:** Recharts moves the tooltip with Left and Right only, and where rows run down the chart it has the two backwards. It has no option for either, so `ChartPlot` holds back the key and sends Recharts the one it takes for the same move. The app hears neither, so an arrow key in this chart doesn't also move a carousel around it. A key with Ctrl, Alt or Cmd is left alone.
 - **Donut size:** the radius comes from the container's width and height, not Recharts' plot area. The plot area depends on the legend's size, and the legend re-renders with the pie, so reading it there loops forever.
 
 ## Accessibility
@@ -196,6 +197,7 @@ useEffect(
 - The same rows are rendered as a visually hidden `<table>` with formatted values. It is capped at 100 rows and its caption says when it is cut short. This replaces a job the docs could only ask for.
 - Lines always differ by dash and, up to 30 points, by marker. The legend shows the marker, or a piece of the dashed line when there are no markers. Slices are labelled directly.
 - Retry is a Lapis `Button`. Loading is announced politely; an error uses `role="alert"`.
+- A chart with axes is one tab stop, and the tooltip opens on its first row. Right and Left move it to the next and previous row, also in a right-to-left page, because the plot is drawn left to right there too. In horizontal bars, Down and Up do the same, and none of the four scrolls the page. Escape hides the tooltip.
 - No entry animation.
 
 ## Performance
@@ -235,7 +237,7 @@ Recharts is a private detail. Apps can't import it through Lapis, and no public 
 
 - the props, and what they do
 - the accessible name, the data table and the data states
-- on charts with axes, one tab stop, with the arrow keys moving the tooltip
+- on charts with axes, one tab stop, with Left and Right moving the tooltip, and also Up and Down in horizontal bars
 - the content of the tooltip and the legend
 - a gap for `null`
 - the colour of each series and slice

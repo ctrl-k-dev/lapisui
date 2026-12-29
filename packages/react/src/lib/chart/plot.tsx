@@ -54,6 +54,38 @@ const ChartContext = React.createContext<{ config: ChartConfig; patterns: boolea
   patterns: false,
 })
 
+/** Recharts' key for the same move, in a chart whose rows run down. */
+const ROW_KEYS: Record<string, string> = {
+  ArrowDown: "ArrowLeft",
+  ArrowRight: "ArrowLeft",
+  ArrowUp: "ArrowRight",
+  ArrowLeft: "ArrowRight",
+}
+
+// Recharts moves the tooltip with Left and Right only, and with rows that run
+// down it has the two backwards: Right goes up. It has no option for either, so
+// it gets the key it expects in place of the one that was pressed.
+function useRowKeys(enabled: boolean) {
+  const sending = React.useRef(false)
+  if (!enabled) return undefined
+  return {
+    onKeyDownCapture: (event: React.KeyboardEvent) => {
+      const key = ROW_KEYS[event.key]
+      // With a modifier the keys belong to the browser, such as Cmd+Down.
+      if (!key || sending.current || event.ctrlKey || event.metaKey || event.altKey) return
+      event.preventDefault() // the page would scroll
+      event.stopPropagation()
+      sending.current = true
+      event.target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }))
+      sending.current = false
+    },
+    // The app must not see a key that nobody pressed.
+    onKeyDown: (event: React.KeyboardEvent) => {
+      if (sending.current) event.stopPropagation()
+    },
+  }
+}
+
 /**
  * Sizes the Recharts chart inside it. Each id in `config` gets its color as
  * `--color-<id>` and, with `patterns`, its texture as `--pattern-<id>`.
@@ -63,13 +95,17 @@ export function ChartPlot({
   children,
   config,
   patterns = false,
+  horizontal = false,
 }: {
   className: string
   children: React.ReactElement
   config: ChartConfig
   patterns?: boolean
+  /** Categories on the Y axis. */
+  horizontal?: boolean
 }) {
   const chartId = useChartId()
+  const rowKeys = useRowKeys(horizontal)
   const variables: Record<`--${string}`, string> = {}
   for (const [id, { color }] of Object.entries(config)) {
     variables[`--color-${id}`] = color
@@ -80,6 +116,7 @@ export function ChartPlot({
     <ChartContext.Provider value={{ config, patterns }}>
       <div
         data-slot="chart"
+        {...rowKeys}
         style={variables}
         className={cn(
           "flex justify-center text-xs [&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-layer]:outline-hidden [&_.recharts-sector]:outline-hidden [&_.recharts-surface]:outline-hidden [&_.recharts-tooltip-wrapper]:before:absolute [&_.recharts-tooltip-wrapper]:before:inset-0 [&_.recharts-tooltip-wrapper]:before:-z-1 [&_.recharts-tooltip-wrapper-bottom]:before:-top-2.5 [&_.recharts-tooltip-wrapper-left]:before:-right-2.5 [&_.recharts-tooltip-wrapper-right]:before:-left-2.5 [&_.recharts-tooltip-wrapper-top]:before:-bottom-2.5 [&_:is(.recharts-surface,.recharts-layer):focus-visible]:outline-2 [&_:is(.recharts-surface,.recharts-layer):focus-visible]:outline-ring [&_:is(.recharts-surface,.recharts-layer):focus-visible]:outline-solid",

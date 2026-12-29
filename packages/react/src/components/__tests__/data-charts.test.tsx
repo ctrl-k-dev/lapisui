@@ -890,6 +890,56 @@ describe("BarChart", () => {
     expect(600 - plotEnd).toBeGreaterThan("1240 milliseconds".length * 6);
   });
 
+  describe("arrow keys", () => {
+    const props = { title: "T", data: rows, category: "month", series: ["new", "returning"] } as const;
+    const onKeyDown = vi.fn((event: { key: string }) => event.key);
+    /** Focuses the plot, and returns a function that presses a key and tells which row the tooltip shows. */
+    function open(chart: ReactNode) {
+      onKeyDown.mockClear();
+      const { container } = render(<div onKeyDown={onKeyDown}>{chart}</div>);
+      const plot = screen.getByRole("application");
+      act(() => plot.focus());
+      return (key: string, modifiers = {}) => {
+        // `false` when the chart took the key, so the page doesn't scroll.
+        const scrolls = fireEvent.keyDown(plot, { key, ...modifiers });
+        return [tooltip(container)!.textContent!.slice(0, 3), scrolls ? "scrolls" : "stays"].join(" ");
+      };
+    }
+
+    it.each([
+      ["grouped", {}],
+      ["stacked", { stacked: true, valueLabels: true }],
+    ])("move through horizontal bars in the order drawn: %s", (_, options) => {
+      const press = open(<BarChart {...props} {...options} orientation="horizontal" />);
+      expect(press("ArrowDown")).toBe("Feb stays");
+      expect(press("ArrowDown")).toBe("Mar stays");
+      expect(press("ArrowDown")).toBe("Mar stays");
+      expect(press("ArrowUp")).toBe("Feb stays");
+      expect(press("ArrowRight")).toBe("Mar stays");
+      expect(press("ArrowLeft")).toBe("Feb stays");
+      expect(press("ArrowUp")).toBe("Jan stays");
+      expect(press("ArrowUp")).toBe("Jan stays");
+      // The app never hears of a key that nobody pressed.
+      expect(onKeyDown).not.toHaveBeenCalled();
+    });
+
+    it("leave other keys, and keys with a modifier, to the page", () => {
+      const press = open(<BarChart {...props} orientation="horizontal" />);
+      expect(press("ArrowDown", { metaKey: true })).toBe("Jan scrolls");
+      expect(press("Tab")).toBe("Jan scrolls");
+      expect(press("PageDown")).toBe("Jan scrolls");
+      expect(onKeyDown.mock.results.map(({ value }) => value)).toEqual(["ArrowDown", "Tab", "PageDown"]);
+    });
+
+    it("work as before in a vertical chart", () => {
+      const press = open(<BarChart {...props} />);
+      expect(press("ArrowDown")).toBe("Jan scrolls");
+      expect(press("ArrowRight")).toBe("Feb scrolls");
+      expect(press("ArrowLeft")).toBe("Jan scrolls");
+      expect(onKeyDown).toHaveBeenCalledTimes(3);
+    });
+  });
+
   it("fills with patterns", () => {
     const { container } = render(<BarChart title="T" data={rows} category="month" series={["new"]} patterns />);
     expect(bars(container)[0]).toHaveAttribute("fill", "var(--pattern-s0)");

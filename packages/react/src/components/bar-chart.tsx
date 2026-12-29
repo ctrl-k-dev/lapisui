@@ -99,7 +99,12 @@ const BarChart = /* @__PURE__ */ memoChart(function BarChart<
 
   return (
     <ChartFrame slot="bar-chart" {...chart.frame}>
-      <ChartPlot config={chart.config} patterns={patterns} className={chart.plotClassName}>
+      <ChartPlot
+        config={chart.config}
+        patterns={patterns}
+        horizontal={horizontal}
+        className={chart.plotClassName}
+      >
         <RechartsBarChart
           {...chart.name}
           data={rows}

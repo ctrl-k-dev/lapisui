@@ -181,6 +181,7 @@ export const chartDoc = defineComponent({
     keyboard: [
       { key: "Tab", action: "Moves to the plot, which shows a focus outline. Each chart is one tab stop." },
       { key: "ArrowLeft / ArrowRight", action: "With the plot focused, moves the tooltip to the previous or next point. Not on pies and donuts." },
+      { key: "ArrowUp / ArrowDown", action: "The same, in a bar chart with `orientation=\"horizontal\"`." },
       { key: "Escape", action: "Hides the tooltip. Focus stays on the plot." },
     ],
     aria: [
