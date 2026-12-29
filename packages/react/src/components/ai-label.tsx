@@ -19,13 +19,13 @@ import {
  * is the signal; color and the (optional) gradient edge only support it.
  */
 const aiLabelVariants = cva(
-  "group/ai-label relative inline-flex w-fit shrink-0 items-center gap-1 overflow-hidden font-medium whitespace-nowrap text-ai [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "group/ai-label relative inline-flex w-fit max-w-full shrink-0 items-center gap-1 overflow-hidden font-medium whitespace-normal text-ai [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         /** Pill for containers: messages, panels, cards. */
         default:
-          "h-5 rounded-4xl border border-ai/30 bg-ai-muted px-2 text-xs [&_svg]:size-3",
+          "min-h-5 rounded-4xl border border-ai/30 bg-ai-muted px-2 text-xs [&_svg]:size-3",
         /** Sized to sit inside a line of text. */
         inline: "text-[length:inherit] leading-none [&_svg]:size-[1em]",
       },

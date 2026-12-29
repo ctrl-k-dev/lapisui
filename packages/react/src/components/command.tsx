@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { createPortal } from "react-dom"
 import { Command as CommandPrimitive } from "cmdk"
 import { cn } from "cn"
 
@@ -17,19 +18,35 @@ import {
 } from "@ctrl-k/lapis-react/components/input-group"
 import { SearchIcon, CheckIcon } from "lucide-react"
 
+const CommandContext = React.createContext<{
+  /** The root's `label`, which names the input when set. */
+  label?: string
+  /** The `role="status"` element after the list, which `CommandEmpty` renders into. */
+  status: HTMLElement | null
+  setStatus: (element: HTMLElement | null) => void
+}>({ status: null, setStatus: () => {} })
+
+/** Title of the surrounding `CommandDialog`, the default name of its input. */
+const CommandTitleContext = React.createContext<string | undefined>(undefined)
+
 function Command({
   className,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive>) {
+  const [status, setStatus] = React.useState<HTMLElement | null>(null)
+  const { label } = props
+  const context = React.useMemo(() => ({ label, status, setStatus }), [label, status])
   return (
-    <CommandPrimitive
-      data-slot="command"
-      className={cn(
-        "flex size-full flex-col overflow-hidden rounded-xl! bg-popover p-1 text-popover-foreground",
-        className
-      )}
-      {...props}
-    />
+    <CommandContext.Provider value={context}>
+      <CommandPrimitive
+        data-slot="command"
+        className={cn(
+          "flex size-full flex-col overflow-hidden rounded-xl! bg-popover p-1 text-popover-foreground",
+          className
+        )}
+        {...props}
+      />
+    </CommandContext.Provider>
   )
 }
 
@@ -76,16 +93,24 @@ function CommandDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        {hasOwnRoot ? children : <Command {...commandProps}>{children}</Command>}
+        <CommandTitleContext.Provider value={title}>
+          {hasOwnRoot ? children : <Command {...commandProps}>{children}</Command>}
+        </CommandTitleContext.Provider>
       </DialogContent>
     </Dialog>
   )
 }
 
+/**
+ * Named by the `label` of `Command`, else its own `aria-label`, else the title
+ * of the `CommandDialog` around it, else its placeholder.
+ */
 function CommandInput({
   className,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.Input>) {
+  const { label } = React.useContext(CommandContext)
+  const title = React.useContext(CommandTitleContext)
   return (
     // Full-width divider (the -m cancels the root's p-1) so list items that
     // scroll past the top clip at a hard edge instead of looking like they
@@ -101,8 +126,16 @@ function CommandInput({
             "w-full text-base outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 md:text-sm",
             className
           )}
+          // oxlint-disable-next-line lapis/no-as-child -- cmdk is not Base UI
+          asChild
           {...props}
-        />
+          aria-label={props["aria-label"] ?? (title || props.placeholder)}
+        >
+          {/* cmdk always points aria-labelledby at its own label, which is empty
+              without `label` on Command and would hide every other name. Props
+              of an asChild element win over cmdk's, so drop it there. */}
+          {props.children ?? <input {...(!label && { "aria-labelledby": props["aria-labelledby"] })} />}
+        </CommandPrimitive.Input>
         <InputGroupAddon>
           <SearchIcon className="size-4 shrink-0 opacity-50" />
         </InputGroupAddon>
@@ -115,29 +148,41 @@ function CommandList({
   className,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.List>) {
+  const { setStatus } = React.useContext(CommandContext)
   return (
-    <CommandPrimitive.List
-      data-slot="command-list"
-      className={cn(
-        "no-scrollbar max-h-72 scroll-fade-t scroll-py-1 overflow-x-hidden overflow-y-auto outline-none",
-        className
-      )}
-      {...props}
-    />
+    <>
+      <CommandPrimitive.List
+        data-slot="command-list"
+        className={cn(
+          "no-scrollbar max-h-72 scroll-fade-t scroll-py-1 overflow-x-hidden overflow-y-auto outline-none",
+          className
+        )}
+        {...props}
+      />
+      {/* Always mounted, so text that appears in it is announced. */}
+      <div ref={setStatus} role="status" data-slot="command-status" />
+    </>
   )
 }
 
+/**
+ * Shown when nothing matches. Wherever it is placed inside `Command`, it renders
+ * into the live region right after `CommandList`: that announces it, and keeps
+ * it out of the listbox, which may only hold options.
+ */
 function CommandEmpty({
   className,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.Empty>) {
-  return (
+  const { status } = React.useContext(CommandContext)
+  const empty = (
     <CommandPrimitive.Empty
       data-slot="command-empty"
       className={cn("py-6 text-center text-sm", className)}
       {...props}
     />
   )
+  return status ? createPortal(empty, status) : empty
 }
 
 function CommandGroup({

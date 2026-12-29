@@ -83,7 +83,7 @@ export const attachmentDoc = defineComponent({
     { name: "AttachmentMedia", description: "`icon` (default) square for a file icon, or `image` for a thumbnail `img`." },
     { name: "AttachmentContent", description: "Holds the title and description." },
     { name: "AttachmentTitle", description: "File name, truncated. Shimmers while uploading or processing." },
-    { name: "AttachmentDescription", description: "Type, size or state as text." },
+    { name: "AttachmentDescription", description: "Type, size or state as text. Wraps instead of truncating, so errors stay readable." },
     { name: "AttachmentActions / AttachmentAction", description: "Ghost `icon-xs` buttons, e.g. remove, retry, download." },
     { name: "AttachmentTrigger", description: "Optional full-card button for opening a preview." },
   ],
@@ -246,11 +246,13 @@ export const attachmentDoc = defineComponent({
   ],
   a11y: {
     keyboard: [
-      { key: "Tab", action: "Moves to the `AttachmentTrigger` (if any), then to each action. The card itself is not focusable. In an overflowing `AttachmentGroup`, tabbing to an off-screen action scrolls it into view." },
+      { key: "Tab", action: "Moves to the `AttachmentTrigger` (if any), then to each action. The card itself is not focusable. An overflowing `AttachmentGroup` is a tab stop too, and tabbing to an off-screen action scrolls it into view." },
+      { key: "ArrowLeft / ArrowRight", action: "Scrolls an overflowing `AttachmentGroup` when it has focus." },
       { key: "Enter / Space", action: "Activates the focused trigger or action." },
     ],
     aria: [
       "All parts are plain `<div>`/`<span>` elements; the card is read as its title and description.",
+      "While `AttachmentGroup` overflows it has `tabindex=\"0\"` and `role=\"region\"` with the name \"Attachments\". Your own `role` and `aria-label` replace these.",
       "Upload state is exposed only through `data-state` and visual styles, so the description must say it in words. Announce completion or failure of a whole batch through a `role=\"status\"` (e.g. the chat's `ChatStatus` `message`) rather than making every card live.",
       "`AttachmentAction` is a Lapis Button; icon-only actions need an `aria-label` that includes the file name.",
       "`AttachmentTrigger` is a native `<button>` stretched over the card. Name it after the action and file (\"Preview revenue-chart.png\").",
