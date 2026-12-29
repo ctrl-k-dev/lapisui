@@ -624,10 +624,22 @@ function ChartLegendContent({
   payload,
   verticalAlign = "bottom",
   nameKey,
+  valueKey,
+  valueFormatter = (value) => value.toLocaleString(),
   orientation = "horizontal",
 }: React.ComponentProps<"div"> & {
   hideIcon?: boolean
   nameKey?: string
+  /**
+   * The column to write after each label, for a pie whose slices have no room
+   * for their values. Only a pie has a row per legend item.
+   */
+  valueKey?: string
+  /**
+   * Formats the value from `valueKey`. Return `null` to leave one out.
+   * @default toLocaleString
+   */
+  valueFormatter?: (value: number) => React.ReactNode
   /**
    * `vertical` stacks the items in a list, for a legend beside the plot. Use
    * it with `layout="vertical"` and `align` on `ChartLegend`.
@@ -658,6 +670,9 @@ function ChartLegendContent({
         .map((item, index) => {
           const key = `${nameKey ?? item.dataKey ?? "value"}`
           const itemConfig = getPayloadConfigFromPayload(config, item, key)
+          const row = item.payload as Record<string, unknown> | undefined
+          const number = valueKey ? row?.[valueKey] : undefined
+          const value = typeof number === "number" ? valueFormatter(number) : null
 
           return (
             <div
@@ -691,6 +706,11 @@ function ChartLegendContent({
                 />
               )}
               {itemConfig?.label}
+              {value != null && (
+                <span data-slot="chart-legend-value" className="font-medium tabular-nums">
+                  {value}
+                </span>
+              )}
             </div>
           )
         })}

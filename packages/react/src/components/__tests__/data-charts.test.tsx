@@ -572,6 +572,25 @@ describe("DonutChart", () => {
     expect(texture()).toBe(before);
   });
 
+  it("puts the values without a label in the legend", () => {
+    const data = [{ n: "a", v: 95 }, { n: "b", v: 104 }, { n: "c", v: 1 }];
+    const { container, rerender } = render(<DonutChart title="T" data={data} category="n" value="v" />);
+    // Too thin for a label.
+    expect(labels(container)).toEqual(["a95", "b104"]);
+    expect(legend(container)).toHaveTextContent(/^abc1$/);
+    // Values too long for the sides of the pie.
+    const long = (v: number) => `${v} ${"x".repeat(50)}`;
+    rerender(<DonutChart title="T" data={data} category="n" value="v" valueFormat={long} />);
+    expect(labels(container)).toEqual([]);
+    expect(legend(container)).toHaveTextContent(`a${long(95)}b${long(104)}c${long(1)}`);
+    // Without a legend, labels are all there is.
+    rerender(<DonutChart title="T" data={data} category="n" value="v" valueFormat={long} legend={false} />);
+    expect(labels(container)).toHaveLength(3);
+    // Not asked for.
+    rerender(<DonutChart title="T" data={data} category="n" value="v" sliceLabels={false} />);
+    expect(legend(container)).toHaveTextContent(/^abc$/);
+  });
+
   it("keeps the tooltip while the pointer is on it, and closes it after", () => {
     const { container } = render(<DonutChart title="T" data={browsers} category="browser" value="visitors" />);
     const [first, second] = marks(container, ".recharts-pie-sector") as [Element, Element];

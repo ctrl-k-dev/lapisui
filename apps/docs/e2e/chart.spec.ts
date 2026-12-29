@@ -78,11 +78,11 @@ export default function Live() {
   useLayoutEffect(() => {
     window.update = setState
   }, [])
-  const { chart, value, series, ...props } = state ?? {}
+  const { chart, value, series, width = 460, ...props } = state ?? {}
   const Chart = charts[chart]
   const columns = chart === "DonutChart" ? { value } : { series }
   return (
-    <div style={{ width: 460 }}>
+    <div style={{ width }}>
       <button>Outside</button>
       {Chart && <Chart title="Live" category="t" locale="en-US" {...columns} {...props} />}
     </div>
@@ -228,6 +228,70 @@ test.describe("live updates", () => {
 /* ------------------------------------------------------------------ */
 /* Pies                                                                 */
 /* ------------------------------------------------------------------ */
+
+/** The texts a reader sees in the chart, and those of the plot that its edges cut off. */
+const visibleTexts = (frame: Pick<Frame, "evaluate">) =>
+  frame.evaluate(() => {
+    const plot = document.querySelector(".recharts-surface")!.getBoundingClientRect();
+    const shown = (element: Element) => element.getBoundingClientRect().width > 0;
+    const labels = [...document.querySelectorAll(".recharts-surface text")].filter(shown);
+    const legend = [...document.querySelectorAll<HTMLElement>(".recharts-legend-wrapper [class*=items-center]")].filter(shown);
+    return {
+      texts: [...labels.map((label) => label.textContent), ...legend.map((item) => item.innerText)].join("\n"),
+      cut: labels
+        .filter((label) => {
+          const { left, right } = label.getBoundingClientRect();
+          return left < plot.left - 0.5 || right > plot.right + 0.5;
+        })
+        .map((label) => label.textContent),
+      lines: [...document.querySelectorAll(".recharts-pie-label-line")].filter(shown).length,
+    };
+  });
+
+// WCAG 1.4.10: no name or value may be lost in a narrow chart.
+for (const [scenario, rows] of [
+  ["pie-donut", { Chrome: "4,620", Safari: "2,310", Firefox: "1,180", Edge: "940", Other: "450" }],
+  ["cvd-safe", { Email: "1,840", Chat: "1,320", Phone: "760", Forum: "540", Social: "310" }],
+] as const) {
+  test(`chart/${scenario}: every slice's name and value fit at any width`, async ({ page }) => {
+    // From 448 on, the chart is 384px wide, the breakpoint of the demo.
+    for (const width of [320, 375, 447, 448, 480, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await gotoReady(page, `/preview/chart/${scenario}?theme=light`);
+      const { texts, cut, lines } = await visibleTexts(page);
+      expect(cut, `${width}px`).toEqual([]);
+      for (const text of Object.entries(rows).flat()) expect(texts, `${width}px`).toContain(text);
+      expect(lines).toBe(width < 448 ? 0 : 5);
+    }
+  });
+}
+
+test("donut chart: every slice's name and value are in a label or the legend at any width", async ({ page }) => {
+  const { frame, update } = await openLive(page);
+  const names = ["Chrome", "Safari", "Samsung Internet", "Edge", "Opera"];
+  const slices = (values: number[]) => values.map((v, i) => ({ t: names[i], v }));
+  const euros = { style: "currency", currency: "EUR" } as const;
+  const cases: { data: { v: number }[]; valueFormat?: Intl.NumberFormatOptions; legend?: string; variant?: string }[] = [
+    { data: slices([4620, 2310, 1180, 940, 450]) },
+    { data: slices([4620, 2310, 1180, 940, 12]) },
+    { data: slices([1234567.5, 987654.25, 456789, 345678, 234567]), valueFormat: euros },
+    { data: slices([4620, 2310, 1180, 940, 450]), legend: "end" },
+    { data: slices([4620, 2310, 1180, 940, 450]), legend: "start", variant: "pie" },
+  ];
+  for (const props of cases) {
+    for (const width of [240, 288, 343, 460]) {
+      await update({ chart: "DonutChart", value: "v", width, ...props });
+      const format = new Intl.NumberFormat("en-US", props.valueFormat);
+      const expected = [...names, ...props.data.map((row) => format.format(row.v))];
+      await expect
+        .poll(async () => {
+          const { texts, cut } = await visibleTexts(frame);
+          return { width, cut, missing: expected.filter((text) => !texts.includes(text)) };
+        })
+        .toEqual({ width, cut: [], missing: [] });
+    }
+  }
+});
 
 // WCAG 1.4.13: the tooltip stays while the pointer is on it. Needs a real
 // browser, which decides what is under the pointer.

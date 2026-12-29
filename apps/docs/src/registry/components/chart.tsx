@@ -103,14 +103,15 @@ const compact = (value: number) =>
 
 /**
  * Direct label for a pie slice: the series label and its value, at the end of
- * a leader line. Text uses text tokens, never the slice color.
+ * a leader line. Text uses text tokens, never the slice color. A narrow chart
+ * would cut the labels off, so there the legend has the values (PIE_LEGEND_CLASS).
  */
 function pieLabel(config: ChartConfig, nameKey: string) {
   return function PieSliceLabel(props: PieLabelRenderProps) {
     const { x, y, textAnchor, value } = props
     const key = String((props.payload as Record<string, unknown> | undefined)?.[nameKey] ?? props.name)
     return (
-      <text x={x} y={y} textAnchor={textAnchor} dominantBaseline="central" className="fill-foreground text-xs">
+      <text x={x} y={y} textAnchor={textAnchor} dominantBaseline="central" className="fill-foreground text-xs @max-sm:hidden">
         <tspan className="fill-muted-foreground">{config[key]?.label ?? key}</tspan>
         <tspan dx={4} className="font-medium tabular-nums">
           {Number(value).toLocaleString("en-US")}
@@ -122,7 +123,7 @@ function pieLabel(config: ChartConfig, nameKey: string) {
 
 const PIE_LABEL_CODE = [
   "const renderLabel = ({ x, y, textAnchor, value, payload }: PieLabelRenderProps) => (",
-  `  <text x={x} y={y} textAnchor={textAnchor} dominantBaseline="central" className="fill-foreground text-xs">`,
+  `  <text x={x} y={y} textAnchor={textAnchor} dominantBaseline="central" className="fill-foreground text-xs @max-sm:hidden">`,
   `    <tspan className="fill-muted-foreground">{chartConfig[payload.KEY].label}</tspan>`,
   `    <tspan dx={4} className="font-medium tabular-nums">{value.toLocaleString()}</tspan>`,
   "  </text>",
@@ -234,7 +235,23 @@ const configCode = (name: string, config: ChartConfig) =>
 
 const CHART_CLASS = "h-64 w-full max-w-xl"
 /** Pies with direct labels need room above and below for the leader lines. */
-const PIE_CLASS = "h-80 w-full max-w-xl"
+const PIE_CLASS = "@container h-80 w-full max-w-xl"
+const PIE_LABEL_LINE_CLASS = "stroke-muted-foreground @max-sm:hidden"
+/** Values go in the legend only where the slices have no labels. */
+const PIE_LEGEND_CLASS = "@sm:**:data-[slot=chart-legend-value]:hidden"
+
+const pieLegendCode = (nameKey: string, valueKey: string, labels: boolean) => [
+  `    <ChartLegend`,
+  `      itemSorter={null}`,
+  `      content={`,
+  `        <ChartLegendContent`,
+  `          nameKey="${nameKey}"`,
+  `          valueKey="${valueKey}"`,
+  ...(labels ? [`          className="${PIE_LEGEND_CLASS}"`] : []),
+  `        />`,
+  `      }`,
+  `    />`,
+]
 
 /* ------------------------------------------------------------------ */
 /* Doc                                                                 */
@@ -614,7 +631,7 @@ export const chartDoc = defineComponent({
                 innerRadius={p.innerRadius}
                 outerRadius={90}
                 label={p.labels ? pieLabel(browsersConfig, "browser") : false}
-                labelLine={p.labels ? { className: "stroke-muted-foreground" } : false}
+                labelLine={p.labels ? { className: PIE_LABEL_LINE_CLASS } : false}
                 stroke="var(--background)"
                 strokeWidth={2}
                 isAnimationActive={false}
@@ -639,7 +656,12 @@ export const chartDoc = defineComponent({
                   />
                 )}
               </Pie>
-              <ChartLegend itemSorter={null} content={<ChartLegendContent nameKey="browser" />} />
+              <ChartLegend
+                itemSorter={null}
+                content={
+                  <ChartLegendContent nameKey="browser" valueKey="visitors" className={p.labels ? PIE_LEGEND_CLASS : undefined} />
+                }
+              />
             </PieChart>
           </ChartContainer>
         </ChartFigure>
@@ -669,7 +691,7 @@ export const chartDoc = defineComponent({
               `      rootTabIndex={-1}`,
               `      innerRadius={${p.innerRadius}}`,
               `      outerRadius={90}`,
-              ...(p.labels ? [`      label={renderLabel}`, `      labelLine={{ className: "stroke-muted-foreground" }}`] : []),
+              ...(p.labels ? [`      label={renderLabel}`, `      labelLine={{ className: "${PIE_LABEL_LINE_CLASS}" }}`] : []),
               `      stroke="var(--background)"`,
               `      strokeWidth={2}`,
               ...(p.innerRadius >= 40
@@ -692,7 +714,7 @@ export const chartDoc = defineComponent({
                     `    </Pie>`,
                   ]
                 : [`    />`]),
-              `    <ChartLegend itemSorter={null} content={<ChartLegendContent nameKey="browser" />} />`,
+              ...pieLegendCode("browser", "visitors", p.labels),
               `  </PieChart>`,
               `</ChartContainer>`,
             ].join("\n")
@@ -719,14 +741,17 @@ export const chartDoc = defineComponent({
                 stroke="var(--background)"
                 strokeWidth={2}
                 label={pieLabel(ticketsConfig, "channel")}
-                labelLine={{ className: "stroke-muted-foreground" }}
+                labelLine={{ className: PIE_LABEL_LINE_CLASS }}
                 isAnimationActive={false}
               >
                 {TICKETS.map((row) => (
                   <Cell key={row.channel} fill={row.fill} />
                 ))}
               </Pie>
-              <ChartLegend itemSorter={null} content={<ChartLegendContent nameKey="channel" />} />
+              <ChartLegend
+                itemSorter={null}
+                content={<ChartLegendContent nameKey="channel" valueKey="tickets" className={PIE_LEGEND_CLASS} />}
+              />
             </PieChart>
           </ChartContainer>
         </ChartFigure>
@@ -758,9 +783,9 @@ export const chartDoc = defineComponent({
               `      stroke="var(--background)"`,
               `      strokeWidth={2}`,
               `      label={renderLabel}`,
-              `      labelLine={{ className: "stroke-muted-foreground" }}`,
+              `      labelLine={{ className: "${PIE_LABEL_LINE_CLASS}" }}`,
               `    />`,
-              `    <ChartLegend itemSorter={null} content={<ChartLegendContent nameKey="channel" />} />`,
+              ...pieLegendCode("channel", "tickets", true),
               `  </PieChart>`,
               `</ChartContainer>`,
             ].join("\n")

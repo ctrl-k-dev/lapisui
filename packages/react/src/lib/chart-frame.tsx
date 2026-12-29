@@ -619,13 +619,12 @@ const LEGEND_LAYOUT = {
 export function ChartKey({
   position,
   patterns = false,
-  nameKey,
+  ...content
 }: {
   position: ChartLegendPosition
   /** Swatches show the pattern even where the mark's stroke is a plain color. */
   patterns?: boolean
-  nameKey?: string
-}) {
+} & Pick<React.ComponentProps<typeof ChartLegendContent>, "nameKey" | "valueKey" | "valueFormatter">) {
   const rtl = useDirection() === "rtl"
   if (!position) return null
   const side = position === "start" || position === "end"
@@ -638,7 +637,7 @@ export function ChartKey({
       itemSorter={null}
       content={
         <ChartKeyContent
-          nameKey={nameKey}
+          {...content}
           patterns={patterns}
           orientation={side ? "vertical" : "horizontal"}
           className={side ? cn("max-w-36", position === "start" ? "pe-4" : "ps-4") : undefined}
