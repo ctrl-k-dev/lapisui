@@ -15483,7 +15483,7 @@
     {
      "id": "semantic",
      "heading": "Semantic pairs",
-     "text": "Showing the light theme. Toggle the theme (or press d) to check the other. Text pairs need 4.5:1 (WCAG 1.4.3); UI pairs such as borders and focus rings need 3:1 against the background (WCAG 1.4.11).\n\nAa\n\nforeground / background\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nmuted-foreground / background\n\nfg oklch(0.52 0.018 260) bg oklch(1 0 0)\n\n5.51:1 AA Meets the 4.5:1 minimum.\n\nAa\n\ncard-foreground / card\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\npopover-foreground / popover\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nprimary-foreground / primary\n\nfg oklch(1 0 0) bg oklch(0.488 0.243 264)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsecondary-foreground / secondary\n\nfg oklch(0.21 0.014 260) bg oklch(0.967 0.004 260)\n\n16.10:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nmuted-foreground / muted\n\nfg oklch(0.52 0.018 260) bg oklch(0.967 0.004 260)\n\n5.00:1 AA Meets the 4.5:1 minimum.\n\nAa\n\naccent-foreground / accent\n\nfg oklch(0.379 0.146 264) bg oklch(0.97 0.014 264)\n\n9.51:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\ndestructive / background\n\nfg oklch(0.505 0.213 27.518) bg oklch(1 0 0)\n\n6.57:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsuccess / background\n\nfg oklch(0.448 0.119 151.328) bg oklch(1 0 0)\n\n7.09:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nwarning / background\n\nfg oklch(0.5 0.13 65) bg oklch(1 0 0)\n\n6.23:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nprimary / background\n\nfg oklch(0.488 0.243 264) bg oklch(1 0 0)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-foreground / sidebar\n\nfg oklch(0.14 0.01 260) bg oklch(0.985 0.002 260)\n\n19.07:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-primary-foreground / sidebar-primary\n\nfg oklch(1 0 0) bg oklch(0.488 0.243 264)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-accent-foreground / sidebar-accent\n\nfg oklch(0.21 0.014 260) bg oklch(0.967 0.004 260)\n\n16.10:1 AAA Meets the 4.5:1 minimum.\n\ninput / background\n\nfg oklch(0.64 0.016 260) bg oklch(1 0 0)\n\n3.36:1 UI Pass Meets the 3:1 minimum.\n\nring / background\n\nfg oklch(0.546 0.245 264) bg oklch(1 0 0)\n\n5.27:1 UI Pass Meets the 3:1 minimum.\n\nborder / background\n\nfg oklch(0.86 0.01 260) bg oklch(1 0 0)\n\n1.53:1 UI Fail Does not meet the 3:1 minimum."
+     "text": "Showing the light theme. Change the theme in the header to check the other. Text pairs need 4.5:1 (WCAG 1.4.3); UI pairs such as borders and focus rings need 3:1 against the background (WCAG 1.4.11).\n\nAa\n\nforeground / background\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nmuted-foreground / background\n\nfg oklch(0.52 0.018 260) bg oklch(1 0 0)\n\n5.51:1 AA Meets the 4.5:1 minimum.\n\nAa\n\ncard-foreground / card\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\npopover-foreground / popover\n\nfg oklch(0.14 0.01 260) bg oklch(1 0 0)\n\n19.91:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nprimary-foreground / primary\n\nfg oklch(1 0 0) bg oklch(0.488 0.243 264)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsecondary-foreground / secondary\n\nfg oklch(0.21 0.014 260) bg oklch(0.967 0.004 260)\n\n16.10:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nmuted-foreground / muted\n\nfg oklch(0.52 0.018 260) bg oklch(0.967 0.004 260)\n\n5.00:1 AA Meets the 4.5:1 minimum.\n\nAa\n\naccent-foreground / accent\n\nfg oklch(0.379 0.146 264) bg oklch(0.97 0.014 264)\n\n9.51:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\ndestructive / background\n\nfg oklch(0.505 0.213 27.518) bg oklch(1 0 0)\n\n6.57:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsuccess / background\n\nfg oklch(0.448 0.119 151.328) bg oklch(1 0 0)\n\n7.09:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nwarning / background\n\nfg oklch(0.5 0.13 65) bg oklch(1 0 0)\n\n6.23:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nprimary / background\n\nfg oklch(0.488 0.243 264) bg oklch(1 0 0)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-foreground / sidebar\n\nfg oklch(0.14 0.01 260) bg oklch(0.985 0.002 260)\n\n19.07:1 AAA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-primary-foreground / sidebar-primary\n\nfg oklch(1 0 0) bg oklch(0.488 0.243 264)\n\n6.82:1 AA Meets the 4.5:1 minimum.\n\nAa\n\nsidebar-accent-foreground / sidebar-accent\n\nfg oklch(0.21 0.014 260) bg oklch(0.967 0.004 260)\n\n16.10:1 AAA Meets the 4.5:1 minimum.\n\ninput / background\n\nfg oklch(0.64 0.016 260) bg oklch(1 0 0)\n\n3.36:1 UI Pass Meets the 3:1 minimum.\n\nring / background\n\nfg oklch(0.546 0.245 264) bg oklch(1 0 0)\n\n5.27:1 UI Pass Meets the 3:1 minimum.\n\nborder / background\n\nfg oklch(0.86 0.01 260) bg oklch(1 0 0)\n\n1.53:1 UI Fail Does not meet the 3:1 minimum."
     },
     {
      "id": "chart",
@@ -15792,7 +15792,22 @@
     {
      "id": "intro",
      "heading": "Overview",
-     "text": "June 2026 · all stores\n\nLoading state\n\nRevenue\n\nPatterns\n\nWeekly active customers\n\nThousands, weeks 18 to 24. Mobile rose from 3.2K to 4.9K.\n\nRecent orders\n\nSelect orders to export or refund them.\n\nAllFulfilledProcessingRefunded\n\nAll orders, page 1 of 3\n\n| Order | Customer | Status | Date | Amount\n\n| #3210 | Olivia Martin | Fulfilled | Jun 28 | $89.00\n\n| #3211 | Jackson Lee | Processing | Jun 26 | $130.00\n\n| #3212 | Isabella Nguyen | Fulfilled | Jun 24 | $171.00\n\n| #3213 | William Kim | Cancelled | Jun 22 | $212.00\n\n| #3214 | Sofia Davis | Fulfilled | Jun 20 | $253.00\n\n1–5 of 12 orders\n\nPreviousNext"
+     "text": "June 2026 · all stores\n\nLoading state\n\nRevenue\n\n+12.4%\n\n$84,320\n\nvs. $75,010 in May\n\nOrders\n\n+8.1%\n\n1,284\n\nvs. 1,188 in May\n\nConversion\n\n−0.3 pts\n\n3.42%\n\nvs. 3.72% in May\n\nActive customers\n\n+4.6%\n\n9,612\n\nvs. 9,190 in May"
+    },
+    {
+     "id": "revenue-by-channel",
+     "heading": "Revenue by channel",
+     "text": "Thousands of dollars, January to June. Online grew from $41K to $61K.\n\nPatterns"
+    },
+    {
+     "id": "weekly-active-customers",
+     "heading": "Weekly active customers",
+     "text": "Thousands, weeks 18 to 24. Mobile rose from 3.2K to 4.9K."
+    },
+    {
+     "id": "recent-orders",
+     "heading": "Recent orders",
+     "text": "Select orders to export or refund them.\n\nAllFulfilledProcessingRefunded\n\nAll orders, page 1 of 3\n\n| Order | Customer | Status | Date | Amount\n\n| #3210 | Olivia Martin | Fulfilled | Jun 28 | $89.00\n\n| #3211 | Jackson Lee | Processing | Jun 26 | $130.00\n\n| #3212 | Isabella Nguyen | Fulfilled | Jun 24 | $171.00\n\n| #3213 | William Kim | Cancelled | Jun 22 | $212.00\n\n| #3214 | Sofia Davis | Fulfilled | Jun 20 | $253.00\n\n1–5 of 12 orders\n\nPreviousNext"
     }
    ]
   },
@@ -15811,7 +15826,17 @@
     {
      "id": "intro",
      "heading": "Settings",
-     "text": "Manage your profile, notifications, billing and team.\n\nProfileNotificationsBillingTeam\n\nProfile\n\nHow you appear to your team and in receipts.\n\nFull name\n\nEmail\n\nUsed for sign-in and receipts.\n\nTimezone\nBerlin (UTC+2)\n\nBio\nRuns the Northwind web store.\nUp to 160 characters.\n\nSave profile\n\nDanger zone\n\nDeleting your account removes your profile and signs you out everywhere. Store data stays with the workspace.\n\nDelete account"
+     "text": "Manage your profile, notifications, billing and team.\n\nProfileNotificationsBillingTeam"
+    },
+    {
+     "id": "profile",
+     "heading": "Profile",
+     "text": "How you appear to your team and in receipts.\n\nFull name\n\nEmail\n\nUsed for sign-in and receipts.\n\nTimezone\nBerlin (UTC+2)\n\nBio\nRuns the Northwind web store.\nUp to 160 characters.\n\nSave profile"
+    },
+    {
+     "id": "danger-zone",
+     "heading": "Danger zone",
+     "text": "Deleting your account removes your profile and signs you out everywhere. Store data stays with the workspace.\n\nDelete account"
     }
    ]
   },
@@ -15862,7 +15887,7 @@
      "text": "Step 1 of 4\n\nx"
     },
     {
-     "id": "_R_1qq_",
+     "id": "_R_em_",
      "heading": "What's your store called?",
      "text": "Customers see this name in emails and at checkout.\n\nStore name\n\nSuggested by AI , show explanation High confidence Confirm\n\nContinue"
     }

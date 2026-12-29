@@ -410,8 +410,8 @@ export function measureContrast(opts: MeasureOptions): Finding[] {
   }
 
   // ---------- focus indicator ----------
-  // Indicators are searched on the focused element and up to 3 ancestors (InputGroup,
-  // slider thumb, ...). Only properties that differ from the unfocused snapshot taken by
+  // Indicators are searched on the focused element and up to 4 ancestors (InputGroup,
+  // slider thumb, linked card, ...). Only properties that differ from the unfocused snapshot taken by
   // `snapshotFocusStyles` count, so a permanent border is not mistaken for a focus ring.
   if (opts.focusRing) {
     const focused = document.activeElement;
@@ -425,7 +425,7 @@ export function measureContrast(opts: MeasureOptions): Finding[] {
       const candidates: { c: number; fg: RGBA; what: string }[] = [];
       let hostOuter: RGBA | null = null;
       let n: Element | null = focused;
-      for (let depth = 0; n && n !== document.body && depth < 4; depth++, n = n.parentElement) {
+      for (let depth = 0; n && n !== document.body && depth < 5; depth++, n = n.parentElement) {
         if (visuallyHidden(n)) continue;
         const cs = getComputedStyle(n);
         const parent = n.parentElement ?? n;
@@ -446,15 +446,16 @@ export function measureContrast(opts: MeasureOptions): Finding[] {
           }
           if (cur.trim()) shadows.push(cur);
           for (const s of shadows) {
-            if (/\binset\b/.test(s)) continue;
+            const inset = /\binset\b/.test(s);
             const colorMatch = /([a-z-]+\([^)]*\)|#[0-9a-f]+|transparent)/i.exec(s);
             const lengths = (s.replace(colorMatch?.[0] ?? "", "").match(/-?[\d.]+px/g) ?? []).map(parseFloat);
             const [, , blur = 0, spread = 0] = lengths;
             if (!colorMatch || spread <= 0 || blur > 0) continue;
             const rc = parse(colorMatch[0]);
             if (rc[3] === 0) continue;
-            const ring = pixel(parent, [rc]).fg;
-            candidates.push({ c: ratio(ring, outer), fg: ring, what: `ring ${spread}px${tag}` });
+            // An inset ring is painted on the element itself, not around it.
+            const ring = pixel(inset ? n : parent, [rc]).fg;
+            candidates.push({ c: ratio(ring, inset ? fill : outer), fg: ring, what: `ring ${spread}px${inset ? " inset" : ""}${tag}` });
           }
         }
         const outlineNow = `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineColor}`;
@@ -498,14 +499,14 @@ export function measureContrast(opts: MeasureOptions): Finding[] {
 
 /**
  * Browser-side. Records unfocused box-shadow / outline / border of `selector`, its
- * descendants and 4 ancestors so `measureContrast` can tell what focus changed.
+ * descendants and 5 ancestors so `measureContrast` can tell what focus changed.
  */
 export function snapshotFocusStyles(selector: string): void {
   const target = document.querySelector(selector);
   const snap = new Map<Element, Record<string, string>>();
   if (target) {
     const els: Element[] = [target, ...Array.from(target.querySelectorAll("*"))];
-    for (let n = target.parentElement, d = 0; n && d < 4; n = n.parentElement, d++) els.push(n);
+    for (let n = target.parentElement, d = 0; n && d < 5; n = n.parentElement, d++) els.push(n);
     for (const el of els) {
       const cs = getComputedStyle(el);
       snap.set(el, {

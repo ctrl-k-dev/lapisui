@@ -86,7 +86,14 @@ test.describe("playground page", () => {
     await expect(frame(page).getByRole("button", { name: "Edited live" })).toBeVisible();
     await frame(page).getByRole("button", { name: "Edited live" }).click();
     await page.getByTestId("playground-console-toggle").click();
-    await expect(page.getByTestId("playground-console")).toContainText('clicked {"n":1}');
+    const output = page.getByTestId("playground-console");
+    await expect(output).toContainText('clicked {"n":1}');
+    await expect(output.getByRole("list").getByRole("listitem")).toHaveCount(1);
+
+    // Clear goes away with the entries, so focus moves to the drawer's toggle.
+    await page.getByRole("button", { name: "Clear", exact: true }).press("Enter");
+    await expect(output).toHaveCount(0);
+    await expect(page.getByTestId("playground-console-toggle")).toBeFocused();
   });
 
   test("runtime errors show in the console drawer", async ({ page }) => {
