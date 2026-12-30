@@ -36,6 +36,7 @@ A format switch for the user, a "make it fit sRGB" control, gradients, saved col
 | `codeInput` | `false` | Adds an input to type or paste a hex, `rgb()`, `hsl()` or `oklch()` |
 | `eyeDropper` | `false` | Button to pick from the screen, rendered only where `window.EyeDropper` exists |
 | `spectrum` | `false` | Adds the Spectrum tab |
+| `srgbLine` | `false` | Marks where sRGB ends in the spectrum of `format="oklch"`. Nothing to mark in the other formats |
 | `sliders` | `false` | Adds the Sliders tab |
 | `alpha` | `false` | Adds opacity. Below 100% the value holds it: `#205cfc80`, `rgb(32 92 252 / 50%)`, `oklch(0.546 0.245 264 / 50%)` |
 | `id`, `name`, `disabled`, `required`, `aria-*`, `className` | | As other Lapis form controls |
@@ -86,9 +87,9 @@ Nine Lapis hues (columns) by eleven shades, 50 to 950 (rows). The values are tho
 
 With `format="oklch"` the same area covers Display P3: its saturation, brightness and hue are those of P3's own red, green and blue. So it stays a full rectangle where every point is a color, with no gaps to steer around. That was chosen over lightness by chroma, whose P3 shape is a triangle that changes with the hue. The hue in degrees is therefore not the `oklch()` hue, which the sliders have.
 
-A white line on black marks where sRGB ends, labelled "sRGB" at the bottom, where the area is black. The area's description says what the line means, and the inputs add ", outside sRGB" to their value past it.
+With `srgbLine`, a white line on black marks where sRGB ends, labelled "sRGB" at the bottom, where the area is black. The area's description says what the line means, and the inputs add ", outside sRGB" to their value past it. It is off by default: it matters to people who design for both ranges, and is only noise to someone picking a color.
 
-It is painted with CSS gradients of `oklch()` stops, close enough together to come out as P3, so it needs no canvas and nothing Lapis doesn't already need. On an sRGB screen the browser clips them: colors past the line look like the nearest ones on it, and near the top right of a red or pink the area is up to 7% darker than the color picked there. The thumb and the button are right on any screen.
+It is painted with CSS gradients of `oklch()` stops, close enough together to come out as P3, so it needs no canvas and nothing Lapis doesn't already need. On an sRGB screen the browser clips them: colors outside sRGB look like the nearest ones in it, and near the top right of a red or pink the area is up to 7% darker than the color picked there. The thumb and the button are right on any screen.
 
 ## Sliders
 

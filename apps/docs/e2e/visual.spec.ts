@@ -46,6 +46,7 @@ for (const [scenarioId, tab] of [
   ["everything", "Spectrum"],
   ["everything", "Sliders"],
   ["p3", "Spectrum"],
+  ["srgb-line", "Spectrum"],
   ["p3", "Sliders"],
 ] as const) {
   for (const theme of THEMES) {

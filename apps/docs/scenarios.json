@@ -377,6 +377,10 @@
   },
   {
     "slug": "color-picker",
+    "scenarioId": "srgb-line"
+  },
+  {
+    "slug": "color-picker",
     "scenarioId": "p3-palette"
   },
   {

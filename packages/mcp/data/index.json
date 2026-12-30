@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-30T22:38:04.240Z",
+ "generatedAt": "2026-12-30T23:22:02.385Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.11.0"
@@ -5857,7 +5857,7 @@
      "The palette is a `grid` of `gridcell` buttons named in plain words with the hex, like \"Dark blue, #1048e6\", with `aria-selected` on the current one.",
      "The spectrum area is a group with two range inputs, \"Saturation\" and \"Brightness\". Each reports both values in `aria-valuetext`, and a screen reader can reach either.",
      "Hue is announced in degrees and chroma as a number. The others are announced in percent.",
-     "With `format=\"oklch\"`, the spectrum area is described by what its line means, and its inputs add \"outside sRGB\" past it. Chroma does too, and says when it is the most for the lightness and hue.",
+     "With `srgbLine`, the spectrum area is described by what the line means, and its inputs add \"outside sRGB\" past it. With `format=\"oklch\"`, Chroma always does, and says when it is the most for the lightness and hue.",
      "A hex, `rgb()` or `hsl()` for a color outside sRGB is only near it. It is shown with ≈ and read as \"about\".",
      "An unfinished code sets `aria-invalid` on the input when it loses focus, and shows a message in a `role=\"alert\"` that `aria-describedby` points to.",
      "A color picked from the screen is announced in a `role=\"status\"`. Cancelling is silent."
@@ -5902,6 +5902,12 @@
      "type": "boolean",
      "default": "false",
      "description": "Adds a tab with a saturation and brightness area and a hue slider."
+    },
+    {
+     "name": "srgbLine",
+     "type": "boolean",
+     "default": "false",
+     "description": "Marks where sRGB ends in the spectrum of `format=\"oklch\"`. The other formats end there anyway."
     },
     {
      "name": "sliders",
@@ -5986,6 +5992,13 @@
        "description": "Adds a tab with a saturation and brightness area and a hue slider."
       },
       {
+       "name": "srgbLine",
+       "label": "sRGB line",
+       "type": "boolean",
+       "default": false,
+       "description": "Marks where sRGB ends in the spectrum of `format=\"oklch\"`. The other formats end there anyway."
+      },
+      {
        "name": "sliders",
        "label": "Sliders",
        "type": "boolean",
@@ -6056,7 +6069,7 @@
     {
      "id": "p3",
      "name": "Display P3",
-     "description": "`format=\"oklch\"` reaches colors past sRGB. A line in the spectrum marks where sRGB ends, and the sliders are lightness, chroma and hue.",
+     "description": "`format=\"oklch\"` reaches colors past sRGB, and the sliders are lightness, chroma and hue.",
      "controls": [
       {
        "name": "showValue",
@@ -6071,6 +6084,13 @@
       }
      ],
      "code": "import { useState } from \"react\"\nimport { ColorPicker, Field, FieldLabel } from \"@ctrl-k/lapis\"\n\nconst [color, setColor] = useState(\"oklch(0.68 0.25 25)\")\n\n<Field>\n  <FieldLabel htmlFor=\"color\">Accent color</FieldLabel>\n  <ColorPicker\n    id=\"color\"\n    value={color}\n    onValueChange={setColor}\n    format=\"oklch\"\n    showValue=\"oklch\"\n    spectrum\n    sliders\n    codeInput\n  />\n</Field>"
+    },
+    {
+     "id": "srgb-line",
+     "name": "sRGB line",
+     "description": "`srgbLine` marks where sRGB ends in the spectrum, for people who design for both ranges.",
+     "controls": [],
+     "code": "import { useState } from \"react\"\nimport { ColorPicker, Field, FieldLabel } from \"@ctrl-k/lapis\"\n\nconst [color, setColor] = useState(\"oklch(0.68 0.25 25)\")\n\n<Field>\n  <FieldLabel htmlFor=\"color\">Accent color</FieldLabel>\n  <ColorPicker\n    id=\"color\"\n    value={color}\n    onValueChange={setColor}\n    format=\"oklch\"\n    showValue=\"oklch\"\n    spectrum\n    srgbLine\n  />\n</Field>"
     },
     {
      "id": "p3-palette",

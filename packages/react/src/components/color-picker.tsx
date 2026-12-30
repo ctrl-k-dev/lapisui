@@ -523,10 +523,11 @@ function SrgbEdge({ hue }: { hue: number }) {
 }
 
 /** Saturation by brightness, for one hue. */
-function Spectrum(props: PanelProps) {
+function Spectrum({ srgbLine, ...props }: PanelProps & { srgbLine: boolean }) {
   const { picked, onChange, onCommit } = props
   const { thumbs, wide } = picked
   const { h: hue } = thumbs
+  const showEdge = wide && srgbLine
   const edgeId = React.useId()
   const area = React.useRef<HTMLDivElement>(null)
   const thumb = React.useRef<HTMLSpanElement>(null)
@@ -579,7 +580,7 @@ function Spectrum(props: PanelProps) {
         ref={area}
         role="group"
         aria-label="Saturation and brightness"
-        aria-describedby={wide ? edgeId : undefined}
+        aria-describedby={showEdge ? edgeId : undefined}
         data-slot="color-picker-area"
         className={cn(
           "relative min-h-24 flex-1 touch-none rounded-md [background:var(--paint)] inset-ring inset-ring-foreground/20 forced-color-adjust-none select-none has-focus-visible:ring-3 has-focus-visible:ring-ring/75",
@@ -606,7 +607,7 @@ function Spectrum(props: PanelProps) {
         onPointerCancel={endDrag}
         onLostPointerCapture={endDrag}
       >
-        {wide && <SrgbEdge hue={hue} />}
+        {showEdge && <SrgbEdge hue={hue} />}
         {(["s", "v"] as const).map((key) => (
           <input
             key={key}
@@ -618,7 +619,7 @@ function Spectrum(props: PanelProps) {
             tabIndex={key === axis ? 0 : -1}
             aria-label={CHANNELS[key].label}
             aria-orientation={key === "v" ? "vertical" : "horizontal"}
-            aria-valuetext={`Saturation ${Math.round(thumbs.s)}%, brightness ${Math.round(thumbs.v)}%${wide && isVivid(picked.color) ? ", outside sRGB" : ""}`}
+            aria-valuetext={`Saturation ${Math.round(thumbs.s)}%, brightness ${Math.round(thumbs.v)}%${showEdge && isVivid(picked.color) ? ", outside sRGB" : ""}`}
             className="pointer-events-none absolute inset-0 size-full opacity-0"
             onFocus={() => setAxis(key)}
             // The keys are handled above, so this is a screen reader's own increment.
@@ -642,7 +643,7 @@ function Spectrum(props: PanelProps) {
           }
         />
       </div>
-      {wide && (
+      {showEdge && (
         <span id={edgeId} hidden>
           The line is the edge of sRGB. Colors past it only show fully on a wide-gamut screen.
         </span>
@@ -695,6 +696,8 @@ interface ColorPickerProps<F extends ColorFormat = "hex", V extends string = str
   eyeDropper?: boolean
   /** Adds a tab with a saturation and brightness area and a hue slider. */
   spectrum?: boolean
+  /** Marks where sRGB ends in the spectrum of `format="oklch"`. The other formats end there anyway. */
+  srgbLine?: boolean
   /** Adds a tab with a slider and a number field for hue, saturation and brightness, or for the parts of `oklch()`. */
   sliders?: boolean
   /** Adds opacity, which the value holds below 100%. */
@@ -707,7 +710,7 @@ interface ColorPickerProps<F extends ColorFormat = "hex", V extends string = str
 
 interface ContentProps
   extends PanelProps,
-    Required<Pick<ColorPickerProps, "codeInput" | "eyeDropper" | "spectrum" | "sliders" | "alpha">> {
+    Required<Pick<ColorPickerProps, "codeInput" | "eyeDropper" | "spectrum" | "srgbLine" | "sliders" | "alpha">> {
   palette: ParsedPalette
   showValue: ColorPickerProps["showValue"]
   codeFormat: ColorFormat
@@ -738,6 +741,7 @@ function Content({
   codeInput,
   eyeDropper,
   spectrum,
+  srgbLine,
   sliders,
   alpha,
   tab,
@@ -782,7 +786,7 @@ function Content({
 
   const panels = [
     rows.length > 0 && { value: "palette", label: "Palette", panel: <div className={PANEL}>{grid}</div> },
-    spectrum && { value: "spectrum", label: "Spectrum", panel: <Spectrum {...panelProps} /> },
+    spectrum && { value: "spectrum", label: "Spectrum", panel: <Spectrum srgbLine={srgbLine} {...panelProps} /> },
     sliders && {
       value: "sliders",
       label: "Sliders",
@@ -901,6 +905,7 @@ function ColorPicker<F extends ColorFormat = "hex", V extends string = ColorValu
   codeInput = false,
   eyeDropper = false,
   spectrum = false,
+  srgbLine = false,
   sliders = false,
   alpha = false,
   id,
@@ -1154,6 +1159,7 @@ function ColorPicker<F extends ColorFormat = "hex", V extends string = ColorValu
             codeInput={codeInput}
             eyeDropper={eyeDropper}
             spectrum={spectrum}
+            srgbLine={srgbLine}
             sliders={sliders}
             alpha={alpha}
             tab={tab}

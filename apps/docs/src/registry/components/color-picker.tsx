@@ -173,6 +173,9 @@ export const colorPickerDoc = defineComponent({
         control.boolean("spectrum", "Spectrum", false, {
           description: "Adds a tab with a saturation and brightness area and a hue slider.",
         }),
+        control.boolean("srgbLine", "sRGB line", false, {
+          description: "Marks where sRGB ends in the spectrum of `format=\"oklch\"`. The other formats end there anyway.",
+        }),
         control.boolean("sliders", "Sliders", false, {
           description: "Adds a tab with a slider and a number field for hue, saturation and brightness, or for the parts of `oklch()`.",
         }),
@@ -260,7 +263,7 @@ export const colorPickerDoc = defineComponent({
       id: "p3",
       name: "Display P3",
       description:
-        "`format=\"oklch\"` reaches colors past sRGB. A line in the spectrum marks where sRGB ends, and the sliders are lightness, chroma and hue.",
+        "`format=\"oklch\"` reaches colors past sRGB, and the sliders are lightness, chroma and hue.",
       controls: [
         control.select("showValue", "Show value", ["oklch", "hex"] as const, "oklch", {
           description: "Shows the color as text beside the square. A hex is marked with ≈ when the color is outside sRGB.",
@@ -284,6 +287,29 @@ export const colorPickerDoc = defineComponent({
           spectrum: true,
           sliders: true,
           codeInput: true,
+        }),
+    }),
+    defineScenario({
+      id: "srgb-line",
+      name: "sRGB line",
+      description: "`srgbLine` marks where sRGB ends in the spectrum, for people who design for both ranges.",
+      controls: [],
+      render: () => (
+        <ColorField
+          label="Accent color"
+          format="oklch"
+          showValue="oklch"
+          spectrum
+          srgbLine
+          defaultValue="oklch(0.68 0.25 25)"
+        />
+      ),
+      code: () =>
+        colorCode("Accent color", "oklch(0.68 0.25 25)", {
+          format: "oklch",
+          showValue: "oklch",
+          spectrum: true,
+          srgbLine: true,
         }),
     }),
     defineScenario({
@@ -445,7 +471,7 @@ export const colorPickerDoc = defineComponent({
       "The palette is a `grid` of `gridcell` buttons named in plain words with the hex, like \"Dark blue, #1048e6\", with `aria-selected` on the current one.",
       "The spectrum area is a group with two range inputs, \"Saturation\" and \"Brightness\". Each reports both values in `aria-valuetext`, and a screen reader can reach either.",
       "Hue is announced in degrees and chroma as a number. The others are announced in percent.",
-      "With `format=\"oklch\"`, the spectrum area is described by what its line means, and its inputs add \"outside sRGB\" past it. Chroma does too, and says when it is the most for the lightness and hue.",
+      "With `srgbLine`, the spectrum area is described by what the line means, and its inputs add \"outside sRGB\" past it. With `format=\"oklch\"`, Chroma always does, and says when it is the most for the lightness and hue.",
       "A hex, `rgb()` or `hsl()` for a color outside sRGB is only near it. It is shown with ≈ and read as \"about\".",
       "An unfinished code sets `aria-invalid` on the input when it loses focus, and shows a message in a `role=\"alert\"` that `aria-describedby` points to.",
       "A color picked from the screen is announced in a `role=\"status\"`. Cancelling is silent.",

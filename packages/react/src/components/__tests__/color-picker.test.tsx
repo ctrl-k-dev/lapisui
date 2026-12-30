@@ -901,9 +901,9 @@ describe("ColorPicker", () => {
       expect(number("Hue, degrees")).toHaveValue(360);
     });
 
-    it("has a spectrum with the edge of sRGB, explained in words", async () => {
+    it("marks the edge of sRGB in the spectrum with srgbLine, explained in words", async () => {
       const onValueChange = vi.fn();
-      const { user, dialog, unmount } = await wide({ defaultValue: "#ff0000", onValueChange }, "Spectrum");
+      const { user, dialog, unmount } = await wide({ srgbLine: true, defaultValue: "#ff0000", onValueChange }, "Spectrum");
       const area = screen.getByRole("group", { name: "Saturation and brightness" });
       expect(area).toHaveAccessibleDescription(/edge of sRGB/);
       expect(dialog.querySelector("[data-slot=color-picker-srgb-edge]")).toBeInTheDocument();
@@ -913,7 +913,12 @@ describe("ColorPicker", () => {
       expect(slider("Saturation")).toHaveAttribute("aria-valuetext", "Saturation 100%, brightness 100%, outside sRGB");
       expect(values(onValueChange).at(-1)).toMatch(/^oklch\(0\.6\d* 0\.29\d* /);
       unmount();
-      await open({ spectrum: true }, "Spectrum");
+      const off = await wide({ defaultValue: "oklch(0.65 0.29 29)" }, "Spectrum");
+      expect(document.querySelector("[data-slot=color-picker-srgb-edge]")).not.toBeInTheDocument();
+      expect(screen.getByRole("group", { name: "Saturation and brightness" })).not.toHaveAccessibleDescription();
+      expect(slider("Saturation").getAttribute("aria-valuetext")).not.toContain("outside");
+      off.unmount();
+      await open({ spectrum: true, srgbLine: true }, "Spectrum");
       expect(document.querySelector("[data-slot=color-picker-srgb-edge]")).not.toBeInTheDocument();
     });
 
