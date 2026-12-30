@@ -79,6 +79,7 @@ export const DISABLED: Record<DisabledComponent, Case | string> = {
   CheckboxField: { jsx: inForm("CheckboxField") },
   Collapsible: { jsx: `<Collapsible {...own}><CollapsibleTrigger onClick={act} {...as}>Details <CollapsibleIndicator /></CollapsibleTrigger><CollapsibleContent>Text</CollapsibleContent></Collapsible>`, variants: TRIGGER },
   CollapsibleTrigger: { jsx: `<Collapsible><CollapsibleTrigger {...self} {...as}>Details <CollapsibleIndicator /></CollapsibleTrigger><CollapsibleContent>Text</CollapsibleContent></Collapsible>`, variants: TRIGGER },
+  ColorPicker: { jsx: `<ColorPicker aria-label="Color" eyeDropper sliders defaultValue="#205cfc" {...own} />` },
   Combobox: { jsx: `<Combobox items={FRUIT} multiple defaultValue={FRUIT} {...own}><ComboboxChips><ComboboxValue>{(values) => values.map((value) => <ComboboxChip key={value}>{value}</ComboboxChip>)}</ComboboxValue><ComboboxChipsInput aria-label="Fruit" onClick={act} /></ComboboxChips></Combobox>` },
   ComboboxChipsInput: { jsx: `<Combobox items={FRUIT} multiple><ComboboxChips><ComboboxChipsInput aria-label="Fruit" {...self} /></ComboboxChips></Combobox>` },
   ComboboxInput: { jsx: `<Combobox items={FRUIT} defaultValue="Apple"><ComboboxInput aria-label="Fruit" showClear {...self} /></Combobox>` },

@@ -352,6 +352,66 @@
     "scenarioId": "controlled"
   },
   {
+    "slug": "color-picker",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "color-picker",
+    "scenarioId": "show-value"
+  },
+  {
+    "slug": "color-picker",
+    "scenarioId": "own-names"
+  },
+  {
+    "slug": "color-picker",
+    "scenarioId": "palette"
+  },
+  {
+    "slug": "color-picker",
+    "scenarioId": "palette-rows"
+  },
+  {
+    "slug": "color-picker",
+    "scenarioId": "p3"
+  },
+  {
+    "slug": "color-picker",
+    "scenarioId": "p3-palette"
+  },
+  {
+    "slug": "color-picker",
+    "scenarioId": "committed"
+  },
+  {
+    "slug": "color-picker",
+    "scenarioId": "code-input"
+  },
+  {
+    "slug": "color-picker",
+    "scenarioId": "spectrum"
+  },
+  {
+    "slug": "color-picker",
+    "scenarioId": "sliders"
+  },
+  {
+    "slug": "color-picker",
+    "scenarioId": "alpha"
+  },
+  {
+    "slug": "color-picker",
+    "scenarioId": "everything"
+  },
+  {
+    "slug": "color-picker",
+    "scenarioId": "no-label"
+  },
+  {
+    "slug": "color-picker",
+    "scenarioId": "form"
+  },
+  {
     "slug": "combobox",
     "scenarioId": "default"
   },

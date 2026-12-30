@@ -111,6 +111,17 @@ cases.push({
   skipRender: true,
 });
 
+// ColorPicker: every feature ships with it. Measured ~87.7 kB, of which ~76 kB is
+// Base UI's popover, tabs, slider and input with their Lapis parts. The
+// picker itself is ~12 kB, too little to load lazily. + ~12%.
+cases.push({
+  name: `color picker: import { ColorPicker } from "@ctrl-k/lapis-react"`,
+  spec: "@ctrl-k/lapis-react",
+  code: `export { ColorPicker } from "@ctrl-k/lapis-react"`,
+  budget: 100_700,
+  skipRender: true,
+});
+
 // LogViewer: the viewer, TanStack Virtual, the store client and mirror,
 // and Button. Everything else loads on demand, and the module check keeps it
 // out of the entry chunk and its static imports (lazy chunks are listed):
