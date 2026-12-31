@@ -132,14 +132,18 @@ export function useCallout(options: UseCalloutOptions) {
   // On the element, so it also works when the app stops the event further up.
   React.useEffect(() => {
     if (!live || !control) return
-    // The keyboard can open its menu or list without a click.
+    // The keyboard can open its menu or list without a click. The page can too, which isn't using it.
+    let pressed = false
+    const onKeyDown = (event: Event) => (pressed = (event as KeyboardEvent).key !== "Tab")
     const popup = new MutationObserver(() => {
-      if (control.getAttribute("aria-expanded") === "true") dismiss()
+      if (pressed && control.getAttribute("aria-expanded") === "true") dismiss()
     })
     popup.observe(control, { attributeFilter: ["aria-expanded"] })
     control.addEventListener("click", dismiss)
+    control.addEventListener("keydown", onKeyDown)
     return () => {
       popup.disconnect()
+      control.removeEventListener("keydown", onKeyDown)
       control.removeEventListener("click", dismiss)
     }
   }, [live, control, dismiss])
