@@ -46,7 +46,7 @@ export const widgetDoc = defineComponent({
 const TESTS = `pnpm test:unit                                      # tokens contrast + react component tests
 pnpm --filter @ctrl-k/lapis-docs test:e2e          # screenshots + axe + docs smoke
 pnpm --filter @ctrl-k/lapis-docs test:a11y         # axe audits only
-pnpm --filter @ctrl-k/lapis-docs test:e2e:update   # regenerate screenshot baselines`
+pnpm --filter @ctrl-k/lapis-docs test:visual:update   # rewrite changed screenshot baselines`
 
 export function ContributingPage() {
   const meta = pageMeta("/guides/contributing")
@@ -151,11 +151,11 @@ export function ContributingPage() {
             <CodeBlock code={TESTS} lang="bash" label="Test commands" />
             <Alert>
               <InfoIcon />
-              <AlertTitle>Baselines are shared across platforms</AlertTitle>
+              <AlertTitle>Screenshots need a container runtime</AlertTitle>
               <AlertDescription>
-                Screenshots have no platform suffix and were generated on macOS. If CI on Linux
-                reports diffs, regenerate the baselines in the Playwright Docker image (see the repo
-                README).
+                They render in the Playwright Linux container, so they match on macOS, Linux and
+                CI. Start Finch, Docker or Podman first, then commit the changed baselines with your
+                change.
               </AlertDescription>
             </Alert>
           </Step>
