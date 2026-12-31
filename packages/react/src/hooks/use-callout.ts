@@ -134,7 +134,10 @@ export function useCallout(options: UseCalloutOptions) {
     if (!live || !control) return
     // The keyboard can open its menu or list without a click. The page can too, which isn't using it.
     let pressed = false
-    const onKeyDown = (event: Event) => (pressed = (event as KeyboardEvent).key !== "Tab")
+    const onKeyDown = () => {
+      pressed = true
+      setTimeout(() => (pressed = false))
+    }
     const popup = new MutationObserver(() => {
       if (pressed && control.getAttribute("aria-expanded") === "true") dismiss()
     })
