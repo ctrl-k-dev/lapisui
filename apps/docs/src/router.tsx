@@ -11,6 +11,11 @@ const HydrateFallback = () => null
 
 export const router = createBrowserRouter([
   {
+    path: "/experiments/a2ui",
+    HydrateFallback,
+    lazy: () => import("@/pages/a2ui-prototype").then((m) => ({ Component: m.A2uiPrototypePage })),
+  },
+  {
     // Chrome-free scenario renders for visual regression tests.
     path: "/preview/:slug/:scenarioId",
     HydrateFallback,

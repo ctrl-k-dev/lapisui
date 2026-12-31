@@ -1,0 +1,20 @@
+[{
+  "version": "1.0",
+  "createSurface": {
+    "surfaceId": "review",
+    "catalogId": "urn:lapis:a2ui:prototype:1",
+    "components": [
+      {"id": "root", "component": "Card", "child": "content"},
+      {"id": "content", "component": "Column", "children": ["header", "build", "actions"]},
+      {"id": "header", "component": "Row", "children": ["service", "status"]},
+      {"id": "service", "component": "Text", "text": "checkout-api"},
+      {"id": "status", "component": "Badge", "text": "Ready"},
+      {"id": "build", "component": "Text", "text": "Candidate build 1842"},
+      {"id": "actions", "component": "Row", "children": ["approve_button", "request_changes_button"]},
+      {"id": "approve_button", "component": "Button", "child": "approve_label", "action": {"event": {"name": "approve", "context": {"buildId": "1842"}}}},
+      {"id": "approve_label", "component": "Text", "text": "Approve"},
+      {"id": "request_changes_button", "component": "Button", "child": "request_changes_label", "action": {"event": {"name": "request_changes", "context": {"buildId": "1842"}}}},
+      {"id": "request_changes_label", "component": "Text", "text": "Request changes"}
+    ]
+  }
+}]

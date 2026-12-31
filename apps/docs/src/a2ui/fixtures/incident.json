@@ -1,0 +1,18 @@
+[{
+  "version": "1.0",
+  "createSurface": {
+    "surfaceId": "incident",
+    "catalogId": "urn:lapis:a2ui:prototype:1",
+    "dataModel": {"summary": "Investigating elevated latency"},
+    "components": [
+      {"id": "root", "component": "Card", "child": "form"},
+      {"id": "form", "component": "Column", "children": ["header", "summary", "publish"]},
+      {"id": "header", "component": "Row", "children": ["title", "status"]},
+      {"id": "title", "component": "Text", "text": "Incident update"},
+      {"id": "status", "component": "Badge", "text": "Investigating"},
+      {"id": "summary", "component": "TextField", "label": "Summary", "value": {"@path": "/summary"}},
+      {"id": "publish", "component": "Button", "child": "publish_label", "action": {"event": {"name": "publish_update", "context": {"summary": {"@path": "/summary"}}}}},
+      {"id": "publish_label", "component": "Text", "text": "Publish update"}
+    ]
+  }
+}]

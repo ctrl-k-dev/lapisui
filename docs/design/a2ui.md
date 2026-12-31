@@ -1,0 +1,100 @@
+# A2UI support in Lapis
+
+## Decision
+
+Build an opt-in A2UI 1.0 React adapter for agent surfaces embedded in chat or a task pane. Start with the [official protocol and schemas](https://a2ui.org/specification/v1.0/schemas/) and spike both upstream React and a native React adapter over upstream core. Prefer the upstream React integration if Lapis theming, React context, focus, SSR and bundle size meet the gates below. Use the core with native React views if the upstream custom-element wrappers fail those gates. Keep one implementation of message processing and binding semantics. [Upstream renderer SDKs](https://a2ui.org/reference/renderers/) · [React widget registration](https://a2ui.org/guides/authoring-universal-components/)
+
+Assume the host controls the transcript, the surface slot and the agent transport. Start with inline reviews, short forms and summaries. Scope out authoring the chat shell, arbitrary pages, raw HTML, app navigation and exposing the React component registry wholesale. Make A2A transport a separate integration if a pilot needs it.
+
+## Catalog
+
+| Layer | Agent-facing vocabulary | Contract |
+| --- | --- | --- |
+| Portable composition | Surface, Column, Row, Card, List, Divider, Text | Map standard semantics to Lapis spacing, typography and frames. Surface is renderer-owned. Use List templates for repeated data in production. |
+| Portable interactions | Button, TextField, CheckBox, ChoicePicker | Map to Lapis Button, Field/Input/Textarea, Checkbox and RadioGroup/Select as appropriate to the standard variants. Actions are named events with minimal typed context. |
+| Lapis extension candidate | StatusBadge with a required label and a small semantic status enum | Test it in review and results flows before committing to a public schema. Keep status text visible independently of color. |
+| Workflow extensions to evaluate | KeyValueList for structured reviews, then a constrained data table or change summary if pilot tasks need them | Add one only if it improves task success, visual consistency or generation cost against the composed baseline. Keep large payloads behind host-owned resources. |
+
+The renderer should publish the canonical Basic Catalog ID only once it implements the advertised contract. A focused pilot can advertise a separate, versioned catalog until then. On the agent side, project the catalog down to the components relevant to the task even if the renderer implements more. Keep the schema and runtime validators canonical. Generate the compact model guide and component reference from that same source. A2UI 1.0 supports mixing the portable catalog with scoped application widgets using per-component catalog IDs. Modal, media, tabs and host-level AI attribution can be added independently when a real workflow needs them. [Catalog negotiation and composition](https://a2ui.org/concepts/catalogs/)
+
+## Layout
+
+The agent supplies semantic containers, child order and standard alignment and weight hints. The renderer translates those to flex layout and Lapis spacing, with container-width rules for narrow replies and sidebars. Use a Column for reading flow, Row for compact peer actions and metadata, Card for a coherent task and List for repetitions. Keep reading and Tab order aligned with child order. On narrow surfaces allow wrapping, shrink flexible content with a zero minimum inline size and stack groups whose controls cannot fit. Preserve scroll ownership in the host unless a bounded list explicitly requires internal scroll. Handle RTL using logical directions. Leave typography, density, gaps, breakpoint rules, colors and focus indicators to the host. Use actual headings where the protocol supplies heading semantics. Add a responsive grid only after measuring a repeated need.
+
+## Runtime and integration
+
+```text
+Agent -> scoped catalog prompt -> generation -> schema + semantic validation
+     -> host stream -> upstream processor -> surface/node subscriptions -> Lapis views
+     <- host action routing <- typed event with current bound values <- user input
+```
+
+Keep independent surface lifetimes and component IDs stable across patches. Show an inert placeholder for a forward reference and report unresolved links at turn completion. Preserve focus and dirty fields through unrelated patches. Define conflict handling for remote edits to a dirty binding in the pilot. Batch updates in arrival order and subscribe to affected nodes and bindings. Cancel updates on disposal or conversation switch. Validate at both boundaries, enforce limits on bytes, depth, nodes and template expansion, and preserve the last good UI after a rejected update. Advertise only allowlisted functions with reviewed semantics. The host owns identity, authorization, confirmation, idempotency and action routing. Resolve action context at activation time and validate it again on the server.
+
+Proposed host entry point (API sketch):
+
+```tsx
+const session = createA2uiSession({ catalogs, sendAction, onError })
+await session.consume(messages, { signal })
+<A2uiSurface session={session} id="review" />
+```
+
+Mount the surface while consumption runs for progressive display. Export catalog definitions for the agent backend, a transport-neutral message consumer, surface component and fixture replay utility. Log validation paths and timings with payload redaction. Start in an opt-in package or subpath only after comparing their build and peer dependency implications. Document a copy-paste integration, action round trip, responsive layout recipes, custom component registration, error recovery and version negotiation. Include downloadable JSON examples and prompt snippets. Provide a replay inspector with per-message stepping, validation paths, event context and a narrow/wide preview. Surface the guide in the existing AI docs and index it for the docs MCP.
+
+## Experiments
+
+Run the docs app with `pnpm dev` and open `/experiments/a2ui`. Choose Deployment review for a rendered fixture or Incident stream and step through three messages. Edit Summary and press Publish update to inspect the action. Paste your own message array and select Render JSON or Queue messages.
+
+The prototype uses eight components, a single experimental catalog, flat string and boolean bindings and in-memory replay through A2UI 1.0-shaped envelopes. The incident replay splits the agent's initial document into two component batches and adds a data patch to exercise progressive rendering. It uses a local Zod validator and real Lapis controls. Transport, standard catalog negotiation, template expansion, deletion, full JSON Pointer and function RPC are deferred to the upstream SDK spike. Actions are captured locally.
+
+Two independent Codex agents received a compact typed contract and one task each. Both outputs passed schema and graph validation on the first attempt without repairs. The deployment review produced 11 components with both actions and correct build IDs. The incident form produced 8 components with the requested binding. Replay tests verified that a changed summary appears in the action. These samples establish feasibility for two guided tasks. Catalog breadth, model differences, token cost, latency and task success under ambiguous prompts require paired trials.
+
+Warmed Node 22.18 microbenchmark, 200 warmups and 1,000 timed iterations per size. Each document had a root Column, five Columns and synthetic Text nodes. Timings cover JSON parse, Zod validation, map construction and graph checks, excluding React, browser layout and network.
+
+| Nodes | JSON bytes | p50 ms | p95 ms |
+| --- | ---: | ---: | ---: |
+| 50 | 3,828 | 0.031 | 0.037 |
+| 250 | 19,658 | 0.147 | 0.179 |
+| 500 | 39,656 | 0.295 | 0.354 |
+
+Registry DNS was unavailable in the workspace, so upstream package installation and the equivalent SDK bundle/runtime measurements remain open. Use the numbers above as a replay baseline only.
+
+## Delivery and gates
+
+1. **Adapter spike.** Pin the upstream SDK and schema versions. Compare upstream React widget overrides with native React over upstream core. Use the same wire fixtures and measure isolated gzip size and dependencies, SSR/hydration, Lapis context and theme inheritance, focus retention and disposal. Check fixtures against official schemas. Pick the integration that passes these gates and requires the least protocol code.
+2. **Pilot and documentation.** Embed in one host with read-only review and editable incident flows. Compile schema and prompt artifacts from one catalog. Document happy path, malformed output and typed action callbacks. Validate keyboard traversal, 320 px reflow, 200% zoom, RTL, dark mode, contrast, automated axe and screen-reader announcements. Avoid announcing every streaming patch.
+3. **Client performance.** Measure 50-node and 250-node initial surfaces and 10 updates/sec with a focused field on Chromium and Firefox, including a throttled mobile profile. Initial targets are under 100 ms p95 from renderable local message to paint, under 4 ms p95 of main-thread processing per update batch, and no surface-attributable task over 50 ms in the test window. Measure parse, validation, React commits and layout separately. Require zero A2UI bytes in the normal Lapis entry and budget up to 40 KiB gzip incremental for the basic adapter spike. Lazy-load heavier views. Move large parsing or validation batches off-thread if the measured budget requires it, with a sliced fallback.
+4. **Agent evaluation.** Run paired trials with two model tiers and three repetitions over at least 12 tasks, including a text-only control, review, form, repeated results, partial update, ambiguous request and invalid action. Compare compact contract plus examples against full schema prompting, and basic-only against basic plus semantic widgets. Keep task, model settings, permissions and fixtures fixed within each comparison. Separately score first-pass schema and graph validity, content correctness, user task completion, action argument accuracy, repair rate, input/output tokens, time to first usable surface and total time. Try one repair using path-specific errors, then return a useful text fallback. Pilot targets are at least 95% first-pass validity and 90% task completion, with zero unauthorized or incorrect side effects in the suite. Only expand the agent-facing catalog after a repeated win.
+5. **Release.** Publish the opt-in adapter and versioned catalog after the pilot. Add conformance fixtures, accessibility and bundle regression gates, compatibility docs and changelog. Collect anonymized failure categories and latency distributions to guide the next additions.
+
+### Follow-up workflow trials
+
+Two independent Codex agents received synthetic workflow facts, the compact prototype grammar and required action names and contexts. Both returned valid first-pass messages. The rollout used 11 nodes, including a prefilled change window and a boolean notification control. Invoice exception used 13 nodes, including a multiline note, an optional PO checkbox and two distinct action contexts. The demo captures intent locally.
+
+Prioritize Basic Catalog `DateTimeInput` for scheduling and `ChoicePicker` for structured decisions after the core shape and action path work. The rollout currently uses free text for the change window. The invoice fits the pilot, but its dot-separated details show where a semantic key-value layout could improve scanning. Keep testing that extension against ordinary composition before publishing it. [A2UI 1.0 Basic Catalog Guide](https://a2ui.org/specification/v1.0-basic-catalog-implementation-guide/)
+
+## Chart extension
+
+Use Lapis LineChart and BarChart for rendering. The chart component accepts a compact query string. It has no data, arbitrary formatting, or code properties. The host resolves session-scoped dataset aliases, compiles allowlisted operations to typed query plans, enforces access and query budgets, and supplies the series and its metadata. The browser can run the fixed synthetic fixtures in this prototype. A real deployment should execute the same contract through an authenticated host endpoint and keep source rows on the server.
+
+```text
+select(checkout_reqs).filter(environment == "production").filter(date >= "2026-06-02").bucket(date, day).aggregate(p95(latency_ms))
+select(invoice_exceptions).filter(currency == "USD").group(reason).aggregate(sum(mismatch_usd))
+```
+
+The spike accepts an exact dataset alias, optional equality or date lower-bound filters, one declared partition and one allowlisted aggregate. Checkout supports UTC day buckets, nearest-rank p95 over the matching synthetic samples, and request counts. The invoice example supports grouping by reason and checks the requested USD filter against host fixture rows. Time buckets render a line and categorical groups render bars. The host derives titles, units and source/filter labels. Invalid expressions show an error, and empty results display an explicit empty state. The chart code is lazy-loaded on demand.
+
+For production, specify time zones, missing bucket behavior, currency semantics, minimum group size for sensitive data, high-cardinality handling, and whether a metric can be re-aggregated. Size and time limits belong to the host query service as well as the renderer. Never average precomputed percentiles. No arbitrary functions, inline rows, cross-dataset joins or silently fabricated points in the initial chart catalog. A simpler registered-metric shortcut is worth testing if most real queries follow the same shapes.
+
+### Expression generation trial
+
+Two independent Codex agents got the same three chart tasks and one deliberately unavailable task. One received the compact grammar and one an equivalent structured query shape. First-pass semantic scoring checked source, filters, partition and aggregate. The compact expressions also ran against the synthetic host data. Task 1 tested p95 rather than mean, task 2 amount rather than count, and task 3 reused the checkout source with a different aggregate. Both agents returned `null` for account signups because that dataset was absent.
+
+| Format | Correct first pass | Unavailable task handled | Minified output bytes |
+| --- | ---: | ---: | ---: |
+| Compact expression | 3/3 | Yes | 374 |
+| Structured JSON | 3/3 | Yes | 708 |
+
+Minified sizes include the array, escaping and the null response. The expression output was 47% smaller in this trial. Model token counts and latency were unavailable, and one agent per format cannot establish a reliability difference. The next paired eval should include ambiguous units and dates, unavailable fields, invalid syntax, intentionally empty results and charting versus a plain-text answer. Report semantic accuracy and repair rate separately from syntax validity.
+
+In the demo, choose **Checkout latency** or **Invoice mismatch chart**, edit the query in the message editor, and press **Render JSON**. Both presets use the compact agent's output directly. Test the data boundary by inserting an inline `data` array in a chart component, or replace the dataset alias with one that is unavailable.

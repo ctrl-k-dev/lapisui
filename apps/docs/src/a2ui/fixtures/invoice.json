@@ -1,0 +1,26 @@
+[{
+  "version": "1.0",
+  "createSurface": {
+    "surfaceId": "invoice",
+    "catalogId": "urn:lapis:a2ui:prototype:1",
+    "dataModel": {
+      "note": "The invoice is $150 above the purchase order. Please confirm whether the extra charge was authorized before processing payment.",
+      "includePo": false
+    },
+    "components": [
+      {"id":"root","component":"Card","child":"review"},
+      {"id":"review","component":"Column","children":["heading","details","note","include_po","actions"]},
+      {"id":"heading","component":"Row","children":["invoice_id","status"]},
+      {"id":"invoice_id","component":"Text","text":"Invoice INV-4831"},
+      {"id":"status","component":"Badge","text":"PO mismatch · $150"},
+      {"id":"details","component":"Text","text":"Northwind Analytics · $2,450 USD · Due July 18"},
+      {"id":"note","component":"TextField","label":"Reviewer note","variant":"longText","value":{"@path":"/note"}},
+      {"id":"include_po","component":"CheckBox","label":"Include purchase order","value":{"@path":"/includePo"}},
+      {"id":"actions","component":"Row","children":["route","send_back"]},
+      {"id":"route","component":"Button","child":"route_label","action":{"event":{"name":"route_to_ap","context":{"invoiceId":"INV-4831","note":{"@path":"/note"},"includePo":{"@path":"/includePo"}}}}},
+      {"id":"route_label","component":"Text","text":"Route to AP"},
+      {"id":"send_back","component":"Button","child":"send_back_label","action":{"event":{"name":"return_to_requester","context":{"invoiceId":"INV-4831","note":{"@path":"/note"}}}}},
+      {"id":"send_back_label","component":"Text","text":"Return to requester"}
+    ]
+  }
+}]
