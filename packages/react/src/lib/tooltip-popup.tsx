@@ -38,7 +38,7 @@ function TooltipPopup({
         sideOffset={sideOffset}
         // A tooltip above or below must not move to a physical left or right when it runs out of room.
         collisionAvoidance={{ fallbackAxisSide: side === "top" || side === "bottom" ? "none" : "end" }}
-        className={cn("isolate", layer)}
+        className={cn("isolate data-anchor-hidden:invisible", layer)}
       >
         <TooltipPrimitive.Popup
           data-slot="tooltip-content"
