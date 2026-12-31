@@ -24,7 +24,9 @@ describe("data/index.json", () => {
 
   it("has the guides, foundations, examples and tokens", () => {
     const slugs = index.articles.map((article) => article.slug)
-    for (const slug of ["ai", "forms", "mcp", "colors", "elevation", "dashboard", "ai-ux-patterns"]) expect(slugs).toContain(slug)
+    for (const slug of ["ai", "forms", "mcp", "colors", "elevation", "dashboard"]) expect(slugs).toContain(slug)
+    // Maintainer docs: they describe how Lapis is built, not how to use it.
+    expect(slugs).not.toContain("contributing")
     expect(index.tokens.semantic.find((token) => token.name === "primary")).toMatchObject({ cssVar: "--primary" })
   })
 

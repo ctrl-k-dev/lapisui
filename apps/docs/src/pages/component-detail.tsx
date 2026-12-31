@@ -349,7 +349,14 @@ function ApiTab({ doc }: { doc: ComponentDoc }) {
     <Section title="Props">
       <p className="text-sm text-muted-foreground">
         Props exposed in the playground for <code className="font-mono">{doc.imports[0]}</code>. The
-        root also accepts the props of the underlying Base UI part or HTML element, including{" "}
+        root also accepts the props of the underlying{" "}
+        <a
+          href="https://base-ui.com/react/overview/quick-start"
+          className="font-medium text-primary underline underline-offset-4"
+        >
+          Base UI
+        </a>{" "}
+        part or HTML element, including{" "}
         <code className="font-mono">className</code> and <code className="font-mono">render</code>{" "}
         where supported.
       </p>

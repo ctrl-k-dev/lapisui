@@ -55,7 +55,7 @@ export const toggleDoc = defineComponent({
     "Several independent toggles side by side (Bold, Italic, Underline) are better as a `ToggleGroup multiple`, which adds a group label and arrow-key navigation.",
   ],
   anatomy: [
-    { name: "Toggle", description: "Base UI Toggle: a native `<button>` with `aria-pressed` and `data-pressed`." },
+    { name: "Toggle", description: "A native `<button>` with `aria-pressed` and `data-pressed`." },
     { name: "Icon / text", description: "Children. Icons are sized automatically; with text, mark the icon with `data-icon`." },
   ],
   scenarios: [

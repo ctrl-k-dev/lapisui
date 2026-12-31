@@ -149,7 +149,7 @@ export const radioGroupDoc = defineComponent({
     "Use `value` with `onValueChange(value)` to control it. Disable a single option with `disabled` on its `RadioGroupItem`, or the whole group on `RadioGroup` or the `FieldSet` around it.",
   ],
   anatomy: [
-    { name: "RadioGroup", description: "Base UI RadioGroup: `role=\"radiogroup\"` container that holds the value and roving focus." },
+    { name: "RadioGroup", description: "`role=\"radiogroup\"` container that holds the value and roving focus." },
     { name: "RadioGroupItem", description: "A single radio: `<span role=\"radio\">` plus a hidden input. Needs a unique `value`." },
     { name: "FieldLabel", description: "Visible label for each option, linked with `htmlFor`/`id`." },
     { name: "FieldSet / FieldLegend", description: "Names the whole question." },

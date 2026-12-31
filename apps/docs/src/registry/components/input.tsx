@@ -95,7 +95,7 @@ export const inputDoc = defineComponent({
     "Use `Textarea` for multi-line text and `Select` or `Combobox` when the value comes from a known list.",
   ],
   anatomy: [
-    { name: "Input", description: "Native `<input>` (via Base UI Input) with border, focus ring and invalid styles." },
+    { name: "Input", description: "Native `<input>` with border, focus ring and invalid styles." },
     { name: "Field (composition)", description: "Wrapper that stacks label, input, description and error and propagates invalid/disabled styling." },
   ],
   scenarios: [
@@ -150,7 +150,7 @@ export const inputDoc = defineComponent({
           description: "Content of `FieldDescription`. Empty hides it.",
           propType: "ReactNode",
         }),
-        control.text("placeholder", "Placeholder", "shadcn", {
+        control.text("placeholder", "Placeholder", "ada_lovelace", {
           description: "Hint shown while the input is empty.",
           propType: "string",
         }),

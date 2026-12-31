@@ -379,7 +379,7 @@ export const promptInputDoc = defineComponent({
     "Drive `status` from your request: `submitted` and `streaming` are pending, so Send turns into Stop and Enter no longer sends. Pass `onStop`; without it Stop is shown but `aria-disabled`. `error` behaves like `ready` and keeps the draft.",
     "Always keep the visible Send button. Enter to send is a shortcut, not the only way. Show the shortcut with `PromptInputHint`, or render it with `className=\"sr-only\"`.",
     "When the composer is unavailable, set `disabled` and say why with `disabledReason` (\"Daily limit reached. Resets at 09:00.\").",
-    "Put attachments in `PromptInputHeader` as shadcn `Attachment` chips inside an `AttachmentGroup`. Show the upload state as text in `AttachmentDescription` and name each remove button after its file. `PromptInputAttachButton` is the keyboard alternative to drag and drop.",
+    "Put attachments in `PromptInputHeader` as `Attachment` chips inside an `AttachmentGroup`. Show the upload state as text in `AttachmentDescription` and name each remove button after its file. `PromptInputAttachButton` is the keyboard alternative to drag and drop.",
     "Mode chips (\"Search web\") go in `PromptInputTools` as a `ToggleGroup`; a model picker as a `Select`. Use `PromptInputButton` for other tool buttons, with an `aria-label` when icon-only.",
     "`PromptSuggestions` is a labelled group of `PromptSuggestion` buttons. `onSelect(prompt)` hands you the text: fill the draft and move focus to the textarea rather than sending straight away.",
     "Write a placeholder that sets scope (\"Ask about your files\"). It is not a label: `PromptInputTextarea` has its own `label` (default \"Message\").",

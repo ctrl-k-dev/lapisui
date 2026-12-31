@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-31T03:37:24.411Z",
+ "generatedAt": "2026-12-31T05:39:27.502Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.12.1"
@@ -14,10 +14,10 @@
   "providers": "If the app uses toasts, wrap it in <Toaster> (from @ctrl-k/lapis). For light and dark themes, use <ThemeProvider> (see the theming guide).",
   "forbiddenImports": [
    "@ctrl-k/lapis-react (internal package)",
-   "@ctrl-k/lapis-react/components/* and @ctrl-k/lapis/components/* (shadcn CLI paths only)",
-   "@/components/ui/* (vendored shadcn copies)"
+   "@ctrl-k/lapis-react/components/* and @ctrl-k/lapis/components/* (internal paths)",
+   "@/components/ui/* (local copies)"
   ],
-  "primitives": "Base UI: compose with the `render` prop (render={<Button />}), never `asChild`.",
+  "primitives": "Compose with the `render` prop (render={<Button />}), never `asChild`.",
   "icons": "lucide-react. Inside Button, icons take data-icon=\"inline-start\" | \"inline-end\" and no size classes.",
   "forms": "TanStack Form via useForm from @ctrl-k/lapis; layout with FieldGroup + Field + FieldLabel.",
   "lint": "Apps lint with oxlint + @ctrl-k/lapis-oxlint-config (see /guides/linting).",
@@ -593,7 +593,7 @@
      "Triggers carry `aria-expanded` and `aria-controls` pointing to their panel.",
      "Panels have `role=\"region\"` and `aria-labelledby` referencing their trigger.",
      "Disabled items render the trigger as a native `disabled` button, so it is announced as unavailable and removed from the tab order.",
-     "Base UI follows the updated APG accordion pattern: triggers are ordinary buttons in the tab order, with no arrow-key roving focus (`loopFocus` is deprecated and has no effect)."
+     "The accordion follows the updated APG accordion pattern: triggers are ordinary buttons in the tab order, with no arrow-key roving focus (`loopFocus` is deprecated and has no effect)."
     ],
     "notes": [
      "WCAG 1.3.1 Info and Relationships: triggers sit in headings so screen reader users can jump between sections with heading navigation. Make sure the heading level fits the page outline.",
@@ -2475,13 +2475,13 @@
     {
      "name": "src",
      "type": "string",
-     "default": "\"https://github.com/shadcn.png\"",
+     "default": "\"https://github.com/octocat.png\"",
      "description": "Image URL on `AvatarImage`. If it fails to load, the fallback stays visible."
     },
     {
      "name": "alt",
      "type": "string",
-     "default": "\"@shadcn\"",
+     "default": "\"@octocat\"",
      "description": "Alternative text on `AvatarImage`. Use `\"\"` when the name is shown next to the avatar."
     }
    ],
@@ -2535,7 +2535,7 @@
        "name": "src",
        "label": "src",
        "type": "text",
-       "default": "https://github.com/shadcn.png",
+       "default": "https://github.com/octocat.png",
        "description": "Image URL on `AvatarImage`. If it fails to load, the fallback stays visible.",
        "propType": "string"
       },
@@ -2543,7 +2543,7 @@
        "name": "alt",
        "label": "alt",
        "type": "text",
-       "default": "@shadcn",
+       "default": "@octocat",
        "description": "Alternative text on `AvatarImage`. Use `\"\"` when the name is shown next to the avatar.",
        "propType": "string"
       },
@@ -2551,12 +2551,12 @@
        "name": "fallback",
        "label": "Fallback",
        "type": "text",
-       "default": "CN",
+       "default": "OC",
        "description": "Content of `AvatarFallback`.",
        "propType": "ReactNode"
       }
      ],
-     "code": "import { Avatar, AvatarFallback, AvatarImage } from \"@ctrl-k/lapis\"\n\n<Avatar>\n  <AvatarImage src=\"https://github.com/shadcn.png\" alt=\"@shadcn\" />\n  <AvatarFallback>CN</AvatarFallback>\n</Avatar>"
+     "code": "import { Avatar, AvatarFallback, AvatarImage } from \"@ctrl-k/lapis\"\n\n<Avatar>\n  <AvatarImage src=\"https://github.com/octocat.png\" alt=\"@octocat\" />\n  <AvatarFallback>OC</AvatarFallback>\n</Avatar>"
     },
     {
      "id": "with-badge",
@@ -4089,7 +4089,7 @@
      "`data-orientation` is set for styling only; no `aria-orientation` is added because the group isn't a composite widget.",
      "`ButtonGroupSeparator` is a decorative Separator.",
      "`ButtonGroupText` is a plain `<div>`. If its value changes in response to the neighbouring buttons (e.g. zoom level), add `aria-live=\"polite\"` so the change is announced.",
-     "A split button's menu trigger is a Base UI Menu.Trigger: it gets `aria-haspopup=\"menu\"` and `aria-expanded`, and needs its own `aria-label`."
+     "A split button's menu trigger gets `aria-haspopup=\"menu\"` and `aria-expanded`, and needs its own `aria-label`."
     ],
     "notes": [
      "WCAG 1.3.1 Info and Relationships: the labelled group tells screen reader users the buttons belong together.",
@@ -4633,7 +4633,7 @@
    "anatomy": [
     {
      "name": "ChatMessage",
-     "description": "shadcn `Message` row aligned by role, with `data-role` and `data-status`."
+     "description": "Message row aligned by role, with `data-role` and `data-status`."
     },
     {
      "name": "avatar",
@@ -5345,7 +5345,7 @@
    "anatomy": [
     {
      "name": "Checkbox",
-     "description": "Base UI Checkbox.Root: a focusable `<span role=\"checkbox\">` plus a hidden native input for forms."
+     "description": "Root: a focusable `<span role=\"checkbox\">` plus a hidden native input for forms."
     },
     {
      "name": "Indicator",
@@ -5372,12 +5372,12 @@
      },
      {
       "key": "Enter",
-      "action": "Does not toggle the checkbox; Base UI suppresses it, matching native checkbox behaviour."
+      "action": "Does not toggle the checkbox, matching native checkbox behaviour."
      }
     ],
     "aria": [
      "Renders a `<span role=\"checkbox\">` with `aria-checked` (`true`, `false` or `mixed` when `indeterminate`), plus a visually hidden `<input type=\"checkbox\">` for form submission.",
-     "The `id` goes to the hidden input, so `<FieldLabel htmlFor>` works and Base UI wires `aria-labelledby` on the visible checkbox automatically.",
+     "The `id` goes to the hidden input, so `<FieldLabel htmlFor>` works and `aria-labelledby` is set on the visible checkbox automatically.",
      "`required` sets `aria-required`; `readOnly` sets `aria-readonly`; `disabled` sets `data-disabled` and removes it from the tab order.",
      "`FieldSet` renders a `<fieldset>` and `FieldLegend` a `<legend>`, so screen readers announce the group name when entering it.",
      "`aria-invalid` marks the checkbox as invalid; link the `FieldError` with `aria-describedby`."
@@ -5386,7 +5386,7 @@
      "WCAG 2.5.8 Target Size (Minimum): the box is 16px, but an `::after` pseudo-element extends the hit area by 12px horizontally and 8px vertically, and the label is clickable too.",
      "WCAG 1.4.11 Non-text Contrast: the unchecked border (`--input`) and the checked fill must reach 3:1 against the background.",
      "WCAG 1.4.1 Use of Color: checked state is shown by the check icon and the indeterminate state by a dash, not only by the fill colour.",
-     "Indeterminate is a display state only: Base UI sets `aria-checked=\"mixed\"`, but you must compute it from the child checkboxes and clear it when the user toggles the parent.",
+     "Indeterminate is a display state only: the checkbox sets `aria-checked=\"mixed\"`, but you must compute it from the child checkboxes and clear it when the user toggles the parent.",
      "WCAG 1.3.1 Info and Relationships: group related checkboxes in `FieldSet` + `FieldLegend`, not a `div` with a heading.",
      "WCAG 3.3.1 Error Identification: required consent errors must be shown as text next to the checkbox.",
      "WCAG 4.1.2 Name, Role, Value: every checkbox needs a label. Use `aria-label` only when it sits in a context like a table row selector."
@@ -6299,8 +6299,8 @@
      "The trigger and clear buttons are icon-only buttons inside the input group. Lapis names them by default: the trigger `aria-label=\"Open\"` (when it has no text children), the clear button `aria-label=\"Clear\"`, and chip remove buttons `aria-label=\"Remove\"`. Pass your own `aria-label` to override (e.g. to localise).",
      "`ComboboxGroup` renders `role=\"group\"` labelled by its `ComboboxLabel`.",
      "With `multiple`, the listbox gets `aria-multiselectable`; each chip's remove button is named \"Remove\" and sits right after the chip's text, so it is read in context (\"Next.js, Remove\"). `ComboboxChip` doesn't take a custom label for it; set `showRemove={false}` and render your own button if you need one.",
-     "The trigger has `tabIndex=-1` because the input already opens the list from the keyboard; it is a pointer affordance. This also keeps it from being a focusable element inside the region Base UI marks `aria-hidden` while the list is open.",
-     "While the list is open, Base UI sets `aria-hidden` on content outside the input and popup, including the `<label>`. That hidden label no longer names the input through `htmlFor`, so these examples also set `aria-labelledby` to the label's `id`. Names referenced by `aria-labelledby` still count when the label is hidden."
+     "The trigger has `tabIndex=-1` because the input already opens the list from the keyboard; it is a pointer affordance. This also keeps it from being a focusable element inside the region the combobox marks `aria-hidden` while the list is open.",
+     "While the list is open, the combobox sets `aria-hidden` on content outside the input and popup, including the `<label>`. That hidden label no longer names the input through `htmlFor`, so these examples also set `aria-labelledby` to the label's `id`. Names referenced by `aria-labelledby` still count when the label is hidden."
     ],
     "notes": [
      "WCAG 1.3.1 / 4.1.2: give the input an accessible name. Use a visible `FieldLabel` with `htmlFor` → `ComboboxInput` `id` and `id` → `aria-labelledby`, so the name holds while the list is open (axe `label` fails without it once the placeholder disappears, as in the chips input). Fall back to `aria-label` only where the purpose is visually obvious.",
@@ -6465,7 +6465,7 @@
    "anatomy": [
     {
      "name": "Command",
-     "description": "Root. Handles filtering and keyboard navigation (cmdk). Takes `loop`, `filter`, `shouldFilter`."
+     "description": "Root. Handles filtering and keyboard navigation. Takes `loop`, `filter`, `shouldFilter`."
     },
     {
      "name": "CommandDialog",
@@ -6528,7 +6528,7 @@
      "The input's accessible name is the `label` of `Command`, else its own `aria-label`, else the `title` of `CommandDialog`, else its `placeholder`.",
      "The list has `role=\"listbox\"`; items are `role=\"option\"` with `aria-selected` and `aria-disabled`.",
      "Groups have `role=\"presentation\"`, and their `heading` labels the group of options.",
-     "`CommandSeparator` is rendered with `aria-hidden`: cmdk gives it `role=\"separator\"`, which is not an allowed child of `role=\"listbox\"` (axe `aria-required-children`). The groups already convey the structure, so the line is decorative.",
+     "`CommandSeparator` is rendered with `aria-hidden`: it would otherwise get `role=\"separator\"`, which is not an allowed child of `role=\"listbox\"` (axe `aria-required-children`). The groups already convey the structure, so the line is decorative.",
      "`CommandList` is followed by an always-present `role=\"status\"` element. `CommandEmpty` renders into it, even when you place it inside `CommandList`, because a listbox may only contain options and groups.",
      "CommandDialog includes a visually hidden DialogTitle and DialogDescription (override them with `title` and `description`).",
      "`aria-selected` on an item marks the keyboard highlight, not a chosen value. For multi-select, add `aria-checked`, which `role=\"option\"` supports."
@@ -6688,7 +6688,7 @@
     "Use a dialog for short, focused tasks (edit a record, share a link) that need the user's attention. For long flows or content users need to reference alongside the page, use a page or a Sheet.",
     "For destructive confirmations (\"Delete project?\") use AlertDialog instead: it can't be dismissed by clicking outside and its role tells assistive tech it needs a decision.",
     "Every dialog needs a `DialogTitle`, and usually a `DialogDescription`. If the title must not be visible, keep it and add `className=\"sr-only\"`.",
-    "Open it with `DialogTrigger render={<Button variant=\"outline\" />}`. Base UI uses the `render` prop, not `asChild`.",
+    "Open it with `DialogTrigger render={<Button variant=\"outline\" />}`. It takes the `render` prop, not `asChild`.",
     "Put actions in `DialogFooter`: the primary action last, and Cancel as `DialogClose render={<Button variant=\"outline\" />}`.",
     "For forms, control the dialog with `open`/`onOpenChange` so you can close it after a successful submit."
    ],
@@ -8088,7 +8088,7 @@
    "anatomy": [
     {
      "name": "Input",
-     "description": "Native `<input>` (via Base UI Input) with border, focus ring and invalid styles."
+     "description": "Native `<input>` with border, focus ring and invalid styles."
     },
     {
      "name": "Field (composition)",
@@ -8278,7 +8278,7 @@
        "name": "placeholder",
        "label": "Placeholder",
        "type": "text",
-       "default": "shadcn",
+       "default": "ada_lovelace",
        "description": "Hint shown while the input is empty.",
        "propType": "string"
       },
@@ -8297,7 +8297,7 @@
        "description": "Prevents editing and removes the input from the tab order."
       }
      ],
-     "code": "import { Field, FieldDescription, FieldLabel, Input } from \"@ctrl-k/lapis\"\n\n<Field>\n  <FieldLabel htmlFor=\"username\">Username</FieldLabel>\n  <Input\n    id=\"username\"\n    autoComplete=\"username\"\n    placeholder=\"shadcn\"\n    aria-describedby=\"username-description\"\n  />\n  <FieldDescription id=\"username-description\">This is your public display name.</FieldDescription>\n</Field>"
+     "code": "import { Field, FieldDescription, FieldLabel, Input } from \"@ctrl-k/lapis\"\n\n<Field>\n  <FieldLabel htmlFor=\"username\">Username</FieldLabel>\n  <Input\n    id=\"username\"\n    autoComplete=\"username\"\n    placeholder=\"ada_lovelace\"\n    aria-describedby=\"username-description\"\n  />\n  <FieldDescription id=\"username-description\">This is your public display name.</FieldDescription>\n</Field>"
     },
     {
      "id": "invalid",
@@ -11113,7 +11113,7 @@
     "Drive `status` from your request: `submitted` and `streaming` are pending, so Send turns into Stop and Enter no longer sends. Pass `onStop`; without it Stop is shown but `aria-disabled`. `error` behaves like `ready` and keeps the draft.",
     "Always keep the visible Send button. Enter to send is a shortcut, not the only way. Show the shortcut with `PromptInputHint`, or render it with `className=\"sr-only\"`.",
     "When the composer is unavailable, set `disabled` and say why with `disabledReason` (\"Daily limit reached. Resets at 09:00.\").",
-    "Put attachments in `PromptInputHeader` as shadcn `Attachment` chips inside an `AttachmentGroup`. Show the upload state as text in `AttachmentDescription` and name each remove button after its file. `PromptInputAttachButton` is the keyboard alternative to drag and drop.",
+    "Put attachments in `PromptInputHeader` as `Attachment` chips inside an `AttachmentGroup`. Show the upload state as text in `AttachmentDescription` and name each remove button after its file. `PromptInputAttachButton` is the keyboard alternative to drag and drop.",
     "Mode chips (\"Search web\") go in `PromptInputTools` as a `ToggleGroup`; a model picker as a `Select`. Use `PromptInputButton` for other tool buttons, with an `aria-label` when icon-only.",
     "`PromptSuggestions` is a labelled group of `PromptSuggestion` buttons. `onSelect(prompt)` hands you the text: fill the draft and move focus to the textarea rather than sending straight away.",
     "Write a placeholder that sets scope (\"Ask about your files\"). It is not a label: `PromptInputTextarea` has its own `label` (default \"Message\")."
@@ -11393,7 +11393,7 @@
     "Keep the review step (`review`, default on): Change links carry the question in visually hidden text, return to the review after the edit, and empty answers read \"Not provided\".",
     "Persist with `onAutosave(values, stepId)` after each completed step; resume with `defaultStep` and saved `defaultValues`. Nothing is discarded on a validation error.",
     "AI prefill: wrap pre-filled fields in `AiPrefillField`, add a specific `AiNotice`, and flag still-unchecked AI answers on the review page through the row's `note`.",
-    "Use a specific submit label (\"Send request\"). For a lightweight choice-only intake (e.g. in a chat), the adopted shadcn `Questionnaire` primitive is available too (last scenario)."
+    "Use a specific submit label (\"Send request\"). For a lightweight choice-only intake (e.g. in a chat), use `Questionnaire` (last scenario)."
    ],
    "anatomy": [
     {
@@ -11429,7 +11429,7 @@
      },
      {
       "key": "A–Z / 1–9",
-      "action": "Primitive only, with `shortcuts`: pick the matching choice."
+      "action": "`Questionnaire` only, with `shortcuts`: pick the matching choice."
      }
     ],
     "aria": [
@@ -11559,8 +11559,8 @@
     },
     {
      "id": "primitive",
-     "name": "Choice intake (shadcn primitive)",
-     "description": "The adopted shadcn `Questionnaire`: one choice question at a time with keyboard shortcuts. Uncontrolled and not bound to TanStack Form.",
+     "name": "Choice intake",
+     "description": "`Questionnaire` on its own: one choice question at a time with keyboard shortcuts. Uncontrolled and not bound to TanStack Form.",
      "controls": [
       {
        "name": "shortcuts",
@@ -11620,7 +11620,7 @@
    "anatomy": [
     {
      "name": "RadioGroup",
-     "description": "Base UI RadioGroup: `role=\"radiogroup\"` container that holds the value and roving focus."
+     "description": "`role=\"radiogroup\"` container that holds the value and roving focus."
     },
     {
      "name": "RadioGroupItem",
@@ -13082,7 +13082,7 @@
        "propType": "—"
       }
      ],
-     "code": "import { Accordion, AlertDialog, AlertDialogMedia, Button, Combobox, Command, CommandDialog, Kbd, KbdGroup, Popover, Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, Toast } from \"@ctrl-k/lapis\"\n\n<Sheet>\n  <SheetTrigger render={<Button variant=\"outline\" />}>View changelog</SheetTrigger>\n  <SheetContent>\n    <SheetHeader>\n      <SheetTitle>Changelog</SheetTitle>\n      <SheetDescription>Recent releases of the design system.</SheetDescription>\n    </SheetHeader>\n    <div\n      tabIndex={0}\n      aria-label=\"Changelog entries\"\n      className=\"flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/75\"\n    >\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.4.0</h3>\n        <p className=\"text-muted-foreground\">\n          Adds Combobox chips for multiple selection and a new `xs` Button size.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.3.2</h3>\n        <p className=\"text-muted-foreground\">\n          Fixes focus returning to the wrong element when a Sheet closes from a submenu.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.3.1</h3>\n        <p className=\"text-muted-foreground\">\n          Toast timers now pause while the window is in the background.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.3.0</h3>\n        <p className=\"text-muted-foreground\">\n          Introduces AlertDialogMedia and the compact `sm` AlertDialog size.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.2.0</h3>\n        <p className=\"text-muted-foreground\">\n          Popover accepts `alignOffset`; Dropdown Menu supports checkbox and radio items.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.1.0</h3>\n        <p className=\"text-muted-foreground\">\n          Dark theme tokens rebuilt with OKLCH for more even contrast between steps.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.0.1</h3>\n        <p className=\"text-muted-foreground\">\n          Accordion triggers wrap long headings instead of truncating them.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.0.0</h3>\n        <p className=\"text-muted-foreground\">\n          Components move from Radix to Base UI. Replace `asChild` with the `render` prop.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">1.9.0</h3>\n        <p className=\"text-muted-foreground\">\n          Command gains `CommandDialog` with a visually hidden title and description.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">1.8.0</h3>\n        <p className=\"text-muted-foreground\">\n          Adds Kbd and KbdGroup for displaying keyboard shortcuts.\n        </p>\n      </article>\n    </div>\n    <SheetFooter>\n      <SheetClose render={<Button variant=\"outline\" />}>Close</SheetClose>\n    </SheetFooter>\n  </SheetContent>\n</Sheet>"
+     "code": "import { Accordion, AlertDialog, AlertDialogMedia, Button, Combobox, Command, CommandDialog, Kbd, KbdGroup, Popover, Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, Toast } from \"@ctrl-k/lapis\"\n\n<Sheet>\n  <SheetTrigger render={<Button variant=\"outline\" />}>View changelog</SheetTrigger>\n  <SheetContent>\n    <SheetHeader>\n      <SheetTitle>Changelog</SheetTitle>\n      <SheetDescription>Recent releases of the design system.</SheetDescription>\n    </SheetHeader>\n    <div\n      tabIndex={0}\n      aria-label=\"Changelog entries\"\n      className=\"flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/75\"\n    >\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.4.0</h3>\n        <p className=\"text-muted-foreground\">\n          Adds Combobox chips for multiple selection and a new `xs` Button size.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.3.2</h3>\n        <p className=\"text-muted-foreground\">\n          Fixes focus returning to the wrong element when a Sheet closes from a submenu.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.3.1</h3>\n        <p className=\"text-muted-foreground\">\n          Toast timers now pause while the window is in the background.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.3.0</h3>\n        <p className=\"text-muted-foreground\">\n          Introduces AlertDialogMedia and the compact `sm` AlertDialog size.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.2.0</h3>\n        <p className=\"text-muted-foreground\">\n          Popover accepts `alignOffset`; Dropdown Menu supports checkbox and radio items.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.1.0</h3>\n        <p className=\"text-muted-foreground\">\n          Dark theme tokens rebuilt with OKLCH for more even contrast between steps.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.0.1</h3>\n        <p className=\"text-muted-foreground\">\n          Accordion triggers wrap long headings instead of truncating them.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">2.0.0</h3>\n        <p className=\"text-muted-foreground\">\n          Replace `asChild` with the `render` prop.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">1.9.0</h3>\n        <p className=\"text-muted-foreground\">\n          Command gains `CommandDialog` with a visually hidden title and description.\n        </p>\n      </article>\n      <article className=\"flex flex-col gap-1\">\n        <h3 className=\"font-medium\">1.8.0</h3>\n        <p className=\"text-muted-foreground\">\n          Adds Kbd and KbdGroup for displaying keyboard shortcuts.\n        </p>\n      </article>\n    </div>\n    <SheetFooter>\n      <SheetClose render={<Button variant=\"outline\" />}>Close</SheetClose>\n    </SheetFooter>\n  </SheetContent>\n</Sheet>"
     },
     {
      "id": "navigation",
@@ -13299,7 +13299,7 @@
    "anatomy": [
     {
      "name": "Slider",
-     "description": "Base UI Slider.Root (`role=\"group\"`). Renders the control, track, range indicator and one thumb per value."
+     "description": "Root (`role=\"group\"`). Renders the control, track, range indicator and one thumb per value."
     },
     {
      "name": "Track / range",
@@ -13340,7 +13340,7 @@
     "aria": [
      "Each thumb contains a visually hidden `<input type=\"range\">`, which exposes the `slider` role with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and `aria-orientation`.",
      "In a range slider, each thumb's default `aria-valuetext` reads \"25 start range\" / \"75 end range\".",
-     "The root renders `role=\"group\"`. `aria-labelledby` on `Slider` labels the group and is forwarded by Base UI to every thumb input; `aria-label` is applied to the group and passed to the thumb by Lapis.",
+     "The root renders `role=\"group\"`. `aria-labelledby` on `Slider` labels the group and is forwarded to every thumb input; `aria-label` is applied to the group and passed to the thumb by Lapis.",
      "`id` on `Slider` is set on the first thumb's input (not the root), so `<FieldLabel htmlFor>` names it and clicking the label focuses it. In a range, Lapis also points every thumb and the group at that label with `aria-labelledby`. `aria-label`, `aria-labelledby` and `getAriaLabel` take precedence.",
      "Range thumbs get `aria-label` \"Minimum\" / \"Maximum\" (or \"<aria-label> minimum\" / \"... maximum\" when `aria-label` is set), so each input has a distinct name inside the labelled group. Override with `getAriaLabel(index)`; add units with `getAriaValueText`.",
      "`aria-describedby` and `aria-invalid` on `Slider` are set on every thumb input, the element that takes focus.",
@@ -13717,7 +13717,7 @@
    "anatomy": [
     {
      "name": "Switch",
-     "description": "Base UI Switch.Root: a `<span role=\"switch\">` track plus a hidden checkbox input. Accepts `size`."
+     "description": "Root: a `<span role=\"switch\">` track plus a hidden checkbox input. Accepts `size`."
     },
     {
      "name": "Thumb",
@@ -13745,13 +13745,13 @@
     ],
     "aria": [
      "Renders a `<span role=\"switch\">` with `aria-checked` and a visually hidden `<input type=\"checkbox\">` for form submission.",
-     "The `id` goes to the hidden input, so `<FieldLabel htmlFor>` works and Base UI sets `aria-labelledby` on the switch automatically.",
+     "The `id` goes to the hidden input, so `<FieldLabel htmlFor>` works and `aria-labelledby` is set on the switch automatically.",
      "`required` sets `aria-required`; `readOnly` sets `aria-readonly`. `disabled` adds `data-disabled` and removes it from the tab order.",
      "State is exposed as on/off through `aria-checked`. Don't add \"On\"/\"Off\" text to the label, which would be read alongside the state.",
      "Link descriptions and errors with `aria-describedby` so they are read when the switch is focused."
     ],
     "notes": [
-     "WCAG 4.1.2 Name, Role, Value: every switch needs an accessible name from a `FieldLabel` or `aria-label`; the `switch` role and checked state come from Base UI.",
+     "WCAG 4.1.2 Name, Role, Value: every switch needs an accessible name from a `FieldLabel` or `aria-label`; the `switch` role and checked state are built in.",
      "WCAG 1.4.1 Use of Color: on/off is shown by the thumb position as well as the track colour.",
      "WCAG 1.4.11 Non-text Contrast: the unchecked track (`--input`) and the thumb must reach 3:1 against their surroundings. Check custom themes, especially in dark mode.",
      "WCAG 2.5.8 Target Size (Minimum): the `sm` switch is 24×14px. An `::after` pseudo-element extends the hit area, but on touch layouts prefer `default` and a clickable label.",
@@ -14984,7 +14984,7 @@
      "Each toast renders `role=\"dialog\"` (non-modal), labelled by its title and described by its description.",
      "`priority: \"high\"` toasts use `role=\"alertdialog\"` and are also announced assertively via a hidden `role=\"alert\"` element.",
      "The close button is labelled \"Close toast\"; type icons are `aria-hidden`.",
-     "Base UI sets `aria-hidden` on the close button until the stack is expanded (hover or F6) or the button itself has focus, and on a `priority: \"high\"` toast until it is focused. This is intentional: the content is already announced through the live region or the assertive `role=\"alert\"` copy, so screen readers don't hear the controls twice. Focusing via F6 or Tab removes `aria-hidden`, so the controls are never focused while hidden. Lapis does not add or override it."
+     "The toast sets `aria-hidden` on the close button until the stack is expanded (hover or F6) or the button itself has focus, and on a `priority: \"high\"` toast until it is focused. This is intentional: the content is already announced through the live region or the assertive `role=\"alert\"` copy, so screen readers don't hear the controls twice. Focusing via F6 or Tab removes `aria-hidden`, so the controls are never focused while hidden."
     ],
     "notes": [
      "WCAG 2.2.1 Timing Adjustable: errors and toasts with an action have no time limit by default. Other toasts close after 5s, so only use them for information the user can also find on the page. Timers pause on hover, on focus (F6) and when the window loses focus, but pausing alone doesn't satisfy this criterion. Setting a `timeout` on an error or an action brings the time limit back.",
@@ -15183,7 +15183,7 @@
    "anatomy": [
     {
      "name": "Toggle",
-     "description": "Base UI Toggle: a native `<button>` with `aria-pressed` and `data-pressed`."
+     "description": "A native `<button>` with `aria-pressed` and `data-pressed`."
     },
     {
      "name": "Icon / text",
@@ -15465,7 +15465,7 @@
      "The root renders `role=\"group\"`; label it with `aria-label` or `aria-labelledby`.",
      "Each item is a native `<button>` with `aria-pressed`, in both single and multiple mode.",
      "Roving `tabIndex` keeps only one item in the tab order, so the group is a single Tab stop.",
-     "`orientation` is passed to Base UI, so arrow-key navigation follows the layout, and the root gets `data-orientation` for styling."
+     "`orientation` makes arrow-key navigation follow the layout, and the root gets `data-orientation` for styling."
     ],
     "notes": [
      "WCAG 4.1.2 Name, Role, Value: icon-only items need an `aria-label` each; the icon itself is decorative.",
@@ -15783,7 +15783,7 @@
      }
     ],
     "aria": [
-     "Base UI (checked against 1.9) doesn't add `role=\"tooltip\"` or link the popup to the trigger with `aria-describedby`, and Lapis deliberately doesn't patch this in. Screen readers generally don't announce tooltip text, so tooltip content must be supplementary: a visual hint that repeats or adds to the trigger's own name, never the only source of information.",
+     "The tooltip popup has no `role=\"tooltip\"` and isn't linked to the trigger with `aria-describedby`. Screen readers generally don't announce tooltip text, so tooltip content must be supplementary: a visual hint that repeats or adds to the trigger's own name, never the only source of information.",
      "Because of that, the trigger must carry its own accessible name: visible text, or `aria-label` on icon-only buttons (as in the On icon button scenario).",
      "If the tooltip says more than the trigger's name, repeat it in visually hidden text and point `aria-describedby` on the trigger at it (as in the first scenario), or show it inline. For a shortcut, set `aria-keyshortcuts` on the trigger.",
      "`Kbd` renders a `<kbd>` element; screen readers read the characters, so prefer spelled-out text (\"Ctrl\") over symbols when the shortcut is also announced elsewhere."
@@ -15791,7 +15791,7 @@
     "notes": [
      "WCAG 1.4.13 Content on Hover or Focus: the tooltip is dismissible (Escape), hoverable (the pointer can move onto it without closing it; don't set `disableHoverablePopup`) and persistent (it stays until hover/focus leaves or Escape is pressed).",
      "WCAG 2.1.1 Keyboard: only attach tooltips to focusable triggers. A tooltip on a plain `<span>` or a disabled button is unreachable by keyboard.",
-     "Touch: Base UI tooltips open on hover and keyboard focus only; a tap activates the trigger without showing the tooltip. Whatever the tooltip says must also be in the trigger's `aria-label` or visible text, so touch and screen-reader users get it too.",
+     "Touch: tooltips open on hover and keyboard focus only; a tap activates the trigger without showing the tooltip. Whatever the tooltip says must also be in the trigger's `aria-label` or visible text, so touch and screen-reader users get it too.",
      "WCAG 1.4.3 Contrast: the tooltip uses `--foreground` on `--background` (inverted), which meets 4.5:1 in both themes.",
      "WCAG 2.5.3 Label in Name: keep an icon button's `aria-label` the same as its tooltip text so voice-control users can say what they see."
     ]
@@ -16041,12 +16041,12 @@
     {
      "id": "what",
      "heading": "What it provides",
-     "text": "The server answers from a prebuilt index of this site, so it works offline and needs no API keys. Agents can look up a component before using it, copy a scenario that already has the right imports, and check their output before handing it back.\n\nAll components from the registry, with props, anatomy, keyboard and ARIA notes, and scenario code.\n\nThe guides, foundations and example apps as plain-text sections.\n\nSemantic and primitive tokens for light and dark.\n\nThe usage rules from the lint preset and the shadcn composition rules, each with a bad and a good snippet.\n\nA use-lapis prompt with the import conventions, composition and accessibility rules, and a review-with-lapis prompt."
+     "text": "The server answers from a prebuilt index of this site, so it works offline and needs no API keys. Agents can look up a component before using it, copy a scenario that already has the right imports, and check their output before handing it back.\n\nAll components, with props, anatomy, keyboard and ARIA notes, and scenario code.\n\nThe guides, foundations and example apps as plain-text sections.\n\nSemantic and primitive tokens for light and dark.\n\nThe usage rules from the lint preset and the composition rules, each with a bad and a good snippet.\n\nA use-lapis prompt with the import conventions, composition and accessibility rules, and a review-with-lapis prompt."
     },
     {
      "id": "setup",
      "heading": "Set up your client",
-     "text": "The server speaks stdio by default. Set LAPIS_DOCS_URL to where these docs are hosted so links in results point there (default http://localhost:5173).\n\nClaude Code\n\n```\nclaude mcp add lapis -- npx -y @ctrl-k/lapis-mcp\n```\n\n.mcp.json\n\n```\n{\n  \"mcpServers\": {\n    \"lapis\": {\n      \"command\": \"npx\",\n      \"args\": [\"-y\", \"@ctrl-k/lapis-mcp\"],\n      \"env\": { \"LAPIS_DOCS_URL\": \"https://lapis.example.com\" }\n    }\n  }\n}\n```\n\nCursor reads the same shape from .cursor/mcp.json. VS Code uses servers with a type:\n\n.vscode/mcp.json\n\n```\n{\n  \"servers\": {\n    \"lapis\": {\n      \"type\": \"stdio\",\n      \"command\": \"npx\",\n      \"args\": [\"-y\", \"@ctrl-k/lapis-mcp\"]\n    }\n  }\n}\n```\n\nCodex\n\n```\ncodex mcp add lapis -- npx -y @ctrl-k/lapis-mcp\n```\n\nCodex stores this under [mcp_servers.lapis] in ~/.codex/config.toml.\n\nFor clients that connect over HTTP, run the Streamable HTTP transport:\n\nStreamable HTTP\n\n```\nnpx @ctrl-k/lapis-mcp --http --port 3333\n# MCP endpoint: http://localhost:3333/mcp\n```\n\nIn this repository, the root .mcp.json points at the local build, so agents working on Lapis use the current index:\n\n.mcp.json\n\n```\n{\n  \"mcpServers\": {\n    \"lapis\": { \"command\": \"node\", \"args\": [\"packages/mcp/dist/cli.js\"] }\n  }\n}\n```"
+     "text": "The server speaks stdio by default. Set LAPIS_DOCS_URL to where these docs are hosted so links in results point there (default http://localhost:5173).\n\nClaude Code\n\n```\nclaude mcp add lapis -- npx -y @ctrl-k/lapis-mcp\n```\n\n.mcp.json\n\n```\n{\n  \"mcpServers\": {\n    \"lapis\": {\n      \"command\": \"npx\",\n      \"args\": [\"-y\", \"@ctrl-k/lapis-mcp\"],\n      \"env\": { \"LAPIS_DOCS_URL\": \"https://lapis.example.com\" }\n    }\n  }\n}\n```\n\nCursor reads the same shape from .cursor/mcp.json. VS Code uses servers with a type:\n\n.vscode/mcp.json\n\n```\n{\n  \"servers\": {\n    \"lapis\": {\n      \"type\": \"stdio\",\n      \"command\": \"npx\",\n      \"args\": [\"-y\", \"@ctrl-k/lapis-mcp\"]\n    }\n  }\n}\n```\n\nCodex\n\n```\ncodex mcp add lapis -- npx -y @ctrl-k/lapis-mcp\n```\n\nCodex stores this under [mcp_servers.lapis] in ~/.codex/config.toml.\n\nFor clients that connect over HTTP, run the Streamable HTTP transport:\n\nStreamable HTTP\n\n```\nnpx @ctrl-k/lapis-mcp --http --port 3333\n# MCP endpoint: http://localhost:3333/mcp\n```"
     },
     {
      "id": "tools",
@@ -16057,11 +16057,6 @@
      "id": "example",
      "heading": "Example",
      "text": "An agent asked to add a delete confirmation might run:\n\n```\n→ search({ query: \"confirm before deleting\", limit: 3 })\n  1. component alert-dialog  \"A modal dialog that interrupts the user to confirm an important or destructive action.\"\n  2. component dialog        \"A modal window over the page for focused tasks…\"\n\n→ get_component({ slug: \"alert-dialog\", include: [\"usage\", \"code\"] })\n  import { AlertDialog, AlertDialogAction, … } from \"@ctrl-k/lapis\"\n  <AlertDialog>…</AlertDialog>\n\n→ review_code({ code: \"<the generated component>\" })\n  Score 76/100: 2 error(s)\n  error  composition/overlay-title  line 12  <AlertDialogContent> has no <AlertDialogTitle>…\n  error  styling/no-raw-colors      line 18  \"text-red-600\" uses the raw palette. Use text-destructive…\n```"
-    },
-    {
-     "id": "index",
-     "heading": "How the index is built",
-     "text": "apps/docs/scripts/generate-mcp-index.mjs loads the docs registry with Vite's runnerImport, evaluates every scenario's code with its default control values, renders each guide, foundation and example page with renderToStaticMarkup, splits the text at headings, and adds the tokens and rules. It writes packages/mcp/data/index.json, which is committed and ships with the package. The docs build runs it; after changing docs content, run:\n\n```\npnpm --filter @ctrl-k/lapis-docs mcp-index\npnpm --filter @ctrl-k/lapis-mcp build\n```"
     },
     {
      "id": "review",
@@ -16083,24 +16078,19 @@
      "text": "Every Lapis app shares one theme. Components read semantic roles from it, in light and dark."
     },
     {
-     "id": "1-tokens",
-     "heading": "1. Tokens",
-     "text": "packages/tokens/tokens/**\n\nDTCG JSON. Primitives hold raw values; semantic/light.json and semantic/dark.json alias them into roles."
+     "id": "1-css-variables",
+     "heading": "1. CSS variables",
+     "text": "@ctrl-k/lapis-tokens/css\n\nEach token becomes a CSS variable: light roles on :root, a .dark override block, plus --radius, fonts and the --lapis-* primitives."
     },
     {
-     "id": "2-css-variables",
-     "heading": "2. CSS variables",
-     "text": "@ctrl-k/lapis-tokens/css\n\nStyle Dictionary writes :root (light roles, --radius, fonts, --lapis-* primitives) and a .dark override block."
-    },
-    {
-     "id": "3-tailwind-theme",
-     "heading": "3. Tailwind theme",
-     "text": "@ctrl-k/lapis/globals.css\n\n@theme inline maps each variable to a utility: --color-primary: var(--primary) gives bg-primary, text-primary and so on.\n\n```\n// packages/tokens/tokens/semantic/light.json\n{ \"semantic\": { \"light\": { \"primary\": { \"$value\": \"{blue.700}\" } } } }\n```\n\n```\n/* @ctrl-k/lapis-tokens/css (generated) */\n:root {\n  --primary: oklch(0.488 0.243 264);\n  --radius: 0.5rem;\n  --lapis-duration-fast: 100ms;\n}\n.dark {\n  --primary: oklch(0.707 0.165 264);\n}\n```\n\n```\n/* @ctrl-k/lapis-react/globals.css */\n@custom-variant dark (&:is(.dark *));\n\n@theme inline {\n  --color-primary: var(--primary);\n  --color-primary-foreground: var(--primary-foreground);\n  /* rounded-sm … rounded-4xl: steps of --radius, doubled where squircle corners are supported */\n  /* … */\n}\n```\n\nSemantic variables are unprefixed and follow the shadcn/ui contract (--background, --primary, --sidebar-ring…), so shadcn components work without remapping. The full list, with contrast ratios, is on Colors."
+     "id": "2-tailwind-utilities",
+     "heading": "2. Tailwind utilities",
+     "text": "@ctrl-k/lapis/globals.css\n\n@theme inline maps each variable to a utility: --color-primary: var(--primary) gives bg-primary, text-primary and so on.\n\n```\n/* @ctrl-k/lapis-tokens/css */\n:root {\n  --primary: oklch(0.488 0.243 264);\n  --radius: 0.5rem;\n  --lapis-duration-fast: 100ms;\n}\n.dark {\n  --primary: oklch(0.707 0.165 264);\n}\n```\n\n```\n/* @ctrl-k/lapis-react/globals.css */\n@custom-variant dark (&:is(.dark *));\n\n@theme inline {\n  --color-primary: var(--primary);\n  --color-primary-foreground: var(--primary-foreground);\n  /* rounded-sm … rounded-4xl: steps of --radius, doubled where squircle corners are supported */\n  /* … */\n}\n```\n\nSemantic variables are unprefixed (--background, --primary, --sidebar-ring…). The full list, with contrast ratios, is on Colors."
     },
     {
      "id": "shared-theme",
      "heading": "One shared theme",
-     "text": "Lapis apps look the same because they share one set of tokens.\n\nStyle with the semantic roles, such as bg-primary and text-muted-foreground.\n\nDon't redefine Lapis variables in an app, in :root, .dark or inline styles.\n\nIf a role is missing or a value is wrong, change it in packages/tokens so every app gets the fix. Edit the token JSON, then run pnpm build && pnpm test. The contrast suite fails on any pair below its threshold.\n\n```\n{/* Force dark mode on a band, whatever the page theme is. */}\n<section className=\"dark bg-background text-foreground\">…</section>\n```"
+     "text": "Lapis apps look the same because they share one set of tokens.\n\nStyle with the semantic roles, such as bg-primary and text-muted-foreground.\n\nDon't redefine Lapis variables in an app, in :root, .dark or inline styles.\n\nIf a role is missing or a value is wrong, change it in Lapis, not in your app, so every app gets the fix. See Contributing.\n\n```\n{/* Force dark mode on a band, whatever the page theme is. */}\n<section className=\"dark bg-background text-foreground\">…</section>\n```"
     },
     {
      "id": "page-theme",
@@ -16135,7 +16125,7 @@
     {
      "id": "dark-mode-hydration",
      "heading": "Why ThemeHtml, and no suppressHydrationWarning",
-     "text": "The script has to change <html> before React loads. React 19 compares every attribute of a hydrated element with its props, extra attributes included. We checked React 19.3.0 (TanStack Start, Vite SSR) and Next 16.5 with its bundled React, in development and production builds, in Chromium and Firefox. With a plain <html> the development build logs this once per page load, whether or not you pass a className:\n\n```\nA tree hydrated but some attributes of the server rendered HTML didn't match\nthe client properties. This won't be patched up. …\n\n  <html\n    lang=\"en\"\n-   className=\"dark\"\n  >\n```\n\nWith className=\"font-sans\" the diff reads + className=\"font-sans\" / - className=\"font-sans dark\". Setting an inline style=\"color-scheme: dark\" from the script adds a style line, which is why the script doesn't and globals.css sets color-scheme instead.\n\nsuppressHydrationWarning on <html> would hide that message, and any real mismatch on the same element with it. Don't use it. ThemeHtml avoids the mismatch instead: while hydrating, it reads the class the script set and renders it, so its props match the DOM. After that it renders resolvedTheme. Apps that follow this guide get no hydration warnings; the docs e2e suite checks that in Chromium and Firefox."
+     "text": "The script has to change <html> before React loads. React 19 compares every attribute of a hydrated element with its props, extra attributes included. We checked React 19.3.0 (TanStack Start, Vite SSR) and Next 16.5 with its bundled React, in development and production builds, in Chromium and Firefox. With a plain <html> the development build logs this once per page load, whether or not you pass a className:\n\n```\nA tree hydrated but some attributes of the server rendered HTML didn't match\nthe client properties. This won't be patched up. …\n\n  <html\n    lang=\"en\"\n-   className=\"dark\"\n  >\n```\n\nWith className=\"font-sans\" the diff reads + className=\"font-sans\" / - className=\"font-sans dark\". Setting an inline style=\"color-scheme: dark\" from the script adds a style line, which is why the script doesn't and globals.css sets color-scheme instead.\n\nsuppressHydrationWarning on <html> would hide that message, and any real mismatch on the same element with it. Don't use it. ThemeHtml avoids the mismatch instead: while hydrating, it reads the class the script set and renders it, so its props match the DOM. After that it renders resolvedTheme. Apps that follow this guide get no hydration warnings."
     },
     {
      "id": "dark-mode-use-theme",
@@ -16292,7 +16282,7 @@
     {
      "id": "intro",
      "heading": "Accessibility",
-     "text": "Lapis components build on Base UI for keyboard support, focus management and ARIA. These are the commitments on top of that, and what you still own when you use them."
+     "text": "Lapis components handle keyboard support, focus management and ARIA. These are the commitments on top of that, and what you still own when you use them."
     },
     {
      "id": "wcag-2-2-aa",
@@ -16302,17 +16292,17 @@
     {
      "id": "contrast-tested-tokens",
      "heading": "Contrast-tested tokens",
-     "text": "A Vitest suite checks every semantic pair in light and dark: 4.5:1 for text, 3:1 for inputs and the focus ring."
+     "text": "An automated test checks every semantic pair in light and dark: 4.5:1 for text, 3:1 for inputs and the focus ring."
     },
     {
      "id": "axe-in-ci",
      "heading": "axe in CI",
-     "text": "Every scenario is scanned with axe in a real browser, in both themes, alongside unit tests that run axe in jsdom."
+     "text": "Every scenario is scanned with axe in a real browser, in both themes, alongside unit tests that run axe on each component."
     },
     {
      "id": "screenshot-ci",
      "heading": "Screenshot CI",
-     "text": "Each scenario is screenshotted in light and dark and diffed against committed baselines, so visual regressions to focus or contrast are caught.\n\n```\npnpm test:unit                                  # token contrast + component tests (axe in jsdom)\npnpm --filter @ctrl-k/lapis-docs test:a11y     # axe scan of every scenario, light and dark\npnpm --filter @ctrl-k/lapis-docs test:e2e      # screenshots + axe + docs smoke tests\n```"
+     "text": "Each scenario is screenshotted in light and dark and diffed against committed baselines, so visual regressions to focus or contrast are caught."
     },
     {
      "id": "focus",
@@ -16351,7 +16341,7 @@
     {
      "id": "what",
      "heading": "What it checks",
-     "text": "The preset is an Oxlint config. It loads @shadcn/lint as a JS plugin for the design-system rules, a small lapis plugin for the conventions below, and Oxlint's built-in TypeScript, React (including the React Compiler rules such as refs and set-state-in-effect) and import rules. Each @shadcn/lint message names the variant, size or token to use instead, so people and coding agents can fix a finding without opening the docs.\n\nRule | Catches | Why\n\nshadcn/no-restyle | <Button className=\"p-4 rounded-full\"> | Components own their spacing, shape and color. Use a variant or size; pages may only place them (margin, width, flex, grid).\n\nshadcn/no-raw-colors | bg-blue-500, text-[#333] | Colors come from semantic tokens, which switch in dark mode and keep their contrast pairs.\n\nshadcn/no-arbitrary-values | p-[13px], text-[15px] | Spacing, type and radius stay on the token scale. Layout values such as w-[320px] are allowed.\n\nshadcn/no-inline-styles | style={{ color: \"red\" }}, <style> | Styling goes through classes. For runtime values, set a CSS custom property.\n\nshadcn/require-static-classes | className={`bg-${tone}`} | Tailwind and the linter can only see complete class names. Map values to full class strings.\n\nlapis/no-space-utilities | space-y-4, -space-x-2 | Use flex or grid with gap-*. Only class strings are checked, not prose.\n\nlapis/no-as-child | <Button asChild> | Lapis is built on Base UI: compose with the render prop instead.\n\nlapis/no-dark-colors | dark:bg-zinc-900 | Semantic tokens already switch in dark mode. Use a token instead of a manual dark: color.\n\nno-restricted-imports | @ctrl-k/lapis-react/components/button | Apps import from @ctrl-k/lapis. The React package is internal and its paths may change.\n\nSome parts are meant to be adjusted by the caller, so the preset ships contracts for them. Card, Field, dialog and sheet sections, Tabs and the message scroller content accept spacing. Table cells accept typography, so a numeric column can use font-mono. Skeleton accepts shape, so a placeholder can be rounded-full.\n\nFrameless containers (Command, Empty, ScrollArea, ResizablePanelGroup, Accordion and InputGroup addons) accept a border and radius, so a page can frame them. Labels accept font-normal for checkbox and radio options. Collapsible parts have no styles of their own and accept any classes. tabular-nums is allowed everywhere. Colors stay with the component in every contract."
+     "text": "The preset is an Oxlint config. It loads @shadcn/lint as a JS plugin for the design-system rules, a small lapis plugin for the conventions below, and Oxlint's built-in TypeScript, React (including the React Compiler rules such as refs and set-state-in-effect) and import rules. Each @shadcn/lint message names the variant, size or token to use instead, so people and coding agents can fix a finding without opening the docs.\n\nRule | Catches | Why\n\nshadcn/no-restyle | <Button className=\"p-4 rounded-full\"> | Components own their spacing, shape and color. Use a variant or size; pages may only place them (margin, width, flex, grid).\n\nshadcn/no-raw-colors | bg-blue-500, text-[#333] | Colors come from semantic tokens, which switch in dark mode and keep their contrast pairs.\n\nshadcn/no-arbitrary-values | p-[13px], text-[15px] | Spacing, type and radius stay on the token scale. Layout values such as w-[320px] are allowed.\n\nshadcn/no-inline-styles | style={{ color: \"red\" }}, <style> | Styling goes through classes. For runtime values, set a CSS custom property.\n\nshadcn/require-static-classes | className={`bg-${tone}`} | Tailwind and the linter can only see complete class names. Map values to full class strings.\n\nlapis/no-space-utilities | space-y-4, -space-x-2 | Use flex or grid with gap-*. Only class strings are checked, not prose.\n\nlapis/no-as-child | <Button asChild> | Lapis parts don't support asChild. Compose with the render prop instead.\n\nlapis/no-dark-colors | dark:bg-zinc-900 | Semantic tokens already switch in dark mode. Use a token instead of a manual dark: color.\n\nno-restricted-imports | @ctrl-k/lapis-react/components/button | Apps import from @ctrl-k/lapis. The React package is internal and its paths may change.\n\nSome parts are meant to be adjusted by the caller, so the preset ships contracts for them. Card, Field, dialog and sheet sections, Tabs and the message scroller content accept spacing. Table cells accept typography, so a numeric column can use font-mono. Skeleton accepts shape, so a placeholder can be rounded-full.\n\nFrameless containers (Command, Empty, ScrollArea, ResizablePanelGroup, Accordion and InputGroup addons) accept a border and radius, so a page can frame them. Labels accept font-normal for checkbox and radio options. Collapsible parts have no styles of their own and accept any classes. tabular-nums is allowed everywhere. Colors stay with the component in every contract."
     },
     {
      "id": "install",
@@ -16367,60 +16357,6 @@
      "id": "run",
      "heading": "Run it",
      "text": "```\n{\n  \"scripts\": {\n    \"lint\": \"oxlint\",\n    \"lint:fix\": \"oxlint --fix\"\n  }\n}\n```\n\nIn VS Code, install the Oxc extension (oxc.oxc-vscode). It picks up .oxlintrc.json, runs the JS plugins and shows findings as you type.\n\n```\n// .vscode/extensions.json\n{\n  \"recommendations\": [\"oxc.oxc-vscode\"]\n}\n```\n\nRun it in CI after the typecheck:\n\n```\n# .github/workflows/ci.yml\n- run: pnpm install --frozen-lockfile\n- run: pnpm typecheck\n- run: pnpm lint\n```\n\nIf coding agents work in the repo, add a line to AGENTS.md such as “After UI changes, run pnpm lint and fix all errors.”"
-    }
-   ]
-  },
-  {
-   "slug": "contributing",
-   "kind": "guide",
-   "title": "Contributing",
-   "description": "Add a component to Lapis: shadcn CLI, barrel export, docs registry and baselines.",
-   "path": "/guides/contributing",
-   "sections": [
-    {
-     "id": "intro",
-     "heading": "Contributing",
-     "text": "Lapis is a pnpm monorepo. Components come from the shadcn/ui base-nova style on Base UI, live in packages/react, and are documented in apps/docs."
-    },
-    {
-     "id": "setup",
-     "heading": "Set up",
-     "text": "Requires Node 22+ and pnpm 12. All packages are ESM-only.\n\n```\npnpm install\npnpm dev        # docs site\npnpm build      # build all packages\npnpm typecheck\npnpm lint       # oxlint: design-system and React rules\n```\n\npnpm lint runs Oxlint with the same preset apps use (install the oxc.oxc-vscode extension for findings in the editor); see Linting for what each rule enforces."
-    },
-    {
-     "id": "add-component",
-     "heading": "Add a component",
-     "text": "1"
-    },
-    {
-     "id": "step-1",
-     "heading": "Generate it with the shadcn CLI",
-     "text": "Run the CLI inside packages/react. Its components.json writes files to src/components with the package's import aliases.\n\n```\ncd packages/react && pnpm dlx shadcn@latest add <component> -y\n```\n\nRead the generated file. Keep semantic color utilities, use Base UI's render prop for custom triggers (not asChild), and give overlays a title.\n\n2"
-    },
-    {
-     "id": "step-2",
-     "heading": "Export it from the barrel",
-     "text": "```\n// packages/react/src/index.ts\nexport * from \"./components/<component>\";\n```\n\nConsumers import it from @ctrl-k/lapis. The per-component subpaths @ctrl-k/lapis/<component> and @ctrl-k/lapis-react/<component> are generated by the build, so there is nothing else to register. The components/ path segment used inside the repo is the shadcn CLI alias; keep it out of docs and examples.\n\n3"
-    },
-    {
-     "id": "step-3",
-     "heading": "Document it in the registry",
-     "text": "Each component has a registry entry that drives its page, playground controls, code sample and Accessibility tab. Every scenario becomes a /preview/:slug/:scenarioId route that the screenshot and axe suites visit; scenarios.json is regenerated on dev and build.\n\n```\n// apps/docs/src/registry/components/<component>.tsx\nimport { Widget } from \"@ctrl-k/lapis-react/components/<component>\"\nimport { control, defineComponent, defineScenario, jsx } from \"../define\"\n\nexport const widgetDoc = defineComponent({\n  slug: \"<component>\",\n  name: \"Widget\",\n  description: \"One sentence shown on cards and under the title.\",\n  category: \"Forms\",\n  tags: [\"search\", \"keywords\"],\n  importPath: \"@ctrl-k/lapis\", // the snippet shows the package root…\n  subpath: \"<component>\", // …and the @ctrl-k/lapis/<component> alternative\n  imports: [\"Widget\"],\n  usage: [\"When to use it, in one line per point.\"],\n  scenarios: [\n    defineScenario({ id: \"default\", name: \"Widget\", controls: [/* … */], render, code }),\n  ],\n  a11y: { keyboard: [/* { key, action } */], aria: [/* … */], notes: [/* … */] },\n})\n\n// The file name must match the slug. The registry picks it up automatically;\n// `pnpm dev` / `pnpm build` regenerate src/registry/meta.ts and scenarios.json.\n```\n\nThe registry also feeds the MCP server. The docs build regenerates its index; after changing a registry entry, guide or token without a full build, run pnpm --filter @ctrl-k/lapis-docs mcp-index and commit packages/mcp/data/index.json.\n\n4"
-    },
-    {
-     "id": "step-4",
-     "heading": "Add a unit test",
-     "text": "Add a Vitest file under packages/react/src/components/__tests__ covering role and name, keyboard activation, disabled state and an axe check.\n\nIf the component takes disabled, add it to apps/docs/e2e/lib/disabled-cases.ts: pnpm typecheck fails until it is there. A browser test then checks that a disabled one is dimmed once, skipped by Tab, announced and can't be clicked.\n\n5"
-    },
-    {
-     "id": "step-5",
-     "heading": "Regenerate baselines and run the suites",
-     "text": "```\npnpm test:unit                                      # tokens contrast + react component tests\npnpm --filter @ctrl-k/lapis-docs test:e2e          # screenshots + axe + docs smoke\npnpm --filter @ctrl-k/lapis-docs test:e2e:update   # regenerate screenshot baselines\n```\n\nBaselines are shared across platforms\n\nScreenshots have no platform suffix and were generated on macOS. If CI on Linux reports diffs, regenerate the baselines in the Playwright Docker image (see the repo README)."
-    },
-    {
-     "id": "tokens",
-     "heading": "Change a token",
-     "text": "Add the value under packages/tokens/tokens/primitive/ with $value and $type.\n\nIf it's a themeable role, add it to both semantic/light.json and semantic/dark.json as an alias.\n\nRun pnpm build && pnpm test. Add a pair to test/contrast.test.ts for any new foreground/background role."
     }
    ]
   },
@@ -16567,7 +16503,7 @@
     {
      "id": "radius",
      "heading": "Radius",
-     "text": "Every step is computed from --radius (0.5rem = 8px, token radius.base). It is one shared value in packages/tokens, so all components follow it. With squircle corners each step is doubled.\n\nrounded-sm --radius × 0.6 · 4.8px (9.6px squircle) Kbd, small badges\n\nrounded-md --radius × 0.8 · 6.4px (12.8px squircle) Menu items, xs and sm buttons\n\nrounded-lg --radius · 8px (16px squircle) Buttons, inputs, selects\n\nrounded-xl --radius × 1.4 · 11.2px (22.4px squircle) Cards, popovers, dialogs\n\nrounded-2xl --radius × 1.8 · 14.4px (28.8px squircle) Large surfaces\n\nrounded-3xl --radius × 2.2 · 17.6px (35.2px squircle) Hero panels\n\nrounded-4xl --radius × 2.6 · 20.8px (41.6px squircle) Pills on large surfaces"
+     "text": "Every step is computed from --radius (0.5rem = 8px, token radius.base). It is one shared value, so all components follow it. With squircle corners each step is doubled.\n\nrounded-sm --radius × 0.6 · 4.8px (9.6px squircle) Kbd, small badges\n\nrounded-md --radius × 0.8 · 6.4px (12.8px squircle) Menu items, xs and sm buttons\n\nrounded-lg --radius · 8px (16px squircle) Buttons, inputs, selects\n\nrounded-xl --radius × 1.4 · 11.2px (22.4px squircle) Cards, popovers, dialogs\n\nrounded-2xl --radius × 1.8 · 14.4px (28.8px squircle) Large surfaces\n\nrounded-3xl --radius × 2.2 · 17.6px (35.2px squircle) Hero panels\n\nrounded-4xl --radius × 2.6 · 20.8px (41.6px squircle) Pills on large surfaces"
     },
     {
      "id": "squircles",
@@ -16651,7 +16587,7 @@
     {
      "id": "tokens",
      "heading": "Tokens",
-     "text": "Primitives live in tokens/primitive/elevation.json; the semantic shadow.* and elevation-border.* roles switch with the theme.\n\nElevation tokens\n\nLevel | Utility | CSS variables\n\n0 · flat | shadow-flat | --shadow-flat, --elevation-border-flat\n\n1 · raised | shadow-raised | --shadow-raised, --elevation-border-raised\n\n2 · floating | shadow-floating | --shadow-floating, --elevation-border-floating\n\n3 · overlay | shadow-overlay | --shadow-overlay, --elevation-border-overlay\n\n4 · toast | shadow-toast | --shadow-toast, --elevation-border-toast\n\n```\n/* Utilities (from @theme inline in globals.css) */\n<div className=\"rounded-xl bg-card shadow-raised ring-1 ring-foreground/10\" />\n<div className=\"rounded-lg bg-popover shadow-floating ring-1 ring-foreground/10\" />\n\n/* Overriding a Lapis component's shadow: use the variable form, which cn()\n   recognises as a box-shadow and merges correctly. */\n<Card className=\"shadow-(--shadow-floating)\" />\n<Card className=\"shadow-none\" />\n\n/* Hover lift: change the shadow, not the position. */\n<Card className=\"transition-shadow duration-(--lapis-duration-fast) hover:shadow-(--shadow-floating)\" />\n\n/* App-level stacking */\n<header className=\"sticky top-0 z-sticky\" />\n```"
+     "text": "The semantic shadow.* and elevation-border.* roles switch with the theme.\n\nElevation tokens\n\nLevel | Utility | CSS variables\n\n0 · flat | shadow-flat | --shadow-flat, --elevation-border-flat\n\n1 · raised | shadow-raised | --shadow-raised, --elevation-border-raised\n\n2 · floating | shadow-floating | --shadow-floating, --elevation-border-floating\n\n3 · overlay | shadow-overlay | --shadow-overlay, --elevation-border-overlay\n\n4 · toast | shadow-toast | --shadow-toast, --elevation-border-toast\n\n```\n/* Utilities (from @theme inline in globals.css) */\n<div className=\"rounded-xl bg-card shadow-raised ring-1 ring-foreground/10\" />\n<div className=\"rounded-lg bg-popover shadow-floating ring-1 ring-foreground/10\" />\n\n/* Overriding a Lapis component's shadow: use the variable form, which cn()\n   recognises as a box-shadow and merges correctly. */\n<Card className=\"shadow-(--shadow-floating)\" />\n<Card className=\"shadow-none\" />\n\n/* Hover lift: change the shadow, not the position. */\n<Card className=\"transition-shadow duration-(--lapis-duration-fast) hover:shadow-(--shadow-floating)\" />\n\n/* App-level stacking */\n<header className=\"sticky top-0 z-sticky\" />\n```"
     },
     {
      "id": "layers",
@@ -16700,7 +16636,7 @@
     {
      "id": "guidance",
      "heading": "Guidance",
-     "text": "Animate opacity and transform. Avoid animating layout properties such as width or top.\n\nUse fast for feedback on something the pointer is touching, and slow only for surfaces that enter the screen.\n\nNothing should wait on an animation: content stays usable while it runs and nothing loops or auto-plays for more than 5 seconds (WCAG 2.2.2).\n\nRespect prefers-reduced-motion. Wrap movement in motion-safe:, or remove it with motion-reduce:transition-none. Opacity fades may stay.\n\nComponent transitions\n\nComponents generated by shadcn use Tailwind's built-in durations (100–250ms), which sit in the same range as these tokens. Use the tokens for any motion you add.\n\n```\n/* Tokens are CSS variables on :root (from @ctrl-k/lapis-tokens/css). */\n<div className=\"transition-colors duration-(--lapis-duration-fast) ease-(--lapis-easing-standard)\" />\n\n/* Larger movement: only animate when the user hasn't asked for less motion. */\n<div className=\"motion-safe:transition-transform motion-safe:duration-(--lapis-duration-slow)\" />\n```"
+     "text": "Animate opacity and transform. Avoid animating layout properties such as width or top.\n\nUse fast for feedback on something the pointer is touching, and slow only for surfaces that enter the screen.\n\nNothing should wait on an animation: content stays usable while it runs and nothing loops or auto-plays for more than 5 seconds (WCAG 2.2.2).\n\nRespect prefers-reduced-motion. Wrap movement in motion-safe:, or remove it with motion-reduce:transition-none. Opacity fades may stay.\n\nComponent transitions\n\nLapis components use durations of 100–250ms, in the same range as these tokens. Use the tokens for any motion you add.\n\n```\n/* Tokens are CSS variables on :root (from @ctrl-k/lapis-tokens/css). */\n<div className=\"transition-colors duration-(--lapis-duration-fast) ease-(--lapis-easing-standard)\" />\n\n/* Larger movement: only animate when the user hasn't asked for less motion. */\n<div className=\"motion-safe:transition-transform motion-safe:duration-(--lapis-duration-slow)\" />\n```"
     }
    ]
   },
@@ -16865,110 +16801,6 @@
      "id": "intro",
      "heading": "Sign in to Northwind",
      "text": "Use your work email or a connected account.\n\nGitHubGoogle\n\nor\n\nEmail\n\nPassword\n\nDemo: the password is “correct-horse”.\n\nSign inForgot your password?\n\nNew to Northwind?Create an account\n\nBy continuing you agree to Northwind's terms of service and privacy policy."
-    }
-   ]
-  },
-  {
-   "slug": "ai-ux-patterns",
-   "kind": "research",
-   "path": "/guides/ai",
-   "description": "Research notes behind the AI guide and components: patterns, sources and accessibility of AI features.",
-   "title": "AI UX patterns for Lapis: research report",
-   "sections": [
-    {
-     "id": "intro",
-     "heading": "AI UX patterns for Lapis: research report",
-     "text": "Status: research input for the AI component tier and the `/guides/ai` docs page. Researched 2026-10-13. Bracketed numbers such as [S3] point to the Sources list in section 6. Anything marked \"verify\" was not confirmed from a primary source.\n\n---"
-    },
-    {
-     "id": "1-executive-summary",
-     "heading": "1. Executive summary",
-     "text": "1. **Adopt shadcn's chat primitives; don't rebuild them.** The official `@shadcn` registry now ships `message-scroller`, `message`, `bubble`, `attachment`, `marker` and `questionnaire` for `base-nova`, which is Lapis's style [S1][S2]. They cover the transcript layout, scrolling and one-question-at-a-time intake. They don't cover the parts that are specific to AI: prompt composer, streaming markdown, reasoning, tools, sources, feedback and AI labelling.\n2. **Use Vercel AI Elements as a reference, not a dependency.** Its 48 components define the de facto vocabulary (PromptInput, Conversation, Message, Reasoning, Tool, Confirmation, Sources, InlineCitation, Suggestion, Task, Shimmer) [S3]. Its code uses Radix `asChild`, imports types from the `ai` package and renders markdown with `streamdown`, so it has to be ported to Base UI `render` and decoupled from the SDK before it can ship in Lapis.\n3. **Mark AI at every level with one accessible system.** Carbon requires \"an embedded AI label and explainability popover\" on every AI component, and says not to use the AI styling as decoration [S5][S6]. Atlassian applies its AI colour to signifiers only, not whole surfaces [S12]. Lapis should do both: an `AiLabel` with a text name, a sparkle icon and a popover, plus an `--ai` token family. A gradient is never the only signal.\n4. **Never put a live region on the token stream.** Stream into a node that isn't live, then announce \"responding\" and \"response complete\" once through `role=\"status\"` [S20][S21]. shadcn's `MessageScrollerContent` renders `role=\"log\"` with `aria-relevant=\"additions\"` by default (checked in `@shadcn/react@0.3.1`). Its behaviour with streamed markdown, where new elements are appended mid-message, needs screen reader testing.\n5. **Make Stop a first-class control.** It has to be focusable, named and keep its position while streaming. Streamed output is auto-updating content that runs alongside other content, which falls under WCAG 2.2.2 [S19][S21].\n6. **Treat AI output as a draft the user owns.** HAX G9 (\"Support efficient correction\") and G8 (\"dismissal\") [S7], Apple's \"refine, revert, and retry\" [S15], and Carbon's revert-to-AI pattern [S5] all point to one component: an `AiPrefillField` that marks AI values, accepts edits and can revert.\n7. **Show confidence as categories with an action, not percentages.** PAIR: \"Numeric confidence indicators are risky,\" and each category should say what to do [S10]. Lapis should use text plus icon and never rely on colour alone.\n8. **Match approval friction to risk for agent actions.** Shape of AI: \"Match friction to risk,\" and \"Make clear if verification is skipped\" [S9]. AI Elements' `Confirmation` models the approval-requested, approval-responded and output-denied states [S3].\n9. **Disclosure is a legal floor now.** EU AI Act Art. 50 applied from 2 Aug 2026. People must be told they are interacting with AI, and synthetic output must be machine-readable as such. Information has to be given \"clearly and distinguishably\" at first interaction and has to meet accessibility requirements [S22]. The UI half of that belongs in the design system.\n10. **Intake forms: one thing per page, check answers, autosave.** GOV.UK and NN/g agree on the basics: one question per page, a back link, \"Continue\", a review page with Change links that carry hidden context, and save-and-resume [S16][S17][S18]. Lapis should build `Questionnaire` on shadcn's primitive, add TanStack Form bindings and a review step, and add AI prefill on top.\n\n---"
-    },
-    {
-     "id": "2-pattern-inventory",
-     "heading": "2. Pattern inventory",
-     "text": "Abbreviations: **Lapis** means an existing component in `packages/react/src/components`. **shadcn** means available in the `@shadcn` registry. **New** means proposed."
-    },
-    {
-     "id": "2-1-identity-and-disclosure",
-     "heading": "2.1 Identity and disclosure",
-     "text": "**AI label / badge.** This is the persistent marker that AI produced, edited or powers something, and the entry point to explanation.\n- **Use** on every AI-generated value, message, panel or AI-driven control. Carbon offers a \"default\" variant for containers and an \"inline\" variant sized to the adjacent text (16/18/22 px for 12/14/16 px type) [S5].\n- **Do:** name the specific action (\"Summarized by AI\", not just \"AI\"). Shape of AI: \"Name the actor, every time\" [S8]. Keep the label enabled even when the host control is disabled or read-only [S5].\n- **Don't:** use AI colour or gradient as decoration [S6]. Don't drop the label after a human edits the content without leaving a revert path.\n- **A11y:** a button with an accessible name. Carbon uses `aria-label=\"AI - Show information\"` with `aria-expanded` and `aria-controls`. Esc closes and returns focus to the trigger [S6]. The visible text must meet 4.5:1 contrast and the icon 3:1.\n- **Composes:** Lapis Button, Popover, Badge.\n- **New:** `AiLabel`, `AiExplainer` (popover body with Carbon's four sections: overview, supporting details, artifacts/resources, actions [S5]).\n\n**Generated-content marking.** A container treatment for AI regions plus a machine-readable hook.\n- **Use** to set apart AI-sourced spans in mixed documents. iA Writer shows AI text in grey until a person revises it [S8].\n- **A11y:** the treatment can't rely on colour alone (WCAG 1.4.1). Pair it with the label. Optionally add a visually hidden \"AI-generated:\" prefix at region start.\n- **New:** `AiRegion` (`data-ai-generated` attribute, `--ai-border` edge, label slot). Art. 50(2) machine-readable marking (C2PA or metadata) belongs to the product backend. The DS should only expose the attribute.\n\n**Disclosure notice / caveat.** A short limitation statement.\n- **Do:** put it next to the output \"at the moment of decision-making\" and make it specific (\"Check dates for accuracy\") [S8]. Fluent requires disclaimer text on all AI responses that recommends the user verify the output [S13].\n- **Don't:** rely on it. \"A warning alone is insufficient\" [S8].\n- **Composes:** Lapis Alert or plain muted text plus AiLabel.\n- **New:** `AiNotice`."
-    },
-    {
-     "id": "2-2-prompting",
-     "heading": "2.2 Prompting",
-     "text": "**Prompt input (composer).** A textarea with send/stop, attachments, tools and an optional model select. AI Elements: `PromptInput` with Header, Body, Footer, Tools, Textarea, Submit (`status`), Select, ActionMenu, `maxFiles`, `maxFileSize` and `onError` codes [S3].\n- **Keyboard:** Enter sends and Shift+Enter adds a newline, but a visible Send button is mandatory: \"Do not make a hidden Enter handler the only way to send\" [S21]. Ignore Enter while `event.isComposing` is true (CJK IME). AI Elements checks `isComposing` (verified in registry source).\n- **Do:** keep focus in the composer after sending [S21]. Keep the draft when a request fails. Use placeholder copy that sets scope (Fluent: set expectations in \"prompt bar placeholder text\" [S13]). Placeholder is not a label.\n- **A11y:** a visible or `sr-only` label. Submit's accessible name changes with state (\"Send message\", then \"Stop generating\"). Announce attachment errors via status. Show a character limit as text.\n- **Composes:** Lapis InputGroup, Textarea, Button, DropdownMenu, Select, Tooltip, Kbd; shadcn Attachment.\n- **New:** `PromptInput` family.\n\n**Suggestions / starters.** Clickable prompt pills or cards.\n- **Do:** place them near the input, insert with one click, and curate them by hand. Consider randomising order because position biases clicks [S11]. Make them context-aware after sign-in [S11]. Hybrid GUI and text input reduces the \"articulation barrier\" [S24].\n- **Don't:** use them as the only way to learn capability. Don't make them intrusive.\n- **A11y:** real buttons in a labelled group. A horizontal scroll row needs keyboard access and no hidden overflow without an affordance.\n- **Composes:** Lapis Button, ToggleGroup, ScrollArea.\n- **New:** `PromptSuggestions` / `PromptSuggestion`.\n\n**Slash commands / mentions.** Inline command palette in the composer.\n- **A11y:** combobox pattern (`aria-activedescendant`). Escape closes without clearing text.\n- **Composes:** Lapis Command, Popover. **New:** `PromptCommandMenu` (P2).\n\n**Attachments.** shadcn `Attachment` has `state` (`idle`, `uploading`, `processing`, `error`, `done`). Shimmer during upload and processing is built in [S2].\n- **A11y:** the state must also appear as text (`AttachmentDescription`), since the shimmer is visual only. The remove action needs a name that includes the file name. Drag-and-drop needs a button equivalent.\n- **Adopt** shadcn as-is.\n\n**Voice.** Mic input with transcription (AI Elements: SpeechInput, Transcription [S3]). P2. Requires a visible recording state, text plus icon, and an editable transcript before sending."
-    },
-    {
-     "id": "2-3-conversation",
-     "heading": "2.3 Conversation",
-     "text": "**Message list.** shadcn `MessageScroller` handles follow-the-live-edge, anchoring, jump-to-latest and restoring saved transcripts [S1]. In `@shadcn/react@0.3.1` the viewport renders `role=\"region\"`, `aria-label=\"Messages\"` and `tabIndex=0`, and the content renders `role=\"log\"` with `aria-relevant=\"additions\"`.\n- **Do:** auto-scroll only when the user is already at the bottom [S21] (built in). Provide an empty state. AI Elements has `ConversationEmptyState` [S3]. Lapis Empty already covers it.\n- **Risk to test:** `role=\"log\"` is implicitly `aria-live=\"polite\"` [S20]. When streamed markdown appends paragraphs, each one may be announced mid-stream. Options are `aria-busy=\"true\"` on the streaming item or turning the log's live behaviour off during a stream, plus a separate completion status.\n- **Adopt:** shadcn `message-scroller`, `marker`.\n\n**Message and roles.** shadcn `Message` (`align`), `MessageAvatar`, `MessageHeader`, `MessageFooter`, `Bubble` (7 variants) [S2]. AI Elements uses `from: \"user\" | \"assistant\" | \"system\"` [S3].\n- **A11y:** \"the sender has to be in the markup\" through a visually hidden \"You said\" or \"Assistant said\" [S21]. Avoid a heading per message. Primer: \"Make it clear who is speaking and when content is generated by Copilot\" [S14].\n- **New:** a thin `ChatMessage` wrapper that maps `role` to align, bubble variant, sr-only speaker label and AiLabel.\n\n**Streaming and \"thinking\".** A shimmer or typing indicator before the first token, then text streaming in.\n- **Do:** show an indicator at once and describe the actual task rather than filler [S13][S15]. Fluent avoids human typing dots for AI so as not to anthropomorphise [S25].\n- **A11y:** announce \"Assistant is responding\" once (polite) and \"Response complete\" once [S20][S21]. Under `prefers-reduced-motion`, swap the shimmer and cursor for static text. shadcn uses a `shimmer` utility, which Lapis would need to add with a reduced-motion override.\n- **New:** `StreamingIndicator`, `useChatAnnouncer` / `ChatStatus` (sr-only `role=\"status\"`).\n\n**Markdown / code rendering.** AI Elements `MessageResponse` uses streamdown with GFM, KaTeX and repair of incomplete markdown during streaming. Its URL allow-lists default to `[\"*\"]` [S3]. Lapis should default to a restricted list.\n- **Composes:** Lapis CodeBlock (docs), Table.\n- **New:** `MessageResponse` (markdown renderer with Lapis typography; link and image allow-lists required).\n\n**Tool calls / tasks.** A collapsible record of what the agent did, with states. AI Elements `Tool` states: input-streaming (Pending), input-available (Running), output-available, output-error, approval-requested, approval-responded, output-denied [S3]. Shape of AI: treat each step as a state (queued, running, awaiting approval, error, completed) and keep proposed, completed and evidence views distinct [S26].\n- **A11y:** state as text in the trigger name (\"Search web, completed\"), not just a coloured badge. Expanded by default on error.\n- **Composes:** Lapis Collapsible, Badge, Spinner. **New:** `ToolCall`, `TaskList`.\n\n**Reasoning disclosure.** Model \"thinking\" collapsed behind a trigger. AI Elements `Reasoning` auto-opens while streaming and closes when done, with `duration` [S3].\n- **Don't** auto-collapse content the user opened. Auto-open-then-close moves content under a screen reader user. Default to closed with \"Thought for 8 seconds\" when reduced motion is set or the user is on AT.\n- **Composes:** Collapsible. **New:** `Reasoning`.\n\n**Citations / sources.** A sources list (count trigger, collapsible) and inline citation pills with hover cards [S3].\n- **Do:** link claims to evidence. Fluent: \"Make verification easy by showing sources\" [S13].\n- **A11y:** inline citations must be buttons or links with names (\"Source 2: Bank of England, 2025\"). Hover-only cards fail, so use Popover (click/focus) rather than a hover card.\n- **New:** `Sources`, `Citation`.\n\n**Message actions.** Copy, regenerate, edit, feedback and branch navigation (AI Elements `MessageActions`, `MessageBranch*` [S3]).\n- **A11y:** icon buttons need names. Don't reveal them only on hover. Announce \"Copied\" via status. Branch control: \"Response 2 of 3\".\n- **Composes:** Lapis ButtonGroup, Button, Tooltip. **New:** `MessageActions`, `MessageBranch` (P2)."
-    },
-    {
-     "id": "2-4-control",
-     "heading": "2.4 Control",
-     "text": "| Pattern | Guidance | A11y | Build |\n|---|---|---|---|\n| Stop | Always visible while streaming. It replaces Send in place | Focusable, named, focus kept on swap; supports 2.2.2 [S19][S21] | `PromptInputSubmit status` |\n| Regenerate / retry | Offer \"refine, revert, and retry\" [S15]. Keep the previous answer reachable (branches) | Announce the new response | `MessageActions` |\n| Edit prompt | Edit a sent user message and resend from there | Focus moves into the editor, Esc cancels | `ChatMessage` edit slot |\n| Tuners / model select | Modes, parameters, model (Shape of AI \"Tuners\" [S8]) | Native select semantics | Lapis Select, Slider |\n| Approvals | Require for consequential actions, skip for low-risk ones; show when skipped [S9]. Confirm \"before significant or irreversible actions\" [S15] | `role=\"group\"` with a heading, explicit Approve/Deny buttons, no timeouts | **New** `ActionApproval` |\n| Global controls | Turn AI off, clear memory (HAX G17 [S7]; PAIR: \"allow users to test it out or turn it off\" [S27]) | Standard Switch | Lapis Switch |"
-    },
-    {
-     "id": "2-5-trust-and-feedback",
-     "heading": "2.5 Trust and feedback",
-     "text": "**Confidence / uncertainty.** Use categorical levels with an implied action, or n-best alternatives. Avoid raw percentages [S10]. Skip the display if it doesn't change decisions [S10].\n- **A11y:** label text plus icon shape. Colour is supplementary (1.4.1).\n- **New:** `ConfidenceIndicator` (`level: \"high\" | \"medium\" | \"low\"`, required `guidance` text).\n\n**Feedback (thumbs and report).** Feedback must be voluntary and out of the way. Provide simple positive and negative controls plus a detailed report [S15]. PAIR: \"reveal how feedback will benefit them\" [S27]. Fluent: categories for specific problems and neutral tooltip labels [S13]. HAX G15 \"Encourage granular feedback\" [S7].\n- **A11y:** a toggle pair with `aria-pressed`. The follow-up form opens in a Popover or Dialog with focus management. Confirm via status.\n- **New:** `ResponseFeedback`.\n\n**Explainability.** \"The best explanation is likely a partial one.\" In high-stakes cases, \"Don't say 'what' without saying 'why'\" [S10]. HAX G11 \"Make clear why the system did what it did\" [S7]. This is delivered through `AiExplainer`."
-    },
-    {
-     "id": "2-6-errors-and-limits",
-     "heading": "2.6 Errors and limits",
-     "text": "- **Rate limits, quota, refusals, model errors, offline.** Fluent: \"Name what failed, explain why, and offer two paths forward\" [S13]. Apple: when blocked, \"Help people improve requests\" [S15]. PAIR: \"be human, not machine\" and give \"alternative paths forward\" [S28]. Keep the user's prompt. Offer retry and an alternative (edit the prompt, use the manual flow).\n- **A11y:** in-thread errors use `role=\"alert\"` only when time-sensitive; otherwise use status [S19]. Show remaining quota as text.\n- **Composes:** shadcn Bubble `variant=\"destructive\"`, Marker, Lapis Alert. **New:** `ChatError` (preset variants: `rate-limit`, `refusal`, `network`, `context-limit`)."
-    },
-    {
-     "id": "2-7-questionnaire-and-intake",
-     "heading": "2.7 Questionnaire and intake",
-     "text": "**Wizard vs one-at-a-time.** GOV.UK starts from \"one thing per page.\" It requires a Back link, heading and \"Continue\" button, says not to break browser back, and treats a progress indicator as optional (\"test without one first\") [S16]. NN/g: use wizards for novices and infrequent tasks, enforce order, label buttons with the next action, and allow saving state and resuming later [S18].\n- **shadcn `questionnaire`** provides Root (controlled `item`, `items`, `shortcuts: \"letters\" | \"numbers\"`), Progress (`role=\"progressbar\"`, `aria-live=\"polite\"`, label \"Questionnaire progress\"), Item (fieldset with `status`), Title (legend), Choices, Choice, Input, Error, and Previous, Skip, Next, Submit with `aria-keyshortcuts` (verified in `@shadcn/react@0.3.1`). Branching works through controlled `item` and `onItemChange`. There is no review step and no TanStack integration.\n- **Review/edit.** GOV.UK Check answers: Change links with hidden text (\"Change *date of birth*\"), return to review after an edit, show \"Not provided\" for skipped questions, and a specific submit label [S17].\n- **Autosave / recovery.** Persist per step, restore on return, and never discard input on error. Lapis `Form` already focuses the first invalid field (`focusOnInvalid`) and has `FormErrors`.\n- **AI prefill.** The Carbon model: AI-supplied values carry the AI label. When the user overrides a value, the label becomes a revert button. \"Users can manually override AI-suggested content, but they should always be able to programmatically switch back\" [S5][S6]. Add categorical confidence and a \"Verify\" affordance for low-confidence values. On the review page, flag still-unverified AI values.\n- **New:** `Questionnaire` (Lapis-styled shadcn plus TanStack adapter), `QuestionnaireReview`, `AiPrefillField`.\n\n---"
-    },
-    {
-     "id": "3-proposed-lapis-ai-component-tier",
-     "heading": "3. Proposed Lapis AI component tier",
-     "text": "Suggested package path: `packages/react/src/components/ai/*`, exported as `@ctrl-k/lapis-react/components/ai`. Keep it SDK-agnostic: plain props, plus optional adapters for the AI SDK `UIMessage` in a separate entry.\n\n| # | Component | Props sketch | Composition | Source | Pri |\n|---|---|---|---|---|---|\n| 1 | `AiLabel` + `AiExplainer` | `variant: \"default\" \\| \"inline\"`, `size`, `children` (label text, default \"AI\"), `explainer?: ReactNode`, `reverted?: boolean`, `onRevert?` | Button, Popover, sparkle icon, `--ai` tokens | Build (Carbon model) | P0 |\n| 2 | AI tokens + `shimmer` utility | `--ai`, `--ai-foreground`, `--ai-subtle`, `--ai-border`, `--ai-gradient`; `.shimmer` with reduced-motion fallback | globals.css, tokens contrast tests | Build | P0 |\n| 3 | Conversation primitives | as shipped | MessageScroller, Message, Bubble, Marker, Attachment | **Adopt shadcn** (`base-nova`) | P0 |\n| 4 | `ChatMessage` | `role: \"user\" \\| \"assistant\" \\| \"system\" \\| \"tool\"`, `status: \"pending\" \\| \"streaming\" \\| \"done\" \\| \"error\"`, `speakerLabel?`, `aiLabel?`, `actions?` | Message, Bubble, AiLabel, sr-only label, `aria-busy` while streaming | Build | P0 |\n| 5 | `MessageResponse` | `children: string`, `streaming?`, `allowedLinkPrefixes`, `allowedImagePrefixes`, `components?` | streamdown or react-markdown, Lapis typography, CodeBlock | Port idea from AI Elements | P0 |\n| 6 | `PromptInput` | `value/onValueChange`, `onSubmit({text, files})`, `status: \"ready\" \\| \"submitted\" \\| \"streaming\" \\| \"error\"`, `onStop`, `accept`, `maxFiles`, `maxFileSize`, `onError`, `submitOnEnter=true`; parts Textarea, Tools, Submit, AttachmentsArea | InputGroup, Textarea, Button, Attachment, DropdownMenu, Kbd | Port AI Elements API to Base UI `render` | P0 |\n| 7 | `ChatStatus` / `useChatAnnouncer` | `announce(msg)`; auto messages for start, complete, stopped, error | sr-only `role=\"status\"` | Build | P0 |\n| 8 | `MessageActions` | `onCopy`, `onRegenerate`, `onEdit`; items with required `label` | ButtonGroup, Button, Tooltip | Port | P0 |\n| 9 | `ResponseFeedback` | `value: \"up\" \\| \"down\" \\| null`, `onValueChange`, `categories?`, `onSubmitDetail?`, `purposeText` | Toggle, Popover, RadioGroup, Textarea | Build | P0 |\n| 10 | `AiNotice` | `children` (specific caveat), `learnMoreHref?` | text + AiLabel | Build | P0 |\n| 11 | `ChatError` | `kind`, `onRetry`, `secondaryAction` | Bubble destructive / Alert | Build | P1 |\n| 12 | `PromptSuggestions` | `items: {label, prompt}[]`, `onSelect`, `layout: \"pills\" \\| \"cards\"` | Button, ScrollArea | Port | P1 |\n| 13 | `Reasoning` | `streaming`, `duration`, `open/onOpenChange`, `defaultOpen=false` | Collapsible, shimmer | Port (default closed) | P1 |\n| 14 | `ToolCall` / `TaskList` | `name`, `state` (AI Elements' 7 states), `input`, `output`, `errorText` | Collapsible, Badge, Spinner, CodeBlock | Port | P1 |\n| 15 | `ActionApproval` | `title`, `summary`, `risk: \"low\" \\| \"high\"`, `onApprove`, `onDeny`, `state` | Card/Alert, Button | Port AI Elements Confirmation | P1 |\n| 16 | `Sources` / `Citation` | `sources: {id,title,url,snippet?}[]`; `Citation index sourceId` | Collapsible, Popover (not hover card) | Port | P1 |\n| 17 | `AiPrefillField` | wraps any TanStack field: `aiValue`, `confidence?`, `verified`, `onVerify`, `onRevert` | Field, AiLabel, ConfidenceIndicator | Build | P1 |\n| 18 | `ConfidenceIndicator` | `level`, `guidance` | Badge, icon | Build | P1 |\n| 19 | `Questionnaire` + `QuestionnaireReview` | shadcn API plus `form` (TanStack) binding, `persistKey`, `onBranch(item, values) => next` | shadcn questionnaire, Lapis Form | **Adopt shadcn**, add adapter | P1 |\n| 20 | `ModelSelector`, `PromptCommandMenu`, `MessageBranch`, `SpeechInput`, `ContextMeter`, `ActionPlan` | — | Select, Command, ButtonGroup | Port when needed | P2 |\n\n**Adopt vs build.** Adopt shadcn `message-scroller`, `message`, `bubble`, `attachment`, `marker` and `questionnaire` verbatim (they target Base UI). For AI Elements items, port the API names and state models, rewrite `asChild` as `render`, drop the `ai` type imports, and harden the a11y defaults (Popover over HoverCard, closed Reasoning, restricted URL allow-lists). Build the identity layer (AiLabel, tokens, AiNotice, AiPrefillField, ConfidenceIndicator, ResponseFeedback, ChatStatus) because neither registry has it.\n\n---"
-    },
-    {
-     "id": "principles",
-     "heading": "Principles",
-     "text": "1. **Say it's AI, every time.** Anything AI generated, edited or decided carries an `AiLabel` that names the action. Disclosure comes no later than the first interaction (EU AI Act Art. 50(5) [S22]).\n2. **People stay in charge.** AI output is a draft. Users can edit, revert, retry, stop and turn AI off. Consequential actions need explicit approval.\n3. **Show your work, in proportion.** Offer sources, tool steps and reasoning on demand. In high-stakes flows, always pair a result with its reason [S10].\n4. **Calibrate trust, don't inflate it.** State limits at the point of use. Show uncertainty in words. Don't anthropomorphise.\n5. **Accessible by default.** Streaming, motion and status changes follow the checklist below. AI-specific affordances are never colour-only or hover-only."
-    },
-    {
-     "id": "visual-language",
-     "heading": "Visual language",
-     "text": "- **Token.** `--ai` is one hue, distinct from `--primary` and `--destructive`. `--ai-subtle` is a tint for backgrounds, and `--ai-border` is an edge for AI regions. All pass the existing tint-contrast tests: text 4.5:1, non-text 3:1 against the surfaces they sit on, in light and dark.\n- **Gradient rule.** `--ai-gradient` may appear only on the AiLabel mark, a 2 px region edge, and the streaming shimmer. It never fills large surfaces, never sits behind body text and never stands alone. Every gradient use has an adjacent text label. With `prefers-reduced-motion` the shimmer is static and with `forced-colors` the edge falls back to `CanvasText`.\n- **Iconography.** One sparkle glyph (Lucide `Sparkles`) means AI, and only AI. Don't reuse it for \"new\", \"premium\" or \"magic\". Atlassian uses the same sparkle-on-object convention [S12].\n- **Assistant identity.** Use a neutral avatar or mark, not a human face. The name is optional and fixed per product."
-    },
-    {
-     "id": "content-guidelines",
-     "heading": "Content guidelines",
-     "text": "- **Name the action:** \"Summarized by AI\", \"Suggested by AI: check before sending\".\n- **Don't anthropomorphise.** Fluent: \"Avoid language that suggests the AI has intent, emotions, consciousness, or social bonds\", and use the first person only when it's functional [S13]. Write \"Couldn't find a matching invoice\", not \"I'm so sorry, I tried really hard\".\n- **Uncertainty wording:** use categories with actions. \"Low confidence: check this against the source document.\" Not \"73% sure.\"\n- **Caveats must be specific to the content** (\"Dates may be wrong; check them against the contract\"). Avoid generic boilerplate, and never let a caveat stand in for sources [S8].\n- **Progress copy** describes the task: \"Searching 3 documents…\", not \"Thinking…\" [S13][S15].\n- **Errors:** what failed, why, and two ways forward [S13]. Keep the user's input.\n- **Feedback prompts** explain the benefit: \"Tell us what was wrong so we can improve answers like this\" [S27]."
-    },
-    {
-     "id": "accessibility-checklist-for-ai-features",
-     "heading": "Accessibility checklist for AI features",
-     "text": "- [ ] The transcript has an accessible name. The message list is `role=\"log\"` or an equivalent tested pattern.\n- [ ] Tokens stream into a node that isn't live. Start and finish are each announced once via `role=\"status\"`. Errors that need action use `role=\"alert\"`.\n- [ ] Every message exposes its speaker in text (sr-only is fine). AI messages carry `AiLabel`.\n- [ ] Send is a visible button. Enter/Shift+Enter is documented with `Kbd`. Enter is ignored during IME composition.\n- [ ] Stop is visible, focusable and named while streaming, and focus doesn't drop when Send and Stop swap.\n- [ ] Focus stays in the composer after sending. Focus never moves because content arrived. A \"Jump to latest\" control exists (`MessageScrollerButton`).\n- [ ] Shimmer, cursor and typing animations respect `prefers-reduced-motion` and have a text equivalent.\n- [ ] Confidence, tool state, upload state and verification state use text plus icon, never colour alone.\n- [ ] Citations and the AI explainer open on click or focus (Popover), not hover only.\n- [ ] Message actions are always in the tab order, not revealed on hover only.\n- [ ] Approval prompts have no timeouts. Approve and Deny are equally prominent buttons.\n- [ ] AI prefill: the label and revert are each keyboard reachable, and the revert button's name includes the field (\"Revert date of birth to AI suggestion\").\n- [ ] Review page Change links include hidden field names [S17].\n- [ ] Rendered markdown keeps semantic headings, lists and tables. Code blocks are scrollable regions with names."
-    },
-    {
-     "id": "data-and-privacy-affordances",
-     "heading": "Data and privacy affordances",
-     "text": "- Say what data the AI uses, whether it is used for training, and how to delete it (PAIR scope, reach and removal [S10]; Apple: ask permission, \"use the minimum data you need and always offer a clear way to opt out\" [S15]).\n- Show attachment scope before sending (\"This file will be sent to the model\").\n- Offer incognito or no-memory modes and memory controls where memory exists (Shape of AI \"Incognito Mode\", \"Memory\" [S8]).\n- Provide an \"AI off\" control for any AI feature that isn't the product's core (HAX G17 [S7])."
-    },
-    {
-     "id": "anti-patterns",
-     "heading": "Anti-patterns",
-     "text": "- Gradient or sparkle as decoration, or on non-AI features.\n- A generic footer disclaimer as the only disclosure.\n- A live region on the streaming text, or `aria-atomic=\"true\"` on the transcript.\n- Auto-moving focus to new responses. Auto-collapsing panels the user opened.\n- Hover-only actions or citations.\n- Numeric confidence without context. Confidence shown by colour alone.\n- Hiding Stop, or removing it from the tab order.\n- Human typing dots, fake human names, or \"I feel\" copy.\n- Silently overwriting user-entered values with AI prefill.\n- Running consequential agent actions without approval, or skipping approval silently [S9].\n\n---"
-    },
-    {
-     "id": "5-open-questions-for-the-product-owner",
-     "heading": "5. Open questions for the product owner",
-     "text": "1. **AI hue.** Should `--ai` be a new hue or a variant of `--primary`? A new hue gives clearer identity but adds palette and contrast-test load.\n2. **SDK coupling.** Should the tier ship adapters for the Vercel AI SDK `UIMessage` (faster adoption) or stay strictly SDK-agnostic?\n3. **Markdown engine.** streamdown (AI Elements' choice, handles incomplete markdown) or react-markdown with a repair step? Does it affect bundle-size budgets?\n4. **Reasoning display.** Should Lapis show model reasoning at all by default, or only tool and step summaries?\n5. **Questionnaire ownership.** Wrap shadcn's `questionnaire` with a TanStack adapter, or build one-at-a-time mode on Lapis `Form`? This decides whether there is one forms story or two.\n6. **Compliance scope.** Should the DS ship a `data-ai-generated` convention and docs for Art. 50 marking, or leave all compliance to products? (The Omnibus transitional date of 2 Dec 2026 for legacy systems needs legal confirmation [S23].)\n7. **Feedback taxonomy.** Is there a shared category list (inaccurate, harmful, off-topic, other) across products?\n8. **AT test matrix.** Which screen readers and browsers are required to sign off on streaming behaviour (minimum NVDA + Firefox, VoiceOver + Safari)?\n\n---"
-    },
-    {
-     "id": "6-sources",
-     "heading": "6. Sources",
-     "text": "- **[S1]** shadcn chat rules (vendored): `.agents/skills/shadcn/rules/chat.md`. Covers MessageScroller, Message, Bubble, Attachment, Marker; autoScroll, scrollAnchor, MessageScrollerButton; `shimmer` for thinking.\n- **[S2]** `pnpm dlx shadcn@latest search @shadcn -q message|chat|prompt|ai|questionnaire` and `view @shadcn/{message,message-scroller,bubble,attachment,marker,questionnaire}`, run 2026-10-13 from `packages/react`. \"prompt\" returned nothing. \"chat\" returned only Chart and dashboard. Primitives come from `@shadcn/react@0.3.1` (npm), which was inspected for roles: `role=\"log\"`, `aria-relevant=\"additions\"`, `role=\"progressbar\"` with `aria-live=\"polite\"`, and `aria-keyshortcuts`.\n- **[S3]** Vercel AI Elements: https://elements.ai-sdk.dev/ (48 components in Chatbot, Code, Voice, Workflow and Utilities groups); component pages /components/prompt-input, /message, /conversation, /reasoning, /tool, /confirmation, /sources, /suggestion, /task, /inline-citation; setup at /docs/setup (`npx ai-elements@latest add …` or `npx shadcn@latest add @ai-elements/…`). The registry source was inspected via the shadcn CLI: it uses `asChild`, `role=\"log\"`, `isComposing`, `use-stick-to-bottom` and `streamdown`.\n- **[S5]** Carbon AI label usage: https://carbondesignsystem.com/components/ai-label/usage/. Covers variants and sizes, the explainability popover template, revert-to-AI, and \"never disabled\".\n- **[S6]** Carbon for AI: https://carbondesignsystem.com/guidelines/carbon-for-ai/ (\"Each AI component is required to have an embedded AI label and explainability popover\"; \"Don't use the Carbon for AI styling as decoration\"). AI label accessibility: https://carbondesignsystem.com/components/ai-label/accessibility/ (`aria-label=\"AI - Show information\"`, toggletip keyboard, revert button).\n- **[S7]** Microsoft HAX Toolkit Design Library, 18 guidelines: https://www.microsoft.com/en-us/haxtoolkit/library/. Phases (\"initial interaction, during interaction, when wrong, over time\"): https://www.microsoft.com/en-us/haxtoolkit/ai-guidelines/. Paper: https://www.microsoft.com/en-us/research/publication/guidelines-for-human-ai-interaction/\n- **[S8]** Shape of AI: https://www.shapeof.ai/ (pattern taxonomy); /patterns/caveat; /patterns/disclosure (\"Name the actor, every time\"; \"Don't fake human interaction\").\n- **[S9]** Shape of AI, Verification: https://www.shapeof.ai/patterns/verification (\"Match friction to risk\"; \"Make clear if verification is skipped\").\n- **[S10]** Google PAIR, Explainability + Trust: https://pair.withgoogle.com/chapter/explainability-trust/ (\"The best explanation is likely a partial one\"; \"Numeric confidence indicators are risky\").\n- **[S11]** NN/g, Designing Use-Case Prompt Suggestions: https://www.nngroup.com/articles/designing-use-case-prompt-suggestions/\n- **[S12]** Atlassian Design, AI and Rovo pattern: https://atlassian.design/patterns/ai-rovo (sparkle on common icons; Rovo colour on signifiers). Summarised from a search snippet because the page body didn't render. Verify.\n- **[S13]** Fluent 2, Responsible AI: https://fluent2.microsoft.design/responsible-AI (disclaimer on all AI responses; no anthropomorphism; \"Name what failed, explain why, and offer two paths forward\").\n- **[S14]** GitHub Primer, Copilot accessibility principles: https://primer.style/accessibility/foundations/copilot-principles\n- **[S15]** Apple HIG, Generative AI: https://developer.apple.com/design/human-interface-guidelines/generative-ai (read via the unofficial mirror https://sosumi.ai/design/human-interface-guidelines/generative-ai): \"Clearly identify when and where you use AI\"; \"refine, revert, and retry\"; voluntary feedback.\n- **[S16]** GOV.UK Design System, Question pages: https://design-system.service.gov.uk/patterns/question-pages/\n- **[S17]** GOV.UK Design System, Check answers: https://design-system.service.gov.uk/patterns/check-answers/\n- **[S18]** NN/g, Wizards: https://www.nngroup.com/articles/wizards/\n- **[S19]** W3C, Understanding SC 4.1.3 Status Messages: https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html. Understanding SC 2.2.2 Pause, Stop, Hide: https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html (auto-updating content presented alongside other content must be pausable or stoppable).\n- **[S20]** MDN, ARIA log role: https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/log_role (implicit `aria-live=\"polite\"`, `aria-atomic=\"false\"`, accessible name required).\n- **[S21]** accessibility.build, Accessible AI chat interfaces: https://accessibility.build/guides/accessible-ai-chat (non-live streaming node with a one-time status; visible Send; Stop \"present, focusable, and named\"; sr-only speaker labels). This is a secondary source; corroborated by https://tianpan.co/blog/2026/04/17/ai-accessibility-streaming-screen-readers\n- **[S22]** EU AI Act Article 50: https://artificialintelligenceact.eu/article/50/ (applies 2 Aug 2026; para 1 interaction disclosure, para 2 machine-readable marking, para 5 \"clearly and distinguishably… at the latest at the time of the first interaction\", accessibility).\n- **[S23]** Digital Omnibus on AI, Art. 50(2) transitional period to 2 Dec 2026 for systems already on the market: https://www.twobirds.com/en/insights/2026/digital-omnibus-on-ai-provisional-agreement-reached-at-the-may-trilogue and https://labs.cloudsecurityalliance.org/research/csa-research-note-eu-ai-act-article50-watermarking-deadline/. Sources differ on whether it has been formally adopted. Verify on EUR-Lex.\n- **[S24]** NN/g, Overcoming the Articulation Barrier with Hybrid Interfaces: https://www.nngroup.com/articles/ai-articulation-barrier/\n- **[S25]** Fluent 2, Wait UX: https://fluent2.microsoft.design/wait-ux (indicators appear immediately; Copilot gradient shimmer; morse-code typing animation to avoid implying a human).\n- **[S26]** Shape of AI, Stream of Thought: https://www.shapeof.ai/patterns/stream-of-thought; Action plan: https://www.shapeof.ai/patterns/action-plan (\"Silent deviation quickly erodes trust\").\n- **[S27]** Google PAIR, Feedback + Control: https://pair.withgoogle.com/chapter/feedback-controls/\n- **[S28]** Google PAIR, Errors + Graceful Failure: https://pair.withgoogle.com/chapter/errors-failing/\n\nNot reached: Salesforce SLDS Einstein guidance (no primary page found) and the full UK AI Playbook text. The GOV.UK Algorithmic Transparency Recording Standard covers publishing records about tools, not UI disclosure: https://www.gov.uk/government/publications/guidance-for-organisations-using-the-algorithmic-transparency-recording-standard/algorithmic-transparency-recording-standard-guidance-for-public-sector-bodies"
     }
    ]
   }
@@ -18804,7 +18636,7 @@
   {
    "id": "imports/use-lapis-package",
    "title": "Import from @ctrl-k/lapis",
-   "summary": "App code imports components from `@ctrl-k/lapis` (or the flat subpath `@ctrl-k/lapis/<component>`). `@ctrl-k/lapis-react` and its `/components/` paths are internal: the `components/` segment exists only for the shadcn CLI.",
+   "summary": "App code imports components from `@ctrl-k/lapis` (or the flat subpath `@ctrl-k/lapis/<component>`). `@ctrl-k/lapis-react` and its `/components/` paths are internal; apps never need the `components/` segment.",
    "severity": "error",
    "category": "imports",
    "checks": [
@@ -18821,8 +18653,8 @@
   },
   {
    "id": "imports/no-vendored-ui",
-   "title": "Don't import vendored shadcn copies",
-   "summary": "Lapis ships its components as a package. Importing from `@/components/ui/*` means a local shadcn copy that drifts from Lapis tokens and fixes; import from `@ctrl-k/lapis` instead.",
+   "title": "Don't import local copies of components",
+   "summary": "Lapis ships its components as a package. Importing from `@/components/ui/*` means a local copy that drifts from Lapis tokens and fixes; import from `@ctrl-k/lapis` instead.",
    "severity": "warning",
    "category": "imports",
    "checks": [
@@ -18878,7 +18710,7 @@
   {
    "id": "accessibility/link-not-button",
    "title": "Links styled as buttons stay links",
-   "summary": "Don't render `Button` as an anchor or router `Link`: Base UI gives it `role=\"button\"`, so it leaves link lists and is announced as a button. Put `buttonVariants()` on the `<a>` or `Link`.",
+   "summary": "Don't render `Button` as an anchor or router `Link`: Button has `role=\"button\"`, so it leaves link lists and is announced as a button. Put `buttonVariants()` on the `<a>` or `Link`.",
    "severity": "error",
    "category": "accessibility",
    "checks": [
@@ -18976,7 +18808,7 @@
   {
    "id": "composition/no-as-child",
    "title": "Use render, not asChild",
-   "summary": "Lapis is built on Base UI: replace a part's element with the `render` prop (`render={<Button />}`), not Radix's `asChild`. Don't render `Button` as a link; style the `<a>` with `buttonVariants()`.",
+   "summary": "Replace a part's element with the `render` prop (`render={<Button />}`), not `asChild`. Don't render `Button` as a link; style the `<a>` with `buttonVariants()`.",
    "severity": "error",
    "category": "composition",
    "checks": [

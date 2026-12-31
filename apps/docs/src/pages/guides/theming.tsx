@@ -13,26 +13,18 @@ import { THEME_SCRIPT_SHA256 } from "@/lib/theme-script-hash"
 
 const PIPELINE = [
   {
-    title: "1. Tokens",
-    file: "packages/tokens/tokens/**",
-    body: "DTCG JSON. Primitives hold raw values; semantic/light.json and semantic/dark.json alias them into roles.",
-  },
-  {
-    title: "2. CSS variables",
+    title: "1. CSS variables",
     file: "@ctrl-k/lapis-tokens/css",
-    body: "Style Dictionary writes :root (light roles, --radius, fonts, --lapis-* primitives) and a .dark override block.",
+    body: "Each token becomes a CSS variable: light roles on :root, a .dark override block, plus --radius, fonts and the --lapis-* primitives.",
   },
   {
-    title: "3. Tailwind theme",
+    title: "2. Tailwind utilities",
     file: "@ctrl-k/lapis/globals.css",
     body: "@theme inline maps each variable to a utility: --color-primary: var(--primary) gives bg-primary, text-primary and so on.",
   },
 ] as const
 
-const TOKEN_JSON = `// packages/tokens/tokens/semantic/light.json
-{ "semantic": { "light": { "primary": { "$value": "{blue.700}" } } } }`
-
-const GENERATED_CSS = `/* @ctrl-k/lapis-tokens/css (generated) */
+const GENERATED_CSS = `/* @ctrl-k/lapis-tokens/css */
 :root {
   --primary: oklch(0.488 0.243 264);
   --radius: 0.5rem;
@@ -224,7 +216,7 @@ export function ThemingPage() {
       />
 
       <DocSection id="pipeline" title="From token to utility">
-        <ol className="grid gap-4 md:grid-cols-3">
+        <ol className="grid gap-4 md:grid-cols-2">
           {PIPELINE.map((stage) => (
             <li key={stage.title} className="flex">
               <Card size="sm" className="w-full">
@@ -241,15 +233,12 @@ export function ThemingPage() {
             </li>
           ))}
         </ol>
-        <CodeBlock code={TOKEN_JSON} lang="json" label="Semantic token source" />
-        <CodeBlock code={GENERATED_CSS} lang="css" label="Generated CSS variables" />
+        <CodeBlock code={GENERATED_CSS} lang="css" label="CSS variables" />
         <CodeBlock code={THEME_INLINE} lang="css" label="Tailwind theme mapping" />
         <Prose>
           <p>
-            Semantic variables are unprefixed and follow the shadcn/ui contract (
-            <InlineCode>--background</InlineCode>, <InlineCode>--primary</InlineCode>,{" "}
-            <InlineCode>--sidebar-ring</InlineCode>…), so shadcn components work without remapping.
-            The full list, with contrast ratios, is on{" "}
+            Semantic variables are unprefixed (<InlineCode>--background</InlineCode>,{" "}
+            <InlineCode>--primary</InlineCode>, <InlineCode>--sidebar-ring</InlineCode>…). The full list, with contrast ratios, is on{" "}
             <Link to="/foundations/colors" className="font-medium text-primary underline underline-offset-4">
               Colors
             </Link>
@@ -273,10 +262,12 @@ export function ThemingPage() {
             <InlineCode>.dark</InlineCode> or inline styles.
           </li>
           <li>
-            If a role is missing or a value is wrong, change it in{" "}
-            <InlineCode>packages/tokens</InlineCode> so every app gets the fix. Edit the token JSON,
-            then run <InlineCode>pnpm build && pnpm test</InlineCode>. The contrast suite fails on
-            any pair below its threshold.
+            If a role is missing or a value is wrong, change it in Lapis, not in your app, so
+            every app gets the fix. See{" "}
+            <Link to="/guides/contributing" className="font-medium text-primary underline underline-offset-4">
+              Contributing
+            </Link>
+            .
           </li>
         </BulletList>
         <CodeBlock code={SCOPED} label="Forcing dark mode on a region" />
@@ -494,7 +485,7 @@ export function ThemingPage() {
               it. <InlineCode>ThemeHtml</InlineCode> avoids the mismatch instead: while hydrating, it
               reads the class the script set and renders it, so its props match the DOM. After that it
               renders <InlineCode>resolvedTheme</InlineCode>. Apps that follow this guide get no
-              hydration warnings; the docs e2e suite checks that in Chromium and Firefox.
+              hydration warnings.
             </p>
           </Prose>
         </DocSection>

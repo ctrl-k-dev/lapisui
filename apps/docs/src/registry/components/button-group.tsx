@@ -290,7 +290,7 @@ export const buttonGroupDoc = defineComponent({
       "`data-orientation` is set for styling only; no `aria-orientation` is added because the group isn't a composite widget.",
       "`ButtonGroupSeparator` is a decorative Separator.",
       "`ButtonGroupText` is a plain `<div>`. If its value changes in response to the neighbouring buttons (e.g. zoom level), add `aria-live=\"polite\"` so the change is announced.",
-      "A split button's menu trigger is a Base UI Menu.Trigger: it gets `aria-haspopup=\"menu\"` and `aria-expanded`, and needs its own `aria-label`.",
+      "A split button's menu trigger gets `aria-haspopup=\"menu\"` and `aria-expanded`, and needs its own `aria-label`.",
     ],
     notes: [
       "WCAG 1.3.1 Info and Relationships: the labelled group tells screen reader users the buttons belong together.",

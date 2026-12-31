@@ -126,7 +126,7 @@ export function lapisGuidance(index: LapisIndex): string {
   const c = index.conventions
   const errors = index.rules.filter((rule) => rule.severity === "error")
   return [
-    `You are writing UI with Lapis (${index.library.name} ${index.library.version}), a React design system built on shadcn/ui (base-nova) and Base UI, styled with Tailwind v4 and semantic tokens.`,
+    `You are writing UI with Lapis (${index.library.name} ${index.library.version}), a React design system styled with Tailwind v4 and semantic tokens.`,
     "",
     "## Imports",
     `- ${c.importExample}`,

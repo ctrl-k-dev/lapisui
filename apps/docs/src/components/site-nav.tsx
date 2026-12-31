@@ -8,7 +8,7 @@ import {
   CollapsibleTrigger,
 } from "@ctrl-k/lapis-react/components/collapsible"
 import { ButtonLink } from "@/components/button-link"
-import { COMPONENTS_PAGE, SITE_SECTIONS } from "@/lib/site"
+import { COMPONENTS_PAGE, SITE_SECTIONS, type SiteSection } from "@/lib/site"
 import { registryMeta } from "@/registry/meta"
 
 interface NavItem {
@@ -22,11 +22,13 @@ interface NavSection {
   count?: number
 }
 
+const toNavSection = (section: SiteSection): NavSection => ({
+  title: section.title,
+  items: section.pages.map(({ title, to }) => ({ title, to })),
+})
+
 const SECTIONS: NavSection[] = [
-  ...SITE_SECTIONS.map((section) => ({
-    title: section.title,
-    items: section.pages.map(({ title, to }) => ({ title, to })),
-  })),
+  ...SITE_SECTIONS.filter((section) => !section.afterComponents).map(toNavSection),
   {
     title: "Components",
     count: registryMeta.length,
@@ -35,6 +37,7 @@ const SECTIONS: NavSection[] = [
       ...registryMeta.map((doc) => ({ title: doc.name, to: `/components/${doc.slug}` })),
     ],
   },
+  ...SITE_SECTIONS.filter((section) => section.afterComponents).map(toNavSection),
 ]
 
 function sectionId(title: string) {

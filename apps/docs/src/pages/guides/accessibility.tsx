@@ -19,21 +19,17 @@ const COMMITMENTS = [
   },
   {
     title: "Contrast-tested tokens",
-    body: "A Vitest suite checks every semantic pair in light and dark: 4.5:1 for text, 3:1 for inputs and the focus ring.",
+    body: "An automated test checks every semantic pair in light and dark: 4.5:1 for text, 3:1 for inputs and the focus ring.",
   },
   {
     title: "axe in CI",
-    body: "Every scenario is scanned with axe in a real browser, in both themes, alongside unit tests that run axe in jsdom.",
+    body: "Every scenario is scanned with axe in a real browser, in both themes, alongside unit tests that run axe on each component.",
   },
   {
     title: "Screenshot CI",
     body: "Each scenario is screenshotted in light and dark and diffed against committed baselines, so visual regressions to focus or contrast are caught.",
   },
 ] as const
-
-const COMMANDS = `pnpm test:unit                                  # token contrast + component tests (axe in jsdom)
-pnpm --filter @ctrl-k/lapis-docs test:a11y     # axe scan of every scenario, light and dark
-pnpm --filter @ctrl-k/lapis-docs test:e2e      # screenshots + axe + docs smoke tests`
 
 const LABELS = `// Visible label, wired with htmlFor/id
 <Field>
@@ -65,7 +61,7 @@ export function AccessibilityPage() {
       <PageHeader
         eyebrow={<Badge variant="secondary">Getting started</Badge>}
         title="Accessibility"
-        description="Lapis components build on Base UI for keyboard support, focus management and ARIA. These are the commitments on top of that, and what you still own when you use them."
+        description="Lapis components handle keyboard support, focus management and ARIA. These are the commitments on top of that, and what you still own when you use them."
       />
 
       <DocSection id="commitments" title="Commitments">
@@ -83,7 +79,6 @@ export function AccessibilityPage() {
             </li>
           ))}
         </ul>
-        <CodeBlock code={COMMANDS} lang="bash" label="Accessibility test commands" />
       </DocSection>
 
       <DocSection

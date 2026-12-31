@@ -103,7 +103,7 @@ export const chatMessageDoc = defineComponent({
     "For a scrolling thread, wrap each message in a `MessageScrollerItem` inside `MessageScroller`.",
   ],
   anatomy: [
-    { name: "ChatMessage", description: "shadcn `Message` row aligned by role, with `data-role` and `data-status`." },
+    { name: "ChatMessage", description: "Message row aligned by role, with `data-role` and `data-status`." },
     { name: "avatar", description: "Optional node in `MessageAvatar`." },
     { name: "Header", description: "`name` plus the AI label; tool messages add a wrench icon." },
     { name: "Bubble", description: "`BubbleContent` with a visually hidden speaker label, then the content or the pending indicator. `aria-busy` while pending or streaming." },

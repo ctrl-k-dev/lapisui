@@ -115,7 +115,7 @@ const RULES: { rule: string; catches: string; why: string }[] = [
   {
     rule: "lapis/no-as-child",
     catches: "<Button asChild>",
-    why: "Lapis is built on Base UI: compose with the render prop instead.",
+    why: "Lapis parts don't support asChild. Compose with the render prop instead.",
   },
   {
     rule: "lapis/no-dark-colors",

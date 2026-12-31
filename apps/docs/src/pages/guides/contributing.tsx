@@ -45,6 +45,7 @@ export const widgetDoc = defineComponent({
 
 const TESTS = `pnpm test:unit                                      # tokens contrast + react component tests
 pnpm --filter @ctrl-k/lapis-docs test:e2e          # screenshots + axe + docs smoke
+pnpm --filter @ctrl-k/lapis-docs test:a11y         # axe audits only
 pnpm --filter @ctrl-k/lapis-docs test:e2e:update   # regenerate screenshot baselines`
 
 export function ContributingPage() {
@@ -54,7 +55,7 @@ export function ContributingPage() {
   return (
     <DocPage>
       <PageHeader
-        eyebrow={<Badge variant="secondary">Getting started</Badge>}
+        eyebrow={<Badge variant="secondary">Maintaining Lapis</Badge>}
         title="Contributing"
         description="Lapis is a pnpm monorepo. Components come from the shadcn/ui base-nova style on Base UI, live in packages/react, and are documented in apps/docs."
       />
@@ -125,7 +126,10 @@ export function ContributingPage() {
                 . The docs build regenerates its index; after changing a registry entry, guide or
                 token without a full build, run{" "}
                 <InlineCode>pnpm --filter @ctrl-k/lapis-docs mcp-index</InlineCode> and commit{" "}
-                <InlineCode>packages/mcp/data/index.json</InlineCode>.
+                <InlineCode>packages/mcp/data/index.json</InlineCode>. To try the result in an
+                agent, rebuild the server with{" "}
+                <InlineCode>pnpm --filter @ctrl-k/lapis-mcp build</InlineCode>; the root{" "}
+                <InlineCode>.mcp.json</InlineCode> points at that local build.
               </p>
             </Prose>
           </Step>

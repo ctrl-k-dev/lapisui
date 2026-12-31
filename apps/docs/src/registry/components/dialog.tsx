@@ -104,7 +104,7 @@ export const dialogDoc = defineComponent({
     "Use a dialog for short, focused tasks (edit a record, share a link) that need the user's attention. For long flows or content users need to reference alongside the page, use a page or a Sheet.",
     "For destructive confirmations (\"Delete project?\") use AlertDialog instead: it can't be dismissed by clicking outside and its role tells assistive tech it needs a decision.",
     "Every dialog needs a `DialogTitle`, and usually a `DialogDescription`. If the title must not be visible, keep it and add `className=\"sr-only\"`.",
-    "Open it with `DialogTrigger render={<Button variant=\"outline\" />}`. Base UI uses the `render` prop, not `asChild`.",
+    "Open it with `DialogTrigger render={<Button variant=\"outline\" />}`. It takes the `render` prop, not `asChild`.",
     "Put actions in `DialogFooter`: the primary action last, and Cancel as `DialogClose render={<Button variant=\"outline\" />}`.",
     "For forms, control the dialog with `open`/`onOpenChange` so you can close it after a successful submit.",
   ],

@@ -269,7 +269,7 @@ export const accordionDoc = defineComponent({
       "Triggers carry `aria-expanded` and `aria-controls` pointing to their panel.",
       "Panels have `role=\"region\"` and `aria-labelledby` referencing their trigger.",
       "Disabled items render the trigger as a native `disabled` button, so it is announced as unavailable and removed from the tab order.",
-      "Base UI follows the updated APG accordion pattern: triggers are ordinary buttons in the tab order, with no arrow-key roving focus (`loopFocus` is deprecated and has no effect).",
+      "The accordion follows the updated APG accordion pattern: triggers are ordinary buttons in the tab order, with no arrow-key roving focus (`loopFocus` is deprecated and has no effect).",
     ],
     notes: [
       "WCAG 1.3.1 Info and Relationships: triggers sit in headings so screen reader users can jump between sections with heading navigation. Make sure the heading level fits the page outline.",
