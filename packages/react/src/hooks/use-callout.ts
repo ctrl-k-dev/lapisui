@@ -202,6 +202,7 @@ export function useCallout(options: UseCalloutOptions) {
   React.useEffect(() => {
     if (!openedItself || !control) return
     let backwards = false
+    let expiry: ReturnType<typeof setTimeout> | undefined
     /** What it comes after. For a control that can't take focus, that is the last stop in its dialog, which keeps focus from going further. */
     const stopBefore = (popup: Element) =>
       tabbable(control).at(-1) ??
@@ -216,7 +217,8 @@ export function useCallout(options: UseCalloutOptions) {
       const from = stopBefore(popup)
       const inside = popup.contains(focused)
       backwards = event.shiftKey && !inside
-      setTimeout(() => (backwards = false))
+      clearTimeout(expiry)
+      expiry = setTimeout(() => (backwards = false))
       setInTabOrder(popup, inside || focused === from || !from)
       const stops = tabbable(popup)
       if (!from || !stops.length) return
@@ -235,8 +237,11 @@ export function useCallout(options: UseCalloutOptions) {
     // Shift+Tab from what comes after the popup reaches the stop before it first.
     const onFocusIn = ({ target }: Event) => {
       const popup = popupRef.current
-      if (!backwards || !popup || target !== stopBefore(popup)) return
+      if (!backwards) return
+      // A dialog goes around to its last stop a frame after its guard gets focus.
+      if ((target as Element).matches("[data-base-ui-focus-guard]")) return clearTimeout(expiry)
       backwards = false
+      if (!popup || target !== stopBefore(popup)) return
       setInTabOrder(popup, true)
       tabbable(popup).at(-1)?.focus()
     }
@@ -245,6 +250,7 @@ export function useCallout(options: UseCalloutOptions) {
     return () => {
       document.removeEventListener("keydown", onKeyDown)
       document.removeEventListener("focusin", onFocusIn)
+      clearTimeout(expiry)
     }
   }, [openedItself, control, layer])
 
