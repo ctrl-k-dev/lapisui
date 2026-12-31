@@ -1,3 +1,5 @@
+import { parseA2uiChartQuery } from "@ctrl-k/lapis-react/lib/a2ui-query"
+
 // Synthetic data owned by the demo host. Agents only receive the names and fields.
 const datasets: Record<string, Dataset> = {
   checkout_reqs: {
@@ -54,22 +56,16 @@ export const chartCapabilities = Object.entries(datasets).map(([name, dataset]) 
 }))
 
 export function executeChartQuery(query: string) {
-  if (query.length > 360) throw new Error("Use a chart query of at most 360 characters.")
-  const source = /^select\(([a-z_]+)\)/.exec(query)
-  if (!source) throw new Error("Start the chart query with select(dataset).")
-  const name = source[1]
+  const plan = parseA2uiChartQuery(query)
+  const name = plan.source
   if (!Object.hasOwn(datasets, name)) throw new Error(`Dataset unavailable: ${name}. Use ${Object.keys(datasets).join(" or ")}.`)
   const dataset = datasets[name]
-  let tail = query.slice(source[0].length)
   let rows = dataset.rows
   const filters: string[] = []
   const selected = new Map<string, string>()
   let dateOperator = ""
 
-  for (let filter = /^\.filter\(([a-z_]+)\s*(==|>=)\s*"([^"\r\n]*)"\)/.exec(tail);
-    filter;
-    filter = /^\.filter\(([a-z_]+)\s*(==|>=)\s*"([^"\r\n]*)"\)/.exec(tail)) {
-    const [expression, field, operator, value] = filter
+  for (const { field, operator, value } of plan.filters) {
     const fields = dataset.filters
     if (!Object.hasOwn(fields, field)) {
       throw new Error(`Filter field unavailable: ${field}. Use ${Object.keys(fields).join(" or ")}.`)
@@ -90,17 +86,17 @@ export function executeChartQuery(query: string) {
     if (field === "date") dateOperator = operator
     rows = rows.filter((row) => operator === "==" ? row[field] === value : String(row[field]) >= value)
     filters.push(`${field} ${operator} ${value}`)
-    tail = tail.slice(expression.length)
   }
 
-  const partition = `.${dataset.partition}`
-  if (!tail.startsWith(partition)) throw new Error(`Expected ${partition} after filters.`)
-  const aggregate = /^\.aggregate\(([a-z0-9]+\([a-z_]*\))\)$/.exec(tail.slice(partition.length))
+  const { partition, aggregate } = plan
+  const partitionKey = partition.kind === "bucket"
+    ? `bucket(${partition.field}, ${partition.interval})` : `group(${partition.field})`
+  if (partitionKey !== dataset.partition) throw new Error(`Use ${dataset.partition} for ${name}.`)
+  const operation = `${aggregate.name}(${aggregate.field ?? ""})`
   const measures = dataset.aggregates
-  if (!aggregate || !Object.hasOwn(measures, aggregate[1])) {
+  if (!Object.hasOwn(measures, operation)) {
     throw new Error(`Use one aggregate: ${Object.keys(measures).join(", ")}.`)
   }
-  const operation = aggregate[1]
   const measure = measures[operation]
   if (measure.unit === "USD" && selected.get("currency") !== "USD") {
     throw new Error('USD totals require .filter(currency == "USD").')
@@ -150,6 +146,3 @@ export function executeChartQuery(query: string) {
     points,
   }
 }
-
-export type ChartResult = ReturnType<typeof executeChartQuery>
-export type ChartBinding = { surfaceId: string; result: ChartResult }

@@ -31,15 +31,7 @@ Agent -> scoped catalog prompt -> generation -> schema + semantic validation
 
 Keep independent surface lifetimes and component IDs stable across patches. Show an inert placeholder for a forward reference and report unresolved links at turn completion. Preserve focus and dirty fields through unrelated patches. Define conflict handling for remote edits to a dirty binding in the pilot. Batch updates in arrival order and subscribe to affected nodes and bindings. Cancel updates on disposal or conversation switch. Validate at both boundaries, enforce limits on bytes, depth, nodes and template expansion, and preserve the last good UI after a rejected update. Advertise only allowlisted functions with reviewed semantics. The host owns identity, authorization, confirmation, idempotency and action routing. Resolve action context at activation time and validate it again on the server. For consequential actions, bind the displayed entity and event target to the same authorized resource revision. One release record should supply both the visible build ID and the approval target. Validate binding types before enabling the action. Keep dirty inputs through unrelated patches and surface conflicts when a server edit touches a dirty field. The demo only logs events. These are live pilot gates.
 
-Proposed host entry point (API sketch):
-
-```tsx
-const session = createA2uiSession({ catalogs, sendAction, onError })
-void session.consume(messages, { signal }).catch(onError)
-<A2uiSurface session={session} id="review" />
-```
-
-Mount the surface while consumption runs for progressive display. Export catalog definitions for the agent backend, a transport-neutral message consumer, surface component and fixture replay utility. Log validation paths and timings with payload redaction. Start in an opt-in package or subpath only after comparing their build and peer dependency implications. Document a copy-paste integration, action round trip, responsive layout recipes, custom component registration, error recovery and version negotiation. Include downloadable JSON examples and prompt snippets. Provide a replay inspector with per-message stepping, validation paths, event context and a narrow/wide preview. Surface the guide in the existing AI docs and index it for the docs MCP.
+The experimental host entry point and page data examples are in **Integrate the experimental profile** below. For the production adapter, add hosted transport examples, stable catalog version negotiation and official conformance checks. Index the public guide in the docs MCP before release.
 
 ## Experiments
 
@@ -115,3 +107,81 @@ Two independent Codex agents got the same three chart tasks and one deliberately
 Minified sizes include the array, escaping and the null response. The expression output was 47% smaller in this trial. Model token counts and latency were unavailable, and one agent per format cannot establish a reliability difference. The next paired eval should include ambiguous units and dates, unavailable fields, invalid syntax, intentionally empty results and charting versus a plain-text answer. Report semantic accuracy and repair rate separately from syntax validity.
 
 In the demo, choose **Checkout latency** or **Invoice mismatch chart**, edit **Chart query**, and press **Run query**. Both presets use the compact agent's output. The resulting A2UI message contains a chart result ID. Try a misspelled filter, a CAD selection for the USD measure or an inline data array in the chart message.
+
+## Integrate the experimental profile
+
+Use the flat `@ctrl-k/lapis/a2ui` entry. It is opt-in and has no chart renderer dependency. The current profile is versioned separately from the upstream Basic Catalog. It is suitable for a bounded pilot, with upstream conformance and production transport still tracked in Delivery and gates.
+
+### Start with data the page already has
+
+```tsx
+import { useEffect, useState } from "react"
+import { A2uiSurface, createA2uiSession, useA2uiSession, type A2uiAction } from "@ctrl-k/lapis/a2ui"
+
+type TicketSurfaceProps = {
+  openCount: number
+  subscribe: (receive: (message: unknown) => void) => () => void
+  sendAction: (action: A2uiAction) => void
+  onMessageError: (error: unknown) => void
+}
+
+function TicketSurface({ openCount, subscribe, sendAction, onMessageError }: TicketSurfaceProps) {
+  const [session] = useState(() => createA2uiSession())
+  const surface = useA2uiSession(session)
+
+  // subscribe receives individual JSON-decoded messages and returns cleanup.
+  useEffect(() => subscribe((input) => {
+    try {
+      session.receive(input)
+    } catch (error) {
+      onMessageError(error)
+    }
+  }), [session, subscribe, onMessageError])
+
+  return (
+    <A2uiSurface
+      surface={{ ...surface, hostData: { queueStatus: `${openCount} open tickets` } }}
+      onValueChange={session.setValue}
+      onAction={sendAction}
+    />
+  )
+}
+```
+
+Decode bounded transport frames before calling `receive`. Call `session.finish()` at the end of the stream to report any missing child references. A rejected message leaves the current snapshot intact. Keep one store per active surface and key the React integration by session ID. Pages using imperative data subscriptions can publish values with `session.setHostData`. Pass `getA2uiCatalog()` to the generation layer for the component schemas and catalog ID. Tell the agent which page keys are available. For example, `Text` can address `{"@path":"/host/queueStatus"}`. These references read current page state independently of agent-editable fields. Host values can also supply action context, with authorization and current resource checks still owned by the action handler. Expose only fields that belong on the surface. Try **Page data** in the workbench to change page state without an agent message.
+
+### Add charts when the workflow needs them
+
+1. Advertise `getA2uiCatalog({ charts: true })` and your own source and measure capabilities. Keep the chart tool outside the surface transport.
+2. In the query tool, call `parseA2uiChartQuery(expression)` from `@ctrl-k/lapis-react/lib/a2ui-query`. The parser returns a typed source, filter list, partition and aggregate, with column diagnostics for syntax errors. Authorize each AST node against your registry, then call the existing page data service using bound parameters or an allowlisted operation. Treat source aliases and field names as request data. Never interpolate them into a database statement.
+3. Keep the `A2uiChartResult` in the authorized host result cache. It declares the normalized series, title, provenance, formatting, filters and range. This is also usable for page data that is already grouped or aggregated. Such apps can skip the query language and register the same result directly. Give the agent the handle and effective scope.
+4. Supply the authorized `chartResults` map when initializing a surface. For streaming integrations, call `session.setChartResults(nextMap)` with newly authorized results before receiving dependent messages. Each entry maps a result ID to `{ surfaceId, result }`. A `MetricChart` component uses `@catalogId: a2uiChartCatalogId` and `resultId`. The adapter checks ownership for the surface before accepting it. Pass `renderChart={(result) => <A2uiChart result={result} />}` using `A2uiChart` from `@ctrl-k/lapis/a2ui-chart` or render the normalized result with your own view. Lazy import the renderer when charts are rare.
+
+For a page that already fetches daily counts, the chart tool can register the rows directly:
+
+```tsx
+import { a2uiChartCatalogId, type A2uiChartResult } from "@ctrl-k/lapis/a2ui"
+import { A2uiChart } from "@ctrl-k/lapis/a2ui-chart"
+
+// Owned by the app session. resultId comes from the authenticated data service.
+const result: A2uiChartResult = {
+  kind: "line", title: "Tickets opened", source: "Support queue",
+  categoryLabel: "Day (UTC)", unit: "tickets", filters: ["Last 7 days"],
+  points: dailyCounts.map(({ day, count }) => ({ label: day, value: count })),
+}
+session.setChartResults(new Map(session.getSnapshot().chartResults).set(resultId, {
+  surfaceId: "support", result,
+}))
+
+// Agent surface component definition.
+const node = { id: "trend", component: "MetricChart", "@catalogId": a2uiChartCatalogId, resultId }
+
+// App-owned rendering policy.
+<A2uiSurface surface={surface} renderChart={(snapshot) => <A2uiChart result={snapshot} />} />
+```
+
+Keep IDs unique to the authorized snapshot. Replace handles on refresh, remove them on revocation and apply a retention limit to the host registry. The example keeps the result on the page side, so the agent only needs to know the handle.
+
+The workbench uses those same imports with synthetic query fixtures. The fixture engine owns the small catalog and execution semantics. The shared package has no fixture datasets, backend dependencies or query executor. The application owns authorization, connection lifecycle and registry retention.
+
+The chart-free consumer bundle measured 58.7 KiB min+gzip for the surface renderer and session. It contains no chart renderer or Recharts. This exceeds the 40 KiB pilot goal above. Compare the upstream integration and a smaller validator before setting the public release budget.

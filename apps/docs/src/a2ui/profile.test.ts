@@ -4,7 +4,7 @@ import incident from "./fixtures/incident.json"
 import invoice from "./fixtures/invoice.json"
 import rollout from "./fixtures/rollout.json"
 import review from "./fixtures/review.json"
-import { applyMessage, initialSurface, makeAction, replay } from "./profile"
+import { a2uiCatalogId, applyMessage, createA2uiSession, getA2uiCatalog, initialSurface, makeAction, parseA2uiMessage, replay, resolve, setA2uiValue } from "@ctrl-k/lapis-react/lib/a2ui"
 
 describe("A2UI prototype", () => {
   it("accepts the agent-generated deployment review and emits both actions", () => {
@@ -62,4 +62,53 @@ describe("A2UI prototype", () => {
   ])("rejects an invalid replacement of %s", (from, to) => {
     expect(() => replay(JSON.stringify(review).replace(from, to))).toThrow()
   })
+})
+
+it("advertises charts separately and isolates live page data from agent writes", () => {
+  const initial = initialSurface({ hostData: { status: "3 open tickets" } })
+  const source = JSON.stringify([{
+    version: "1.0",
+    createSurface: {
+      surfaceId: "page", catalogId: a2uiCatalogId, dataModel: { status: "agent draft" },
+      components: [{ id: "root", component: "Text", text: { "@path": "/host/status" } }],
+    },
+  }])
+  const state = replay(source, initial).reduce(applyMessage, initial)
+  expect(resolve(state, { "@path": "/host/status" })).toBe("3 open tickets")
+  expect(resolve(setA2uiValue(state, "/status", "changed"), { "@path": "/host/status" })).toBe("3 open tickets")
+  expect(() => parseA2uiMessage({
+    version: "1.0", updateDataModel: { surfaceId: "page", path: "/host/status", value: "changed" },
+  })).toThrow()
+  expect(getA2uiCatalog().chartCatalog).toBeUndefined()
+  expect(getA2uiCatalog({ charts: true }).chartCatalog?.components.MetricChart).toBeDefined()
+})
+
+it("publishes valid session messages and preserves the snapshot on rejection", () => {
+  const session = createA2uiSession()
+  let updates = 0
+  const unsubscribe = session.subscribe(() => { updates++ })
+  session.receive(incident[0])
+  const previous = session.getSnapshot()
+  expect(() => session.receive({ version: "1.0", updateDataModel: {
+    surfaceId: "other", path: "/summary", value: "wrong surface",
+  } })).toThrow()
+  expect(session.getSnapshot()).toBe(previous)
+  session.setValue("/summary", "Page edited")
+  expect(session.getSnapshot().data.summary).toBe("Page edited")
+  unsubscribe()
+  session.setHostData({ status: "ready" })
+  expect(updates).toBe(2)
+})
+
+it("allows forward references during streaming and reports missing nodes at completion", () => {
+  const session = createA2uiSession()
+  session.receive({ version: "1.0", createSurface: {
+    surfaceId: "page", catalogId: a2uiCatalogId,
+    components: [{ id: "root", component: "Card", child: "label" }],
+  } })
+  expect(() => session.finish()).toThrow("Missing component: label")
+  session.receive({ version: "1.0", updateComponents: {
+    surfaceId: "page", components: [{ id: "label", component: "Text", text: "Ready" }],
+  } })
+  expect(() => session.finish()).not.toThrow()
 })

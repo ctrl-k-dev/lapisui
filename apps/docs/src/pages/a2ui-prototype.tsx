@@ -1,21 +1,32 @@
-import { lazy, Suspense, useId, useRef, useState } from "react"
-import { Badge } from "@ctrl-k/lapis-react/components/badge"
+import { lazy, Suspense, useRef, useState } from "react"
 import { Button } from "@ctrl-k/lapis-react/components/button"
-import { Card, CardContent } from "@ctrl-k/lapis-react/components/card"
-import { Checkbox } from "@ctrl-k/lapis-react/components/checkbox"
 import { Input } from "@ctrl-k/lapis-react/components/input"
 import { Label } from "@ctrl-k/lapis-react/components/label"
 import { Textarea } from "@ctrl-k/lapis-react/components/textarea"
 
-import { chartCapabilities, executeChartQuery, type ChartBinding } from "@/a2ui/chart-query"
+import { chartCapabilities, executeChartQuery } from "@/a2ui/chart-query"
 import { agentQueries, chartExample } from "@/a2ui/chart-examples"
 import incident from "@/a2ui/fixtures/incident.json"
 import invoice from "@/a2ui/fixtures/invoice.json"
 import rollout from "@/a2ui/fixtures/rollout.json"
 import review from "@/a2ui/fixtures/review.json"
-import { applyMessage, initialSurface, makeAction, replay, resolve, type Surface } from "@/a2ui/profile"
+import {
+  A2uiSurface, a2uiCatalogId, applyMessage, initialSurface, replay, setA2uiValue,
+  type A2uiAction, type A2uiChartBinding,
+} from "@ctrl-k/lapis/a2ui"
 
-const QueryChart = lazy(() => import("@/a2ui/chart-view"))
+const QueryChart = lazy(() => import("@ctrl-k/lapis/a2ui-chart").then(({ A2uiChart }) => ({ default: A2uiChart })))
+
+const pageDataSource = JSON.stringify([{
+  version: "1.0",
+  createSurface: {
+    surfaceId: "page_data", catalogId: a2uiCatalogId,
+    components: [
+      { id: "root", component: "Card", child: "status" },
+      { id: "status", component: "Text", text: { "@path": "/host/queueStatus" } },
+    ],
+  },
+}], null, 2)
 
 const deploySource = JSON.stringify(review, null, 2)
 const [{ createSurface: incidentSurface }] = incident
@@ -25,86 +36,24 @@ const incidentStream = [
   { version: "1.0", updateDataModel: { surfaceId: "incident", path: "/summary", value: "Latency is recovering" } },
 ]
 
-type Action = ReturnType<typeof makeAction>
-type RenderContext = {
-  surface: Surface
-  write: (path: string, value: string | boolean) => void
-  send: (action: Action) => void
-}
-
-function SurfaceNode({ id, context }: { id: string; context: RenderContext }) {
-  const fieldId = useId()
-  const { surface, write, send } = context
-  const node = surface.nodes.get(id)
-  if (!node) return <span aria-hidden="true" className="inline-block h-5 w-14 rounded bg-muted" />
-
-  switch (node.component) {
-    case "Column":
-    case "Row":
-      return (
-        <div className={node.component === "Row"
-          ? "flex min-w-0 flex-wrap items-center gap-2"
-          : "flex min-w-0 flex-col items-start gap-3"}
-        >
-          {node.children.map((child) => <SurfaceNode key={child} id={child} context={context} />)}
-        </div>
-      )
-    case "Card":
-      return <Card className="w-full"><CardContent><SurfaceNode id={node.child} context={context} /></CardContent></Card>
-    case "Text":
-      return <p className="min-w-0 wrap-anywhere">{node.text}</p>
-    case "Badge":
-      return <Badge variant="secondary" className="max-w-full whitespace-normal wrap-anywhere">{node.text}</Badge>
-    case "MetricChart": {
-      const binding = surface.chartResults.get(node.resultId)
-      if (!binding) return null
-      return <Suspense fallback={<p role="status">Loading chart…</p>}><QueryChart result={binding.result} /></Suspense>
-    }
-    case "CheckBox":
-      return (
-        <div className="flex min-h-8 items-center gap-3">
-          <Checkbox id={fieldId} checked={resolve(surface.data, node.value) === true}
-            onCheckedChange={(checked) => write(node.value["@path"], checked)} />
-          <Label htmlFor={fieldId}>{node.label}</Label>
-        </div>
-      )
-    case "TextField": {
-      const Control = node.variant === "longText" ? Textarea : Input
-      const value = resolve(surface.data, node.value)
-      return (
-        <div className="grid w-full gap-2">
-          <Label htmlFor={fieldId}>{node.label}</Label>
-          <Control id={fieldId} maxLength={4000} value={typeof value === "string" ? value : ""}
-            onChange={(event) => write(node.value["@path"], event.target.value)} />
-        </div>
-      )
-    }
-    case "Button": {
-      const label = surface.nodes.get(node.child)
-      return label?.component === "Text" ? (
-        <Button type="button" variant="outline" className="h-auto min-h-8 max-w-full whitespace-normal wrap-anywhere"
-          onClick={() => send(makeAction(surface, node))}>
-          {label.text}
-        </Button>
-      ) : null
-    }
-  }
-}
-
 export function A2uiPrototypePage() {
   const [query, setQuery] = useState<string>(agentQueries[0])
   const [queryError, setQueryError] = useState("")
-  const results = useRef(new Map<string, ChartBinding>())
+  const results = useRef(new Map<string, A2uiChartBinding>())
   const [source, setSource] = useState(deploySource)
   const [pending, setPending] = useState<ReturnType<typeof replay>>([])
   const [surface, setSurface] = useState(() => replay(deploySource).reduce(applyMessage, initialSurface()))
-  const [action, setAction] = useState<Action>()
+  const [queueCount, setQueueCount] = useState(3)
+  const [action, setAction] = useState<A2uiAction>()
   const [error, setError] = useState("")
 
   function load(input: string, step: boolean) {
     setSource(input)
     try {
-      const initial = initialSurface(new Map(results.current))
+      const initial = initialSurface({
+        hostData: { queueStatus: `${queueCount} tickets in this page’s queue` },
+        chartResults: results.current.size ? new Map(results.current) : undefined,
+      })
       const parsed = replay(input, initial)
       setSurface(step ? initial : parsed.reduce(applyMessage, initial))
       setPending(step ? parsed : [])
@@ -135,6 +84,7 @@ export function A2uiPrototypePage() {
     <main className="mx-auto grid max-w-6xl gap-6 p-6">
       <h1 className="text-2xl font-semibold">A2UI prototype</h1>
       <div className="flex flex-wrap gap-2">
+        <Button variant="outline" onClick={() => load(pageDataSource, false)}>Page data</Button>
         <Button variant="outline" onClick={() => load(deploySource, false)}>Deployment review</Button>
         <Button variant="outline" onClick={() => load(JSON.stringify(rollout, null, 2), false)}>Schedule rollout</Button>
         <Button variant="outline" onClick={() => load(JSON.stringify(invoice, null, 2), false)}>Invoice exception</Button>
@@ -179,15 +129,21 @@ export function A2uiPrototypePage() {
         <section aria-label="Rendered surface" className="grid min-w-0 content-start gap-3">
           <h2 className="text-sm font-medium">Surface</h2>
           {surface.surfaceId ? (
-            <SurfaceNode key={surface.surfaceId} id="root" context={{
-              surface,
-              send: setAction,
-              write: (path, value) => setSurface((current) => applyMessage(current, {
-                version: "1.0",
-                updateDataModel: { surfaceId: current.surfaceId, path, value },
-              })),
-            }} />
+            <A2uiSurface surface={surface} onAction={setAction}
+              onValueChange={(path, value) => setSurface((current) => setA2uiValue(current, path, value))}
+              renderChart={(result) => <Suspense fallback={<p role="status">Loading chart…</p>}>
+                <QueryChart result={result} />
+              </Suspense>} />
           ) : <p className="text-sm text-muted-foreground">Step through the queued messages to render the surface.</p>}
+          {surface.surfaceId === "page_data" && (
+            <div>
+              <Button variant="outline" onClick={() => {
+                const count = queueCount + 1
+                setQueueCount(count)
+                setSurface((current) => ({ ...current, hostData: { queueStatus: `${count} tickets in this page’s queue` } }))
+              }}>Add a ticket to the page</Button>
+            </div>
+          )}
           {action && (
             <div className="min-w-0">
               <h3 className="mb-2 text-sm font-medium">Last action</h3>

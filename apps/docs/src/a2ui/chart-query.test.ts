@@ -1,8 +1,9 @@
 import { expect, it } from "vitest"
 
 import { agentQueries, chartExample } from "./chart-examples"
+import { parseA2uiChartQuery } from "@ctrl-k/lapis-react/lib/a2ui-query"
 import { executeChartQuery } from "./chart-query"
-import { applyMessage, initialSurface, replay } from "./profile"
+import { applyMessage, initialSurface, replay } from "@ctrl-k/lapis-react/lib/a2ui"
 
 it("runs the agent's daily production p95 query against host data", () => {
   const result = executeChartQuery(agentQueries[0])
@@ -26,12 +27,12 @@ it("runs the agent's invoice totals and request counts with distinct units", () 
 it("rejects inline chart rows, unknown sources and aggregates outside the catalog", () => {
   const input = chartExample("latency", "result_1")
   const result = executeChartQuery(agentQueries[0])
-  const initial = initialSurface(new Map([["result_1", { surfaceId: "latency", result }]]))
+  const initial = initialSurface({ chartResults: new Map([["result_1", { surfaceId: "latency", result }]]) })
   expect(() => replay(input.replace('"resultId":', '"data": [{"label":"Monday","value":42}], "resultId":'), initial)).toThrow()
   expect(() => replay(input.replace('"resultId":', '"query": "select(other)", "resultId":'), initial)).toThrow()
   expect(() => replay(input)).toThrow("Chart result unavailable")
   expect(() => replay(chartExample("other", "result_1"), initial)).toThrow("Chart result unavailable")
-  expect(replay(input, initial).reduce(applyMessage, initial).chartResults.get("result_1")?.result).toBe(result)
+  expect(replay(input, initial).reduce(applyMessage, initial).chartResults?.get("result_1")?.result).toBe(result)
   expect(() => executeChartQuery(agentQueries[0].replace("checkout_reqs", "account_signups"))).toThrow("Dataset unavailable")
   expect(() => executeChartQuery(agentQueries[0].replace("p95(latency_ms)", "sum(latency_ms)"))).toThrow("Use one aggregate")
   expect(() => executeChartQuery(`${agentQueries[1]}.execute()`)).toThrow()
@@ -51,4 +52,15 @@ it("preserves leading missing days and discloses when environments are combined"
   const allEnvironments = executeChartQuery(agentQueries[0].replace('.filter(environment == "production")', ""))
   expect(allEnvironments.filters).toContain("environment: all")
   expect(allEnvironments.points[0].value).toBeGreaterThan(173)
+})
+
+it("parses queries into typed plans before the data provider sees them", () => {
+  expect(parseA2uiChartQuery('select( events2 ).filter(type == "A.B").group(type).aggregate(count())')).toEqual({
+    source: "events2",
+    filters: [{ field: "type", operator: "==", value: "A.B" }],
+    partition: { kind: "group", field: "type" },
+    aggregate: { name: "count" },
+  })
+  expect(() => parseA2uiChartQuery("select(events).group(kind).aggregate(sum(value, other))")).toThrow("column")
+  expect(() => parseA2uiChartQuery("select(events).group(kind).aggregate(count()).sort()")).toThrow("end of query")
 })
