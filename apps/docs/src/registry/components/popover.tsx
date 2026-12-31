@@ -79,7 +79,7 @@ export const popoverDoc = defineComponent({
   ],
   usage: [
     "Use for secondary content or small forms tied to a trigger, such as filters, share settings or a quick edit.",
-    "Use Tooltip for short, non-interactive hints and Dialog when the task needs the user's full attention.",
+    "Use Tooltip for short, non-interactive hints and Dialog when the task needs the user's full attention. To introduce something new or in beta, use a [Callout](/components/callout), which opens by itself or from a beacon.",
     "Compose the trigger with `render`: `<PopoverTrigger render={<Button variant=\"outline\" />}>`. Don't nest a Button inside the trigger.",
     "Add `PopoverTitle` (and `PopoverDescription`) so the popup gets an accessible name and description.",
     "`side` and `align` are preferences: the popup flips and shifts to stay in the viewport. Fine-tune the gap with `sideOffset` and `alignOffset`.",

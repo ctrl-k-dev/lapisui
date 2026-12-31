@@ -26,7 +26,7 @@ export const toastDoc = defineComponent({
   imports: ["toast", "Toaster"],
   usage: [
     "Mount `<Toaster />` once near the app root, then call `toast.add({ title, description, type })` from anywhere.",
-    "Use for confirmations and background events (\"Changes saved\", \"Upload failed\"). Errors that block a task belong inline or in an Alert.",
+    "Use for confirmations and background events (\"Changes saved\", \"Upload failed\"). Errors that block a task belong inline or in an Alert. A new feature belongs in a [Callout](/components/callout), which points at its control and stays until dismissed.",
     "`type` picks the icon: `success`, `info`, `warning`, `error` or `loading`. `toast.promise()` drives loading → success/error from a promise.",
     "Toasts close after 5 seconds by default, except `type: \"error\"` and toasts with `actionProps`, which stay until closed. The `timeout` prop on `Toaster` changes the 5 seconds; a `timeout` on the toast itself always wins (`0` keeps it open).",
     "Use `priority: \"high\"` only for urgent messages.",

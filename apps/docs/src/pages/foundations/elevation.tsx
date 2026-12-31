@@ -67,7 +67,7 @@ const LEVELS = [
     level: 2,
     name: "floating",
     use: "Transient surfaces anchored to a trigger",
-    components: "Popover, DropdownMenu, Select, Combobox, Tooltip",
+    components: "Popover, DropdownMenu, Select, Combobox, Tooltip, Callout",
   },
   {
     level: 3,
@@ -432,7 +432,8 @@ export function ElevationPage() {
           <>
             A z-index scale, exported as <InlineCode>--layer-*</InlineCode> and as{" "}
             <InlineCode>z-*</InlineCode> utilities. Lapis overlays use it: Dialog, AlertDialog and
-            Sheet sit on <InlineCode>modal</InlineCode>, menus, popovers, selects and tooltips on{" "}
+            Sheet sit on <InlineCode>modal</InlineCode>, callouts below them on{" "}
+            <InlineCode>overlay</InlineCode>, menus, popovers, selects and tooltips on{" "}
             <InlineCode>popover</InlineCode>, and the toast viewport on <InlineCode>toast</InlineCode>,
             so a toast sent from inside a dialog shows above its scrim.
           </>

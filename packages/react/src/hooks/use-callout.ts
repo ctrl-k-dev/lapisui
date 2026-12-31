@@ -251,6 +251,8 @@ export function useCallout(options: UseCalloutOptions) {
     [control, vertical]
   )
 
+  const popupAnchor = openedBy === "click" ? beaconAnchor : control
+
   return {
     present,
     live,
@@ -261,7 +263,10 @@ export function useCallout(options: UseCalloutOptions) {
     wasOpen: openedBy !== null,
     beaconHost,
     layer,
-    popupAnchor: openedBy === "click" ? beaconAnchor : control,
+    popupAnchor,
+    /** A popup meant for beside the beacon can end up above it, and then has to clear the whole control. */
+    sideOffset: ({ side }: { side: string }) =>
+      10 + (side === "top" && control && popupAnchor ? popupAnchor.getBoundingClientRect().top - control.getBoundingClientRect().top : 0),
     direction: control ? (getComputedStyle(control).direction as "ltr" | "rtl") : undefined,
     dismiss,
     onOpenChange,

@@ -47,7 +47,7 @@ export const tooltipDoc = defineComponent({
   usage: [
     "Buttons with an `icon-*` size, and a Toggle, ToggleGroupItem or TabsTrigger without visible text, already show their name in a tooltip, so don't wrap one just to repeat it. Wrap it to show something else, such as a keyboard shortcut; your tooltip then replaces the automatic one. Wrap other icon-only controls, such as links, yourself.",
     "Keep tooltips to a few words of plain text.",
-    "Never put interactive content (links, buttons) or essential information in a tooltip. Touch users can't open it; use a Popover or inline text instead.",
+    "Never put interactive content (links, buttons) or essential information in a tooltip. Touch users can't open it; use a Popover or inline text instead. To introduce a new feature, use a [Callout](/components/callout).",
     "Attach the tooltip to a focusable element with `TooltipTrigger render={<Button … />}`, so keyboard users can open it too.",
     "The tooltip doesn't name the trigger. Icon-only triggers still need their own `aria-label`.",
     "Tooltips open once the pointer has rested on the trigger for 300 ms (the `dwell.tooltip` token), or at once on keyboard focus, and close as soon as it leaves. While one is open, or just after, the next opens at once. The timing is fixed and there is nothing to set up.",

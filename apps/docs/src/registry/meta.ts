@@ -68,10 +68,9 @@ export const registryMeta: ComponentMeta[] = [
   {
     "slug": "alert",
     "name": "Alert",
-    "description": "A callout that draws attention to important information, a warning or an error.",
+    "description": "A message in the page that draws attention to important information, a warning or an error.",
     "category": "Feedback",
     "tags": [
-      "callout",
       "banner",
       "notice",
       "message",
@@ -230,6 +229,22 @@ export const registryMeta: ComponentMeta[] = [
       "group",
       "split button",
       "actions"
+    ]
+  },
+  {
+    "slug": "callout",
+    "name": "Callout",
+    "description": "A popup that points at one control to introduce something new or not launched yet.",
+    "category": "Overlay",
+    "tags": [
+      "coachmark",
+      "teaching popover",
+      "spotlight",
+      "feature announcement",
+      "beta",
+      "beacon",
+      "what's new",
+      "hint"
     ]
   },
   {

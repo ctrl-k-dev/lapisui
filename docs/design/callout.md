@@ -2,9 +2,9 @@
 
 ## Context
 
-Tooltips in Lapis are becoming short labels with no arrow and no animation. Apps still need a way to say "Introducing log search" next to the button it's about: a popup that opens by itself, stays until dismissed, holds a title, text and actions, works on touch and is announced. That is a new component built on Popover, not a Tooltip or Popover option.
+Tooltips in Lapis are short labels with no arrow and no animation. Apps also need a way to say "Introducing log search" next to the button it's about: a popup that opens by itself, stays until dismissed, holds a title, text and actions, works on touch and is announced. That is a component of its own, built on Popover, not a Tooltip or Popover option.
 
-Decided with Kevin: the name, the tinted `feature` look with corner icon and glow, a quieter look for unlaunched features, a beacon component, at most one callout open at a time, that the app remembers dismissal, and that a callout opening by itself doesn't take focus. He also confirmed that a beacon stays after someone opens it and clicks away. He dropped the `notice` variant and the dashed edge, and chose the graph-paper corner, a neutral flask, restrained motion that slides, and beacons on the bottom corner. 
+Decided with Kevin: the name, the tinted `feature` look with corner icon and glow, a quieter look for unlaunched features, a beacon component, at most one callout open at a time, that the app remembers dismissal, and that a callout opening by itself doesn't take focus. They also confirmed that a beacon stays after someone opens it and clicks away. They dropped the `notice` variant and the dashed edge, and chose the graph-paper corner, a neutral flask, restrained motion that slides, and beacons on the bottom corner.
 
 ## Name: `Callout`
 
@@ -16,13 +16,13 @@ Decided with Kevin: the name, the tinted `feature` look with corner icon and glo
 | [Primer](https://primer.style/product/ui-patterns/feature-onboarding/) | Teaching bubble (a Popover) | not in its component list |
 | [Radix Themes](https://www.radix-ui.com/themes/docs/components/callout) | none | a message block in the page, like our Alert |
 
-Alert must stop using the word, or people and AI agents will pick the wrong component. In the same PR:
+Alert's docs don't use the word, or people and AI agents would pick the wrong component:
 
-- Alert's description becomes "A message in the page that draws attention to...", its `callout` tag goes, and its `role="note"` advice says "static notes".
+- Alert is "A message in the page that draws attention to...". It has no `callout` tag, and its `role="note"` advice says "static notes".
 - Callout's docs open with the difference: Callout floats and points at a control, Alert sits in the page.
-- Callout gets the search tags `coachmark`, `teaching popover`, `spotlight` and `feature announcement` and `beta`.
+- Callout has the search tags `coachmark`, `teaching popover`, `spotlight`, `feature announcement` and `beta`.
 
-The repo's shadcn skill says "Callouts use Alert". It's vendored, so the new Callout docs carry the correction instead.
+The repo's shadcn skill says "Callouts use Alert". It's vendored, so the Callout docs carry the correction instead.
 
 ## Two components
 
@@ -37,7 +37,7 @@ The repo's shadcn skill says "Callouts use Alert". It's vendored, so the new Cal
 | | `feature` (default) | `experimental`, `alpha`, `beta`, `preview` |
 |---|---|---|
 | Use | Launched and new | Not launched yet. All four look the same and differ only in the word. |
-| Label | "New" above the title, in `primary` | A flask before the title and the word after it, in body text colour. The flask is `muted-foreground`, so no new colour is needed. |
+| Label | "New" above the title, in `primary` | A flask before the title and the word after it, in body text colour. The flask is `muted-foreground`, so it needs no colour of its own. |
 | Corner | Large faint megaphone and a glow | Faint graph-paper grid, 60% opacity, faded out by 52% of the radius |
 | Edge | Solid, tinted | Solid, neutral |
 | Surface | Tint of the colour over popover: 8% light, 16% dark. Corner glow of 22% light, 20% dark, gone by 65% of the radius | Popover, no tint |
@@ -58,7 +58,7 @@ There is no general-purpose variant: callouts are only for new and unlaunched fe
 - The word flows after the title and never breaks in the middle. When it doesn't fit, it moves to its own line, and the popup grows taller. Checked with German ("Vorschauversion") and Arabic.
 - In right-to-left languages the corner art, beacon and actions mirror.
 
-### Motion 
+### Motion
 
 | Moment | Motion |
 |---|---|
@@ -93,7 +93,7 @@ const exportRef = useRef<HTMLButtonElement>(null)
 - **`title` is a string prop,** used for the popup heading, the announcement and the beacon's name ("New: CSV export").
 - **`anchor`** is a required ref, so it works on menu triggers and links. If it's empty, nothing renders.
 - **`priority`** is an optional number on `Callout`.
-- **The app remembers dismissal.** Docs include a `localStorage` example.
+- **The app remembers dismissal.** The docs have a `localStorage` example.
 - **Fixed, not props:** arrow, motion, offset, focus, Escape, outside click, beacon position. `side` and `align` are placement preferences.
 - **`CalloutClose`** is a small Button without `disabled`. Development builds warn if it is missing.
 - For a popup that isn't about a new or unlaunched feature, use Popover.
@@ -110,10 +110,10 @@ A small module-level store (`src/lib/callout-slot.ts`) holds the single place. E
 ## Beacon
 
 - 16 px bullseye in a 24 px target, on the control's bottom corner at the inline end, mostly outside it so it doesn't take the control's clicks. The flask variants use a thin dashed ring and a smaller dot, both `muted-foreground`.
-- The popup's arrow points at the beacon when opened from it, and at the control when it opens by itself. It never covers the control. If there's no room below, the popup goes above the control with its arrow lined up with the beacon.
+- The popup's arrow points at the beacon when opened from it, and at the control when it opens by itself. It never covers the control. If there's no room below, the popup goes above the control with its arrow lined up with the beacon. A popup for `inline-start` or `inline-end` without room on either side goes below the control, or above it, with its arrow at the middle of the control and beacon.
 - A real button, directly after its control in the tab order. It isn't announced when it appears.
-- Rendered in place with `position: fixed`, so write the callout right after its control. In a ButtonGroup it goes inside the group, after its button: its wrapper has no box and no `data-slot`, so the group's corners don't change. Exception: if the control is in a dialog that the callout's JSX is outside of, the beacon portals into that dialog.
-- Positioned by about 100 lines of our own (`lib/anchor-view.ts`). Base UI's positioning is only available inside a popup, and an always-open popup would block Escape for a dialog around it. Floating UI isn't a dependency of ours. It measures itself, so transformed and scaled parents work. It follows scrolling, resizing and layout shifts, and moves inward at the edge of the window.
+- Rendered in place with `position: fixed`, so write the callout right after its control. In a ButtonGroup it goes inside the group, after its button: its wrapper has no box and no `data-slot`, so the group's corners don't change. Selectors such as `:last-child` and utilities such as `space-x-*` do see one extra element while a callout is present, so space the controls with `gap`. Exception: if the control is in a dialog that the callout's JSX is outside of, the beacon portals into that dialog.
+- Positioned by about 120 lines of our own (`lib/anchor-view.ts`). Base UI's positioning is only available inside a popup, and an always-open popup would block Escape for a dialog around it. Floating UI isn't a dependency of ours. It measures itself, so transformed and scaled parents work. It follows scrolling, resizing and layout shifts, and moves inward at the edge of the window.
 - Hidden while its control is off screen.
 
 ## Behaviour
@@ -136,12 +136,12 @@ The popup is a non-modal `dialog`, labelled by the title and described by the de
 
 ## What was checked in Base UI
 
-A Popover with an `anchor` and no trigger, in jsdom:
+A Popover with an `anchor` and no trigger, in jsdom, in 1.9.0 and 1.10.0:
 
 - Cancelling the outside-press close works, and Escape closes from anywhere.
-- **Tab out of the popup lands on an invisible stop,** in 1.9.0 and in 1.10.0. The 1.10.0 fix (#6258) is for popups that have a trigger. The popup is also last in the tab order. So the callout moves focus itself: from the control into the popup, and from either end of the popup back to the page. Base UI stays at `^1.9.0`.
+- **Tab out of the popup lands on an invisible stop.** The 1.10.0 fix (#6258) is for popups that have a trigger. The popup is also last in the tab order. So the callout moves focus itself: from the control into the popup, and from either end of the popup back to the page. Base UI stays at `^1.9.0`.
 
-jsdom can't prove positioning, hiding or what a screen reader says. Those are checked in a browser.
+jsdom can't prove positioning or hiding, so a browser checks those.
 
 ## Bundle size
 
@@ -154,24 +154,14 @@ Minified and gzipped with Rolldown, React excluded, from an existing build. The 
 | Dialog and Button | 14.0 kB |
 | Button only | 29.0 kB |
 
-Our own code comes on top. All of `Callout`, with Popover and Button, measures 66.5 kB in the bundle check. No new dependency. Apps can load the component's subpath with `React.lazy`, since most visits never show one. The bundle check gets a budget of the measured size plus 20%.
-
-## Implementation, one PR
-
-2. **Design doc:** `docs/design/callout.md`, from this plan.
-3. **Beacon positioning prototype,** in a browser, before the API is final. Done: see Beacon.
-4. **Tokens:** callout tints for `feature` in `packages/tokens`, with contrast tests in both themes.
-5. **Components:** `packages/react/src/components/callout.tsx` holds `Callout`, `CalloutBeacon` and their parts, exported from `src/index.ts`.
-   - Reuse `Popover`, `PopoverTitle` and `PopoverDescription` from `popover.tsx`, `OutsideFieldSet` from `lib/outside-fieldset.tsx`, and `Button`.
-   - Use Base UI's Positioner, Popup and Arrow directly, as `lib/log-viewer-problems.tsx` does. `PopoverContent` is unchanged.
-   - `src/lib/callout-slot.ts` is plain logic with no React, tested on its own. `src/hooks/use-callout.ts` handles tab order, announcement and visibility.
-6. **Tests:** `components/__tests__/callout.test.tsx` for the behaviour table, `lib/__tests__` for every rule in "One open at a time", plus axe.
-7. **Docs:** `apps/docs/src/registry/components/callout.tsx` with scenarios for each variant, a page with several beacons, competing callouts, remembered dismissal, scrolling and an anchor in a dialog. Reword Alert as described above. Cross-link Alert, Popover, Tooltip and Toast. Regenerate the MCP index.
-8. **Bundle budget** in `packages/react/scripts/bundle-check.mjs`.
-9. **Parity review**, then a draft PR.
+Our own code comes on top. All of `Callout`, with Popover and Button, measures 66.5 kB in the bundle check. No new dependency. Apps can load the component's subpath with `React.lazy`, since most visits never show one. The bundle check has a budget of the measured size plus 20%.
 
 ## Verification
 
-- `pnpm typecheck && pnpm lint && pnpm test:unit && pnpm build`, the bundle size check, then the e2e audits and screenshot baselines.
-- New Playwright test in Chromium and Firefox: Tab order with a real browser, scrolling the anchor away and back, a dialog opening over it, an anchor in a dialog, Escape with a menu open, beacon placement, and switching between beacons.
-- By hand: both themes, 390 px wide, touch, reduced motion, forced colours, and VoiceOver with Safari for the announcement. NVDA is listed as unverified if no Windows machine is available.
+**Unit tests** (`callout.test.tsx`, `callout-slot.test.ts`): the behaviour table, every rule in "One open at a time", the announcement text, nothing rendered on the server or without a control, the missing `CalloutClose` warning, and axe. The token tests check the contrast of the `feature` tints in both themes.
+
+**Browser tests** (`apps/docs/e2e/callout.spec.ts`, Chromium and Firefox): Tab and Shift+Tab order, no focus move on opening, Escape with a menu or dialog open, a control in a dialog, scrolling the control away and back, beacon placement in both text directions, one popup open while switching beacons, and the popup not covering its control. The docs audits run axe, contrast, overflow and target size on every example, and there are screenshots in both themes at two widths.
+
+**Checked by hand in Chromium:** the 8 px slide on opening and closing, no slide with reduced motion, forced colours, taps on an emulated phone at 390 px, and `inline-start` and `inline-end` without room on either side.
+
+**Not verified:** what VoiceOver and NVDA say when a callout opens by itself, Safari, and a real touch device.

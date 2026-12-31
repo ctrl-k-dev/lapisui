@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-31T08:40:32.978Z",
+ "generatedAt": "2026-12-31T09:15:54.035Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.12.1"
@@ -1479,10 +1479,9 @@
   {
    "slug": "alert",
    "name": "Alert",
-   "description": "A callout that draws attention to important information, a warning or an error.",
+   "description": "A message in the page that draws attention to important information, a warning or an error.",
    "category": "Feedback",
    "tags": [
-    "callout",
     "banner",
     "notice",
     "message",
@@ -1501,7 +1500,8 @@
    "importLine": "import { Alert, AlertTitle, AlertDescription, AlertAction } from \"@ctrl-k/lapis\"",
    "path": "/components/alert",
    "usage": [
-    "Use an Alert for persistent, in-page messages about the current context: a failed sync, an expiring trial, a form-level error. For transient confirmations (\"Saved\") use a toast.",
+    "Use an Alert for persistent, in-page messages about the current context: a failed sync, an expiring trial, a form-level error. For transient confirmations (\"Saved\") use a [Toast](/components/toast).",
+    "To point at a control and introduce something new or in beta, use a [Callout](/components/callout).",
     "Give every alert an `AlertTitle` that states the issue in a few words, and put details or next steps in `AlertDescription`.",
     "Use `variant=\"destructive\"` only for errors that block the user or report a failure. Don't use it for warnings that just need attention.",
     "Place an icon as the first child (no size classes). It sits in its own column next to the title and description.",
@@ -1545,7 +1545,7 @@
      "Alert renders `role=\"alert\"`, an assertive live region. Screen readers interrupt the user to announce its content when it is inserted into the page.",
      "Alerts present on initial page load are usually not announced; the role only takes effect for content added or changed later.",
      "The icon is decorative (lucide icons render `aria-hidden=\"true\"`), so the title must say what kind of message it is, not just the colour or icon.",
-     "`role` can be overridden because props are spread after it: pass `role=\"status\"` for polite, non-urgent announcements, or `role=\"note\"` for static callouts that are part of the page from the start."
+     "`role` can be overridden because props are spread after it: pass `role=\"status\"` for polite, non-urgent announcements, or `role=\"note\"` for static notes that are part of the page from the start."
     ],
     "notes": [
      "WCAG 4.1.3 Status Messages: `role=\"alert\"` announces the message without moving focus. Use it for errors and time-sensitive warnings; use `role=\"status\"` for success or progress messages.",
@@ -4250,6 +4250,372 @@
       }
      ],
      "code": "import { ChevronLeftIcon, ChevronRightIcon, Redo2Icon, Undo2Icon } from \"lucide-react\"\nimport { Button, ButtonGroup, ButtonGroupText } from \"@ctrl-k/lapis\"\n\n<ButtonGroup aria-label=\"Editor toolbar\">\n  <ButtonGroup aria-label=\"History\">\n    <Button variant=\"outline\" size=\"icon\" aria-label=\"Undo\"><Undo2Icon /></Button>\n    <Button variant=\"outline\" size=\"icon\" aria-label=\"Redo\"><Redo2Icon /></Button>\n  </ButtonGroup>\n  <ButtonGroup aria-label=\"Pages\">\n    <Button variant=\"outline\" size=\"icon\" aria-label=\"Previous page\"><ChevronLeftIcon /></Button>\n    <ButtonGroupText>Page 2 of 8</ButtonGroupText>\n    <Button variant=\"outline\" size=\"icon\" aria-label=\"Next page\"><ChevronRightIcon /></Button>\n  </ButtonGroup>\n</ButtonGroup>"
+    }
+   ]
+  },
+  {
+   "slug": "callout",
+   "name": "Callout",
+   "description": "A popup that points at one control to introduce something new or not launched yet.",
+   "category": "Overlay",
+   "tags": [
+    "coachmark",
+    "teaching popover",
+    "spotlight",
+    "feature announcement",
+    "beta",
+    "beacon",
+    "what's new",
+    "hint"
+   ],
+   "importPath": "@ctrl-k/lapis",
+   "subpath": "callout",
+   "imports": [
+    "Callout",
+    "CalloutBeacon",
+    "CalloutDescription",
+    "CalloutActions",
+    "CalloutClose"
+   ],
+   "importLine": "import { Callout, CalloutBeacon, CalloutDescription, CalloutActions, CalloutClose } from \"@ctrl-k/lapis\"",
+   "path": "/components/callout",
+   "usage": [
+    "A Callout floats over the page and points at a control. A message that sits in the page, such as \"GitHub access expires Friday\", is an [Alert](/components/alert).",
+    "Use it only for something new (`feature`) or not launched yet (`experimental`, `alpha`, `beta`, `preview`). To confirm an action, use a [Toast](/components/toast). For content that people open with a click, use a [Popover](/components/popover). For a control's name or shortcut, use a [Tooltip](/components/tooltip).",
+    "`Callout` opens by itself and stays until it is dismissed, so keep it for the one thing worth interrupting for. `CalloutBeacon` shows only a small beacon on the control, and a click on it opens the same popup. Use it for everything else. Both take the same props, except that only `Callout` has `priority`.",
+    "Only one callout is open on the page. When several could open, the highest `priority` wins, then `feature` before the others, then the first on the page. The rest show a beacon.",
+    "Don't use it for a tour. The next callout doesn't open when one is dismissed.",
+    "`anchor` is a ref to the control. Write the callout right after the control, so its beacon comes next in the tab order. In a ButtonGroup, put it inside the group, after its button.",
+    "While a callout is present, it adds one element without a box after the control. Space the controls with `gap`: `space-x-*` and selectors such as `:last-child` count that element too.",
+    "Set `active` while this person hasn't seen it, and remember it in `onDismiss`. That runs when they close it, press Escape or use the control. Lapis doesn't store anything, so save it in your database or in `localStorage`.",
+    "Always add a `CalloutClose`. Its text is \"Got it\" unless you pass your own.",
+    "Put links in `CalloutActions`, as an `<a>` with `buttonVariants({ variant: \"link\", size: \"sm\" })`, not in the description.",
+    "Keep a [Badge](/components/badge) on a feature that isn't launched yet. People dismiss the callout once, and the feature is still in beta after that.",
+    "Pass `label` only to translate the word that `variant` shows."
+   ],
+   "anatomy": [
+    {
+     "name": "Callout",
+     "description": "Opens by itself. Takes `anchor` (required), `title` (required), `active` (required), `onDismiss`, `variant`, `label`, `side`, `align` and `priority`."
+    },
+    {
+     "name": "CalloutBeacon",
+     "description": "Shows a beacon that opens the same popup. Takes the same props, without `priority`."
+    },
+    {
+     "name": "CalloutDescription",
+     "description": "One or two sentences. They are read out with the title."
+    },
+    {
+     "name": "CalloutActions",
+     "description": "The row for a link and the close button."
+    },
+    {
+     "name": "CalloutClose",
+     "description": "A small Button that dismisses the callout. Takes Button props, except `disabled`."
+    }
+   ],
+   "a11y": {
+    "keyboard": [
+     {
+      "key": "Tab",
+      "action": "From the control into the open callout, then on to what follows the control. A beacon comes right after its control."
+     },
+     {
+      "key": "Enter / Space",
+      "action": "On a beacon, opens or closes its popup. On `CalloutClose`, dismisses the callout."
+     },
+     {
+      "key": "Escape",
+      "action": "Dismisses a callout that opened by itself, wherever focus is. One opened from its beacon closes, and the beacon stays. In another popup, a dialog or an open combobox, Escape closes that instead."
+     }
+    ],
+    "aria": [
+     "The popup is a non-modal `role=\"dialog\"`, named by its title and described by `CalloutDescription`.",
+     "A callout that opens by itself doesn't move focus. Screen readers read the word, the title and the description, but not the actions. Say what people need to know in the description.",
+     "A popup opened from a beacon takes focus. Focus goes back to the beacon when it closes, or to the control once it is dismissed.",
+     "A beacon is a button named after the word and the title, for example \"New: CSV export\", with `aria-expanded`. It isn't announced when it appears.",
+     "In a dialog, Escape dismisses the callout and leaves the dialog open. Press it again to close the dialog."
+    ],
+    "notes": [
+     "WCAG 4.1.3 Status Messages: a callout that opens by itself is announced politely, after what the screen reader is already saying.",
+     "WCAG 2.2.1 Timing Adjustable: a callout has no time limit. It stays until the person dismisses it or uses the control.",
+     "WCAG 2.4.3 Focus Order: write the callout right after its control. Anywhere else, its beacon comes at the wrong place in the tab order.",
+     "WCAG 2.5.8 Target Size: a beacon is 16px with a 24px target. It sits mostly outside the control, so the control keeps its own clicks.",
+     "WCAG 1.4.1 Use of Color: the word is always visible, so the state of a feature isn't shown by the look alone.",
+     "WCAG 2.3.3 Animation from Interactions: with reduced motion, callouts only fade and beacons don't pulse."
+    ]
+   },
+   "props": [
+    {
+     "name": "variant",
+     "type": "\"feature\" | \"experimental\" | \"alpha\" | \"beta\" | \"preview\"",
+     "default": "\"feature\"",
+     "description": "`feature` is for something launched and new. The others are for something that isn't launched yet. They look the same as each other, apart from the word."
+    },
+    {
+     "name": "title",
+     "type": "string",
+     "default": "\"Search your logs\"",
+     "description": "The heading. It is also in the announcement and in the beacon's name, so it is a plain string."
+    },
+    {
+     "name": "side",
+     "type": "\"bottom\" | \"top\" | \"inline-start\" | \"inline-end\"",
+     "default": "\"bottom\"",
+     "description": "Preferred side of the control. It changes when there is no room. `inline-start` and `inline-end` follow the text direction."
+    },
+    {
+     "name": "align",
+     "type": "\"start\" | \"center\" | \"end\"",
+     "default": "\"center\"",
+     "description": "Alignment along the chosen side."
+    },
+    {
+     "name": "active",
+     "type": "boolean",
+     "default": "true",
+     "description": "Whether this person hasn't seen it yet. It opens when nothing else is open and its control is in view."
+    },
+    {
+     "name": "priority",
+     "type": "number",
+     "default": "1",
+     "description": "Set on `Callout`. Which one opens when several could: the highest wins. The default is 0."
+    },
+    {
+     "name": "label",
+     "type": "string",
+     "default": "\"Vorschauversion\"",
+     "description": "The variant's word in another language. Leave it out in English."
+    }
+   ],
+   "scenarios": [
+    {
+     "id": "default",
+     "name": "New feature",
+     "description": "Opens by itself and points at the button, without moving focus. Using the button dismisses it too.",
+     "controls": [
+      {
+       "name": "variant",
+       "label": "Variant",
+       "type": "select",
+       "default": "feature",
+       "options": [
+        "feature",
+        "experimental",
+        "alpha",
+        "beta",
+        "preview"
+       ],
+       "description": "`feature` is for something launched and new. The others are for something that isn't launched yet. They look the same as each other, apart from the word."
+      },
+      {
+       "name": "title",
+       "label": "Title",
+       "type": "text",
+       "default": "Search your logs",
+       "description": "The heading. It is also in the announcement and in the beacon's name, so it is a plain string."
+      },
+      {
+       "name": "description",
+       "label": "Description",
+       "type": "text",
+       "default": "Find a line in any run by its text or a regular expression.",
+       "description": "Content of `CalloutDescription`.",
+       "propType": "—"
+      },
+      {
+       "name": "side",
+       "label": "Side",
+       "type": "select",
+       "default": "bottom",
+       "options": [
+        "bottom",
+        "top",
+        "inline-start",
+        "inline-end"
+       ],
+       "description": "Preferred side of the control. It changes when there is no room. `inline-start` and `inline-end` follow the text direction."
+      },
+      {
+       "name": "align",
+       "label": "Align",
+       "type": "select",
+       "default": "center",
+       "options": [
+        "start",
+        "center",
+        "end"
+       ],
+       "description": "Alignment along the chosen side."
+      },
+      {
+       "name": "active",
+       "label": "Active",
+       "type": "boolean",
+       "default": true,
+       "description": "Whether this person hasn't seen it yet. It opens when nothing else is open and its control is in view."
+      }
+     ],
+     "code": "import { useState, useRef } from \"react\"\nimport { SearchIcon } from \"lucide-react\"\nimport { Button, Callout, CalloutActions, CalloutClose, CalloutDescription, buttonVariants } from \"@ctrl-k/lapis\"\n\nconst searchRef = useRef<HTMLButtonElement>(null)\nconst [seen, setSeen] = useState(false)\n\n<>\n  <Button ref={searchRef} variant=\"outline\">\n    <SearchIcon data-icon=\"inline-start\" />\n    Search logs\n  </Button>\n  <Callout\n    anchor={searchRef}\n    title=\"Search your logs\"\n    active={!seen}\n    onDismiss={() => setSeen(true)}\n  >\n    <CalloutDescription>\n      Find a line in any run by its text or a regular expression.\n    </CalloutDescription>\n    <CalloutActions>\n      <a\n        className={buttonVariants({ variant: \"link\", size: \"sm\" })}\n        href=\"#log-search\"\n      >\n        Learn more\n      </a>\n      <CalloutClose />\n    </CalloutActions>\n  </Callout>\n</>"
+    },
+    {
+     "id": "experimental",
+     "name": "Experimental",
+     "description": "For something you may still drop. The Badge stays on the button after the callout is dismissed.",
+     "controls": [
+      {
+       "name": "title",
+       "label": "Title",
+       "type": "text",
+       "default": "Similar lines, grouped",
+       "description": "The heading. It is also in the announcement and in the beacon's name, so it is a plain string."
+      },
+      {
+       "name": "description",
+       "label": "Description",
+       "type": "text",
+       "default": "Folds repeated lines into one. This is an experiment and may go away.",
+       "description": "Content of `CalloutDescription`.",
+       "propType": "—"
+      }
+     ],
+     "code": "import { useState, useRef } from \"react\"\nimport { Badge, Button, Callout, CalloutActions, CalloutClose, CalloutDescription } from \"@ctrl-k/lapis\"\n\nconst buttonRef = useRef<HTMLButtonElement>(null)\nconst [seen, setSeen] = useState(false)\n\n<>\n  <Button ref={buttonRef} variant=\"outline\">\n    Group lines\n    <Badge variant=\"secondary\">Experimental</Badge>\n  </Button>\n  <Callout\n    variant=\"experimental\"\n    anchor={buttonRef}\n    title=\"Similar lines, grouped\"\n    active={!seen}\n    onDismiss={() => setSeen(true)}\n  >\n    <CalloutDescription>\n      Folds repeated lines into one. This is an experiment and may go away.\n    </CalloutDescription>\n    <CalloutActions><CalloutClose /></CalloutActions>\n  </Callout>\n</>"
+    },
+    {
+     "id": "alpha",
+     "name": "Alpha",
+     "description": "For an early version with parts missing. The Badge stays on the button after the callout is dismissed.",
+     "controls": [
+      {
+       "name": "title",
+       "label": "Title",
+       "type": "text",
+       "default": "Live tail",
+       "description": "The heading. It is also in the announcement and in the beacon's name, so it is a plain string."
+      },
+      {
+       "name": "description",
+       "label": "Description",
+       "type": "text",
+       "default": "Follow a run while it is still going. Search doesn't work here yet.",
+       "description": "Content of `CalloutDescription`.",
+       "propType": "—"
+      }
+     ],
+     "code": "import { useState, useRef } from \"react\"\nimport { Badge, Button, Callout, CalloutActions, CalloutClose, CalloutDescription } from \"@ctrl-k/lapis\"\n\nconst buttonRef = useRef<HTMLButtonElement>(null)\nconst [seen, setSeen] = useState(false)\n\n<>\n  <Button ref={buttonRef} variant=\"outline\">\n    Live tail\n    <Badge variant=\"secondary\">Alpha</Badge>\n  </Button>\n  <Callout\n    variant=\"alpha\"\n    anchor={buttonRef}\n    title=\"Live tail\"\n    active={!seen}\n    onDismiss={() => setSeen(true)}\n  >\n    <CalloutDescription>\n      Follow a run while it is still going. Search doesn't work here yet.\n    </CalloutDescription>\n    <CalloutActions><CalloutClose /></CalloutActions>\n  </Callout>\n</>"
+    },
+    {
+     "id": "beta",
+     "name": "Beta",
+     "description": "For a complete version that you are still fixing. The Badge stays on the button after the callout is dismissed.",
+     "controls": [
+      {
+       "name": "title",
+       "label": "Title",
+       "type": "text",
+       "default": "Compare two runs",
+       "description": "The heading. It is also in the announcement and in the beacon's name, so it is a plain string."
+      },
+      {
+       "name": "description",
+       "label": "Description",
+       "type": "text",
+       "default": "See which steps got slower. Tell us if a number looks wrong.",
+       "description": "Content of `CalloutDescription`.",
+       "propType": "—"
+      }
+     ],
+     "code": "import { useState, useRef } from \"react\"\nimport { Badge, Button, Callout, CalloutActions, CalloutClose, CalloutDescription } from \"@ctrl-k/lapis\"\n\nconst buttonRef = useRef<HTMLButtonElement>(null)\nconst [seen, setSeen] = useState(false)\n\n<>\n  <Button ref={buttonRef} variant=\"outline\">\n    Compare runs\n    <Badge variant=\"secondary\">Beta</Badge>\n  </Button>\n  <Callout\n    variant=\"beta\"\n    anchor={buttonRef}\n    title=\"Compare two runs\"\n    active={!seen}\n    onDismiss={() => setSeen(true)}\n  >\n    <CalloutDescription>\n      See which steps got slower. Tell us if a number looks wrong.\n    </CalloutDescription>\n    <CalloutActions><CalloutClose /></CalloutActions>\n  </Callout>\n</>"
+    },
+    {
+     "id": "preview",
+     "name": "Preview",
+     "description": "For an early look at something that will launch. The Badge stays on the button after the callout is dismissed.",
+     "controls": [
+      {
+       "name": "title",
+       "label": "Title",
+       "type": "text",
+       "default": "Try the new editor",
+       "description": "The heading. It is also in the announcement and in the beacon's name, so it is a plain string."
+      },
+      {
+       "name": "description",
+       "label": "Description",
+       "type": "text",
+       "default": "It replaces the current editor in March. You can switch back at any time.",
+       "description": "Content of `CalloutDescription`.",
+       "propType": "—"
+      }
+     ],
+     "code": "import { useState, useRef } from \"react\"\nimport { Badge, Button, Callout, CalloutActions, CalloutClose, CalloutDescription } from \"@ctrl-k/lapis\"\n\nconst buttonRef = useRef<HTMLButtonElement>(null)\nconst [seen, setSeen] = useState(false)\n\n<>\n  <Button ref={buttonRef} variant=\"outline\">\n    New editor\n    <Badge variant=\"secondary\">Preview</Badge>\n  </Button>\n  <Callout\n    variant=\"preview\"\n    anchor={buttonRef}\n    title=\"Try the new editor\"\n    active={!seen}\n    onDismiss={() => setSeen(true)}\n  >\n    <CalloutDescription>\n      It replaces the current editor in March. You can switch back at any time.\n    </CalloutDescription>\n    <CalloutActions><CalloutClose /></CalloutActions>\n  </Callout>\n</>"
+    },
+    {
+     "id": "beacons",
+     "name": "Beacons on a toolbar",
+     "description": "Nothing opens by itself. Opening one beacon closes the popup of another, whose beacon stays.",
+     "controls": [],
+     "code": "import { useState, useRef } from \"react\"\nimport { DownloadIcon, FilterIcon, GitCompareIcon } from \"lucide-react\"\nimport { Button, ButtonGroup, CalloutActions, CalloutBeacon, CalloutClose, CalloutDescription } from \"@ctrl-k/lapis\"\n\nconst filterRef = useRef<HTMLButtonElement>(null)\nconst compareRef = useRef<HTMLButtonElement>(null)\nconst exportRef = useRef<HTMLButtonElement>(null)\nconst [seen, setSeen] = useState<string[]>([])\nconst markSeen = (id: string) => setSeen((ids) => [...ids, id])\n\n<ButtonGroup aria-label=\"Log tools\">\n  <Button ref={filterRef} variant=\"outline\">\n    <FilterIcon data-icon=\"inline-start\" />\n    Filter\n  </Button>\n  <CalloutBeacon\n    anchor={filterRef}\n    title=\"Saved filters\"\n    active={!seen.includes(\"filters\")}\n    onDismiss={() => markSeen(\"filters\")}\n  >\n    <CalloutDescription>Save a filter and use it again on any run.</CalloutDescription>\n    <CalloutActions>\n      <CalloutClose />\n    </CalloutActions>\n  </CalloutBeacon>\n  <Button ref={compareRef} variant=\"outline\">\n    <GitCompareIcon data-icon=\"inline-start\" />\n    Compare\n  </Button>\n  <CalloutBeacon\n    variant=\"beta\"\n    anchor={compareRef}\n    title=\"Compare two runs\"\n    active={!seen.includes(\"compare\")}\n    onDismiss={() => markSeen(\"compare\")}\n  >\n    <CalloutDescription>See which steps got slower.</CalloutDescription>\n    <CalloutActions>\n      <CalloutClose />\n    </CalloutActions>\n  </CalloutBeacon>\n  <Button ref={exportRef} variant=\"outline\">\n    <DownloadIcon data-icon=\"inline-start\" />\n    Export\n  </Button>\n  <CalloutBeacon\n    anchor={exportRef}\n    title=\"CSV export\"\n    active={!seen.includes(\"csv\")}\n    onDismiss={() => markSeen(\"csv\")}\n  >\n    <CalloutDescription>Download the log as a spreadsheet.</CalloutDescription>\n    <CalloutActions>\n      <CalloutClose />\n    </CalloutActions>\n  </CalloutBeacon>\n</ButtonGroup>"
+    },
+    {
+     "id": "competing",
+     "name": "Several callouts",
+     "description": "Two callouts could open. The one with the higher priority does, and the other shows a beacon. Set the priority to 0 and Saved filters opens, as `feature` goes first.",
+     "controls": [
+      {
+       "name": "priority",
+       "label": "Priority",
+       "type": "number",
+       "default": 1,
+       "description": "Set on `Callout`. Which one opens when several could: the highest wins. The default is 0."
+      }
+     ],
+     "code": "import { useState, useRef } from \"react\"\nimport { Button, Callout, CalloutActions, CalloutClose, CalloutDescription } from \"@ctrl-k/lapis\"\n\nconst filterRef = useRef<HTMLButtonElement>(null)\nconst compareRef = useRef<HTMLButtonElement>(null)\nconst [seen, setSeen] = useState<string[]>([])\nconst markSeen = (id: string) => setSeen((ids) => [...ids, id])\n\n<div className=\"flex gap-3\">\n  <Button ref={filterRef} variant=\"outline\">Filter</Button>\n  <Callout\n    anchor={filterRef}\n    title=\"Saved filters\"\n    active={!seen.includes(\"filters\")}\n    onDismiss={() => markSeen(\"filters\")}\n  >\n    <CalloutDescription>Save a filter and use it again on any run.</CalloutDescription>\n    <CalloutActions>\n      <CalloutClose />\n    </CalloutActions>\n  </Callout>\n  <Button ref={compareRef} variant=\"outline\">Compare</Button>\n  <Callout\n    variant=\"beta\"\n    priority={1}\n    anchor={compareRef}\n    title=\"Compare two runs\"\n    active={!seen.includes(\"compare\")}\n    onDismiss={() => markSeen(\"compare\")}\n  >\n    <CalloutDescription>See which steps got slower.</CalloutDescription>\n    <CalloutActions>\n      <CalloutClose />\n    </CalloutActions>\n  </Callout>\n</div>"
+    },
+    {
+     "id": "remember-dismissal",
+     "name": "Remember dismissal",
+     "description": "Saves the dismissal in `localStorage`, so it doesn't open again after a reload. Use your database instead to remember it on every device.",
+     "controls": [],
+     "code": "import { useState, useRef } from \"react\"\nimport { Button, Callout, CalloutActions, CalloutClose, CalloutDescription } from \"@ctrl-k/lapis\"\n\n/** Whether this person has dismissed something, remembered in this browser. */\nfunction useSeen(key: string) {\n  const [seen, setSeen] = useState(() => {\n    try {\n      return localStorage.getItem(key) === \"yes\"\n    } catch {\n      return false // On the server, or storage is blocked.\n    }\n  })\n  function markSeen() {\n    setSeen(true)\n    try {\n      localStorage.setItem(key, \"yes\")\n    } catch {\n      // Storage is blocked or full, so it shows again on the next visit.\n    }\n  }\n  return [seen, markSeen] as const\n}\n\nexport function ExportButton() {\n  const exportRef = useRef<HTMLButtonElement>(null)\n  const [seen, markSeen] = useSeen(\"seen-callout-csv-export\")\n  return (\n    <>\n      <Button ref={exportRef} variant=\"outline\">Export</Button>\n      <Callout anchor={exportRef} title=\"CSV export\" active={!seen} onDismiss={markSeen}>\n        <CalloutDescription>Download any table as a spreadsheet.</CalloutDescription>\n        <CalloutActions>\n          <CalloutClose />\n        </CalloutActions>\n      </Callout>\n    </>\n  )\n}"
+    },
+    {
+     "id": "translated",
+     "name": "Translated",
+     "description": "A long word in another language. It moves to its own line when it doesn't fit after the title.",
+     "controls": [
+      {
+       "name": "label",
+       "label": "Label",
+       "type": "text",
+       "default": "Vorschauversion",
+       "description": "The variant's word in another language. Leave it out in English."
+      },
+      {
+       "name": "title",
+       "label": "Title",
+       "type": "text",
+       "default": "Protokolle zweier Durchläufe vergleichen",
+       "description": "The heading. It is also in the announcement and in the beacon's name, so it is a plain string."
+      }
+     ],
+     "code": "import { useState, useRef } from \"react\"\nimport { Button, Callout, CalloutActions, CalloutClose, CalloutDescription, buttonVariants } from \"@ctrl-k/lapis\"\n\nconst compareRef = useRef<HTMLButtonElement>(null)\nconst [seen, setSeen] = useState(false)\n\n<>\n  <Button ref={compareRef} variant=\"outline\">Vergleichen</Button>\n  <Callout\n    variant=\"preview\"\n    label=\"Vorschauversion\"\n    anchor={compareRef}\n    title=\"Protokolle zweier Durchläufe vergleichen\"\n    active={!seen}\n    onDismiss={() => setSeen(true)}\n  >\n    <CalloutDescription>\n      Sie sehen auf einen Blick, welche Schritte langsamer geworden sind.\n    </CalloutDescription>\n    <CalloutActions>\n      <a\n        className={buttonVariants({ variant: \"link\", size: \"sm\" })}\n        href=\"#vergleichen\"\n      >\n        Weitere Informationen\n      </a>\n      <CalloutClose>Verstanden</CalloutClose>\n    </CalloutActions>\n  </Callout>\n</>"
+    },
+    {
+     "id": "scrolling",
+     "name": "In a scrolling list",
+     "description": "Scroll the button out of view and the callout hides with it. It comes back with the button and isn't dismissed.",
+     "controls": [],
+     "code": "import { useState, useRef } from \"react\"\nimport { Button, Callout, CalloutActions, CalloutClose, CalloutDescription, ScrollArea } from \"@ctrl-k/lapis\"\n\nconst retryRef = useRef<HTMLButtonElement>(null)\nconst [seen, setSeen] = useState(false)\nconst runs = [1284, 1283, 1282, 1281, 1280, 1279, 1278, 1277, 1276, 1275]\n\n<ScrollArea className=\"h-48 w-64 rounded-md border\">\n  <ul className=\"flex flex-col gap-2 p-3\">\n    {runs.map((run) => (\n      <li key={run} className=\"flex items-center justify-between text-sm\">\n        Run {run}\n        {run === 1282 ? (\n          <>\n            <Button ref={retryRef} variant=\"outline\" size=\"sm\">Retry</Button>\n            <Callout\n              anchor={retryRef}\n              title=\"Retry one run\"\n              active={!seen}\n              onDismiss={() => setSeen(true)}\n            >\n              <CalloutDescription>Start a failed run again without a new commit.</CalloutDescription>\n              <CalloutActions>\n                <CalloutClose />\n              </CalloutActions>\n            </Callout>\n          </>\n        ) : (\n          <span className=\"text-muted-foreground\">Passed</span>\n        )}\n      </li>\n    ))}\n  </ul>\n</ScrollArea>"
+    },
+    {
+     "id": "in-dialog",
+     "name": "In a dialog",
+     "description": "The control is in a dialog, and so is its callout. Escape dismisses the callout first and leaves the dialog open.",
+     "controls": [],
+     "code": "import { useState, useRef } from \"react\"\nimport { Button, Callout, CalloutActions, CalloutClose, CalloutDescription, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from \"@ctrl-k/lapis\"\n\nconst copyRef = useRef<HTMLButtonElement>(null)\nconst [seen, setSeen] = useState(false)\n\n<Dialog>\n  <DialogTrigger render={<Button variant=\"outline\" />}>Share report</DialogTrigger>\n  <DialogContent>\n    <DialogHeader>\n      <DialogTitle>Share report</DialogTitle>\n      <DialogDescription>Anyone in your workspace can open the link.</DialogDescription>\n    </DialogHeader>\n    <Button ref={copyRef} variant=\"outline\" className=\"w-fit\">\n      Copy link\n    </Button>\n    <Callout\n      anchor={copyRef}\n      title=\"Links that expire\"\n      active={!seen}\n      onDismiss={() => setSeen(true)}\n    >\n      <CalloutDescription>A copied link now stops working after 30 days.</CalloutDescription>\n      <CalloutActions>\n        <CalloutClose />\n      </CalloutActions>\n    </Callout>\n  </DialogContent>\n</Dialog>"
     }
    ]
   },
@@ -10674,7 +11040,7 @@
    "path": "/components/popover",
    "usage": [
     "Use for secondary content or small forms tied to a trigger, such as filters, share settings or a quick edit.",
-    "Use Tooltip for short, non-interactive hints and Dialog when the task needs the user's full attention.",
+    "Use Tooltip for short, non-interactive hints and Dialog when the task needs the user's full attention. To introduce something new or in beta, use a [Callout](/components/callout), which opens by itself or from a beacon.",
     "Compose the trigger with `render`: `<PopoverTrigger render={<Button variant=\"outline\" />}>`. Don't nest a Button inside the trigger.",
     "Add `PopoverTitle` (and `PopoverDescription`) so the popup gets an accessible name and description.",
     "`side` and `align` are preferences: the popup flips and shifts to stay in the viewport. Fine-tune the gap with `sideOffset` and `alignOffset`.",
@@ -14955,7 +15321,7 @@
    "path": "/components/toast",
    "usage": [
     "Mount `<Toaster />` once near the app root, then call `toast.add({ title, description, type })` from anywhere.",
-    "Use for confirmations and background events (\"Changes saved\", \"Upload failed\"). Errors that block a task belong inline or in an Alert.",
+    "Use for confirmations and background events (\"Changes saved\", \"Upload failed\"). Errors that block a task belong inline or in an Alert. A new feature belongs in a [Callout](/components/callout), which points at its control and stays until dismissed.",
     "`type` picks the icon: `success`, `info`, `warning`, `error` or `loading`. `toast.promise()` drives loading → success/error from a promise.",
     "Toasts close after 5 seconds by default, except `type: \"error\"` and toasts with `actionProps`, which stay until closed. The `timeout` prop on `Toaster` changes the 5 seconds; a `timeout` on the toast itself always wins (`0` keeps it open).",
     "Use `priority: \"high\"` only for urgent messages.",
@@ -15762,7 +16128,7 @@
    "usage": [
     "Buttons with an `icon-*` size, and a Toggle, ToggleGroupItem or TabsTrigger without visible text, already show their name in a tooltip, so don't wrap one just to repeat it. Wrap it to show something else, such as a keyboard shortcut; your tooltip then replaces the automatic one. Wrap other icon-only controls, such as links, yourself.",
     "Keep tooltips to a few words of plain text.",
-    "Never put interactive content (links, buttons) or essential information in a tooltip. Touch users can't open it; use a Popover or inline text instead.",
+    "Never put interactive content (links, buttons) or essential information in a tooltip. Touch users can't open it; use a Popover or inline text instead. To introduce a new feature, use a [Callout](/components/callout).",
     "Attach the tooltip to a focusable element with `TooltipTrigger render={<Button … />}`, so keyboard users can open it too.",
     "The tooltip doesn't name the trigger. Icon-only triggers still need their own `aria-label`.",
     "Tooltips open once the pointer has rested on the trigger for 300 ms (the `dwell.tooltip` token), or at once on keyboard focus, and close as soon as it leaves. While one is open, or just after, the next opens at once. The timing is fixed and there is nothing to set up.",
@@ -16318,7 +16684,7 @@
     {
      "id": "per-component",
      "heading": "Per-component notes",
-     "text": "Each component page has an Accessibility tab with its keyboard map, ARIA wiring and WCAG notes.\n\nJump straight to a component's Accessibility tab:\n\nAccordion\n\nAI label\n\nAI notice\n\nAI prefill field\n\nAlert\n\nAlert Dialog\n\nArea chart\n\nAttachment\n\nAvatar\n\nBadge\n\nBar chart\n\nBreadcrumb\n\nBubble\n\nButton\n\nButton Group\n\nCard\n\nChart\n\nChat message\n\nChat Panel\n\nChat status\n\nCheckbox\n\nCollapsible\n\nColorPicker\n\nCombobox\n\nCommand\n\nDialog\n\nDonut chart\n\nDropdown Menu\n\nEmpty\n\nField\n\nForm (TanStack)\n\nInput\n\nInput Group\n\nKbd\n\nLabel\n\nLine chart\n\nLog Viewer\n\nMarkdown\n\nMarker\n\nMessage\n\nMessage actions\n\nMessage scroller\n\nMeter\n\nPopover\n\nProgress\n\nPrompt input\n\nQuestionnaire\n\nRadio Group\n\nResizable\n\nResponse feedback\n\nScroll Area\n\nSelect\n\nSeparator\n\nSheet\n\nSkeleton\n\nSlider\n\nSpinner\n\nSwitch\n\nTable\n\nTabs\n\nTextarea\n\nTheme Switch\n\nTimestamp\n\nToast\n\nToggle\n\nToggle Group\n\nTooltip"
+     "text": "Each component page has an Accessibility tab with its keyboard map, ARIA wiring and WCAG notes.\n\nJump straight to a component's Accessibility tab:\n\nAccordion\n\nAI label\n\nAI notice\n\nAI prefill field\n\nAlert\n\nAlert Dialog\n\nArea chart\n\nAttachment\n\nAvatar\n\nBadge\n\nBar chart\n\nBreadcrumb\n\nBubble\n\nButton\n\nButton Group\n\nCallout\n\nCard\n\nChart\n\nChat message\n\nChat Panel\n\nChat status\n\nCheckbox\n\nCollapsible\n\nColorPicker\n\nCombobox\n\nCommand\n\nDialog\n\nDonut chart\n\nDropdown Menu\n\nEmpty\n\nField\n\nForm (TanStack)\n\nInput\n\nInput Group\n\nKbd\n\nLabel\n\nLine chart\n\nLog Viewer\n\nMarkdown\n\nMarker\n\nMessage\n\nMessage actions\n\nMessage scroller\n\nMeter\n\nPopover\n\nProgress\n\nPrompt input\n\nQuestionnaire\n\nRadio Group\n\nResizable\n\nResponse feedback\n\nScroll Area\n\nSelect\n\nSeparator\n\nSheet\n\nSkeleton\n\nSlider\n\nSpinner\n\nSwitch\n\nTable\n\nTabs\n\nTextarea\n\nTheme Switch\n\nTimestamp\n\nToast\n\nToggle\n\nToggle Group\n\nTooltip"
     }
    ]
   },
@@ -16568,7 +16934,7 @@
     {
      "id": "floatingelevation-2",
      "heading": "floatingelevation.2",
-     "text": "Transient surfaces anchored to a trigger. Popover, DropdownMenu, Select, Combobox, Tooltip\n\nLight\n0px 4px 6px -1px oklch(0 0 0 / 0.1), 0px 2px 4px -2px oklch(0 0 0 / 0.1)\n\nDark\ninset 0px 1px 0px 0px oklch(1 0 0 / 0.06), 0px 4px 6px -1px oklch(0 0 0 / 0.08), 0px 2px 4px -2px oklch(0 0 0 / 0.08)"
+     "text": "Transient surfaces anchored to a trigger. Popover, DropdownMenu, Select, Combobox, Tooltip, Callout\n\nLight\n0px 4px 6px -1px oklch(0 0 0 / 0.1), 0px 2px 4px -2px oklch(0 0 0 / 0.1)\n\nDark\ninset 0px 1px 0px 0px oklch(1 0 0 / 0.06), 0px 4px 6px -1px oklch(0 0 0 / 0.08), 0px 2px 4px -2px oklch(0 0 0 / 0.08)"
     },
     {
      "id": "overlayelevation-3",
@@ -16588,7 +16954,7 @@
     {
      "id": "layers",
      "heading": "Z-index layers",
-     "text": "A z-index scale, exported as --layer-* and as z-* utilities. Lapis overlays use it: Dialog, AlertDialog and Sheet sit on modal, menus, popovers, selects and tooltips on popover, and the toast viewport on toast, so a toast sent from inside a dialog shows above its scrim.\n\nZ-index layer tokens\n\nUtility | Value | CSS variable | Use\n\nz-base | 0 | --layer-base | Normal document flow\n\nz-raised | 10 | --layer-raised | An element lifted over its siblings (a focused button in a group)\n\nz-dropdown | 20 | --layer-dropdown | Custom in-flow menus that are not portalled\n\nz-sticky | 30 | --layer-sticky | Sticky headers, toolbars and table heads\n\nz-overlay | 40 | --layer-overlay | Custom scrims and full-page loaders\n\nz-modal | 50 | --layer-modal | Custom modal surfaces\n\nz-popover | 60 | --layer-popover | Custom popups that must sit above modals\n\nz-toast | 70 | --layer-toast | Custom notifications\n\nDon't set z-index on Lapis overlays\n\nDialog, Popover and Toast already carry their layer. Use the layers for your own sticky headers and custom overlays, and keep those below modal unless they must cover dialogs."
+     "text": "A z-index scale, exported as --layer-* and as z-* utilities. Lapis overlays use it: Dialog, AlertDialog and Sheet sit on modal, callouts below them on overlay, menus, popovers, selects and tooltips on popover, and the toast viewport on toast, so a toast sent from inside a dialog shows above its scrim.\n\nZ-index layer tokens\n\nUtility | Value | CSS variable | Use\n\nz-base | 0 | --layer-base | Normal document flow\n\nz-raised | 10 | --layer-raised | An element lifted over its siblings (a focused button in a group)\n\nz-dropdown | 20 | --layer-dropdown | Custom in-flow menus that are not portalled\n\nz-sticky | 30 | --layer-sticky | Sticky headers, toolbars and table heads\n\nz-overlay | 40 | --layer-overlay | Custom scrims and full-page loaders\n\nz-modal | 50 | --layer-modal | Custom modal surfaces\n\nz-popover | 60 | --layer-popover | Custom popups that must sit above modals\n\nz-toast | 70 | --layer-toast | Custom notifications\n\nDon't set z-index on Lapis overlays\n\nDialog, Popover and Toast already carry their layer. Use the layers for your own sticky headers and custom overlays, and keep those below modal unless they must cover dialogs."
     },
     {
      "id": "guidance",

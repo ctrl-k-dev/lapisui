@@ -244,6 +244,50 @@
     "scenarioId": "nested"
   },
   {
+    "slug": "callout",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "callout",
+    "scenarioId": "experimental"
+  },
+  {
+    "slug": "callout",
+    "scenarioId": "alpha"
+  },
+  {
+    "slug": "callout",
+    "scenarioId": "beta"
+  },
+  {
+    "slug": "callout",
+    "scenarioId": "preview"
+  },
+  {
+    "slug": "callout",
+    "scenarioId": "beacons"
+  },
+  {
+    "slug": "callout",
+    "scenarioId": "competing"
+  },
+  {
+    "slug": "callout",
+    "scenarioId": "remember-dismissal"
+  },
+  {
+    "slug": "callout",
+    "scenarioId": "translated"
+  },
+  {
+    "slug": "callout",
+    "scenarioId": "scrolling"
+  },
+  {
+    "slug": "callout",
+    "scenarioId": "in-dialog"
+  },
+  {
     "slug": "card",
     "scenarioId": "default"
   },

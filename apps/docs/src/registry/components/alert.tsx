@@ -24,14 +24,15 @@ function iconFor(v: (typeof VARIANTS)[number]) {
 export const alertDoc = defineComponent({
   slug: "alert",
   name: "Alert",
-  description: "A callout that draws attention to important information, a warning or an error.",
+  description: "A message in the page that draws attention to important information, a warning or an error.",
   category: "Feedback",
-  tags: ["callout", "banner", "notice", "message", "error", "warning", "info"],
+  tags: ["banner", "notice", "message", "error", "warning", "info"],
   importPath: "@ctrl-k/lapis",
   subpath: "alert",
   imports: ["Alert", "AlertTitle", "AlertDescription", "AlertAction"],
   usage: [
-    "Use an Alert for persistent, in-page messages about the current context: a failed sync, an expiring trial, a form-level error. For transient confirmations (\"Saved\") use a toast.",
+    "Use an Alert for persistent, in-page messages about the current context: a failed sync, an expiring trial, a form-level error. For transient confirmations (\"Saved\") use a [Toast](/components/toast).",
+    "To point at a control and introduce something new or in beta, use a [Callout](/components/callout).",
     "Give every alert an `AlertTitle` that states the issue in a few words, and put details or next steps in `AlertDescription`.",
     "Use `variant=\"destructive\"` only for errors that block the user or report a failure. Don't use it for warnings that just need attention.",
     "Place an icon as the first child (no size classes). It sits in its own column next to the title and description.",
@@ -213,7 +214,7 @@ export const alertDoc = defineComponent({
       "Alert renders `role=\"alert\"`, an assertive live region. Screen readers interrupt the user to announce its content when it is inserted into the page.",
       "Alerts present on initial page load are usually not announced; the role only takes effect for content added or changed later.",
       "The icon is decorative (lucide icons render `aria-hidden=\"true\"`), so the title must say what kind of message it is, not just the colour or icon.",
-      "`role` can be overridden because props are spread after it: pass `role=\"status\"` for polite, non-urgent announcements, or `role=\"note\"` for static callouts that are part of the page from the start.",
+      "`role` can be overridden because props are spread after it: pass `role=\"status\"` for polite, non-urgent announcements, or `role=\"note\"` for static notes that are part of the page from the start.",
     ],
     notes: [
       "WCAG 4.1.3 Status Messages: `role=\"alert\"` announces the message without moving focus. Use it for errors and time-sensitive warnings; use `role=\"status\"` for success or progress messages.",

@@ -96,7 +96,7 @@ function CalloutBase({
       aria-label={`${label}: ${title}`}
       inert={!live}
       className={cn(
-        "fixed flex size-6 cursor-pointer items-center justify-center rounded-full outline-none select-none transition-none duration-150 animate-in fade-in-0 focus-visible:ring-3 focus-visible:ring-ring/75 inert:fill-mode-forwards inert:animate-out inert:fade-out-0 inert:duration-100 data-anchor-hidden:not-focus:not-data-popup-open:invisible",
+        "fixed flex size-6 cursor-pointer items-center justify-center rounded-full outline-none select-none transition-none duration-150 animate-in fade-in-0 focus-visible:ring-3 focus-visible:ring-ring/75 [&[inert]]:fill-mode-forwards [&[inert]]:animate-out [&[inert]]:fade-out-0 [&[inert]]:duration-100 data-anchor-hidden:not-focus:not-data-popup-open:invisible",
         callout.beaconHost && callout.layer ? "z-popover" : "z-raised"
       )}
     >
@@ -144,7 +144,7 @@ function CalloutBase({
               anchor={callout.popupAnchor}
               side={side}
               align={align}
-              sideOffset={10}
+              sideOffset={callout.sideOffset}
               arrowPadding={14}
               collisionPadding={16}
               // One above or below must not move to a physical left or right when it runs out of room.
