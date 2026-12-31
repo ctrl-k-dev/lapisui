@@ -172,7 +172,8 @@ test("command menu right-aligns every result's category", async ({ page }) => {
     })
   );
   expect(gaps.length).toBeGreaterThan(1);
-  expect(gaps).toEqual(gaps.map(() => 0));
+  // Not toEqual, for which the -0 of a rounded -0.3 is not 0.
+  expect(gaps.every((gap) => gap === 0), `gaps: ${gaps}`).toBe(true);
 });
 
 test.describe("collapsible navigation", () => {
