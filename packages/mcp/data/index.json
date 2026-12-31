@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-31T05:40:56.927Z",
+ "generatedAt": "2026-12-31T06:28:08.981Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.12.1"
@@ -15805,9 +15805,9 @@
     },
     {
      "name": "side",
-     "type": "\"top\" | \"right\" | \"bottom\" | \"left\" | \"inline-start\" | \"inline-end\"",
+     "type": "\"top\" | \"bottom\"",
      "default": "\"top\"",
-     "description": "Set on `TooltipContent`. Preferred side of the trigger; flips automatically when there isn't room. `inline-*` follow the writing direction."
+     "description": "Set on `TooltipContent`. Preferred side of the trigger; flips to the other one automatically when there isn't room."
     },
     {
      "name": "align",
@@ -15849,13 +15849,9 @@
        "default": "top",
        "options": [
         "top",
-        "right",
-        "bottom",
-        "left",
-        "inline-start",
-        "inline-end"
+        "bottom"
        ],
-       "description": "Set on `TooltipContent`. Preferred side of the trigger; flips automatically when there isn't room. `inline-*` follow the writing direction."
+       "description": "Set on `TooltipContent`. Preferred side of the trigger; flips to the other one automatically when there isn't room."
       },
       {
        "name": "align",
@@ -15925,13 +15921,9 @@
        "default": "top",
        "options": [
         "top",
-        "right",
-        "bottom",
-        "left",
-        "inline-start",
-        "inline-end"
+        "bottom"
        ],
-       "description": "Set on `TooltipContent`. Preferred side of the trigger; flips automatically when there isn't room. `inline-*` follow the writing direction."
+       "description": "Set on `TooltipContent`. Preferred side of the trigger; flips to the other one automatically when there isn't room."
       }
      ],
      "code": "import { SettingsIcon } from \"lucide-react\"\nimport { Button, Tooltip, TooltipContent, TooltipTrigger } from \"@ctrl-k/lapis\"\n\n<Tooltip>\n  <TooltipTrigger\n    render={<Button variant=\"outline\" size=\"icon\" aria-label=\"Settings\" />}\n  >\n    <SettingsIcon />\n  </TooltipTrigger>\n  <TooltipContent>Settings</TooltipContent>\n</Tooltip>"
@@ -15972,13 +15964,9 @@
        "default": "top",
        "options": [
         "top",
-        "right",
-        "bottom",
-        "left",
-        "inline-start",
-        "inline-end"
+        "bottom"
        ],
-       "description": "Set on `TooltipContent`. Preferred side of the trigger; flips automatically when there isn't room. `inline-*` follow the writing direction."
+       "description": "Set on `TooltipContent`. Preferred side of the trigger; flips to the other one automatically when there isn't room."
       }
      ],
      "code": "import { SaveIcon } from \"lucide-react\"\nimport { Button, Kbd, KbdGroup, Tooltip, TooltipContent, TooltipTrigger } from \"@ctrl-k/lapis\"\n\n<Tooltip>\n  <TooltipTrigger\n    aria-keyshortcuts=\"Meta+S\"\n    render={<Button variant=\"outline\" />}\n  >\n    <SaveIcon data-icon=\"inline-start\" />\n    Save\n  </TooltipTrigger>\n  <TooltipContent>\n    Save\n    <KbdGroup>\n      <Kbd>⌘</Kbd>\n      <Kbd>S</Kbd>\n    </KbdGroup>\n  </TooltipContent>\n</Tooltip>"
