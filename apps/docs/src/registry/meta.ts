@@ -344,6 +344,18 @@ export const registryMeta: ComponentMeta[] = [
     ]
   },
   {
+    "slug": "code-block",
+    "name": "Code block",
+    "description": "A read-only snippet with copy feedback and optional syntax highlighting.",
+    "category": "Data display",
+    "tags": [
+      "code",
+      "snippet",
+      "syntax highlighting",
+      "copy"
+    ]
+  },
+  {
     "slug": "collapsible",
     "name": "Collapsible",
     "description": "A single region of content that the user can show or hide.",

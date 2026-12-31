@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-31T21:40:45.126Z",
+ "generatedAt": "2026-12-31T22:02:52.716Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.13.0"
@@ -97,6 +97,7 @@
    "ChatStatusIndicator",
    "Checkbox",
    "CheckboxField",
+   "CodeBlock",
    "Collapsible",
    "CollapsibleContent",
    "CollapsibleIndicator",
@@ -498,6 +499,9 @@
    ],
    "@ctrl-k/lapis/checkbox": [
     "Checkbox"
+   ],
+   "@ctrl-k/lapis/code-block": [
+    "CodeBlock"
    ],
    "@ctrl-k/lapis/collapsible": [
     "Collapsible",
@@ -912,6 +916,8 @@
    "ChatStatusValue",
    "CheckboxFieldProps",
    "ChunkDelta",
+   "CodeBlockProps",
+   "CodeBlockToken",
    "ColorDetails",
    "ColorFormat",
    "ColorFormats",
@@ -6465,6 +6471,95 @@
    ]
   },
   {
+   "slug": "code-block",
+   "name": "Code block",
+   "description": "A read-only snippet with copy feedback and optional syntax highlighting.",
+   "category": "Data display",
+   "tags": [
+    "code",
+    "snippet",
+    "syntax highlighting",
+    "copy"
+   ],
+   "importPath": "@ctrl-k/lapis",
+   "subpath": "code-block",
+   "imports": [
+    "CodeBlock"
+   ],
+   "importLine": "import { CodeBlock } from \"@ctrl-k/lapis\"",
+   "path": "/components/code-block",
+   "usage": [
+    "Pass the original text as `code`. The copy button copies this string exactly.",
+    "Use `title` for a visible caption and `language` for a display badge.",
+    "Supply `tokens` for highlighting. Each array represents one line, including empty lines, and concatenating its token content must reproduce the corresponding line of `code`. Each token can have a CSS `color`.",
+    "For an asynchronous highlighter, omit `tokens` until they are ready. The snippet displays plain text while waiting.",
+    "Set `label` to name the scroll region and `copyLabel` to name the copy button."
+   ],
+   "anatomy": [],
+   "a11y": {
+    "keyboard": [
+     {
+      "key": "Tab",
+      "action": "Moves to the copy button and the code viewport when the viewport overflows."
+     },
+     {
+      "key": "Arrow keys",
+      "action": "Scroll the focused code viewport."
+     },
+     {
+      "key": "Enter / Space",
+      "action": "Copies the original text when the copy button has focus."
+     }
+    ],
+    "aria": [
+     "The scroll region uses `label`, then `title`, then the language name followed by “code”, or “Code”.",
+     "The copy button announces its result without shifting focus."
+    ],
+    "notes": [
+     "Line numbers are decorative and stay out of the copied text."
+    ]
+   },
+   "props": [
+    {
+     "name": "wrap",
+     "type": "boolean",
+     "default": "false"
+    },
+    {
+     "name": "showLineNumbers",
+     "type": "boolean",
+     "default": "false"
+    }
+   ],
+   "scenarios": [
+    {
+     "id": "default",
+     "name": "Plain text",
+     "controls": [
+      {
+       "name": "wrap",
+       "label": "Wrap",
+       "type": "boolean",
+       "default": false
+      },
+      {
+       "name": "showLineNumbers",
+       "label": "Line numbers",
+       "type": "boolean",
+       "default": false
+      }
+     ],
+     "code": "import { CodeBlock } from \"@ctrl-k/lapis\"\n\n<CodeBlock\n  code={\"const greeting = \\\"Hello, Lapis!\\\";\\nconsole.log(greeting);\"}\n  title=\"example.ts\"\n  language=\"TS\"\n/>"
+    },
+    {
+     "id": "highlighted",
+     "name": "Consumer-provided highlighting",
+     "controls": [],
+     "code": "import { CodeBlock } from \"@ctrl-k/lapis\"\n\nconst tokens = [\n  [\n    {\n      \"content\": \"const\",\n      \"color\": \"var(--primary)\"\n    },\n    {\n      \"content\": \" greeting = \\\"A long code line can be scrolled horizontally with the keyboard.\\\";\"\n    }\n  ]\n]\n\n<CodeBlock\n  code={\"const greeting = \\\"A long code line can be scrolled horizontally with the keyboard.\\\";\"}\n  label=\"Greeting source\"\n  tokens={tokens}\n  className=\"max-w-sm\"\n/>"
+    }
+   ]
+  },
+  {
    "slug": "collapsible",
    "name": "Collapsible",
    "description": "A single region of content that the user can show or hide.",
@@ -10889,7 +10984,7 @@
      "name": "highlight",
      "type": "ComponentType<MarkdownCodeProps>",
      "default": "true",
-     "description": "Demo only: pass the shiki renderer as `components.code`, or use the default `MarkdownCodeBlock`."
+     "description": "Demo only: pass a custom renderer as `components.code`, or use the default `MarkdownCodeBlock`."
     },
     {
      "name": "status",
@@ -10952,18 +11047,18 @@
     {
      "id": "custom-code",
      "name": "Custom code blocks",
-     "description": "`components.code` swaps in a syntax highlighter. The docs plug in their shiki `CodeBlock` and fall back to the default block for other languages.",
+     "description": "`components.code` customizes fenced code blocks. The live preview uses the docs’ Shiki adapter for supported languages.",
      "controls": [
       {
        "name": "highlight",
        "label": "Highlighter",
        "type": "boolean",
        "default": true,
-       "description": "Demo only: pass the shiki renderer as `components.code`, or use the default `MarkdownCodeBlock`.",
+       "description": "Demo only: pass a custom renderer as `components.code`, or use the default `MarkdownCodeBlock`.",
        "propType": "ComponentType<MarkdownCodeProps>"
       }
      ],
-     "code": "import { Button, Markdown } from \"@ctrl-k/lapis\"\n\n// CodeBlock is your highlighter (the docs use shiki). Define components outside render.\nfunction HighlightedCode({ code, language }: MarkdownCodeProps) {\n  return <CodeBlock code={code} lang={language} label={`${language ?? \"Code\"} block`} />\n}\nconst components = { code: HighlightedCode }\n\nconst markdown = [\n  \"Add the provider to your config:\",\n  \"\",\n  \"```tsx\",\n  \"import { Button } from \\\"@ctrl-k/lapis\\\"\",\n  \"\",\n  \"export function SignIn() {\",\n  \"  return <Button>Continue with SSO</Button>\",\n  \"}\",\n  \"```\",\n  \"\",\n  \"```yaml\",\n  \"sso:\",\n  \"  provider: okta\",\n  \"```\",\n].join(\"\\n\")\n\n<Markdown components={components}>{markdown}</Markdown>"
+     "code": "import { CodeBlock, Markdown, type MarkdownCodeProps } from \"@ctrl-k/lapis\"\n\nfunction CustomCode({ code, language }: MarkdownCodeProps) {\n  // Highlight a few TSX keywords in this example.\n  const tokens = language === \"tsx\"\n    ? code.split(\"\\n\").map(line => line.split(/(\\b(?:import|export|return)\\b)/).map(\n        (content, index) => ({ content, color: index % 2 ? \"var(--primary)\" : undefined })\n      ))\n    : undefined\n  return <CodeBlock code={code} language={language} tokens={tokens} label={`${language ?? \"Code\"} block`} />\n}\nconst components = { code: CustomCode }\n\nconst markdown = [\n  \"Add the provider to your config:\",\n  \"\",\n  \"```tsx\",\n  \"import { Button } from \\\"@ctrl-k/lapis\\\"\",\n  \"\",\n  \"export function SignIn() {\",\n  \"  return <Button>Continue with SSO</Button>\",\n  \"}\",\n  \"```\",\n  \"\",\n  \"```yaml\",\n  \"sso:\",\n  \"  provider: okta\",\n  \"```\",\n].join(\"\\n\")\n\n<Markdown components={components}>{markdown}</Markdown>"
     },
     {
      "id": "in-chat",
@@ -17636,7 +17731,7 @@
     {
      "id": "per-component",
      "heading": "Per-component notes",
-     "text": "Each component page has an Accessibility tab with its keyboard map, ARIA wiring and WCAG notes.\n\nJump straight to a component's Accessibility tab:\n\nAccordion\n\nAI label\n\nAI notice\n\nAI prefill field\n\nAlert\n\nAlert Dialog\n\nArea chart\n\nAttachment\n\nAvatar\n\nBadge\n\nBar chart\n\nBreadcrumb\n\nBubble\n\nButton\n\nButton Group\n\nCallout\n\nCard\n\nChart\n\nChat message\n\nChat Panel\n\nChat status\n\nCheckbox\n\nCollapsible\n\nColorPicker\n\nCombobox\n\nCommand\n\nCopy button\n\nCopy field\n\nDialog\n\nDonut chart\n\nDropdown Menu\n\nEmpty\n\nField\n\nForm (TanStack)\n\nInput\n\nInput Group\n\nKbd\n\nLabel\n\nLine chart\n\nLog Viewer\n\nMarkdown\n\nMarker\n\nMessage\n\nMessage actions\n\nMessage scroller\n\nMeter\n\nPopover\n\nProgress\n\nPrompt input\n\nQuestionnaire\n\nRadio Group\n\nResizable\n\nResponse feedback\n\nScroll Area\n\nSelect\n\nSeparator\n\nSheet\n\nSkeleton\n\nSlider\n\nSpinner\n\nSwitch\n\nTable\n\nTabs\n\nTextarea\n\nTheme Switch\n\nTimestamp\n\nToast\n\nToggle\n\nToggle Group\n\nTooltip"
+     "text": "Each component page has an Accessibility tab with its keyboard map, ARIA wiring and WCAG notes.\n\nJump straight to a component's Accessibility tab:\n\nAccordion\n\nAI label\n\nAI notice\n\nAI prefill field\n\nAlert\n\nAlert Dialog\n\nArea chart\n\nAttachment\n\nAvatar\n\nBadge\n\nBar chart\n\nBreadcrumb\n\nBubble\n\nButton\n\nButton Group\n\nCallout\n\nCard\n\nChart\n\nChat message\n\nChat Panel\n\nChat status\n\nCheckbox\n\nCode block\n\nCollapsible\n\nColorPicker\n\nCombobox\n\nCommand\n\nCopy button\n\nCopy field\n\nDialog\n\nDonut chart\n\nDropdown Menu\n\nEmpty\n\nField\n\nForm (TanStack)\n\nInput\n\nInput Group\n\nKbd\n\nLabel\n\nLine chart\n\nLog Viewer\n\nMarkdown\n\nMarker\n\nMessage\n\nMessage actions\n\nMessage scroller\n\nMeter\n\nPopover\n\nProgress\n\nPrompt input\n\nQuestionnaire\n\nRadio Group\n\nResizable\n\nResponse feedback\n\nScroll Area\n\nSelect\n\nSeparator\n\nSheet\n\nSkeleton\n\nSlider\n\nSpinner\n\nSwitch\n\nTable\n\nTabs\n\nTextarea\n\nTheme Switch\n\nTimestamp\n\nToast\n\nToggle\n\nToggle Group\n\nTooltip"
     }
    ]
   },

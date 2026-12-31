@@ -156,6 +156,16 @@ cases.push(
   },
 );
 
+// CodeBlock: measured ~24 kB min+gzip, plus 20%.
+cases.push({
+  name: `code block: import { CodeBlock } from "@ctrl-k/lapis-react"`,
+  spec: "@ctrl-k/lapis-react",
+  code: `export { CodeBlock } from "@ctrl-k/lapis-react"`,
+  budget: 29_500,
+  forbidModules: [[/shiki|textmate|oniguruma/, "syntax highlighter"]],
+  skipRender: true,
+});
+
 // ColorPicker: every feature ships with it. Measured ~87.7 kB, of which ~76 kB is
 // Base UI's popover, tabs, slider and input with their Lapis parts. The
 // picker itself is ~12 kB, too little to load lazily. + ~12%.
