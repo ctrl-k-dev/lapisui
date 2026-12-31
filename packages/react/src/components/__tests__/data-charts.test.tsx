@@ -6,6 +6,7 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { A2uiChart, type A2uiChartResult } from "@ctrl-k/lapis-react/components/a2ui-chart";
 import { AreaChart } from "@ctrl-k/lapis-react/components/area-chart";
 import { BarChart } from "@ctrl-k/lapis-react/components/bar-chart";
 import { DonutChart } from "@ctrl-k/lapis-react/components/donut-chart";
@@ -72,6 +73,28 @@ const charts: [string, string, (props: Record<string, unknown>) => ReactNode][] 
   ["AreaChart", "area-chart", (p) => <AreaChart data={rows} category="month" series={["new", "returning"]} {...p} />],
   ["DonutChart", "donut-chart", (p) => <DonutChart data={browsers} category="browser" value="visitors" {...p} />],
 ];
+
+it.each([
+  ["line", "line-chart"],
+  ["bar", "bar-chart"],
+  ["area", "area-chart"],
+  ["donut", "donut-chart"],
+  ["pie", "donut-chart"],
+] as const)("renders host-owned A2UI results as %s charts", (kind, slot) => {
+  const result: A2uiChartResult = {
+    kind, source: "Support queue", title: "Open tickets", unit: "tickets", categoryLabel: "Team",
+    filters: [], points: [{ label: "Support", value: 12 }, { label: "Billing", value: 4 }],
+  };
+  const { container } = render(<A2uiChart result={result} />);
+  const figure = screen.getByRole("figure", { name: result.title });
+  expect(figure).toHaveAttribute("data-slot", slot);
+  const table = within(figure).getByRole("table");
+  expect(within(table).getByRole("columnheader", { name: "tickets" })).toBeInTheDocument();
+  expect(within(table).getByRole("rowheader", { name: "Support" })).toBeInTheDocument();
+
+  if (kind === "pie") expect(container.querySelector("[data-slot=chart-total]")).toBeNull();
+  if (kind === "donut") expect(container.querySelector("[data-slot=chart-total]")).toHaveTextContent("16");
+});
 
 describe.each(charts)("%s", (name, slot, chart) => {
   const data = name === "DonutChart" ? browsers : rows;

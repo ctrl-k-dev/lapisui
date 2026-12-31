@@ -1,6 +1,8 @@
 "use client"
 
 import { memo } from "react"
+import { AreaChart } from "@ctrl-k/lapis-react/components/area-chart"
+import { DonutChart } from "@ctrl-k/lapis-react/components/donut-chart"
 import { BarChart } from "@ctrl-k/lapis-react/components/bar-chart"
 import { LineChart } from "@ctrl-k/lapis-react/components/line-chart"
 
@@ -8,7 +10,7 @@ export type A2uiChartResult = {
   title: string
   source: string
   unit: string
-  kind: "line" | "bar"
+  kind: "line" | "bar" | "area" | "donut" | "pie"
   categoryLabel: string
   filters: readonly string[]
   range?: readonly [string, string]
@@ -32,13 +34,27 @@ export const A2uiChart = memo(function A2uiChart({ result }: { result: A2uiChart
     description,
     data: result.points,
     category: "label" as const,
-    series: [{ key: "value" as const, label: result.unit }],
     valueFormat,
     labels: { category: result.categoryLabel, empty: "No rows match the chart query." },
   }
-  return (
-    <div className="w-full min-w-0">
-      {result.kind === "line" ? <LineChart {...props} curve="linear" /> : <BarChart {...props} />}
-    </div>
-  )
+  const series = [{ key: "value" as const, label: result.unit }]
+  let chart
+  switch (result.kind) {
+    case "line":
+      chart = <LineChart {...props} series={series} curve="linear" />
+      break
+    case "bar":
+      chart = <BarChart {...props} series={series} />
+      break
+    case "area":
+      chart = <AreaChart {...props} series={series} curve="linear" stacked={false} />
+      break
+    case "donut":
+    case "pie":
+      chart = <DonutChart {...props} value="value" variant={result.kind}
+        labels={{ ...props.labels, value: result.unit }} />
+      break
+  }
+
+  return <div className="w-full min-w-0">{chart}</div>
 })

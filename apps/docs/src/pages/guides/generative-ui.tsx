@@ -115,7 +115,10 @@ export function GenerativeUiPage() {
             Import <InlineCode>@ctrl-k/lapis/a2ui-chart</InlineCode> separately and render a
             host-owned result in a <InlineCode>Custom</InlineCode> node. Construct that node in app
             code after checking the result handle against the active surface. The same snapshot
-            supplies the chart, tooltip, and accessible table.
+            supplies the chart, tooltip, and accessible table. Set <InlineCode>kind</InlineCode> in the host
+            result to <InlineCode>line</InlineCode>, <InlineCode>bar</InlineCode>, <InlineCode>area</InlineCode>,
+            {" "}<InlineCode>donut</InlineCode>, or <InlineCode>pie</InlineCode>. Use donut and pie for
+            nonnegative parts of a whole.
           </p>
         </Prose>
         <CodeBlock code={CHART_CODE} label="Map an authorized chart result to a Lapis node" />

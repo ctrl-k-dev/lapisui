@@ -67,7 +67,7 @@ Prioritize Basic Catalog `DateTimeInput` for scheduling and `ChoicePicker` for s
 
 ## Chart extension
 
-Render with Lapis LineChart and BarChart. Agents propose a query through a host tool and place the returned result on the surface.
+The adapter supports Lapis line, bar, area, donut and pie charts. The host chooses the chart kind. Agents propose a query through a host tool and place the returned result on the surface.
 
 ```text
 runChartQuery(expression) -> {resultId, revision, summary, effectiveScope}

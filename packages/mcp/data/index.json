@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-31T18:49:24.119Z",
+ "generatedAt": "2026-12-31T21:40:45.126Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.13.0"
@@ -17582,7 +17582,7 @@
     {
      "id": "charts",
      "heading": "Add charts when the workflow needs them",
-     "text": "Import @ctrl-k/lapis/a2ui-chart separately and render a host-owned result in a Custom node. Construct that node in app code after checking the result handle against the active surface. The same snapshot supplies the chart, tooltip, and accessible table.\n\n```\nimport { A2uiSurface, type A2uiNode } from \"@ctrl-k/lapis/a2ui\"\nimport { A2uiChart, type A2uiChartResult } from \"@ctrl-k/lapis/a2ui-chart\"\n\nexport function makeChartNode(id: string, result: A2uiChartResult | undefined): A2uiNode {\n  return {\n    id, component: \"Custom\",\n    content: result ? <A2uiChart result={result} /> : <p>Chart result unavailable.</p>,\n  }\n}\n\n// Resolve the agent’s result ID using the host’s authorized result store.\nconst root = makeChartNode(\"trend\", resolveAuthorizedSnapshot(resultId, surfaceId))\n<A2uiSurface root={root} />\n```\n\nThe workbench includes a reference message processor, result store, and compact query parser. If your app exposes a similar query tool, validate its parsed plan against your dataset and measure allowlist before executing it. Return a result ID and effective scope to the agent, and give the renderer the authorized data directly.\n\nOpen the A2UI workbench"
+     "text": "Import @ctrl-k/lapis/a2ui-chart separately and render a host-owned result in a Custom node. Construct that node in app code after checking the result handle against the active surface. The same snapshot supplies the chart, tooltip, and accessible table. Set kind in the host result to line, bar, area, donut, or pie. Use donut and pie for nonnegative parts of a whole.\n\n```\nimport { A2uiSurface, type A2uiNode } from \"@ctrl-k/lapis/a2ui\"\nimport { A2uiChart, type A2uiChartResult } from \"@ctrl-k/lapis/a2ui-chart\"\n\nexport function makeChartNode(id: string, result: A2uiChartResult | undefined): A2uiNode {\n  return {\n    id, component: \"Custom\",\n    content: result ? <A2uiChart result={result} /> : <p>Chart result unavailable.</p>,\n  }\n}\n\n// Resolve the agent’s result ID using the host’s authorized result store.\nconst root = makeChartNode(\"trend\", resolveAuthorizedSnapshot(resultId, surfaceId))\n<A2uiSurface root={root} />\n```\n\nThe workbench includes a reference message processor, result store, and compact query parser. If your app exposes a similar query tool, validate its parsed plan against your dataset and measure allowlist before executing it. Return a result ID and effective scope to the agent, and give the renderer the authorized data directly.\n\nOpen the A2UI workbench"
     }
    ]
   },
