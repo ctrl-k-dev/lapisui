@@ -368,7 +368,8 @@ describe("ColorPicker", () => {
 
     it("shows a controlled value that doesn't change", async () => {
       const onValueChange = vi.fn();
-      const { user } = await open({ value: "#205cfc", onValueChange });
+      // With only the palette, a pick closes the popover and takes the cells with it.
+      const { user } = await open({ value: "#205cfc", codeInput: true, onValueChange });
       await user.click(cell("Red 500"));
       expect(onValueChange).toHaveBeenCalledWith("#fb2c36", expect.anything());
       expect(cell("Blue 600")).toHaveAttribute("aria-selected", "true");
@@ -771,7 +772,8 @@ describe("ColorPicker", () => {
 
     it("are painted and returned exactly in oklch", async () => {
       const onValueChange = vi.fn();
-      const { user } = await open({ palette, format: "oklch", onValueChange });
+      // The code input keeps the popover open after the pick.
+      const { user } = await open({ palette, format: "oklch", codeInput: true, onValueChange });
       expect(paint(/^Signal/)).toBe("oklch(0.65 0.29 29)");
       expect(screen.getByRole("gridcell", { name: /^Signal/ })).toHaveAccessibleName("Signal, about #ff0000");
       await user.click(screen.getByRole("gridcell", { name: /^Signal/ }));
