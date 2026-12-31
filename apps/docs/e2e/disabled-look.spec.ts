@@ -35,7 +35,7 @@ const CONTROL = [
   "[data-slot=resizable-handle]",
 ].join();
 /** Parts that show something without having text. */
-const GRAPHIC = "svg, input, textarea, [role=checkbox], [role=radio], [role=switch], [data-slot=slider-thumb], [data-slot=slider-track], [data-slot=resizable-handle]";
+const GRAPHIC = "svg, input, textarea, [data-slot=color-picker-swatch], [role=checkbox], [role=radio], [role=switch], [data-slot=slider-thumb], [data-slot=slider-track], [data-slot=resizable-handle]";
 
 async function open(page: Page, code: string, theme = "light") {
   // A share link, as in src/lib/share.ts, which Playwright can't import.
