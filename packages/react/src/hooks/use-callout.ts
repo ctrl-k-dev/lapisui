@@ -69,6 +69,9 @@ export function useCallout(options: UseCalloutOptions) {
     if (!active || dismissed) return
     const observer = new MutationObserver(() => setControl(anchor.current))
     observer.observe(document.body, { childList: true, subtree: true })
+    // A control after this in the same commit gets its ref after the layout effect above.
+    // oxlint-disable-next-line react/set-state-in-effect
+    setControl(anchor.current)
     return () => observer.disconnect()
   }, [active, dismissed, anchor])
 
@@ -131,7 +134,7 @@ export function useCallout(options: UseCalloutOptions) {
   React.useEffect(() => {
     if (!live || !control) return
     const onKeyDown = (event: Event) => {
-      if (/^Arrow(Up|Down)$/.test((event as KeyboardEvent).key) && control.matches("[aria-haspopup]")) dismiss()
+      if (/^Arrow(Up|Down)$/.test((event as KeyboardEvent).key) && control.matches("[aria-haspopup=menu], [aria-haspopup=listbox]")) dismiss()
     }
     control.addEventListener("click", dismiss)
     control.addEventListener("keydown", onKeyDown)
