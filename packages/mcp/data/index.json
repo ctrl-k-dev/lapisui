@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-31T15:09:35.304Z",
+ "generatedAt": "2026-12-31T15:31:31.016Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.12.1"
@@ -126,6 +126,8 @@
    "CommandList",
    "CommandSeparator",
    "CommandShortcut",
+   "CopyButton",
+   "CopyField",
    "DEFAULT_THEME",
    "DEFAULT_THEME_STORAGE_KEY",
    "Dialog",
@@ -354,6 +356,7 @@
    "toast",
    "toggleVariants",
    "useComboboxAnchor",
+   "useCopy",
    "useFieldContext",
    "useFieldHandlers",
    "useForm",
@@ -414,6 +417,9 @@
    "ColumnInfo",
    "CompiledQuery",
    "ContentApi",
+   "CopyButtonProps",
+   "CopyFieldProps",
+   "CopyStatus",
    "CreateLogEngineOptions",
    "CurrentMatch",
    "DirectionProviderProps",
@@ -7037,6 +7043,420 @@
    ]
   },
   {
+   "slug": "copy-button",
+   "name": "Copy button",
+   "description": "Copies text to the clipboard and shows and announces whether it worked. Includes the useCopy hook.",
+   "category": "Actions",
+   "tags": [
+    "copy",
+    "clipboard",
+    "copy to clipboard",
+    "useCopy",
+    "link",
+    "share",
+    "icon button"
+   ],
+   "importPath": "@ctrl-k/lapis",
+   "subpath": "copy-button",
+   "imports": [
+    "CopyButton",
+    "useCopy"
+   ],
+   "importLine": "import { CopyButton, useCopy } from \"@ctrl-k/lapis\"",
+   "path": "/components/copy-button",
+   "usage": [
+    "Pass the text as `value`. Without children the button is an icon and needs a `label`, which is also its tooltip.",
+    "Say what is copied: \"Copy link\", not \"Copy\". This matters most when there are several copy buttons.",
+    "With text, add a `label` only when it says more, and start it with the visible text.",
+    "Give buttons next to each other their own `icon`, so that people can tell them apart.",
+    "To show the value next to the button, use CopyField.",
+    "In a menu item or a button of your own, call `copy` from `useCopy()`. It resolves to `true` or `false` and never rejects. A menu closes on click, so confirm with a toast.",
+    "Don't put the value in a toast or a log when it can be a secret, such as a token. Say what was copied: \"Token copied\".",
+    "Browsers have no clipboard on plain-http origins other than localhost. The button then shows `errorLabel`.",
+    "Translate `label`, the visible text, `copiedLabel` and `errorLabel`.",
+    "`onClick` runs before the copy. Call `event.preventDefault()` in it to stop the copy."
+   ],
+   "anatomy": [
+    {
+     "name": "CopyButton",
+     "description": "A Button with `data-status` set to `idle`, `copied` or `error`. Takes Button's props, with `ghost` as the default variant."
+    },
+    {
+     "name": "Tooltip",
+     "description": "Only without text. Shows `label`, then the result."
+    },
+    {
+     "name": "Status",
+     "description": "Visually hidden `role=\"status\"` next to the button, which announces the result."
+    },
+    {
+     "name": "useCopy",
+     "description": "Hook that returns `copy(value)` and `status`. `copied` goes back to `idle` after 2 seconds. `error` stays until the next attempt."
+    }
+   ],
+   "a11y": {
+    "keyboard": [
+     {
+      "key": "Tab",
+      "action": "Moves focus to the button and opens the tooltip of an icon-only one."
+     },
+     {
+      "key": "Enter / Space",
+      "action": "Copies the value. Focus stays on the button."
+     }
+    ],
+    "aria": [
+     "The button is a native `<button>`. Its name is `label`, or the visible text without one, and stays the same after a copy.",
+     "The result is announced by a `role=\"status\"` element next to the button, again on every press.",
+     "The icon and the result text inside the button are hidden from screen readers."
+    ],
+    "notes": [
+     "WCAG 4.1.3 Status Messages: the result is announced without moving focus.",
+     "WCAG 1.4.1 Use of Color: a failed copy has its own icon and text, not only a colour.",
+     "WCAG 2.2.1 Timing Adjustable: `errorLabel` stays until the next attempt.",
+     "WCAG 2.5.3 Label in Name: if you pass both, `label` has to contain the visible text."
+    ]
+   },
+   "props": [
+    {
+     "name": "value",
+     "type": "string",
+     "default": "\"https://example.com/issues/ENG-42\"",
+     "description": "Text to copy."
+    },
+    {
+     "name": "label",
+     "type": "string",
+     "default": "\"Copy link\"",
+     "description": "Accessible name and tooltip. Required when there is no text."
+    },
+    {
+     "name": "copiedLabel",
+     "type": "string",
+     "default": "\"Copied\"",
+     "description": "Shown and announced after copying."
+    },
+    {
+     "name": "errorLabel",
+     "type": "string",
+     "default": "\"Couldn't copy\"",
+     "description": "Shown and announced when copying failed."
+    },
+    {
+     "name": "variant",
+     "type": "\"default\" | \"outline\" | \"secondary\" | \"ghost\"",
+     "default": "\"ghost\"",
+     "description": "Same as on Button, but `ghost` by default."
+    },
+    {
+     "name": "children",
+     "type": "ReactNode",
+     "default": "\"Copy path\"",
+     "description": "Visible text."
+    }
+   ],
+   "scenarios": [
+    {
+     "id": "default",
+     "name": "Copy button",
+     "description": "An icon with a tooltip.",
+     "controls": [
+      {
+       "name": "value",
+       "label": "Value",
+       "type": "text",
+       "default": "https://example.com/issues/ENG-42",
+       "description": "Text to copy."
+      },
+      {
+       "name": "label",
+       "label": "Label",
+       "type": "text",
+       "default": "Copy link",
+       "description": "Accessible name and tooltip. Required when there is no text."
+      },
+      {
+       "name": "copiedLabel",
+       "label": "Copied label",
+       "type": "text",
+       "default": "Copied",
+       "description": "Shown and announced after copying."
+      },
+      {
+       "name": "errorLabel",
+       "label": "Error label",
+       "type": "text",
+       "default": "Couldn't copy",
+       "description": "Shown and announced when copying failed."
+      },
+      {
+       "name": "variant",
+       "label": "Variant",
+       "type": "select",
+       "default": "ghost",
+       "options": [
+        "default",
+        "outline",
+        "secondary",
+        "ghost"
+       ],
+       "description": "Same as on Button, but `ghost` by default."
+      }
+     ],
+     "code": "import { CopyButton } from \"@ctrl-k/lapis\"\n\n<CopyButton value=\"https://example.com/issues/ENG-42\" label=\"Copy link\" />"
+    },
+    {
+     "id": "with-text",
+     "name": "With text",
+     "description": "The button is as wide as the longer of its text and `copiedLabel`, so it doesn't move after a copy.",
+     "controls": [
+      {
+       "name": "value",
+       "label": "Value",
+       "type": "text",
+       "default": "src/components/button.tsx",
+       "description": "Text to copy."
+      },
+      {
+       "name": "children",
+       "label": "Text",
+       "type": "text",
+       "default": "Copy path",
+       "description": "Visible text.",
+       "propType": "ReactNode"
+      },
+      {
+       "name": "copiedLabel",
+       "label": "Copied label",
+       "type": "text",
+       "default": "Copied",
+       "description": "Shown and announced after copying."
+      },
+      {
+       "name": "errorLabel",
+       "label": "Error label",
+       "type": "text",
+       "default": "Couldn't copy",
+       "description": "Shown and announced when copying failed."
+      },
+      {
+       "name": "variant",
+       "label": "Variant",
+       "type": "select",
+       "default": "outline",
+       "options": [
+        "default",
+        "outline",
+        "secondary",
+        "ghost"
+       ],
+       "description": "Same as on Button, but `ghost` by default."
+      }
+     ],
+     "code": "import { CopyButton } from \"@ctrl-k/lapis\"\n\n<CopyButton value=\"src/components/button.tsx\" variant=\"outline\">Copy path</CopyButton>"
+    },
+    {
+     "id": "own-icons",
+     "name": "Own icons",
+     "description": "Two copy buttons side by side, each with an icon for what it copies.",
+     "controls": [],
+     "code": "import { FileTextIcon, Link2Icon } from \"lucide-react\"\nimport { CopyButton, Markdown } from \"@ctrl-k/lapis\"\n\n<div className=\"flex items-center gap-1\">\n  <CopyButton value=\"https://example.com/docs#setup\" label=\"Copy link\" icon={<Link2Icon />} />\n  <CopyButton value=\"## Setup\" label=\"Copy Markdown\" icon={<FileTextIcon />} />\n</div>"
+    },
+    {
+     "id": "split-button",
+     "name": "Split button",
+     "description": "Copies an issue ID, or its link from the menu. A toast confirms, as the menu is gone after the click.",
+     "controls": [],
+     "code": "import { ChevronDownIcon } from \"lucide-react\"\nimport { Button, ButtonGroup, DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger, toast, useCopy } from \"@ctrl-k/lapis\"\n\nconst { copy } = useCopy()\n\nasync function copyWithToast(text: string, copied: string) {\n  if (await copy(text)) toast.add({ title: copied, type: \"success\" })\n  else toast.add({ title: \"Couldn't copy\", type: \"error\" })\n}\nconst copyId = () => copyWithToast(\"ENG-42\", \"Issue ID copied\")\nconst copyLink = () => copyWithToast(\"https://example.com/issues/ENG-42\", \"Link copied\")\n\n<ButtonGroup aria-label=\"Copy issue\">\n  <Button variant=\"outline\" size=\"sm\" aria-label=\"Copy issue ID ENG-42\" onClick={copyId}>\n    ENG-42\n  </Button>\n  <DropdownMenu>\n    <DropdownMenuTrigger render={<Button variant=\"outline\" size=\"icon-sm\" aria-label=\"More copy options\" />}>\n      <ChevronDownIcon />\n    </DropdownMenuTrigger>\n    <DropdownMenuContent align=\"end\">\n      <DropdownMenuGroup>\n        <DropdownMenuItem onClick={copyId}>Copy ID</DropdownMenuItem>\n        <DropdownMenuItem onClick={copyLink}>Copy link</DropdownMenuItem>\n      </DropdownMenuGroup>\n    </DropdownMenuContent>\n  </DropdownMenu>\n</ButtonGroup>"
+    }
+   ]
+  },
+  {
+   "slug": "copy-field",
+   "name": "Copy field",
+   "description": "A read-only value, such as a token, a command or a URL, with a button that copies it.",
+   "category": "Data display",
+   "tags": [
+    "copy",
+    "clipboard",
+    "token",
+    "api key",
+    "secret",
+    "command",
+    "url",
+    "snippet",
+    "read-only",
+    "code"
+   ],
+   "importPath": "@ctrl-k/lapis",
+   "subpath": "copy-field",
+   "imports": [
+    "CopyField"
+   ],
+   "importLine": "import { CopyField } from \"@ctrl-k/lapis\"",
+   "path": "/components/copy-field",
+   "usage": [
+    "Use it for a value people take elsewhere: a token, a shell command, a clone URL. For a value they edit, use Input.",
+    "`label` isn't visible. Say above the field what the value is and what to do with it.",
+    "Leave the label out of the value: `value` is copied exactly as passed.",
+    "A value with a line break is shown on several lines. Long lines scroll and don't wrap, so what people see is what they copy.",
+    "Don't repeat the value in a toast or a log when it can be a secret.",
+    "Browsers have no clipboard on plain-http origins other than localhost. The button then shows `errorLabel`, and people can still copy by hand, as focus selects the value.",
+    "Translate `label`, `copyLabel`, `copiedLabel` and `errorLabel`. The default `copyLabel` is \"Copy\" and the label, which doesn't work in every language.",
+    "To copy a value that is already on the page, or that is too long to show, use CopyButton."
+   ],
+   "anatomy": [
+    {
+     "name": "CopyField",
+     "description": "An InputGroup that holds the value and the button. Takes the props of a `div`."
+    },
+    {
+     "name": "Value",
+     "description": "A read-only, monospace input, or a textarea when the value has a line break."
+    },
+    {
+     "name": "CopyButton",
+     "description": "Copies the value and shows and announces the result."
+    }
+   ],
+   "a11y": {
+    "keyboard": [
+     {
+      "key": "Tab",
+      "action": "Moves focus to the value and selects it, then to the button."
+     },
+     {
+      "key": "Arrow keys",
+      "action": "Scroll a value that doesn't fit."
+     },
+     {
+      "key": "Ctrl+C / ⌘C",
+      "action": "Copies the selected value, also where the button can't."
+     },
+     {
+      "key": "Enter / Space",
+      "action": "On the button, copies the value. Focus stays on the button."
+     }
+    ],
+    "aria": [
+     "The value is a native `<input readonly>` or `<textarea readonly>`, named by `label`.",
+     "The button is named by `copyLabel`, which stays the same after a copy.",
+     "The result is announced by a `role=\"status\"` element next to the button, again on every press."
+    ],
+    "notes": [
+     "WCAG 2.1.1 Keyboard: the value takes focus, so a long one can be scrolled without a mouse.",
+     "WCAG 4.1.3 Status Messages: the result is announced without moving focus.",
+     "WCAG 2.5.8 Target Size: the button is 24×24px."
+    ]
+   },
+   "props": [
+    {
+     "name": "label",
+     "type": "string",
+     "default": "\"Clone URL\"",
+     "description": "Accessible name of the value."
+    },
+    {
+     "name": "value",
+     "type": "string",
+     "default": "\"https://example.com/acme/web.git\"",
+     "description": "Text to show and copy."
+    },
+    {
+     "name": "copyLabel",
+     "type": "string",
+     "default": "\"Copy clone URL\"",
+     "description": "Accessible name and tooltip of the button. Default: \"Copy\" and `label`."
+    },
+    {
+     "name": "copiedLabel",
+     "type": "string",
+     "default": "\"Copied\"",
+     "description": "Shown and announced after copying."
+    },
+    {
+     "name": "errorLabel",
+     "type": "string",
+     "default": "\"Couldn't copy\"",
+     "description": "Shown and announced when copying failed."
+    }
+   ],
+   "scenarios": [
+    {
+     "id": "default",
+     "name": "Copy field",
+     "description": "A value on one line.",
+     "controls": [
+      {
+       "name": "label",
+       "label": "Label",
+       "type": "text",
+       "default": "Clone URL",
+       "description": "Accessible name of the value."
+      },
+      {
+       "name": "value",
+       "label": "Value",
+       "type": "text",
+       "default": "https://example.com/acme/web.git",
+       "description": "Text to show and copy."
+      },
+      {
+       "name": "copyLabel",
+       "label": "Copy label",
+       "type": "text",
+       "default": "Copy clone URL",
+       "description": "Accessible name and tooltip of the button. Default: \"Copy\" and `label`."
+      },
+      {
+       "name": "copiedLabel",
+       "label": "Copied label",
+       "type": "text",
+       "default": "Copied",
+       "description": "Shown and announced after copying."
+      },
+      {
+       "name": "errorLabel",
+       "label": "Error label",
+       "type": "text",
+       "default": "Couldn't copy",
+       "description": "Shown and announced when copying failed."
+      }
+     ],
+     "code": "import { CopyField } from \"@ctrl-k/lapis\"\n\n<CopyField\n  label=\"Clone URL\"\n  value=\"https://example.com/acme/web.git\"\n  copyLabel=\"Copy clone URL\"\n/>"
+    },
+    {
+     "id": "multi-line",
+     "name": "Several lines",
+     "description": "A value with line breaks. Lines that are too long scroll sideways.",
+     "controls": [
+      {
+       "name": "label",
+       "label": "Label",
+       "type": "text",
+       "default": "Setup commands",
+       "description": "Accessible name of the value."
+      },
+      {
+       "name": "copiedLabel",
+       "label": "Copied label",
+       "type": "text",
+       "default": "Copied",
+       "description": "Shown and announced after copying."
+      },
+      {
+       "name": "errorLabel",
+       "label": "Error label",
+       "type": "text",
+       "default": "Couldn't copy",
+       "description": "Shown and announced when copying failed."
+      }
+     ],
+     "code": "import { CopyField } from \"@ctrl-k/lapis\"\n\nconst commands = `git clone https://example.com/acme/web.git\ncd web\npnpm install`\n\n<CopyField\n  label=\"Setup commands\"\n  value={commands}\n  copyLabel=\"Copy setup commands\"\n/>"
+    }
+   ]
+  },
+  {
    "slug": "dialog",
    "name": "Dialog",
    "description": "A modal window over the page for focused tasks that need the user's attention before they continue.",
@@ -10496,7 +10916,7 @@
     "Prefer `reveal=\"always\"`. Use `hover` only in dense transcripts: actions still appear when anything inside has focus and are always visible on touch devices, but people who don't know to hover won't find them.",
     "`reveal=\"hover\"` keys off the hover of the surrounding Message (`group/message`), so it only works inside a ChatMessage or Message.",
     "Every `MessageAction` needs a `label`: it is the accessible name and the tooltip. Use plain verbs (\"Copy\", \"Regenerate response\").",
-    "`MessageCopyAction` copies `text` and announces \"Copied\". After regenerating, announce the new response through ChatStatus and keep the previous answer reachable if you can."
+    "`MessageCopyAction` copies `text` and shows and announces \"Copied\", or \"Couldn't copy\" when the browser refused. `onCopy` runs only after a successful copy. Translate the texts with `label`, `copiedLabel` and `errorLabel`. After regenerating, announce the new response through ChatStatus and keep the previous answer reachable if you can."
    ],
    "anatomy": [
     {
@@ -10509,7 +10929,7 @@
     },
     {
      "name": "MessageCopyAction",
-     "description": "Copies `text`, swaps to a check icon for 2 seconds and announces `copiedLabel` via a `role=\"status\"` span."
+     "description": "Copies `text`, then shows a check icon and `copiedLabel` for 2 seconds. When copying failed it shows a warning icon and `errorLabel` until the next attempt. A `role=\"status\"` span announces the result."
     },
     {
      "name": "MessageRegenerateAction",
@@ -10529,13 +10949,13 @@
     ],
     "aria": [
      "`MessageActions` is `role=\"group\"` with an `aria-label` (default \"Message actions\").",
-     "Each action is a native `<button>` named by `label` via `aria-label`; icons are decorative. The tooltip repeats the same name.",
-     "`MessageCopyAction` renders a visually hidden `role=\"status\"` that announces `copiedLabel` (\"Copied\") after a copy."
+     "Each action is a native `<button>` named by `label` via `aria-label`; icons are decorative. The tooltip repeats the same name, and in `MessageCopyAction` it shows the result after a click.",
+     "`MessageCopyAction` renders a visually hidden `role=\"status\"` that announces `copiedLabel` (\"Copied\") or `errorLabel` (\"Couldn't copy\"). The name of the button doesn't change."
     ],
     "notes": [
      "With `reveal=\"hover\"`, the row is shown whenever focus is inside it (`:focus-within`) and on coarse pointers, so keyboard and touch users always see the focused control (WCAG 2.4.7, 2.4.11).",
-     "WCAG 4.1.3 Status Messages: \"Copied\" is announced without moving focus. Announce regenerated responses through ChatStatus.",
-     "WCAG 2.5.3 Label in Name: the tooltip text equals the accessible name, so voice users can say what they see on hover.",
+     "WCAG 4.1.3 Status Messages: the result of a copy is announced without moving focus. Announce regenerated responses through ChatStatus.",
+     "WCAG 2.5.3 Label in Name: until something is copied, the tooltip text equals the accessible name, so voice users can say what they see on hover.",
      "WCAG 2.5.8 Target Size: actions are `icon-sm`; on coarse pointers icon buttons grow to 44×44px.",
      "Don't change focus after an action. If regenerate replaces the message, keep focus on the regenerate button or move it predictably."
     ]
@@ -16684,7 +17104,7 @@
     {
      "id": "per-component",
      "heading": "Per-component notes",
-     "text": "Each component page has an Accessibility tab with its keyboard map, ARIA wiring and WCAG notes.\n\nJump straight to a component's Accessibility tab:\n\nAccordion\n\nAI label\n\nAI notice\n\nAI prefill field\n\nAlert\n\nAlert Dialog\n\nArea chart\n\nAttachment\n\nAvatar\n\nBadge\n\nBar chart\n\nBreadcrumb\n\nBubble\n\nButton\n\nButton Group\n\nCallout\n\nCard\n\nChart\n\nChat message\n\nChat Panel\n\nChat status\n\nCheckbox\n\nCollapsible\n\nColorPicker\n\nCombobox\n\nCommand\n\nDialog\n\nDonut chart\n\nDropdown Menu\n\nEmpty\n\nField\n\nForm (TanStack)\n\nInput\n\nInput Group\n\nKbd\n\nLabel\n\nLine chart\n\nLog Viewer\n\nMarkdown\n\nMarker\n\nMessage\n\nMessage actions\n\nMessage scroller\n\nMeter\n\nPopover\n\nProgress\n\nPrompt input\n\nQuestionnaire\n\nRadio Group\n\nResizable\n\nResponse feedback\n\nScroll Area\n\nSelect\n\nSeparator\n\nSheet\n\nSkeleton\n\nSlider\n\nSpinner\n\nSwitch\n\nTable\n\nTabs\n\nTextarea\n\nTheme Switch\n\nTimestamp\n\nToast\n\nToggle\n\nToggle Group\n\nTooltip"
+     "text": "Each component page has an Accessibility tab with its keyboard map, ARIA wiring and WCAG notes.\n\nJump straight to a component's Accessibility tab:\n\nAccordion\n\nAI label\n\nAI notice\n\nAI prefill field\n\nAlert\n\nAlert Dialog\n\nArea chart\n\nAttachment\n\nAvatar\n\nBadge\n\nBar chart\n\nBreadcrumb\n\nBubble\n\nButton\n\nButton Group\n\nCallout\n\nCard\n\nChart\n\nChat message\n\nChat Panel\n\nChat status\n\nCheckbox\n\nCollapsible\n\nColorPicker\n\nCombobox\n\nCommand\n\nCopy button\n\nCopy field\n\nDialog\n\nDonut chart\n\nDropdown Menu\n\nEmpty\n\nField\n\nForm (TanStack)\n\nInput\n\nInput Group\n\nKbd\n\nLabel\n\nLine chart\n\nLog Viewer\n\nMarkdown\n\nMarker\n\nMessage\n\nMessage actions\n\nMessage scroller\n\nMeter\n\nPopover\n\nProgress\n\nPrompt input\n\nQuestionnaire\n\nRadio Group\n\nResizable\n\nResponse feedback\n\nScroll Area\n\nSelect\n\nSeparator\n\nSheet\n\nSkeleton\n\nSlider\n\nSpinner\n\nSwitch\n\nTable\n\nTabs\n\nTextarea\n\nTheme Switch\n\nTimestamp\n\nToast\n\nToggle\n\nToggle Group\n\nTooltip"
     }
    ]
   },

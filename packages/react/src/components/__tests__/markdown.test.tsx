@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
   Markdown,
@@ -6,6 +6,7 @@ import {
   type MarkdownCodeProps,
 } from "@ctrl-k/lapis-react/components/markdown";
 import { expectNoAxeViolations } from "./axe";
+import { removeClipboard, stubClipboard } from "./clipboard";
 
 const SAMPLE = `# Release notes
 
@@ -65,6 +66,20 @@ describe("Markdown", () => {
 
     expect(screen.getByRole("separator")).toHaveAttribute("data-slot", "separator");
     expect(container.querySelector("section[data-footnotes]")).toHaveTextContent("The note.");
+  });
+
+  it("says whether the code was copied", async () => {
+    render(<Markdown>{"```sh\npnpm install\n```"}</Markdown>);
+    const button = screen.getByRole("button", { name: "Copy code" });
+    const press = () => act(async () => void fireEvent.click(button));
+    removeClipboard();
+    await press();
+    expect(screen.getByRole("status")).toHaveTextContent(/^Couldn't copy$/);
+    const writeText = stubClipboard();
+    await press();
+    expect(writeText).toHaveBeenCalledExactlyOnceWith("pnpm install");
+    expect(screen.getByRole("status")).toHaveTextContent(/^Copied$/);
+    expect(button).toHaveAccessibleName("Copy code");
   });
 
   it("marks external links rel=noreferrer and applies linkTarget only to them", () => {

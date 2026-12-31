@@ -17,6 +17,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@ctrl-k/lapis-react/components/collapsible"
+import { CopyButton } from "@ctrl-k/lapis-react/components/copy-button"
 import { FieldGroup } from "@ctrl-k/lapis-react/components/field"
 import {
   ResizableHandle,
@@ -39,7 +40,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@ctrl-k/lapis-react/com
 import { useOverflows } from "@ctrl-k/lapis-react/hooks/use-overflows"
 import { ButtonAnchor } from "@/components/button-link"
 import { ControlField } from "@/components/control-field"
-import { CopyButton } from "@/components/copy-button"
 import { PreviewErrorBoundary } from "@/components/error-boundary"
 import { useActiveScenario } from "@/hooks/use-active-scenario"
 import { useTheme } from "@/hooks/use-theme"
@@ -306,7 +306,7 @@ function PlaygroundView({
         <div className="flex min-w-0 flex-col overflow-hidden rounded-lg border bg-muted/50">
           <div className="flex items-center justify-between gap-2 border-b py-1 pr-2 pl-4">
             <span className="truncate font-mono text-xs text-muted-foreground">Example.tsx</span>
-            <CopyButton value={code} />
+            <CopyButton value={code} label="Copy code" />
           </div>
           <LazyCodeEditor
             // Its undo history belongs to one scenario.

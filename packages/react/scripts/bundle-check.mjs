@@ -118,6 +118,34 @@ cases.push({
   skipRender: true,
 });
 
+// Copy: the hook alone needs neither Button nor icons.
+// Measured ~0.5 kB, ~22.7 kB and ~26.5 kB, + 20%.
+cases.push(
+  {
+    name: `copy hook: import { useCopy } from "@ctrl-k/lapis-react"`,
+    spec: "@ctrl-k/lapis-react",
+    code: `export { useCopy } from "@ctrl-k/lapis-react"`,
+    budget: 600,
+    forbid: ["button"],
+    forbidModules: [[/lucide-react|@base-ui/, "icons or Base UI"]],
+    skipRender: true,
+  },
+  {
+    name: `copy button: import { CopyButton } from "@ctrl-k/lapis-react"`,
+    spec: "@ctrl-k/lapis-react",
+    code: `export { CopyButton } from "@ctrl-k/lapis-react"`,
+    budget: 27_900,
+    skipRender: true,
+  },
+  {
+    name: `copy field: import { CopyField } from "@ctrl-k/lapis-react"`,
+    spec: "@ctrl-k/lapis-react",
+    code: `export { CopyField } from "@ctrl-k/lapis-react"`,
+    budget: 32_500,
+    skipRender: true,
+  },
+);
+
 // ColorPicker: every feature ships with it. Measured ~87.7 kB, of which ~76 kB is
 // Base UI's popover, tabs, slider and input with their Lapis parts. The
 // picker itself is ~12 kB, too little to load lazily. + ~12%.

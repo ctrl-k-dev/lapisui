@@ -8,6 +8,7 @@ import {
   MessageRegenerateAction,
 } from "@ctrl-k/lapis-react/components/message-actions";
 import { expectNoAxeViolations } from "./axe";
+import { removeClipboard, stubClipboard } from "./clipboard";
 
 describe("MessageActions", () => {
   it("is a labelled group of named icon buttons", () => {
@@ -44,6 +45,22 @@ describe("MessageActions", () => {
     expect(onCopy).toHaveBeenCalledWith("Answer text");
     await expect(navigator.clipboard.readText()).resolves.toBe("Answer text");
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Copied"));
+  });
+
+  it.each([
+    ["the browser refuses", () => void stubClipboard(() => Promise.reject(new Error("denied")))],
+    ["there is no clipboard", removeClipboard],
+  ])("copy says it failed and doesn't call onCopy when %s", async (_name, stub) => {
+    const user = userEvent.setup();
+    stub();
+    const onCopy = vi.fn();
+    render(<MessageCopyAction text="Answer text" errorLabel="Copying failed" onCopy={onCopy} />);
+    const button = screen.getByRole("button", { name: "Copy" });
+    await user.click(button);
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/^Copying failed$/));
+    expect(button).not.toHaveAttribute("data-copied");
+    expect(document.querySelector("[data-slot=tooltip-content]")).toHaveTextContent("Copying failed");
+    expect(onCopy).not.toHaveBeenCalled();
   });
 
   it("regenerate is keyboard operable", async () => {

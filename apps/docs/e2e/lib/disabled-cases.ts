@@ -87,6 +87,7 @@ export const DISABLED: Record<DisabledComponent, Case | string> = {
   ComboboxTrigger: { jsx: `<Combobox items={FRUIT}><ComboboxTrigger {...self} {...as}>Pick</ComboboxTrigger></Combobox>`, variants: TRIGGER },
   CommandInput: { jsx: `<Command><CommandInput placeholder="Search" {...self} /></Command>`, notDimmed: { selector: "svg", reason: "The search icon already rests at 50%." } },
   CommandItem: { jsx: `<Command label="Commands"><CommandList><CommandItem onSelect={act} {...own}>Open</CommandItem></CommandList></Command>`, noTabStop: "Focus stays in the CommandInput." },
+  CopyButton: { jsx: `<CopyButton value="Hello" {...self} {...as}>Copy greeting</CopyButton>`, variants: ["span"] },
   DialogClose: { jsx: `<Dialog open><DialogClose {...self} {...as}>Close</DialogClose></Dialog>`, variants: TRIGGER },
   DialogTrigger: { jsx: `<Dialog><DialogTrigger {...self} {...as}>Open</DialogTrigger></Dialog>`, variants: TRIGGER },
   DropdownMenu: { jsx: `<DropdownMenu {...own}><DropdownMenuTrigger onClick={act} {...as}>Menu</DropdownMenuTrigger></DropdownMenu>`, variants: TRIGGER },
@@ -153,6 +154,7 @@ export const DISABLED: Record<DisabledComponent, Case | string> = {
 const MORE: Record<string, Case> = {
   "Button with focusableWhenDisabled": { jsx: `<Button focusableWhenDisabled {...self} {...as}>Button</Button>`, variants: ["span"], tabStop: "That is what `focusableWhenDisabled` is for." },
   "Trigger as a Button with focusableWhenDisabled": { jsx: `<Dialog><DialogTrigger {...self} render={<Button focusableWhenDisabled />}>Open</DialogTrigger></Dialog>`, tabStop: "That is what `focusableWhenDisabled` is for." },
+  "CopyButton with only an icon": { jsx: `<CopyButton value="Hello" label="Copy greeting" {...self} {...as} />`, variants: ["span"] },
   "Checkbox, invalid": { jsx: `<Checkbox aria-label="Checkbox" aria-invalid {...self} />` },
   "Checkbox before a Label": { jsx: `<div className="flex"><Checkbox id="a" {...self} /><Label htmlFor="a">Label</Label></div>` },
   "RadioGroupItem before a Label": { jsx: `<RadioGroup aria-label="Radios" {...own}><RadioGroupItem id="b" value="b" onClick={act} /><Label htmlFor="b">Label</Label></RadioGroup>` },

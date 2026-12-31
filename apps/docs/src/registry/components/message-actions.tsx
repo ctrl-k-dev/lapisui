@@ -44,7 +44,7 @@ export const messageActionsDoc = defineComponent({
     "Prefer `reveal=\"always\"`. Use `hover` only in dense transcripts: actions still appear when anything inside has focus and are always visible on touch devices, but people who don't know to hover won't find them.",
     "`reveal=\"hover\"` keys off the hover of the surrounding Message (`group/message`), so it only works inside a ChatMessage or Message.",
     "Every `MessageAction` needs a `label`: it is the accessible name and the tooltip. Use plain verbs (\"Copy\", \"Regenerate response\").",
-    "`MessageCopyAction` copies `text` and announces \"Copied\". After regenerating, announce the new response through ChatStatus and keep the previous answer reachable if you can.",
+    "`MessageCopyAction` copies `text` and shows and announces \"Copied\", or \"Couldn't copy\" when the browser refused. `onCopy` runs only after a successful copy. Translate the texts with `label`, `copiedLabel` and `errorLabel`. After regenerating, announce the new response through ChatStatus and keep the previous answer reachable if you can.",
   ],
   anatomy: [
     {
@@ -57,7 +57,7 @@ export const messageActionsDoc = defineComponent({
     },
     {
       name: "MessageCopyAction",
-      description: "Copies `text`, swaps to a check icon for 2 seconds and announces `copiedLabel` via a `role=\"status\"` span.",
+      description: "Copies `text`, then shows a check icon and `copiedLabel` for 2 seconds. When copying failed it shows a warning icon and `errorLabel` until the next attempt. A `role=\"status\"` span announces the result.",
     },
     { name: "MessageRegenerateAction", description: "A MessageAction labelled \"Regenerate response\" with a refresh icon." },
   ],
@@ -191,13 +191,13 @@ export const messageActionsDoc = defineComponent({
     ],
     aria: [
       "`MessageActions` is `role=\"group\"` with an `aria-label` (default \"Message actions\").",
-      "Each action is a native `<button>` named by `label` via `aria-label`; icons are decorative. The tooltip repeats the same name.",
-      "`MessageCopyAction` renders a visually hidden `role=\"status\"` that announces `copiedLabel` (\"Copied\") after a copy.",
+      "Each action is a native `<button>` named by `label` via `aria-label`; icons are decorative. The tooltip repeats the same name, and in `MessageCopyAction` it shows the result after a click.",
+      "`MessageCopyAction` renders a visually hidden `role=\"status\"` that announces `copiedLabel` (\"Copied\") or `errorLabel` (\"Couldn't copy\"). The name of the button doesn't change.",
     ],
     notes: [
       "With `reveal=\"hover\"`, the row is shown whenever focus is inside it (`:focus-within`) and on coarse pointers, so keyboard and touch users always see the focused control (WCAG 2.4.7, 2.4.11).",
-      "WCAG 4.1.3 Status Messages: \"Copied\" is announced without moving focus. Announce regenerated responses through ChatStatus.",
-      "WCAG 2.5.3 Label in Name: the tooltip text equals the accessible name, so voice users can say what they see on hover.",
+      "WCAG 4.1.3 Status Messages: the result of a copy is announced without moving focus. Announce regenerated responses through ChatStatus.",
+      "WCAG 2.5.3 Label in Name: until something is copied, the tooltip text equals the accessible name, so voice users can say what they see on hover.",
       "WCAG 2.5.8 Target Size: actions are `icon-sm`; on coarse pointers icon buttons grow to 44×44px.",
       "Don't change focus after an action. If regenerate replaces the message, keep focus on the regenerate button or move it predictably.",
     ],
