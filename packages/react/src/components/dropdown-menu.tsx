@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
+import { dwell } from "@ctrl-k/lapis-tokens"
 import { cn } from "cn"
 import { ChevronRightIcon, CheckIcon } from "lucide-react"
 
@@ -113,7 +114,7 @@ function DropdownMenuSubTrigger({
   inset,
   children,
   ...props
-}: MenuPrimitive.SubmenuTrigger.Props & {
+}: Omit<MenuPrimitive.SubmenuTrigger.Props, "delay"> & {
   inset?: boolean
 }) {
   return (
@@ -125,6 +126,7 @@ function DropdownMenuSubTrigger({
         className
       )}
       {...props}
+      delay={dwell.submenu}
     >
       {children}
       <ChevronRightIcon className="ml-auto" />

@@ -59,7 +59,15 @@ function MessageAction({
   ...props
 }: MessageActionProps) {
   const button = (
-    <Button data-slot="message-action" variant={variant} size={size} aria-label={label} {...props}>
+    <Button
+      data-slot="message-action"
+      variant={variant}
+      size={size}
+      aria-label={label}
+      // Without this, Button shows its own.
+      {...(!tooltip && { "data-manual-tooltip": "" })}
+      {...props}
+    >
       {children}
     </Button>
   )

@@ -88,6 +88,7 @@ import {
   measureColumns,
 } from "@ctrl-k/lapis-react/lib/log-wrap"
 import type { WordWrapper } from "@ctrl-k/lapis-react/lib/log-wrap-word"
+import { useLabelTooltip } from "@ctrl-k/lapis-react/lib/use-label-tooltip"
 
 // Bundlers replace this; Lapis does not depend on Node types.
 declare const process: { env: { NODE_ENV?: string } }
@@ -2683,23 +2684,26 @@ const preloadShortcuts = () => void loadShortcuts()
 const LazyProblemsPopover = React.lazy(() => loadProblems().then((m) => ({ default: m.LogViewerProblemsPopover })))
 const LazyShortcutsDialog = React.lazy(() => loadShortcuts().then((m) => ({ default: m.LogViewerShortcutsDialog })))
 
-/** A toggle button: `aria-pressed` on a plain button, styled like Lapis `Toggle`. */
+/** A toggle button: `aria-pressed` on a plain button, styled and labelled like Lapis `Toggle`. */
 function PressedToggle({
   pressed,
   onPressedChange,
   className,
   ...props
 }: Omit<React.ComponentProps<"button">, "onClick"> & { pressed: boolean; onPressedChange: (pressed: boolean) => void }) {
+  const [buttonProps, tooltip] = useLabelTooltip({ onClick: () => onPressedChange(!pressed), ...props })
   return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      data-slot="toggle"
-      data-pressed={pressed ? "" : undefined}
-      className={cn(toggleVariants({ size: "sm" }), className)}
-      onClick={() => onPressedChange(!pressed)}
-      {...props}
-    />
+    <>
+      <button
+        type="button"
+        aria-pressed={pressed}
+        data-slot="toggle"
+        data-pressed={pressed ? "" : undefined}
+        className={cn(toggleVariants({ size: "sm" }), className)}
+        {...buttonProps}
+      />
+      {tooltip}
+    </>
   )
 }
 
@@ -2940,7 +2944,6 @@ function LogViewerSearch({ className, ...props }: React.ComponentProps<"div">) {
   const toggle = (key: keyof LogSearchOptions, label: string, Icon: LucideIcon) => (
     <PressedToggle
       aria-label={label}
-      title={label}
       pressed={!!opts[key]}
       onPressedChange={(pressed) => ctx.setSearchOptions({ ...opts, [key]: pressed })}
       className="h-7 min-w-7 px-1.5"
@@ -3008,7 +3011,6 @@ function LogViewerSearch({ className, ...props }: React.ComponentProps<"div">) {
         {toggle("regex", "Regular expression", RegexIcon)}
         <PressedToggle
           aria-label="Show only matching lines"
-          title="Show only matching lines"
           pressed={ctx.onlyMatches}
           onPressedChange={ctx.setOnlyMatches}
           className="h-7 min-w-7 px-1.5"

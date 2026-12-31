@@ -26,6 +26,8 @@ async function buildClient(): Promise<string> {
       minify: false,
       sourcemap: false,
       lib: { entry: `${dir}client.tsx`, formats: ["es"], fileName: "client" },
+      // One file to serve, with the lazy tooltip in it.
+      rolldownOptions: { output: { codeSplitting: false } },
     },
   });
   const outputs = (Array.isArray(result) ? result : [result]) as Rolldown.RolldownOutput[];

@@ -411,55 +411,34 @@ function PlaygroundView({
         )}
 
         <div className="ml-auto flex items-center gap-1">
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Copy share link"
-                  onClick={copyLink}
-                  data-testid="playground-share"
-                  data-share-url={shareLink ?? undefined}
-                />
-              }
-            >
-              <Share2Icon />
-            </TooltipTrigger>
-            <TooltipContent>Copy share link</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Open in playground"
-                  onClick={openInPlayground}
-                  data-testid="playground-open-in-playground"
-                />
-              }
-            >
-              <CodeXmlIcon />
-            </TooltipTrigger>
-            <TooltipContent>Open in playground</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Reset controls"
-                  disabled={!hasControls || custom}
-                  onClick={() => update({ values: defaultValues(scenario.controls) })}
-                />
-              }
-            >
-              <RotateCcwIcon />
-            </TooltipTrigger>
-            <TooltipContent>Reset controls</TooltipContent>
-          </Tooltip>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Copy share link"
+            onClick={copyLink}
+            data-testid="playground-share"
+            data-share-url={shareLink ?? undefined}
+          >
+            <Share2Icon />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Open in playground"
+            onClick={openInPlayground}
+            data-testid="playground-open-in-playground"
+          >
+            <CodeXmlIcon />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Reset controls"
+            disabled={!hasControls || custom}
+            onClick={() => update({ values: defaultValues(scenario.controls) })}
+          >
+            <RotateCcwIcon />
+          </Button>
           <Tooltip>
             <TooltipTrigger
               // A real link styled as a button: `Button nativeButton={false}` would add role="button".
@@ -478,24 +457,17 @@ function PlaygroundView({
             </TooltipTrigger>
             <TooltipContent>Open isolated preview</TooltipContent>
           </Tooltip>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={controlsOpen ? "Hide controls" : "Show controls"}
-                  aria-expanded={controlsOpen}
-                  aria-controls={controlsOpen ? controlsId : undefined}
-                  data-testid="playground-sidebar-toggle"
-                  onClick={() => onControlsOpenChange(!controlsOpen)}
-                />
-              }
-            >
-              {controlsOpen ? <PanelRightCloseIcon /> : <PanelRightOpenIcon />}
-            </TooltipTrigger>
-            <TooltipContent>{controlsOpen ? "Hide controls" : "Show controls"}</TooltipContent>
-          </Tooltip>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={controlsOpen ? "Hide controls" : "Show controls"}
+            aria-expanded={controlsOpen}
+            aria-controls={controlsOpen ? controlsId : undefined}
+            data-testid="playground-sidebar-toggle"
+            onClick={() => onControlsOpenChange(!controlsOpen)}
+          >
+            {controlsOpen ? <PanelRightCloseIcon /> : <PanelRightOpenIcon />}
+          </Button>
         </div>
       </div>
 

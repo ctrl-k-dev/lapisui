@@ -9,6 +9,13 @@
     "normal": { "$value": "150ms" },
     "slow": { "$value": "250ms" }
   },
+  "dwell": {
+    "$type": "duration",
+    "100": { "$value": "100ms" },
+    "300": { "$value": "300ms" },
+    "tooltip": { "$value": "{dwell.300}" },
+    "submenu": { "$value": "{dwell.100}" }
+  },
   "easing": {
     "$type": "cubicBezier",
     "standard": { "$value": [0.2, 0, 0, 1] },

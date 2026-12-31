@@ -29,7 +29,7 @@ export const themeSwitchDoc = defineComponent({
     defineScenario({
       id: "default",
       name: "Theme Switch",
-      description: "Icon-only, labelled for assistive technology.",
+      description: "Icon-only. Each option shows its label in a tooltip.",
       controls: [
         control.boolean("showLabels", "Show labels", false, {
           description: "Shows each option's label next to its icon.",

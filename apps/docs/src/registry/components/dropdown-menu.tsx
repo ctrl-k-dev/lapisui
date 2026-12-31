@@ -162,7 +162,7 @@ export const dropdownMenuDoc = defineComponent({
     { name: "DropdownMenuSeparator", description: "Divider between groups." },
     { name: "DropdownMenuCheckboxItem", description: "Toggleable item with a check indicator (`checked`, `onCheckedChange`, `closeOnClick`)." },
     { name: "DropdownMenuRadioGroup / DropdownMenuRadioItem", description: "Single-choice set (`value`, `onValueChange`). The group also labels a nested DropdownMenuLabel." },
-    { name: "DropdownMenuSub / SubTrigger / SubContent", description: "Nested submenu. The sub trigger renders a chevron; `openOnHover` and `delay` control pointer opening." },
+    { name: "DropdownMenuSub / SubTrigger / SubContent", description: "Nested submenu. The sub trigger renders a chevron. It opens on hover after a fixed 100 ms (the `dwell.submenu` token), or only on click with `openOnHover={false}`." },
   ],
   scenarios: [
     defineScenario({

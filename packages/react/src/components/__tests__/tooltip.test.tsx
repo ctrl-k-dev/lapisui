@@ -43,12 +43,12 @@ describe("Tooltip", () => {
     await waitFor(() => expect(getTip()).not.toBeInTheDocument());
   });
 
-  it("opens on hover with no provider and no 600 ms wait", async () => {
+  it("opens on hover after a short wait, with no provider", async () => {
     const user = userEvent.setup();
     render(ui());
     await user.hover(screen.getByRole("button", { name: "Save" }));
-    // Base UI's default delay is 600 ms; a 200 ms budget fails if the fixed delay is lost.
-    await waitFor(() => expect(getTip()).toBeInTheDocument(), { timeout: 200 });
+    // Base UI's default delay is 600 ms; this budget fails if the fixed 300 ms is lost.
+    await waitFor(() => expect(getTip()).toBeInTheDocument(), { timeout: 500 });
   });
 
   it("reports onOpenChange and honours controlled open", async () => {

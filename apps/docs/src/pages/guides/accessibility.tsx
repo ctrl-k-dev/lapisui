@@ -37,13 +37,10 @@ const LABELS = `// Visible label, wired with htmlFor/id
   <Input id="email" type="email" autoComplete="email" />
 </Field>
 
-// Icon-only button: aria-label, plus a tooltip for pointer users
-<Tooltip>
-  <TooltipTrigger render={<Button size="icon" variant="ghost" aria-label="Delete file" />}>
-    <Trash2Icon />
-  </TooltipTrigger>
-  <TooltipContent>Delete file</TooltipContent>
-</Tooltip>
+// Icon-only button: aria-label, which the button also shows in a tooltip
+<Button size="icon" variant="ghost" aria-label="Delete file">
+  <Trash2Icon />
+</Button>
 
 // Overlays always have a title (visually hidden if needed)
 <SheetContent>
@@ -132,8 +129,8 @@ export function AccessibilityPage() {
             browsers can fill them (WCAG 1.3.5).
           </li>
           <li>
-            Icon-only buttons and toggles need <InlineCode>aria-label</InlineCode>. Groups of toggles
-            need a group label.
+            Icon-only buttons, toggles and tabs need <InlineCode>aria-label</InlineCode>, which they
+            also show in a tooltip. Groups of toggles need a group label.
           </li>
           <li>
             <InlineCode>Dialog</InlineCode>, <InlineCode>Sheet</InlineCode> and{" "}

@@ -122,7 +122,7 @@ export const toggleGroupDoc = defineComponent({
     "Single selection is the default. Set `multiple` to allow several pressed items.",
     "Each item needs a `value`. `value` / `defaultValue` on the group are always arrays, even in single mode.",
     "`variant` and `size` set on the group apply to every item. Use `spacing={0}` for a joined, segmented look.",
-    "Give icon-only items an `aria-label`, and the group an `aria-label` describing the set.",
+    "Give icon-only items an `aria-label`, which they also show in a tooltip on hover and keyboard focus, and the group an `aria-label` describing the set.",
     "With a visible caption, render it as `FieldTitle` with an `id` and point the group's `aria-labelledby` at it (ToggleGroup isn't labelable, so FieldLabel's `htmlFor` won't work).",
     "Set `orientation=\"vertical\"` to stack items; arrow-key navigation switches to Up/Down. Combine with `spacing={0}` for a vertical segmented control.",
     "In single mode, clicking the pressed item un-presses it, leaving no value. Guard against an empty array in `onValueChange` if a value is required.",

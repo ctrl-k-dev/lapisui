@@ -9,7 +9,7 @@ import { control, defineComponent, defineScenario, expr, jsx, nd } from "../defi
 const SIDES = ["top", "bottom", "inline-start", "inline-end"] as const
 const ALIGNS = ["start", "center", "end"] as const
 
-const side = control.select("side", "Side", SIDES, "top", {
+const side = control.select("side", "Side", SIDES, "bottom", {
   description:
     "Set on `TooltipContent`. Preferred side of the trigger; flips automatically when there isn't room. `inline-start` and `inline-end` follow the direction set by `DirectionProvider`.",
 })
@@ -45,17 +45,18 @@ export const tooltipDoc = defineComponent({
   subpath: "tooltip",
   imports: ["Tooltip", "TooltipContent", "TooltipTrigger"],
   usage: [
-    "Use tooltips to name icon-only buttons and to show keyboard shortcuts. Keep them to a few words of plain text.",
+    "Buttons with an `icon-*` size, and a Toggle, ToggleGroupItem or TabsTrigger without visible text, already show their name in a tooltip, so don't wrap one just to repeat it. Wrap it to show something else, such as a keyboard shortcut; your tooltip then replaces the automatic one. Wrap other icon-only controls, such as links, yourself.",
+    "Keep tooltips to a few words of plain text.",
     "Never put interactive content (links, buttons) or essential information in a tooltip. Touch users can't open it; use a Popover or inline text instead.",
     "Attach the tooltip to a focusable element with `TooltipTrigger render={<Button … />}`, so keyboard users can open it too.",
-    "The tooltip doesn't name the trigger. Icon-only buttons still need their own `aria-label`, usually with the same text as the tooltip.",
-    "Tooltips open as soon as the pointer enters the trigger and close as soon as it leaves. The timing is fixed and there is nothing to set up.",
+    "The tooltip doesn't name the trigger. Icon-only triggers still need their own `aria-label`.",
+    "Tooltips open once the pointer has rested on the trigger for 300 ms (the `dwell.tooltip` token), or at once on keyboard focus, and close as soon as it leaves. While one is open, or just after, the next opens at once. The timing is fixed and there is nothing to set up.",
     "Don't add tooltips to disabled buttons: disabled elements don't receive hover or focus. Explain why the action is unavailable in nearby text instead.",
   ],
   anatomy: [
     { name: "Tooltip", description: "Root. Holds open state (`open`, `defaultOpen`, `onOpenChange`, `disabled`)." },
     { name: "TooltipTrigger", description: "The element that opens the tooltip. Use `render` to attach it to a Button." },
-    { name: "TooltipContent", description: "Portalled popup with an arrow. Positioned with `side`, `align`, `sideOffset` and `alignOffset`." },
+    { name: "TooltipContent", description: "Portalled popup, below the trigger by default. Positioned with `side`, `align`, `sideOffset` and `alignOffset`." },
   ],
   scenarios: [
     defineScenario({
@@ -99,7 +100,7 @@ export const tooltipDoc = defineComponent({
           jsx(
             "TooltipContent",
             {
-              side: nd(p.side, "top"),
+              side: nd(p.side, "bottom"),
               align: nd(p.align, "center"),
               sideOffset: nd(p.sideOffset, 4),
             },
@@ -110,43 +111,28 @@ export const tooltipDoc = defineComponent({
     defineScenario({
       id: "on-icon-button",
       name: "On icon button",
-      description: "Names an icon-only button visually. The button keeps its own `aria-label`.",
+      description: "An icon-only Button shows its `aria-label` in a tooltip by itself, with no Tooltip around it.",
       controls: [
         control.select("icon", "Icon", ["settings", "copy", "bold"] as const, "settings", {
           description: "Not a prop: which icon button to show. The label follows the icon.",
           propType: "—",
         }),
         control.select("variant", "Button variant", ["outline", "ghost", "secondary"] as const, "outline", {
-          description: "Variant of the trigger Button.",
+          description: "Variant of the Button.",
           propType: "—",
         }),
-        side,
       ],
       render: (p) => {
         const { icon: Icon, label } = ICONS[p.icon]
         return (
-          <Tooltip>
-            <TooltipTrigger render={<Button variant={p.variant} size="icon" aria-label={label} />}>
-              <Icon />
-            </TooltipTrigger>
-            <TooltipContent side={p.side}>{label}</TooltipContent>
-          </Tooltip>
+          <Button variant={p.variant} size="icon" aria-label={label}>
+            <Icon />
+          </Button>
         )
       },
       code: (p) => {
         const { name, label } = ICONS[p.icon]
-        return jsx("Tooltip", {}, [
-          jsx(
-            "TooltipTrigger",
-            {
-              render: expr(
-                `<Button variant=${JSON.stringify(p.variant)} size="icon" aria-label=${JSON.stringify(label)} />`
-              ),
-            },
-            `<${name} />`
-          ),
-          jsx("TooltipContent", { side: nd(p.side, "top") }, label),
-        ])
+        return jsx("Button", { variant: p.variant, size: "icon", "aria-label": label }, `<${name} />`)
       },
     }),
     defineScenario({
@@ -193,7 +179,7 @@ export const tooltipDoc = defineComponent({
             `<SaveIcon data-icon="inline-start" />`,
             p.content,
           ]),
-          jsx("TooltipContent", { side: nd(p.side, "top") }, [
+          jsx("TooltipContent", { side: nd(p.side, "bottom") }, [
             p.content,
             p.modifier
               ? jsx("KbdGroup", {}, [`<Kbd>${p.modifier}</Kbd>`, `<Kbd>${p.shortcutKey}</Kbd>`])
@@ -210,7 +196,7 @@ export const tooltipDoc = defineComponent({
     ],
     aria: [
       "The tooltip popup has no `role=\"tooltip\"` and isn't linked to the trigger with `aria-describedby`. Screen readers generally don't announce tooltip text, so tooltip content must be supplementary: a visual hint that repeats or adds to the trigger's own name, never the only source of information.",
-      "Because of that, the trigger must carry its own accessible name: visible text, or `aria-label` on icon-only buttons (as in the On icon button scenario).",
+      "Because of that, the trigger must carry its own accessible name: visible text, or `aria-label` on icon-only controls.",
       "If the tooltip says more than the trigger's name, repeat it in visually hidden text and point `aria-describedby` on the trigger at it (as in the first scenario), or show it inline. For a shortcut, set `aria-keyshortcuts` on the trigger.",
       "`Kbd` renders a `<kbd>` element; screen readers read the characters, so prefer spelled-out text (\"Ctrl\") over symbols when the shortcut is also announced elsewhere.",
     ],
@@ -219,7 +205,7 @@ export const tooltipDoc = defineComponent({
       "WCAG 2.1.1 Keyboard: only attach tooltips to focusable triggers. A tooltip on a plain `<span>` or a disabled button is unreachable by keyboard.",
       "Touch: tooltips open on hover and keyboard focus only; a tap activates the trigger without showing the tooltip. Whatever the tooltip says must also be in the trigger's `aria-label` or visible text, so touch and screen-reader users get it too.",
       "WCAG 1.4.3 Contrast: the tooltip uses `--foreground` on `--background` (inverted), which meets 4.5:1 in both themes.",
-      "WCAG 2.5.3 Label in Name: keep an icon button's `aria-label` the same as its tooltip text so voice-control users can say what they see.",
+      "WCAG 2.5.3 Label in Name: start an icon button's `aria-label` with its tooltip text so voice-control users can say what they see. The automatic tooltip shows the `aria-label` itself.",
     ],
   },
 })

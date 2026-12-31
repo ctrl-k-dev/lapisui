@@ -6,6 +6,7 @@ import { cn } from "cn"
 
 import { useFieldSetDisabled } from "@ctrl-k/lapis-react/lib/fieldset-disabled"
 import type { Tone } from "@ctrl-k/lapis-react/lib/tone"
+import { useLabelTooltip } from "@ctrl-k/lapis-react/lib/use-label-tooltip"
 
 // Pressed: the fill alone is about 1.1:1, so a 1px outline in the foreground
 // color carries the state. An outline, not a border: it covers the `outline`
@@ -45,15 +46,19 @@ function Toggle({
     tone?: Tone
   }) {
   const fieldSetDisabled = useFieldSetDisabled()
+  const [toggleProps, tooltip] = useLabelTooltip(props)
   return (
-    <TogglePrimitive
-      data-slot="toggle"
-      data-size={size}
-      data-tone={tone}
-      className={cn(toggleVariants({ variant, size, className }))}
-      disabled={fieldSetDisabled || disabled}
-      {...props}
-    />
+    <>
+      <TogglePrimitive
+        data-slot="toggle"
+        data-size={size}
+        data-tone={tone}
+        className={cn(toggleVariants({ variant, size, className }))}
+        disabled={fieldSetDisabled || disabled}
+        {...toggleProps}
+      />
+      {tooltip}
+    </>
   )
 }
 

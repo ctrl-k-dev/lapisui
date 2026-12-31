@@ -144,7 +144,7 @@ export function lapisGuidance(index: LapisIndex): string {
     "",
     "## Accessibility (required)",
     "- Every Dialog/Sheet/Drawer/AlertDialog has its *Title (sr-only if hidden).",
-    "- Icon-only buttons have aria-label. Every form control has a linked label (FieldLabel htmlFor + id) or aria-label.",
+    "- Icon-only buttons, toggles and tabs have aria-label, which the component also shows in a tooltip: don't add a Tooltip that repeats it. Every form control has a linked label (FieldLabel htmlFor + id) or aria-label.",
     "- Keep the keyboard behavior the components ship with; don't replace buttons and links with clickable divs.",
     "- Mark AI-generated content with AiLabel and follow the AI guide (get_article(\"ai\")).",
     "",

@@ -34,13 +34,18 @@ import { flatTokens } from "@/lib/tokens"
 
 const DURATIONS = [
   { name: "fast", use: "Hover and press feedback, color changes" },
-  { name: "normal", use: "Menus, popovers, tooltips appearing" },
+  { name: "normal", use: "Menus and popovers appearing" },
   { name: "slow", use: "Sheets, dialogs and larger surfaces" },
 ] as const
 
 const EASINGS = [
   { name: "standard", use: "Most transitions: quick start, gentle settle" },
   { name: "emphasized", use: "Entrances that should feel more deliberate" },
+] as const
+
+const DWELLS = [
+  { name: "tooltip", step: 300, use: "Tooltips, where the pointer may only be passing" },
+  { name: "submenu", step: 100, use: "Submenus, where it is already heading for the item" },
 ] as const
 
 type DurationName = (typeof DURATIONS)[number]["name"]
@@ -173,7 +178,7 @@ export function MotionPage() {
       <PageHeader
         eyebrow={<Badge variant="secondary">Foundations</Badge>}
         title="Motion"
-        description="Motion in Lapis is short and functional: it confirms an action or shows where a surface came from. Three durations and two easings cover it."
+        description="Motion in Lapis is short and functional: it confirms an action or shows where a surface came from. Three durations and two easings cover it, plus two dwell times for what opens on hover."
       />
 
       <DocSection id="durations" title="Durations">
@@ -227,6 +232,44 @@ export function MotionPage() {
             </li>
           ))}
         </ul>
+      </DocSection>
+
+      <DocSection id="dwell" title="Dwell">
+        <p>
+          Dwell is how long the pointer rests on something before it opens, often called hover delay. It
+          keeps things from flashing under a pointer that is only passing. Use the token
+          named after what opens, not the step it points at, so each can be retuned on its own. Don't wait
+          on keyboard focus or a click.
+        </p>
+        <Table>
+          <TableCaption className="sr-only">Dwell tokens</TableCaption>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">Token</TableHead>
+              <TableHead scope="col" className="hidden sm:table-cell">
+                CSS variable
+              </TableHead>
+              <TableHead scope="col">Step</TableHead>
+              <TableHead scope="col">Value</TableHead>
+              <TableHead scope="col" className="hidden sm:table-cell">
+                Use
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {DWELLS.map(({ name, step, use }) => (
+              <TableRow key={name}>
+                <TableCell className="font-mono text-xs">dwell.{name}</TableCell>
+                <TableCell className="hidden font-mono text-xs sm:table-cell">--lapis-dwell-{name}</TableCell>
+                <TableCell className="font-mono text-xs">dwell.{step}</TableCell>
+                <TableCell className="font-mono text-xs">{String(flatTokens[`dwell.${name}`])}</TableCell>
+                <TableCell className="hidden sm:table-cell">
+                  <span className="text-muted-foreground">{use}</span>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </DocSection>
 
       <DocSection id="demo" title="Demo">

@@ -81,7 +81,7 @@ export const RULES = [
     id: "accessibility/icon-button-label",
     title: "Icon-only buttons need an accessible name",
     summary:
-      "A `Button` with only an icon (or an `icon*` size) needs `aria-label` (or `aria-labelledby` / visually hidden text). The icon is decorative. `aria-hidden` excuses it only with `disabled` (its own or that of a `FieldSet` around it) or `tabIndex={-1}`.",
+      "A `Button` with only an icon (or an `icon*` size) needs `aria-label` (or `aria-labelledby` / visually hidden text). The button shows that name in a tooltip, so don't wrap it in a `Tooltip` that repeats it. The icon is decorative. `aria-hidden` excuses it only with `disabled` (its own or that of a `FieldSet` around it) or `tabIndex={-1}`.",
     severity: "error",
     category: "accessibility",
     checks: ["review"],
