@@ -126,7 +126,7 @@ function SidebarNav({ active, onSelect, collapsed = false }: { active: string; o
             <TooltipTrigger render={<Button variant={active === label ? "secondary" : "ghost"} size="icon" aria-label={label} aria-current={active === label ? "page" : undefined} onClick={() => onSelect(label)} />}>
               <Icon />
             </TooltipTrigger>
-            <TooltipContent>{label}</TooltipContent>
+            <TooltipContent side="inline-end">{label}</TooltipContent>
           </Tooltip>
         ) : (
           <Button key={label} variant={active === label ? "secondary" : "ghost"} className="w-full justify-start" aria-current={active === label ? "page" : undefined} onClick={() => onSelect(label)}>
