@@ -5,7 +5,6 @@
 //   its default control values, prefixed with the imports it needs;
 // - the guide, foundation and example pages, rendered with renderToStaticMarkup
 //   inside the app's providers and reduced to text sections (src/mcp/collect.tsx);
-// - docs/research/ai-ux-patterns.md;
 // - packages/tokens/dist/tokens.json (semantic tokens for light and dark, primitives);
 // - the usage rules in ./mcp-rules.mjs (checked against the oxlint preset).
 //
@@ -47,45 +46,6 @@ const { collectComponents, collectArticles, LAPIS_EXPORTS } = module
 
 const components = collectComponents()
 const articles = collectArticles()
-
-const research = await readFile(url("../../../docs/research/ai-ux-patterns.md"), "utf8")
-articles.push(markdownArticle(research, {
-  slug: "ai-ux-patterns",
-  kind: "research",
-  path: "/guides/ai",
-  description: "Research notes behind the AI guide and components: patterns, sources and accessibility of AI features.",
-}))
-
-function slugify(text) {
-  return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
-}
-
-/** Splits markdown at `#`–`###` headings. */
-function markdownArticle(source, meta) {
-  const sections = []
-  let current = { id: "intro", heading: "", lines: [] }
-  let title = meta.slug
-  let fenced = false
-  for (const line of source.split("\n")) {
-    if (line.startsWith("```")) fenced = !fenced
-    const match = !fenced && /^(#{1,3})\s+(.*)$/.exec(line)
-    if (match) {
-      if (match[1] === "#") title = match[2].trim()
-      sections.push(current)
-      current = { id: match[1] === "#" ? "intro" : slugify(match[2]), heading: match[2].trim(), lines: [] }
-    } else {
-      current.lines.push(line)
-    }
-  }
-  sections.push(current)
-  return {
-    ...meta,
-    title,
-    sections: sections
-      .map(({ id, heading, lines }) => ({ id, heading, text: lines.join("\n").replace(/\n{3,}/g, "\n\n").trim() }))
-      .filter((section) => section.text),
-  }
-}
 
 /* Tokens ---------------------------------------------------------------- */
 
@@ -190,10 +150,10 @@ const conventions = {
   providers: "If the app uses toasts, wrap it in <Toaster> (from @ctrl-k/lapis). For light and dark themes, use <ThemeProvider> (see the theming guide).",
   forbiddenImports: [
     "@ctrl-k/lapis-react (internal package)",
-    "@ctrl-k/lapis-react/components/* and @ctrl-k/lapis/components/* (shadcn CLI paths only)",
-    "@/components/ui/* (vendored shadcn copies)",
+    "@ctrl-k/lapis-react/components/* and @ctrl-k/lapis/components/* (internal paths)",
+    "@/components/ui/* (local copies)",
   ],
-  primitives: "Base UI: compose with the `render` prop (render={<Button />}), never `asChild`.",
+  primitives: "Compose with the `render` prop (render={<Button />}), never `asChild`.",
   icons: "lucide-react. Inside Button, icons take data-icon=\"inline-start\" | \"inline-end\" and no size classes.",
   forms: "TanStack Form via useForm from @ctrl-k/lapis; layout with FieldGroup + Field + FieldLabel.",
   lint: "Apps lint with oxlint + @ctrl-k/lapis-oxlint-config (see /guides/linting).",

@@ -36,7 +36,7 @@ const FEATURES: { title: string; description: string; to: string; cta: string; i
   {
     title: "Tokens",
     description:
-      "Color, type, radius and motion as DTCG tokens, built into CSS variables and a typed JS tree. Semantic roles switch with the theme.",
+      "Color, type, radius and motion as tokens, built into CSS variables and a typed JS tree. Semantic roles switch with the theme.",
     to: "/foundations/colors",
     cta: "Explore foundations",
     icon: PaletteIcon,
@@ -44,7 +44,7 @@ const FEATURES: { title: string; description: string; to: string; cta: string; i
   {
     title: "Accessible by default",
     description:
-      "Base UI handles keyboard, focus and ARIA. Every token pair is contrast-tested and every component page documents its keyboard map.",
+      "Components handle keyboard, focus and ARIA. Every token pair is contrast-tested and every component page documents its keyboard map.",
     to: "/guides/accessibility",
     cta: "Read the commitments",
     icon: AccessibilityIcon,
@@ -53,8 +53,8 @@ const FEATURES: { title: string; description: string; to: string; cta: string; i
     title: "Visual regression tested",
     description:
       "Each documented scenario is screenshotted and scanned with axe in light and dark, on every pull request.",
-    to: "/guides/contributing",
-    cta: "See how it works",
+    to: "/guides/accessibility",
+    cta: "See how we test",
     icon: CameraIcon,
   },
   {
@@ -143,7 +143,7 @@ export function HomePage() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-16 p-6 lg:p-10">
       <section aria-labelledby="hero-heading" className="flex flex-col items-start gap-6 pt-6 lg:pt-12">
-        <Badge variant="secondary">Base UI · Tailwind CSS v4 · React 19</Badge>
+        <Badge variant="secondary">Tailwind CSS v4 · React 19</Badge>
         <div className="flex flex-col gap-4">
           <h1
             id="hero-heading"

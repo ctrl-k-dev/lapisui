@@ -392,8 +392,7 @@ export function ElevationPage() {
         title="Tokens"
         description={
           <>
-            Primitives live in <InlineCode>tokens/primitive/elevation.json</InlineCode>; the semantic{" "}
-            <InlineCode>shadow.*</InlineCode> and <InlineCode>elevation-border.*</InlineCode> roles
+            The semantic <InlineCode>shadow.*</InlineCode> and <InlineCode>elevation-border.*</InlineCode> roles
             switch with the theme.
           </>
         }

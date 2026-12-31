@@ -291,7 +291,7 @@ export function runChecks(filename: string, code: string, context: CheckContext)
     } else if (VENDORED_SOURCE.test(source)) {
       report(statement, {
         ruleId: "imports/no-vendored-ui",
-        message: `"${source}" is a vendored shadcn copy. Use the Lapis package so tokens and fixes stay in sync.`,
+        message: `"${source}" is a local copy of a component. Use the Lapis package so tokens and fixes stay in sync.`,
         suggestion: `import { … } from "@ctrl-k/lapis"`,
       })
     }
@@ -598,7 +598,7 @@ export function runChecks(filename: string, code: string, context: CheckContext)
     if (attrs.has("asChild")) {
       report(attrs.get("asChild")!, {
         ruleId: "composition/no-as-child",
-        message: `\`asChild\` on <${local}> is Radix API. Lapis parts are Base UI and take a \`render\` prop.`,
+        message: `\`asChild\` on <${local}> is not supported. Lapis parts take a \`render\` prop.`,
         suggestion: `<${local} render={<Button />}>…</${local}> (for a link styled as a button: <a href="…" className={buttonVariants()}>)`,
       })
     }

@@ -133,7 +133,7 @@ export const checkboxDoc = defineComponent({
     "Use `defaultChecked` for uncontrolled use, or `checked` with `onCheckedChange(checked)` when the value lives in state.",
   ],
   anatomy: [
-    { name: "Checkbox", description: "Base UI Checkbox.Root: a focusable `<span role=\"checkbox\">` plus a hidden native input for forms." },
+    { name: "Checkbox", description: "Root: a focusable `<span role=\"checkbox\">` plus a hidden native input for forms." },
     { name: "Indicator", description: "Built in. Shows a check icon while checked and a dash while `indeterminate`." },
     { name: "FieldLabel", description: "Visible label linked to the checkbox with `htmlFor`/`id`." },
     { name: "FieldSet / FieldLegend (group)", description: "Names a set of related checkboxes." },
@@ -273,11 +273,11 @@ export const checkboxDoc = defineComponent({
     keyboard: [
       { key: "Space", action: "Toggles the checkbox." },
       { key: "Tab", action: "Moves focus to the next checkbox or control. Each checkbox in a group is its own tab stop." },
-      { key: "Enter", action: "Does not toggle the checkbox; Base UI suppresses it, matching native checkbox behaviour." },
+      { key: "Enter", action: "Does not toggle the checkbox, matching native checkbox behaviour." },
     ],
     aria: [
       "Renders a `<span role=\"checkbox\">` with `aria-checked` (`true`, `false` or `mixed` when `indeterminate`), plus a visually hidden `<input type=\"checkbox\">` for form submission.",
-      "The `id` goes to the hidden input, so `<FieldLabel htmlFor>` works and Base UI wires `aria-labelledby` on the visible checkbox automatically.",
+      "The `id` goes to the hidden input, so `<FieldLabel htmlFor>` works and `aria-labelledby` is set on the visible checkbox automatically.",
       "`required` sets `aria-required`; `readOnly` sets `aria-readonly`; `disabled` sets `data-disabled` and removes it from the tab order.",
       "`FieldSet` renders a `<fieldset>` and `FieldLegend` a `<legend>`, so screen readers announce the group name when entering it.",
       "`aria-invalid` marks the checkbox as invalid; link the `FieldError` with `aria-describedby`.",
@@ -286,7 +286,7 @@ export const checkboxDoc = defineComponent({
       "WCAG 2.5.8 Target Size (Minimum): the box is 16px, but an `::after` pseudo-element extends the hit area by 12px horizontally and 8px vertically, and the label is clickable too.",
       "WCAG 1.4.11 Non-text Contrast: the unchecked border (`--input`) and the checked fill must reach 3:1 against the background.",
       "WCAG 1.4.1 Use of Color: checked state is shown by the check icon and the indeterminate state by a dash, not only by the fill colour.",
-      "Indeterminate is a display state only: Base UI sets `aria-checked=\"mixed\"`, but you must compute it from the child checkboxes and clear it when the user toggles the parent.",
+      "Indeterminate is a display state only: the checkbox sets `aria-checked=\"mixed\"`, but you must compute it from the child checkboxes and clear it when the user toggles the parent.",
       "WCAG 1.3.1 Info and Relationships: group related checkboxes in `FieldSet` + `FieldLegend`, not a `div` with a heading.",
       "WCAG 3.3.1 Error Identification: required consent errors must be shown as text next to the checkbox.",
       "WCAG 4.1.2 Name, Role, Value: every checkbox needs a label. Use `aria-label` only when it sits in a context like a table row selector.",

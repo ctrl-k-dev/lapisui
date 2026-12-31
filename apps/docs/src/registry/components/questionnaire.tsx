@@ -396,7 +396,7 @@ export const questionnaireDoc = defineComponent({
     "Keep the review step (`review`, default on): Change links carry the question in visually hidden text, return to the review after the edit, and empty answers read \"Not provided\".",
     "Persist with `onAutosave(values, stepId)` after each completed step; resume with `defaultStep` and saved `defaultValues`. Nothing is discarded on a validation error.",
     "AI prefill: wrap pre-filled fields in `AiPrefillField`, add a specific `AiNotice`, and flag still-unchecked AI answers on the review page through the row's `note`.",
-    "Use a specific submit label (\"Send request\"). For a lightweight choice-only intake (e.g. in a chat), the adopted shadcn `Questionnaire` primitive is available too (last scenario).",
+    "Use a specific submit label (\"Send request\"). For a lightweight choice-only intake (e.g. in a chat), use `Questionnaire` (last scenario).",
   ],
   anatomy: [
     { name: "QuestionnaireForm", description: "Title, progress, the current step(s) in a `<form noValidate>`, Back and Continue/Submit." },
@@ -443,9 +443,9 @@ export const questionnaireDoc = defineComponent({
     }),
     defineScenario({
       id: "primitive",
-      name: "Choice intake (shadcn primitive)",
+      name: "Choice intake",
       description:
-        "The adopted shadcn `Questionnaire`: one choice question at a time with keyboard shortcuts. Uncontrolled and not bound to TanStack Form.",
+        "`Questionnaire` on its own: one choice question at a time with keyboard shortcuts. Uncontrolled and not bound to TanStack Form.",
       controls: [
         control.select("shortcuts", "Shortcuts", ["letters", "numbers", "none"] as const, "letters", {
           description: "Root `shortcuts`: type a letter or number to pick a choice (`aria-keyshortcuts`).",
@@ -488,7 +488,7 @@ export const questionnaireDoc = defineComponent({
       { key: "Tab", action: "Moves through the step's fields, Back and Continue (or the review's Change buttons and Submit)." },
       { key: "Enter", action: "In a text field: continues to the next step (the step is a real form submit)." },
       { key: "Arrow keys", action: "Move between radio options in a choice question." },
-      { key: "A–Z / 1–9", action: "Primitive only, with `shortcuts`: pick the matching choice." },
+      { key: "A–Z / 1–9", action: "`Questionnaire` only, with `shortcuts`: pick the matching choice." },
     ],
     aria: [
       "Each step is a `section` with an `h3`; on Back, Continue and Change, focus moves to that heading (`tabIndex=-1`) so screen readers announce the new question. Focus doesn't move on first load.",

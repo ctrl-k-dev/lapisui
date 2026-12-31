@@ -28,7 +28,7 @@ export const RULES = [
     id: "imports/use-lapis-package",
     title: "Import from @ctrl-k/lapis",
     summary:
-      "App code imports components from `@ctrl-k/lapis` (or the flat subpath `@ctrl-k/lapis/<component>`). `@ctrl-k/lapis-react` and its `/components/` paths are internal: the `components/` segment exists only for the shadcn CLI.",
+      "App code imports components from `@ctrl-k/lapis` (or the flat subpath `@ctrl-k/lapis/<component>`). `@ctrl-k/lapis-react` and its `/components/` paths are internal; apps never need the `components/` segment.",
     severity: "error",
     category: "imports",
     checks: ["oxlint", "review"],
@@ -40,9 +40,9 @@ export const RULES = [
   },
   {
     id: "imports/no-vendored-ui",
-    title: "Don't import vendored shadcn copies",
+    title: "Don't import local copies of components",
     summary:
-      "Lapis ships its components as a package. Importing from `@/components/ui/*` means a local shadcn copy that drifts from Lapis tokens and fixes; import from `@ctrl-k/lapis` instead.",
+      "Lapis ships its components as a package. Importing from `@/components/ui/*` means a local copy that drifts from Lapis tokens and fixes; import from `@ctrl-k/lapis` instead.",
     severity: "warning",
     category: "imports",
     checks: ["review"],
@@ -94,7 +94,7 @@ export const RULES = [
     id: "accessibility/link-not-button",
     title: "Links styled as buttons stay links",
     summary:
-      "Don't render `Button` as an anchor or router `Link`: Base UI gives it `role=\"button\"`, so it leaves link lists and is announced as a button. Put `buttonVariants()` on the `<a>` or `Link`.",
+      "Don't render `Button` as an anchor or router `Link`: Button has `role=\"button\"`, so it leaves link lists and is announced as a button. Put `buttonVariants()` on the `<a>` or `Link`.",
     severity: "error",
     category: "accessibility",
     checks: ["review"],
@@ -184,7 +184,7 @@ export const RULES = [
     id: "composition/no-as-child",
     title: "Use render, not asChild",
     summary:
-      "Lapis is built on Base UI: replace a part's element with the `render` prop (`render={<Button />}`), not Radix's `asChild`. Don't render `Button` as a link; style the `<a>` with `buttonVariants()`.",
+      "Replace a part's element with the `render` prop (`render={<Button />}`), not `asChild`. Don't render `Button` as a link; style the `<a>` with `buttonVariants()`.",
     severity: "error",
     category: "composition",
     checks: ["oxlint", "review"],

@@ -33,6 +33,8 @@ export interface SitePage {
 export interface SiteSection {
   title: string
   pages: SitePage[]
+  /** Sidebar only: list this section after the component list instead of before it. */
+  afterComponents?: boolean
 }
 
 /** Static pages, grouped as they appear in the sidebar and the ⌘K menu. */
@@ -94,12 +96,6 @@ export const SITE_SECTIONS: SiteSection[] = [
         icon: BotIcon,
         description: "Give coding agents Lapis docs, tokens and usage rules over MCP, and review their code with @ctrl-k/lapis-mcp.",
       },
-      {
-        title: "Contributing",
-        to: "/guides/contributing",
-        icon: GitPullRequestIcon,
-        description: "Add a component to Lapis: shadcn CLI, barrel export, docs registry and baselines.",
-      },
     ],
   },
   {
@@ -152,6 +148,18 @@ export const SITE_SECTIONS: SiteSection[] = [
         to: "/foundations/iconography",
         icon: SmileIcon,
         description: "Lucide icon usage rules and the recommended icon set.",
+      },
+    ],
+  },
+  {
+    title: "Maintaining Lapis",
+    afterComponents: true,
+    pages: [
+      {
+        title: "Contributing",
+        to: "/guides/contributing",
+        icon: GitPullRequestIcon,
+        description: "Add or change a Lapis component: generate it, export it, document it and update the baselines.",
       },
     ],
   },

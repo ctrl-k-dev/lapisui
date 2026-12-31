@@ -42,15 +42,6 @@ const CODEX = `codex mcp add lapis -- npx -y @ctrl-k/lapis-mcp`
 const HTTP = `npx @ctrl-k/lapis-mcp --http --port 3333
 # MCP endpoint: http://localhost:3333/mcp`
 
-const REPO = `{
-  "mcpServers": {
-    "lapis": { "command": "node", "args": ["packages/mcp/dist/cli.js"] }
-  }
-}`
-
-const REGENERATE = `pnpm --filter @ctrl-k/lapis-docs mcp-index
-pnpm --filter @ctrl-k/lapis-mcp build`
-
 const EXAMPLE = `→ search({ query: "confirm before deleting", limit: 3 })
   1. component alert-dialog  "A modal dialog that interrupts the user to confirm an important or destructive action."
   2. component dialog        "A modal window over the page for focused tasks…"
@@ -125,7 +116,7 @@ export function McpPage() {
           </p>
         </Prose>
         <BulletList>
-          <li>All components from the registry, with props, anatomy, keyboard and ARIA notes, and scenario code.</li>
+          <li>All components, with props, anatomy, keyboard and ARIA notes, and scenario code.</li>
           <li>The guides, foundations and example apps as plain-text sections.</li>
           <li>Semantic and primitive tokens for light and dark.</li>
           <li>
@@ -133,7 +124,7 @@ export function McpPage() {
             <Link to="/guides/linting" className="font-medium text-primary underline underline-offset-4">
               lint preset
             </Link>{" "}
-            and the shadcn composition rules, each with a bad and a good snippet.
+            and the composition rules, each with a bad and a good snippet.
           </li>
           <li>
             A <InlineCode>use-lapis</InlineCode> prompt with the import conventions, composition and
@@ -170,13 +161,6 @@ export function McpPage() {
           <p>For clients that connect over HTTP, run the Streamable HTTP transport:</p>
         </Prose>
         <CodeBlock code={HTTP} lang="bash" title="Streamable HTTP" />
-        <Prose>
-          <p>
-            In this repository, the root <InlineCode>.mcp.json</InlineCode> points at the local
-            build, so agents working on Lapis use the current index:
-          </p>
-        </Prose>
-        <CodeBlock code={REPO} lang="json" title=".mcp.json" label="Repository config" />
       </DocSection>
 
       <DocSection id="tools" title="Tools">
@@ -221,21 +205,6 @@ export function McpPage() {
           <p>An agent asked to add a delete confirmation might run:</p>
         </Prose>
         <CodeBlock code={EXAMPLE} lang="bash" label="Example tool calls" wrap />
-      </DocSection>
-
-      <DocSection id="index" title="How the index is built">
-        <Prose>
-          <p>
-            <InlineCode>apps/docs/scripts/generate-mcp-index.mjs</InlineCode> loads the docs
-            registry with Vite&apos;s <InlineCode>runnerImport</InlineCode>, evaluates every
-            scenario&apos;s code with its default control values, renders each guide, foundation and
-            example page with <InlineCode>renderToStaticMarkup</InlineCode>, splits the text at
-            headings, and adds the tokens and rules. It writes{" "}
-            <InlineCode>packages/mcp/data/index.json</InlineCode>, which is committed and ships with
-            the package. The docs build runs it; after changing docs content, run:
-          </p>
-        </Prose>
-        <CodeBlock code={REGENERATE} lang="bash" label="Regenerate the index" />
       </DocSection>
 
       <DocSection id="review" title="What review_code can and can't tell you">

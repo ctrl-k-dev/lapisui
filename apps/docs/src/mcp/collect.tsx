@@ -27,7 +27,6 @@ import { MotionPage } from "@/pages/foundations/motion"
 import { SpacingAndRadiusPage } from "@/pages/foundations/spacing-and-radius"
 import { AccessibilityPage } from "@/pages/guides/accessibility"
 import { AiPage } from "@/pages/guides/ai"
-import { ContributingPage } from "@/pages/guides/contributing"
 import { FormsPage } from "@/pages/guides/forms"
 import { InstallationPage } from "@/pages/guides/installation"
 import { LintingPage } from "@/pages/guides/linting"
@@ -194,14 +193,14 @@ export interface ArticleSection {
 
 export interface IndexArticle {
   slug: string
-  kind: ArticleKind | "research"
+  kind: ArticleKind
   title: string
   description: string
   path: string
   sections: ArticleSection[]
 }
 
-/** Content pages by route. Index pages (home, playground, lists) are left out. */
+/** Content pages by route. Index pages (home, playground, lists) and Contributing, which is for maintainers, are left out. */
 const PAGES: Record<string, ComponentType> = {
   "/guides/installation": InstallationPage,
   "/guides/mcp": McpPage,
@@ -210,7 +209,6 @@ const PAGES: Record<string, ComponentType> = {
   "/guides/ai": AiPage,
   "/guides/accessibility": AccessibilityPage,
   "/guides/linting": LintingPage,
-  "/guides/contributing": ContributingPage,
   "/foundations/colors": ColorsPage,
   "/foundations/typography": TypographyPage,
   "/foundations/spacing-and-radius": SpacingAndRadiusPage,

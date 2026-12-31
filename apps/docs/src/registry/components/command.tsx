@@ -182,7 +182,7 @@ export const commandDoc = defineComponent({
     "For multi-select lists, set `data-checked` on CommandItem to show the check icon and `aria-checked` so the state is announced.",
   ],
   anatomy: [
-    { name: "Command", description: "Root. Handles filtering and keyboard navigation (cmdk). Takes `loop`, `filter`, `shouldFilter`." },
+    { name: "Command", description: "Root. Handles filtering and keyboard navigation. Takes `loop`, `filter`, `shouldFilter`." },
     { name: "CommandDialog", description: "Dialog wrapper for a palette that renders the `Command` root itself: put `CommandInput`, `CommandList`, ... directly inside. Takes `open`, `onOpenChange`, `title`, `description`, `showCloseButton`, `closeLabel`, and `commandProps` for the root (e.g. `{ shouldFilter: false }`)." },
     { name: "CommandInput", description: "Search field with a leading search icon. Named by its `aria-label`, else the CommandDialog `title`, else its `placeholder`; a `label` on `Command` overrides all three." },
     { name: "CommandList", description: "Scrollable listbox that holds the groups." },
@@ -427,7 +427,7 @@ export const commandDoc = defineComponent({
       "The input's accessible name is the `label` of `Command`, else its own `aria-label`, else the `title` of `CommandDialog`, else its `placeholder`.",
       "The list has `role=\"listbox\"`; items are `role=\"option\"` with `aria-selected` and `aria-disabled`.",
       "Groups have `role=\"presentation\"`, and their `heading` labels the group of options.",
-      "`CommandSeparator` is rendered with `aria-hidden`: cmdk gives it `role=\"separator\"`, which is not an allowed child of `role=\"listbox\"` (axe `aria-required-children`). The groups already convey the structure, so the line is decorative.",
+      "`CommandSeparator` is rendered with `aria-hidden`: it would otherwise get `role=\"separator\"`, which is not an allowed child of `role=\"listbox\"` (axe `aria-required-children`). The groups already convey the structure, so the line is decorative.",
       "`CommandList` is followed by an always-present `role=\"status\"` element. `CommandEmpty` renders into it, even when you place it inside `CommandList`, because a listbox may only contain options and groups.",
       "CommandDialog includes a visually hidden DialogTitle and DialogDescription (override them with `title` and `description`).",
       "`aria-selected` on an item marks the keyboard highlight, not a chosen value. For multi-select, add `aria-checked`, which `role=\"option\"` supports.",

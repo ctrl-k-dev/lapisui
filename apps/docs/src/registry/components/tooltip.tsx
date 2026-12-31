@@ -209,7 +209,7 @@ export const tooltipDoc = defineComponent({
       { key: "Enter / Space", action: "Activates the trigger as normal and closes the tooltip (`closeOnClick` defaults to true)." },
     ],
     aria: [
-      "Base UI (checked against 1.9) doesn't add `role=\"tooltip\"` or link the popup to the trigger with `aria-describedby`, and Lapis deliberately doesn't patch this in. Screen readers generally don't announce tooltip text, so tooltip content must be supplementary: a visual hint that repeats or adds to the trigger's own name, never the only source of information.",
+      "The tooltip popup has no `role=\"tooltip\"` and isn't linked to the trigger with `aria-describedby`. Screen readers generally don't announce tooltip text, so tooltip content must be supplementary: a visual hint that repeats or adds to the trigger's own name, never the only source of information.",
       "Because of that, the trigger must carry its own accessible name: visible text, or `aria-label` on icon-only buttons (as in the On icon button scenario).",
       "If the tooltip says more than the trigger's name, repeat it in visually hidden text and point `aria-describedby` on the trigger at it (as in the first scenario), or show it inline. For a shortcut, set `aria-keyshortcuts` on the trigger.",
       "`Kbd` renders a `<kbd>` element; screen readers read the characters, so prefer spelled-out text (\"Ctrl\") over symbols when the shortcut is also announced elsewhere.",
@@ -217,7 +217,7 @@ export const tooltipDoc = defineComponent({
     notes: [
       "WCAG 1.4.13 Content on Hover or Focus: the tooltip is dismissible (Escape), hoverable (the pointer can move onto it without closing it; don't set `disableHoverablePopup`) and persistent (it stays until hover/focus leaves or Escape is pressed).",
       "WCAG 2.1.1 Keyboard: only attach tooltips to focusable triggers. A tooltip on a plain `<span>` or a disabled button is unreachable by keyboard.",
-      "Touch: Base UI tooltips open on hover and keyboard focus only; a tap activates the trigger without showing the tooltip. Whatever the tooltip says must also be in the trigger's `aria-label` or visible text, so touch and screen-reader users get it too.",
+      "Touch: tooltips open on hover and keyboard focus only; a tap activates the trigger without showing the tooltip. Whatever the tooltip says must also be in the trigger's `aria-label` or visible text, so touch and screen-reader users get it too.",
       "WCAG 1.4.3 Contrast: the tooltip uses `--foreground` on `--background` (inverted), which meets 4.5:1 in both themes.",
       "WCAG 2.5.3 Label in Name: keep an icon button's `aria-label` the same as its tooltip text so voice-control users can say what they see.",
     ],

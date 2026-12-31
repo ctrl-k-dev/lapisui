@@ -76,15 +76,15 @@ export const avatarDoc = defineComponent({
       description: "A profile picture with initials as fallback. Break the URL to see the fallback.",
       controls: [
         size,
-        control.text("src", "src", "https://github.com/shadcn.png", {
+        control.text("src", "src", "https://github.com/octocat.png", {
           description: "Image URL on `AvatarImage`. If it fails to load, the fallback stays visible.",
           propType: "string",
         }),
-        control.text("alt", "alt", "@shadcn", {
+        control.text("alt", "alt", "@octocat", {
           description: "Alternative text on `AvatarImage`. Use `\"\"` when the name is shown next to the avatar.",
           propType: "string",
         }),
-        control.text("fallback", "Fallback", "CN", {
+        control.text("fallback", "Fallback", "OC", {
           description: "Content of `AvatarFallback`.",
           propType: "ReactNode",
         }),

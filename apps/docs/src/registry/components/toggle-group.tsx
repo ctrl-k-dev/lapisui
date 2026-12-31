@@ -362,7 +362,7 @@ export const toggleGroupDoc = defineComponent({
       "The root renders `role=\"group\"`; label it with `aria-label` or `aria-labelledby`.",
       "Each item is a native `<button>` with `aria-pressed`, in both single and multiple mode.",
       "Roving `tabIndex` keeps only one item in the tab order, so the group is a single Tab stop.",
-      "`orientation` is passed to Base UI, so arrow-key navigation follows the layout, and the root gets `data-orientation` for styling.",
+      "`orientation` makes arrow-key navigation follow the layout, and the root gets `data-orientation` for styling.",
     ],
     notes: [
       "WCAG 4.1.2 Name, Role, Value: icon-only items need an `aria-label` each; the icon itself is decorative.",

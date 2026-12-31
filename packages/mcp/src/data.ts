@@ -86,7 +86,7 @@ export interface ArticleSection {
 
 export interface Article {
   slug: string
-  kind: "guide" | "foundation" | "example" | "research"
+  kind: "guide" | "foundation" | "example"
   title: string
   description: string
   path: string

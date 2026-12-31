@@ -105,7 +105,7 @@ export const sliderDoc = defineComponent({
     "In a range, `minStepsBetweenValues` keeps the thumbs a minimum number of steps apart.",
   ],
   anatomy: [
-    { name: "Slider", description: "Base UI Slider.Root (`role=\"group\"`). Renders the control, track, range indicator and one thumb per value." },
+    { name: "Slider", description: "Root (`role=\"group\"`). Renders the control, track, range indicator and one thumb per value." },
     { name: "Track / range", description: "The `bg-muted` track and the `bg-primary` filled part between `min` (or the first thumb) and the value." },
     { name: "Thumb", description: "Draggable handle containing a visually hidden `<input type=\"range\">`." },
   ],
@@ -250,7 +250,7 @@ export const sliderDoc = defineComponent({
     aria: [
       "Each thumb contains a visually hidden `<input type=\"range\">`, which exposes the `slider` role with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and `aria-orientation`.",
       "In a range slider, each thumb's default `aria-valuetext` reads \"25 start range\" / \"75 end range\".",
-      "The root renders `role=\"group\"`. `aria-labelledby` on `Slider` labels the group and is forwarded by Base UI to every thumb input; `aria-label` is applied to the group and passed to the thumb by Lapis.",
+      "The root renders `role=\"group\"`. `aria-labelledby` on `Slider` labels the group and is forwarded to every thumb input; `aria-label` is applied to the group and passed to the thumb by Lapis.",
       "`id` on `Slider` is set on the first thumb's input (not the root), so `<FieldLabel htmlFor>` names it and clicking the label focuses it. In a range, Lapis also points every thumb and the group at that label with `aria-labelledby`. `aria-label`, `aria-labelledby` and `getAriaLabel` take precedence.",
       "Range thumbs get `aria-label` \"Minimum\" / \"Maximum\" (or \"<aria-label> minimum\" / \"... maximum\" when `aria-label` is set), so each input has a distinct name inside the labelled group. Override with `getAriaLabel(index)`; add units with `getAriaValueText`.",
       "`aria-describedby` and `aria-invalid` on `Slider` are set on every thumb input, the element that takes focus.",

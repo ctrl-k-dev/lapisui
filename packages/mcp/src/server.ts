@@ -28,7 +28,7 @@ const failure = (message: string) => ({ content: [{ type: "text" as const, text:
 export function serverInstructions(index: LapisIndex): string {
   return [
     `Lapis design system docs (${index.library.name} ${index.library.version}: ${index.components.length} components, ${index.articles.length} guides/foundations/examples, ${index.rules.length} usage rules).`,
-    `Import components from "@ctrl-k/lapis" (never @ctrl-k/lapis-react or /components/ paths). Parts are Base UI: use the render prop, not asChild. Style with variants and semantic tokens; className is for layout.`,
+    `Import components from "@ctrl-k/lapis" (never @ctrl-k/lapis-react or /components/ paths). Use the render prop, not asChild. Style with variants and semantic tokens; className is for layout.`,
     "Workflow: search or list_components to pick components → get_component for usage, props, a11y and ready-to-paste code → write the UI → review_code on the result and fix what it reports.",
     "Other tools: get_article (guides such as ai, forms, accessibility; foundations; example apps), get_tokens (semantic and primitive tokens, light/dark).",
     "Resources: lapis://index, lapis://components/{slug}, lapis://articles/{slug}, lapis://rules. Prompts: use-lapis, review-with-lapis.",

@@ -129,7 +129,7 @@ export const switchDoc = defineComponent({
     "If flipping the switch triggers slow or failing work, give feedback (toast or inline message) and revert the state on error.",
   ],
   anatomy: [
-    { name: "Switch", description: "Base UI Switch.Root: a `<span role=\"switch\">` track plus a hidden checkbox input. Accepts `size`." },
+    { name: "Switch", description: "Root: a `<span role=\"switch\">` track plus a hidden checkbox input. Accepts `size`." },
     { name: "Thumb", description: "Built in. Slides to the end of the track when checked." },
     { name: "FieldLabel / FieldContent", description: "Label and optional description for the setting." },
   ],
@@ -270,13 +270,13 @@ export const switchDoc = defineComponent({
     ],
     aria: [
       "Renders a `<span role=\"switch\">` with `aria-checked` and a visually hidden `<input type=\"checkbox\">` for form submission.",
-      "The `id` goes to the hidden input, so `<FieldLabel htmlFor>` works and Base UI sets `aria-labelledby` on the switch automatically.",
+      "The `id` goes to the hidden input, so `<FieldLabel htmlFor>` works and `aria-labelledby` is set on the switch automatically.",
       "`required` sets `aria-required`; `readOnly` sets `aria-readonly`. `disabled` adds `data-disabled` and removes it from the tab order.",
       "State is exposed as on/off through `aria-checked`. Don't add \"On\"/\"Off\" text to the label, which would be read alongside the state.",
       "Link descriptions and errors with `aria-describedby` so they are read when the switch is focused.",
     ],
     notes: [
-      "WCAG 4.1.2 Name, Role, Value: every switch needs an accessible name from a `FieldLabel` or `aria-label`; the `switch` role and checked state come from Base UI.",
+      "WCAG 4.1.2 Name, Role, Value: every switch needs an accessible name from a `FieldLabel` or `aria-label`; the `switch` role and checked state are built in.",
       "WCAG 1.4.1 Use of Color: on/off is shown by the thumb position as well as the track colour.",
       "WCAG 1.4.11 Non-text Contrast: the unchecked track (`--input`) and the thumb must reach 3:1 against their surroundings. Check custom themes, especially in dark mode.",
       "WCAG 2.5.8 Target Size (Minimum): the `sm` switch is 24×14px. An `::after` pseudo-element extends the hit area, but on touch layouts prefer `default` and a clickable label.",

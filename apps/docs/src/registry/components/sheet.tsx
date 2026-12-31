@@ -28,7 +28,7 @@ const CHANGELOG = [
   { version: "2.2.0", text: "Popover accepts `alignOffset`; Dropdown Menu supports checkbox and radio items." },
   { version: "2.1.0", text: "Dark theme tokens rebuilt with OKLCH for more even contrast between steps." },
   { version: "2.0.1", text: "Accordion triggers wrap long headings instead of truncating them." },
-  { version: "2.0.0", text: "Components move from Radix to Base UI. Replace `asChild` with the `render` prop." },
+  { version: "2.0.0", text: "Replace `asChild` with the `render` prop." },
   { version: "1.9.0", text: "Command gains `CommandDialog` with a visually hidden title and description." },
   { version: "1.8.0", text: "Adds Kbd and KbdGroup for displaying keyboard shortcuts." },
 ]

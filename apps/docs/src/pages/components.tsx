@@ -95,7 +95,7 @@ export function ComponentsPage() {
     <div className="mx-auto flex max-w-6xl flex-col gap-6 p-6 lg:p-10">
       <PageHeader
         title="Components"
-        description={`${registryMeta.length} accessible React components built on Base UI, styled with Lapis tokens.`}
+        description={`${registryMeta.length} accessible React components styled with Lapis tokens.`}
       />
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
