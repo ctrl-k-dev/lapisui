@@ -1097,7 +1097,8 @@ function ColorPicker<F extends ColorFormat = "hex", V extends string = ColorValu
     <div
       data-slot="color-picker"
       data-disabled={disabled ? "" : undefined}
-      className={cn("relative w-fit max-w-full", className)}
+      // `flex`, as in a plain block the button sits on a line of text, which adds a gap below it.
+      className={cn("relative flex w-fit max-w-full", className)}
       {...props}
     >
       <Popover
