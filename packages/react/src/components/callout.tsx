@@ -155,7 +155,8 @@ function CalloutBase({
               // One above or below must not move to a physical left or right when it runs out of room.
               collisionAvoidance={{ fallbackAxisSide: vertical ? "none" : "end" }}
               className={cn(
-                "isolate data-anchor-hidden:not-focus-within:invisible",
+                // Buttons in it transition the visibility they inherit, so opacity hides them at once.
+                "isolate data-anchor-hidden:not-focus-within:invisible data-anchor-hidden:not-focus-within:opacity-0",
                 callout.layer ? "z-popover" : "z-overlay"
               )}
             >
