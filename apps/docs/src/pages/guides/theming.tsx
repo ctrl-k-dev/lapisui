@@ -567,6 +567,29 @@ export function ThemingPage() {
           <CodeBlock code={SWITCH} label="ThemeSwitch with lingui" />
         </DocSection>
       </DocSection>
+
+      <DocSection id="native-themes" title="Sharing a theme with a native app">
+        <Prose>
+          <p>
+            Use the same version of <InlineCode>@ctrl-k/lapis-tokens</InlineCode> in both apps.
+            Lapis React components use the DOM. Keep native controls in the mobile app and share
+            the semantic roles that give those controls their colors.
+          </p>
+          <p>
+            For example, the web app reads <InlineCode>--primary</InlineCode>. In a native theme
+            adapter, import <InlineCode>tokens</InlineCode> from <InlineCode>@ctrl-k/lapis-tokens</InlineCode>{" "}
+            and select <InlineCode>tokens.semantic.light.primary</InlineCode> or{" "}
+            <InlineCode>tokens.semantic.dark.primary</InlineCode> for the active appearance.
+            For build-time generation, read the flat map from{" "}
+            <InlineCode>@ctrl-k/lapis-tokens/tokens.json</InlineCode>.
+          </p>
+          <p>
+            Convert OKLCH colors if the renderer requires another format. Check foreground contrast
+            after conversion in both themes. Web CSS overrides stay in the browser, so put shared
+            brand changes in a palette that both apps consume.
+          </p>
+        </Prose>
+      </DocSection>
     </DocPage>
   )
 }

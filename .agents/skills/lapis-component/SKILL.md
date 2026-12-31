@@ -71,6 +71,10 @@ Repo conventions (see `apps/docs/src/pages/guides/contributing.tsx` and the last
 - Run: `pnpm typecheck && pnpm lint && pnpm test:unit && pnpm build && pnpm --filter @ctrl-k/lapis-react size`, then `pnpm --filter @ctrl-k/lapis-docs test:e2e:audits`; update screenshot baselines with `test:e2e:update` (macOS baselines).
 - **Manual browser check** with the T3 preview browser on `pnpm dev`: both themes, keyboard-only use, focus visibility, narrow (390 px) width, reduced motion, the largest generated dataset (scroll, search, stream), and that the accessibility tree reads sensibly. Note what you checked in the PR.
 
+## Final parity review
+
+Before opening the draft PR, run the [lapis-parity review](../lapis-parity/SKILL.md) against the full change, including uncommitted work. Follow [the component parity policy](../../../docs/component-parity.md). After the review, address confirmed gaps, regenerate the MCP index if needed and include the review summary and any verification gaps in the PR.
+
 ## Phase 6: Draft PR
 
 Open a **draft** PR against `main` (link it with the T3 PR tools). Body in the house style: why (what the consumer had to hand-build), **Decisions** (bulleted, with the reasoning and rejected alternatives), measured tables (performance, bundle, contrast), **Testing** (automated + what was checked by hand), and known limitations / follow-ups. No AI attribution.

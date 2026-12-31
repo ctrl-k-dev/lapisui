@@ -21,6 +21,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
       - run: pnpm build
+      - name: Check committed MCP index is current
+        run: git diff --exit-code -- packages/mcp/data/index.json
       - run: pnpm --filter @ctrl-k/lapis-react size
       - run: pnpm typecheck
       - name: Lint (oxlint)
