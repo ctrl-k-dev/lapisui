@@ -130,17 +130,17 @@ export function useCallout(options: UseCalloutOptions) {
   }, [rescueFocus])
 
   // On the element, so it also works when the app stops the event further up.
-  // The arrow keys open a menu or select without a click.
   React.useEffect(() => {
     if (!live || !control) return
-    const onKeyDown = (event: Event) => {
-      if (/^Arrow(Up|Down)$/.test((event as KeyboardEvent).key) && control.matches("[aria-haspopup=menu], [aria-haspopup=listbox]")) dismiss()
-    }
+    // The keyboard can open its menu or list without a click.
+    const popup = new MutationObserver(() => {
+      if (control.getAttribute("aria-expanded") === "true") dismiss()
+    })
+    popup.observe(control, { attributeFilter: ["aria-expanded"] })
     control.addEventListener("click", dismiss)
-    control.addEventListener("keydown", onKeyDown)
     return () => {
+      popup.disconnect()
       control.removeEventListener("click", dismiss)
-      control.removeEventListener("keydown", onKeyDown)
     }
   }, [live, control, dismiss])
 

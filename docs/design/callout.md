@@ -123,7 +123,7 @@ A small module-level store (`src/lib/callout-slot.ts`) holds the single place. E
 | Focus on opening | Stays put. A polite status region reads label, title and description. | Moves into the popup, since the person asked for it. |
 | Tab | From the control into the popup, then on. If the control can't take focus, the popup is last in the tab order. | Normal Popover order, from the beacon. |
 | Close button | Dismissed | Dismissed |
-| Using the control, or opening its menu with an arrow key | Dismissed, and the control does its job | The same, also when only the beacon is showing |
+| Using the control, or opening its popup with the keyboard | Dismissed, and the control does its job | The same, also when only the beacon is showing |
 | Escape | Dismissed, unless focus is in another popup, dialog or expanded combobox, or the callout is scrolled out of view. In a dialog, the dialog stays open. | Closes, and the beacon stays |
 | Click outside | Stays open | Closes, and the beacon stays |
 | Focus on closing | Goes to the control only if it was in the popup | Back to the beacon, or to the control once dismissed |
