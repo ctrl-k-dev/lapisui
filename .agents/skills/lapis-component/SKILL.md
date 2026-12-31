@@ -68,7 +68,7 @@ Repo conventions (see `apps/docs/src/pages/guides/contributing.tsx` and the last
 - **Bundle budget** case in `packages/react/scripts/bundle-check.mjs` (measured + 20%), plus `forbidden` entries for lazy dependencies.
 - **Performance e2e** for data-heavy components: Playwright + `PerformanceObserver("longtask")` on generated fixtures, in chromium and firefox.
 - **MCP index:** `pnpm --filter @ctrl-k/lapis-docs mcp-index`, commit `packages/mcp/data/index.json`.
-- Run: `pnpm typecheck && pnpm lint && pnpm test:unit && pnpm build && pnpm --filter @ctrl-k/lapis-react size`, then `pnpm --filter @ctrl-k/lapis-docs test:e2e:audits`; update screenshot baselines with `test:e2e:update` (macOS baselines).
+- Run: `pnpm typecheck && pnpm lint && pnpm test:unit && pnpm build && pnpm --filter @ctrl-k/lapis-react size`, then `pnpm --filter @ctrl-k/lapis-docs test:e2e:audits`; update screenshot baselines with `test:visual:update` (runs Chromium in a Linux container; needs Finch, Docker or Podman) and commit them with the change.
 - **Manual browser check** with the T3 preview browser on `pnpm dev`: both themes, keyboard-only use, focus visibility, narrow (390 px) width, reduced motion, the largest generated dataset (scroll, search, stream), and that the accessibility tree reads sensibly. Note what you checked in the PR.
 
 ## Final parity review

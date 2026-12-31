@@ -2,13 +2,13 @@ name: Visual
 # Screenshot tests (@visual: every scenario at 1280 and 375, light and dark,
 # plus the example pages) against the committed baselines in
 # apps/docs/e2e/__screenshots__/. They run in the official Playwright Linux
-# image, which is the source of truth for baselines. To accept new renders, add
-# the `update-screenshots` label to the PR (see visual-update.yml).
+# image, the same one `pnpm test:visual` uses on any machine. This workflow only
+# checks: new baselines are committed with the change that causes them
+# (README "Testing").
 on:
   push:
     branches: [main]
   pull_request:
-  # Also dispatched by visual-update.yml after it commits new baselines.
   workflow_dispatch:
 
 concurrency:
@@ -42,7 +42,7 @@ jobs:
           installed="$(pnpm --filter @ctrl-k/lapis-docs exec playwright --version)"
           echo "$installed"
           if [ "$installed" != "Version $PLAYWRIGHT_IMAGE_VERSION" ]; then
-            echo "::error::@playwright/test is '$installed' but the container image is v$PLAYWRIGHT_IMAGE_VERSION. Update the image tag in visual.yml and visual-update.yml."
+            echo "::error::@playwright/test is '$installed' but the container image is v$PLAYWRIGHT_IMAGE_VERSION. Update the image tag in visual.yml."
             exit 1
           fi
       - run: pnpm build
@@ -61,7 +61,7 @@ jobs:
               echo
               echo "$changed" | sed 's/^/- `/; s/$/`/'
               echo
-              echo "**If the new renders are intended, add the \`update-screenshots\` label to the PR.** A workflow regenerates the baselines on Linux and commits them to the branch; the PR's Files changed tab then shows each image before and after (2-up, swipe, onion skin)."
+              echo "**If the new renders are intended,** run \`pnpm --filter @ctrl-k/lapis-docs test:visual:update\` and commit the changed PNGs with your change. The PR's Files changed tab then shows each image before and after (2-up, swipe, onion skin)."
               echo
               echo "To inspect the diffs first, download the \`visual-results-${{ matrix.shard }}\` artifact (expected, actual and diff PNGs per screenshot) from this run."
             else
@@ -69,7 +69,7 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           if [ -n "$changed" ]; then
-            echo "::error title=Visual changes::$(echo "$changed" | wc -l | tr -d ' ') screenshot(s) differ from the baselines. If intended, add the 'update-screenshots' label to the PR to commit new baselines."
+            echo "::error title=Visual changes::$(echo "$changed" | wc -l | tr -d ' ') screenshot(s) differ from the baselines. If intended, run 'pnpm --filter @ctrl-k/lapis-docs test:visual:update' and commit the new baselines."
           fi
       - uses: actions/upload-artifact@v4
         if: failure()
