@@ -8,9 +8,9 @@ function setup() {
   const nextFrame = () => frames.splice(0).forEach((frame) => frame())
   const add = (id: string, rank: Partial<ReturnType<CalloutEntry["rank"]>> = {}, opensItself = true) => {
     const anchor = document.body.appendChild(document.createElement("button"))
-    return slot.add(id, { anchor, opensItself, rank: () => ({ priority: 0, feature: true, ready: true, ...rank }) })
+    return slot.add(Symbol.for(id), { opensItself, rank: () => ({ anchor, priority: 0, feature: true, ready: true, ...rank }) })
   }
-  const statuses = (...ids: string[]) => ids.map(slot.status).join(" ")
+  const statuses = (...ids: string[]) => ids.map((id) => slot.status(Symbol.for(id))).join(" ")
   return { slot, add, nextFrame, statuses }
 }
 
@@ -28,12 +28,11 @@ describe("callout slot", () => {
   })
 
   it("prefers a feature, then the control that comes first on the page", () => {
-    const { slot, add, nextFrame, statuses } = setup()
+    const { add, nextFrame, statuses } = setup()
     add("beta", { feature: false })
     const [first, second] = [0, 1].map(() => document.body.appendChild(document.createElement("button")))
-    const rank = () => ({ priority: 0, feature: true, ready: true })
-    slot.add("second", { anchor: second, opensItself: true, rank })
-    slot.add("first", { anchor: first, opensItself: true, rank })
+    add("second", { anchor: second })
+    add("first", { anchor: first })
     nextFrame()
     expect(statuses("beta", "second", "first")).toBe("beacon beacon self")
   })
@@ -64,7 +63,7 @@ describe("callout slot", () => {
   it("leaves one that isn't ready waiting, to compete later", () => {
     const { slot, nextFrame, statuses } = setup()
     const rank = { ready: false }
-    slot.add("a", { anchor: document.body, opensItself: true, rank: () => ({ priority: 0, feature: true, ...rank }) })
+    slot.add(Symbol.for("a"), { opensItself: true, rank: () => ({ anchor: document.body, priority: 0, feature: true, ...rank }) })
     nextFrame()
     expect(statuses("a")).toBe("waiting")
     rank.ready = true
@@ -79,9 +78,9 @@ describe("callout slot", () => {
     add("quiet", { priority: 9 }, false)
     nextFrame()
     expect(statuses("a", "quiet")).toBe("self beacon")
-    slot.open("quiet")
+    slot.open(Symbol.for("quiet"))
     expect(statuses("a", "quiet")).toBe("beacon click")
-    slot.close("quiet")
+    slot.close(Symbol.for("quiet"))
     nextFrame()
     expect(statuses("a", "quiet")).toBe("beacon beacon")
   })

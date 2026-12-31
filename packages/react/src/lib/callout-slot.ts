@@ -9,23 +9,22 @@
 export type CalloutStatus = "waiting" | "self" | "click" | "beacon"
 
 export interface CalloutEntry {
-  anchor: Element
   /** False for a CalloutBeacon, which only opens on a click. */
   opensItself: boolean
   /** Read when the choice is made. */
-  rank: () => { priority: number; feature: boolean; ready: boolean }
+  rank: () => { anchor: Element | null; priority: number; feature: boolean; ready: boolean }
 }
 
 export function createCalloutSlot(nextFrame: (choose: () => void) => void) {
-  const entries = new Map<string, CalloutEntry & { status: CalloutStatus }>()
+  const entries = new Map<symbol, CalloutEntry & { status: CalloutStatus }>()
   const listeners = new Set<() => void>()
   let choosing = false
 
-  const status = (id: string): CalloutStatus => entries.get(id)?.status ?? "waiting"
+  const status = (id: symbol): CalloutStatus => entries.get(id)?.status ?? "waiting"
   const emit = () => listeners.forEach((listener) => listener())
 
   /** Everything else becomes a beacon, so callouts never open one after another. */
-  const take = (id: string | undefined, how: "self" | "click") => {
+  const take = (id: symbol | undefined, how: "self" | "click") => {
     for (const [key, entry] of entries) entry.status = key === id ? how : "beacon"
     emit()
   }
@@ -37,13 +36,13 @@ export function createCalloutSlot(nextFrame: (choose: () => void) => void) {
     if (open) return take(open[0], open[1].status as "self" | "click")
     const [best] = all
       .filter(([, { status }]) => status === "waiting")
-      .map(([id, { anchor, rank }]) => ({ id, anchor, ...rank() }))
+      .map(([id, { rank }]) => ({ id, ...rank() }))
       .filter(({ ready }) => ready)
       .sort(
         (a, b) =>
           b.priority - a.priority ||
           Number(b.feature) - Number(a.feature) ||
-          (a.anchor.compareDocumentPosition(b.anchor) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)
+          (a.anchor!.compareDocumentPosition(b.anchor!) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)
       )
     if (best) take(best.id, "self")
   }
@@ -62,7 +61,7 @@ export function createCalloutSlot(nextFrame: (choose: () => void) => void) {
       listeners.add(listener)
       return () => void listeners.delete(listener)
     },
-    add(id: string, entry: CalloutEntry) {
+    add(id: symbol, entry: CalloutEntry) {
       entries.set(id, { ...entry, status: entry.opensItself ? "waiting" : "beacon" })
       emit()
       if (entry.opensItself) compete()
@@ -72,11 +71,11 @@ export function createCalloutSlot(nextFrame: (choose: () => void) => void) {
       }
     },
     /** A click on a beacon, which always wins. */
-    open(id: string) {
+    open(id: symbol) {
       if (entries.has(id)) take(id, "click")
     },
     /** Closed without being dismissed. */
-    close(id: string) {
+    close(id: symbol) {
       const entry = entries.get(id)
       if (!entry || entry.status === "waiting") return
       entry.status = "beacon"

@@ -118,12 +118,17 @@ function CalloutBase({
     </PopoverPrimitive.Trigger>
   )
 
+  const status = (
+    <span role="status" aria-live="polite" className="sr-only">
+      {open && openedBy === "self" ? announcement : ""}
+    </span>
+  )
+
   return (
     // No box and no data-slot, so ButtonGroup and flex gaps don't see it.
     <span ref={placeRef} className="contents">
-      <span role="status" aria-live="polite" className="sr-only">
-        {open && openedBy === "self" ? announcement : ""}
-      </span>
+      {/* A dialog hides what is outside it from screen readers. */}
+      {callout.beaconHost ? createPortal(status, callout.beaconHost) : status}
       <PopoverPrimitive.Root
         open={open}
         onOpenChange={callout.onOpenChange}

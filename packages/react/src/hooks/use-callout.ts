@@ -42,7 +42,8 @@ const isForSomethingElse = (event: KeyboardEvent, control: Element, popup: Eleme
 /** Everything about a callout except how it looks. */
 export function useCallout(options: UseCalloutOptions) {
   const { anchor, active, opensItself, vertical } = options
-  const id = React.useId()
+  // Not useId, which can repeat when a page has several React roots.
+  const [id] = React.useState(() => Symbol())
   const latest = React.useRef(options)
   const popupRef = React.useRef<HTMLDivElement>(null)
   const beaconRef = React.useRef<HTMLButtonElement>(null)
@@ -62,6 +63,14 @@ export function useCallout(options: UseCalloutOptions) {
   const [dismissed, setDismissed] = React.useState(false)
   if (!active && dismissed) setDismissed(false)
   const live = active && !dismissed && !!control
+
+  // The control can also come and go without a render here, such as in a dialog.
+  React.useEffect(() => {
+    if (!active || dismissed) return
+    const observer = new MutationObserver(() => setControl(anchor.current))
+    observer.observe(document.body, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [active, dismissed, anchor])
 
   const current = React.useSyncExternalStore(
     calloutSlot.subscribe,
@@ -89,17 +98,16 @@ export function useCallout(options: UseCalloutOptions) {
   }, [live, present])
 
   React.useEffect(() => {
-    if (!live || !control) return
+    if (!live) return
     return calloutSlot.add(id, {
-      anchor: control,
       opensItself,
-      rank: () => ({
-        priority: latest.current.priority,
-        feature: latest.current.feature,
-        ready: inView(control) && !isCovered(control),
-      }),
+      rank: () => {
+        const { anchor, priority, feature } = latest.current
+        const element = anchor.current
+        return { anchor: element, priority, feature, ready: !!element && inView(element) && !isCovered(element) }
+      },
     })
-  }, [live, control, id, opensItself])
+  }, [live, id, opensItself])
 
   /** Focus that is about to disappear goes to the control. */
   const rescueFocus = React.useCallback(() => {
@@ -119,10 +127,18 @@ export function useCallout(options: UseCalloutOptions) {
   }, [rescueFocus])
 
   // On the element, so it also works when the app stops the event further up.
+  // The arrow keys open a menu or select without a click.
   React.useEffect(() => {
     if (!live || !control) return
+    const onKeyDown = (event: Event) => {
+      if (/^Arrow(Up|Down)$/.test((event as KeyboardEvent).key) && control.matches("[aria-haspopup]")) dismiss()
+    }
     control.addEventListener("click", dismiss)
-    return () => control.removeEventListener("click", dismiss)
+    control.addEventListener("keydown", onKeyDown)
+    return () => {
+      control.removeEventListener("click", dismiss)
+      control.removeEventListener("keydown", onKeyDown)
+    }
   }, [live, control, dismiss])
 
   // A waiting callout competes again once its control can be seen.
@@ -254,7 +270,7 @@ export function useCallout(options: UseCalloutOptions) {
   const popupAnchor = openedBy === "click" ? beaconAnchor : control
 
   return {
-    present,
+    present: present && !!control,
     live,
     open,
     openedBy,

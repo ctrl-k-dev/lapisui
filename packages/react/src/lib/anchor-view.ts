@@ -16,7 +16,7 @@ const containsFixed = ({ transform, translate, scale, rotate, filter, backdropFi
 
 /** Whether some of `box`, a part of `element`, is in the window and not scrolled out of a container. */
 export function inView(element: Element, box: Box = element.getBoundingClientRect()): boolean {
-  if (element.checkVisibility?.() === false) return false
+  if (element.checkVisibility?.({ visibilityProperty: true }) === false) return false
   let { left, top } = box
   let right = left + box.width
   let bottom = top + box.height

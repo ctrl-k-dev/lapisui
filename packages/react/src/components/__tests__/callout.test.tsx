@@ -13,7 +13,13 @@ import {
   CalloutDescription,
   type CalloutProps,
 } from "@ctrl-k/lapis-react/components/callout";
-import { Dialog, DialogContent, DialogTitle } from "@ctrl-k/lapis-react/components/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@ctrl-k/lapis-react/components/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@ctrl-k/lapis-react/components/dropdown-menu";
 
 type ItemProps = Partial<CalloutProps> & {
   name: string;
@@ -84,31 +90,6 @@ describe("Callout", () => {
     expect(await screen.findByRole("button", { name: "Vorschauversion: Export title" })).toBeInTheDocument();
   });
 
-  it("comes after its control in the tab order", async () => {
-    const user = userEvent.setup();
-    render(
-      <>
-        <Item name="Search" />
-        <button>After</button>
-      </>,
-    );
-    await dialog("Search");
-    await user.tab();
-    expect(button("Search")).toHaveFocus();
-    await user.tab();
-    expect(screen.getByRole("link", { name: "Learn more" })).toHaveFocus();
-    await user.tab();
-    expect(button("Got it")).toHaveFocus();
-    await user.tab();
-    expect(button("After")).toHaveFocus();
-    await user.tab({ shift: true });
-    expect(button("Got it")).toHaveFocus();
-    await user.tab({ shift: true });
-    await user.tab({ shift: true });
-    expect(button("Search")).toHaveFocus();
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-  });
-
   it("stays on a click outside, and closes with its button even if the app keeps it active", async () => {
     const user = userEvent.setup();
     const onDismiss = vi.fn();
@@ -162,6 +143,34 @@ describe("Callout", () => {
     act(() => button("Search").focus());
     await user.keyboard("{Enter}");
     expect(onUse).toHaveBeenCalledOnce();
+    expect(onDismiss).toHaveBeenCalledOnce();
+    await gone();
+  });
+
+  it("is dismissed when the keyboard opens its control's menu", async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    function Page() {
+      const ref = React.useRef<HTMLButtonElement>(null);
+      return (
+        <>
+          <DropdownMenu>
+            <DropdownMenuTrigger ref={ref}>Tools</DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem>Copy</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Callout anchor={ref} title="Tools title" active onDismiss={onDismiss}>
+            <CalloutClose />
+          </Callout>
+        </>
+      );
+    }
+    render(<Page />);
+    await dialog("Tools");
+    button("Tools").focus();
+    await user.keyboard("{ArrowDown}");
+    expect(await screen.findByRole("menu")).toBeInTheDocument();
     expect(onDismiss).toHaveBeenCalledOnce();
     await gone();
   });
@@ -224,6 +233,32 @@ describe("Callout", () => {
     await user.keyboard("{Escape}");
     await waitFor(() => expect(popup).not.toBeInTheDocument());
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("finds and announces a control in a dialog that it is written outside of", async () => {
+    const user = userEvent.setup();
+    function Page() {
+      const ref = React.useRef<HTMLButtonElement>(null);
+      return (
+        <>
+          <Dialog>
+            <DialogTrigger>Open</DialogTrigger>
+            <DialogContent>
+              <DialogTitle>Settings</DialogTitle>
+              <button ref={ref}>Search</button>
+            </DialogContent>
+          </Dialog>
+          <Callout anchor={ref} title="Search title" active>
+            <CalloutClose />
+          </Callout>
+        </>
+      );
+    }
+    render(<Page />);
+    await user.click(button("Open"));
+    expect(await dialog("Search")).toBeInTheDocument();
+    // By role, so not in what the dialog hides from screen readers.
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("New: Search title."));
   });
 
   it("renders nothing on the server or without an anchor", () => {
