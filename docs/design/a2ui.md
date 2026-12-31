@@ -29,13 +29,13 @@ Agent -> scoped catalog prompt -> generation -> schema + semantic validation
      <- host action routing <- typed event with current bound values <- user input
 ```
 
-Keep independent surface lifetimes and component IDs stable across patches. Show an inert placeholder for a forward reference and report unresolved links at turn completion. Preserve focus and dirty fields through unrelated patches. Define conflict handling for remote edits to a dirty binding in the pilot. Batch updates in arrival order and subscribe to affected nodes and bindings. Cancel updates on disposal or conversation switch. Validate at both boundaries, enforce limits on bytes, depth, nodes and template expansion, and preserve the last good UI after a rejected update. Advertise only allowlisted functions with reviewed semantics. The host owns identity, authorization, confirmation, idempotency and action routing. Resolve action context at activation time and validate it again on the server.
+Keep independent surface lifetimes and component IDs stable across patches. Show an inert placeholder for a forward reference and report unresolved links at turn completion. Preserve focus and dirty fields through unrelated patches. Define conflict handling for remote edits to a dirty binding in the pilot. Batch updates in arrival order and subscribe to affected nodes and bindings. Cancel updates on disposal or conversation switch. Validate at both boundaries, enforce limits on bytes, depth, nodes and template expansion, and preserve the last good UI after a rejected update. Advertise only allowlisted functions with reviewed semantics. The host owns identity, authorization, confirmation, idempotency and action routing. Resolve action context at activation time and validate it again on the server. For consequential actions, bind the displayed entity and event target to the same authorized resource revision. One release record should supply both the visible build ID and the approval target. Validate binding types before enabling the action. Keep dirty inputs through unrelated patches and surface conflicts when a server edit touches a dirty field. The demo only logs events. These are live pilot gates.
 
 Proposed host entry point (API sketch):
 
 ```tsx
 const session = createA2uiSession({ catalogs, sendAction, onError })
-await session.consume(messages, { signal })
+void session.consume(messages, { signal }).catch(onError)
 <A2uiSurface session={session} id="review" />
 ```
 
@@ -45,7 +45,7 @@ Mount the surface while consumption runs for progressive display. Export catalog
 
 Run the docs app with `pnpm dev` and open `/experiments/a2ui`. Choose Deployment review for a rendered fixture or Incident stream and step through three messages. Edit Summary and press Publish update to inspect the action. Paste your own message array and select Render JSON or Queue messages.
 
-The prototype uses eight components, a single experimental catalog, flat string and boolean bindings and in-memory replay through A2UI 1.0-shaped envelopes. The incident replay splits the agent's initial document into two component batches and adds a data patch to exercise progressive rendering. It uses a local Zod validator and real Lapis controls. Transport, standard catalog negotiation, template expansion, deletion, full JSON Pointer and function RPC are deferred to the upstream SDK spike. Actions are captured locally.
+The prototype uses nine components, a single experimental catalog, flat string and boolean bindings and in-memory replay through A2UI 1.0-shaped envelopes. The incident replay splits the agent's initial document into two component batches and adds a data patch to exercise progressive rendering. It uses a local Zod validator and real Lapis controls. Transport, standard catalog negotiation, template expansion, deletion, full JSON Pointer and function RPC are deferred to the upstream SDK spike. Actions are captured locally.
 
 Two independent Codex agents received a compact typed contract and one task each. Both outputs passed schema and graph validation on the first attempt without repairs. The deployment review produced 11 components with both actions and correct build IDs. The incident form produced 8 components with the requested binding. Replay tests verified that a changed summary appears in the action. These samples establish feasibility for two guided tasks. Catalog breadth, model differences, token cost, latency and task success under ambiguous prompts require paired trials.
 
@@ -75,16 +75,33 @@ Prioritize Basic Catalog `DateTimeInput` for scheduling and `ChoicePicker` for s
 
 ## Chart extension
 
-Use Lapis LineChart and BarChart for rendering. The chart component accepts a compact query string. It has no data, arbitrary formatting, or code properties. The host resolves session-scoped dataset aliases, compiles allowlisted operations to typed query plans, enforces access and query budgets, and supplies the series and its metadata. The browser can run the fixed synthetic fixtures in this prototype. A real deployment should execute the same contract through an authenticated host endpoint and keep source rows on the server.
+Render with Lapis LineChart and BarChart. Agents propose a query through a host tool and place the returned result on the surface.
+
+```text
+runChartQuery(expression) -> {resultId, revision, summary, effectiveScope}
+MetricChart {resultId}    -> authorized snapshot -> chart, tooltip, accessible table
+```
+
+The host resolves a session-scoped dataset alias, validates the typed plan, checks authorization and executes once against a consistent data revision. Bind the resulting immutable snapshot to the authenticated session, permitted surface and expiry. Check authorization on every resolution. Give the agent a short host-generated receipt so it can judge whether the answer matches the request. The renderer reads the snapshot directly. Bind title, units, axes, tooltip, table, provenance, numeric summaries and downloads to the same result. Keep free-form agent commentary visibly separate. For an authoritative number in prose, render a host-provided summary from the same ID.
+
+A chart stays on its revision until an explicit refresh swaps the entire binding. Cancel superseded requests and ignore late replies. Distinguish loading, empty, expired and rejected results. An authorized snapshot may stay visible during refresh with its current as-of time. Clear it if access is revoked. Transcript replay uses the prior authorized result or an unavailable state. Cache within the authorization scope and keep point arrays stable across unrelated form edits.
+
+| Agent can request | Host derives or enforces |
+| --- | --- |
+| A registered metric or supported query, filters and dimensions, range, grouping and bucket | Dataset access, metric and allowed values, time zone, defaults and query budgets |
+| Placement of the resulting chart | Result identity and revision, title, units, filters, effective range, missing data and truncation |
+| A supported comparison or an explicit refresh | Chart family, scales, sorting, styling, accessibility and replacement rules |
+
+Lead with registered metric recipes for common tasks. Keep the compact pipeline for supported exploration. Generate recipes, allowed values, validation and prompt instructions from one capability registry. Errors should name allowed choices and permit one repair. Ask for clarification or fall back to text when essential scope is missing. Evaluate whether agents choose the correct measure, scope and result handle independently of whether the query parses.
 
 ```text
 select(checkout_reqs).filter(environment == "production").filter(date >= "2026-06-02").bucket(date, day).aggregate(p95(latency_ms))
 select(invoice_exceptions).filter(currency == "USD").group(reason).aggregate(sum(mismatch_usd))
 ```
 
-The spike accepts an exact dataset alias, optional equality or date lower-bound filters, one declared partition and one allowlisted aggregate. Checkout supports UTC day buckets, nearest-rank p95 over the matching synthetic samples, and request counts. The invoice example supports grouping by reason and checks the requested USD filter against host fixture rows. Time buckets render a line and categorical groups render bars. The host derives titles, units and source/filter labels. Invalid expressions show an error, and empty results display an explicit empty state. The chart code is lazy-loaded on demand.
+The spike separates **Chart query** from the A2UI editor. It runs against fixed synthetic data and issues a local surface-scoped result ID. The editor and renderer accept that handle as the chart's sole data input. Invalid queries retain the last rendered result. Unknown categorical values produce allowed choices. USD totals require an explicit USD filter, and invoice count counts exception rows. Checkout uses UTC day buckets, nearest-rank p95 over matching synthetic observations and null gaps for missing days. Plots, tooltips and the accessible table consume the same rows and metadata. Authentication, retention, revocation and stale network response handling are live pilot work.
 
-For production, specify time zones, missing bucket behavior, currency semantics, minimum group size for sensitive data, high-cardinality handling, and whether a metric can be re-aggregated. Size and time limits belong to the host query service as well as the renderer. Never average precomputed percentiles. No arbitrary functions, inline rows, cross-dataset joins or silently fabricated points in the initial chart catalog. A simpler registered-metric shortcut is worth testing if most real queries follow the same shapes.
+Before a live pilot, define limits on request cost, points and cardinality, partial bucket rules, conversion semantics, minimum group size and allowed aggregation of derived measures. Never average precomputed percentiles. Exclude arbitrary functions, row literals and cross-dataset joins. Measure query execution, lazy chart chunk, first paint and unrelated field edits separately from parser throughput. Verify values and gaps in browser, at 320 px and at 200% zoom. Test stale and cross-surface IDs, late replies and dirty fields.
 
 ### Expression generation trial
 
@@ -97,4 +114,4 @@ Two independent Codex agents got the same three chart tasks and one deliberately
 
 Minified sizes include the array, escaping and the null response. The expression output was 47% smaller in this trial. Model token counts and latency were unavailable, and one agent per format cannot establish a reliability difference. The next paired eval should include ambiguous units and dates, unavailable fields, invalid syntax, intentionally empty results and charting versus a plain-text answer. Report semantic accuracy and repair rate separately from syntax validity.
 
-In the demo, choose **Checkout latency** or **Invoice mismatch chart**, edit the query in the message editor, and press **Render JSON**. Both presets use the compact agent's output directly. Test the data boundary by inserting an inline `data` array in a chart component, or replace the dataset alias with one that is unavailable.
+In the demo, choose **Checkout latency** or **Invoice mismatch chart**, edit **Chart query**, and press **Run query**. Both presets use the compact agent's output. The resulting A2UI message contains a chart result ID. Try a misspelled filter, a CAD selection for the USD measure or an inline data array in the chart message.

@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import type { ChartBinding } from "./chart-query"
+
 export const catalogId = "urn:lapis:a2ui:prototype:1"
 
 const id = z.string().regex(/^[a-zA-Z_][a-zA-Z_0-9]*$/).max(80)
@@ -14,7 +16,7 @@ const component = z.discriminatedUnion("component", [
   z.strictObject({ id, component: z.literal("Card"), child: id }),
   z.strictObject({ id, component: z.literal("Text"), text }),
   z.strictObject({ id, component: z.literal("Badge"), text }),
-  z.strictObject({ id, component: z.literal("MetricChart"), query: z.string().min(1).max(360) }),
+  z.strictObject({ id, component: z.literal("MetricChart"), resultId: id }),
   z.strictObject({ id, component: z.literal("TextField"), label: text.trim().min(1), value: binding, variant: z.enum(["shortText", "longText"]).optional() }),
   z.strictObject({ id, component: z.literal("CheckBox"), label: text.trim().min(1), value: binding }),
   z.strictObject({
@@ -48,10 +50,11 @@ export type Surface = {
   surfaceId: string
   nodes: Map<string, Component>
   data: Record<string, string | boolean>
+  chartResults: ReadonlyMap<string, ChartBinding>
 }
 
-export function initialSurface(): Surface {
-  return { surfaceId: "", nodes: new Map(), data: {} }
+export function initialSurface(chartResults: Surface["chartResults"] = new Map()): Surface {
+  return { surfaceId: "", nodes: new Map(), data: {}, chartResults }
 }
 
 function validateTree(nodes: Map<string, Component>, complete: boolean) {
@@ -98,22 +101,26 @@ export function applyMessage(current: Surface, message: z.infer<typeof messages>
   const ids = new Set<string>()
   for (const node of update.components) {
     if (ids.has(node.id)) throw new Error(`Duplicate component in batch: ${node.id}`)
+    if (node.component === "MetricChart" && current.chartResults.get(node.resultId)?.surfaceId !== update.surfaceId) {
+      throw new Error(`Chart result unavailable for this surface: ${node.resultId}`)
+    }
     ids.add(node.id)
     nodes.set(node.id, node)
   }
   if (nodes.size > 500) throw new Error("Surface exceeds 500 components")
   validateTree(nodes, false)
   return {
+    ...current,
     surfaceId: update.surfaceId,
     nodes,
     data: creating ? message.createSurface.dataModel ?? {} : current.data,
   }
 }
 
-export function replay(source: string) {
+export function replay(source: string, initial = initialSurface()) {
   if (source.length > 256_000) throw new Error("Input exceeds 256,000 characters")
   const parsed = messages.parse(JSON.parse(source))
-  const result = parsed.reduce(applyMessage, initialSurface())
+  const result = parsed.reduce(applyMessage, initial)
   validateTree(result.nodes, true)
   return parsed
 }

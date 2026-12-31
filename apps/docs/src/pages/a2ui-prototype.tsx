@@ -1,4 +1,4 @@
-import { lazy, Suspense, useId, useState } from "react"
+import { lazy, Suspense, useId, useRef, useState } from "react"
 import { Badge } from "@ctrl-k/lapis-react/components/badge"
 import { Button } from "@ctrl-k/lapis-react/components/button"
 import { Card, CardContent } from "@ctrl-k/lapis-react/components/card"
@@ -7,6 +7,7 @@ import { Input } from "@ctrl-k/lapis-react/components/input"
 import { Label } from "@ctrl-k/lapis-react/components/label"
 import { Textarea } from "@ctrl-k/lapis-react/components/textarea"
 
+import { chartCapabilities, executeChartQuery, type ChartBinding } from "@/a2ui/chart-query"
 import { agentQueries, chartExample } from "@/a2ui/chart-examples"
 import incident from "@/a2ui/fixtures/incident.json"
 import invoice from "@/a2ui/fixtures/invoice.json"
@@ -54,8 +55,11 @@ function SurfaceNode({ id, context }: { id: string; context: RenderContext }) {
       return <p className="min-w-0 wrap-anywhere">{node.text}</p>
     case "Badge":
       return <Badge variant="secondary" className="max-w-full whitespace-normal wrap-anywhere">{node.text}</Badge>
-    case "MetricChart":
-      return <Suspense fallback={<p role="status">Loading chart…</p>}><QueryChart query={node.query} /></Suspense>
+    case "MetricChart": {
+      const binding = surface.chartResults.get(node.resultId)
+      if (!binding) return null
+      return <Suspense fallback={<p role="status">Loading chart…</p>}><QueryChart result={binding.result} /></Suspense>
+    }
     case "CheckBox":
       return (
         <div className="flex min-h-8 items-center gap-3">
@@ -88,6 +92,9 @@ function SurfaceNode({ id, context }: { id: string; context: RenderContext }) {
 }
 
 export function A2uiPrototypePage() {
+  const [query, setQuery] = useState<string>(agentQueries[0])
+  const [queryError, setQueryError] = useState("")
+  const results = useRef(new Map<string, ChartBinding>())
   const [source, setSource] = useState(deploySource)
   const [pending, setPending] = useState<ReturnType<typeof replay>>([])
   const [surface, setSurface] = useState(() => replay(deploySource).reduce(applyMessage, initialSurface()))
@@ -97,14 +104,30 @@ export function A2uiPrototypePage() {
   function load(input: string, step: boolean) {
     setSource(input)
     try {
-      const parsed = replay(input)
-      setSurface(step ? initialSurface() : parsed.reduce(applyMessage, initialSurface()))
+      const initial = initialSurface(new Map(results.current))
+      const parsed = replay(input, initial)
+      setSurface(step ? initial : parsed.reduce(applyMessage, initial))
       setPending(step ? parsed : [])
       setAction(undefined)
       setError("")
     } catch (failure) {
       setPending([])
       setError(failure instanceof Error ? failure.message : String(failure))
+    }
+  }
+
+  function runQuery(expression: string) {
+    setQuery(expression)
+    try {
+      const result = executeChartQuery(expression)
+      const resultId = `result_${crypto.randomUUID().replaceAll("-", "_")}`
+      const surfaceId = "chart"
+      results.current.clear()
+      results.current.set(resultId, { surfaceId, result })
+      setQueryError("")
+      load(chartExample(surfaceId, resultId), false)
+    } catch (failure) {
+      setQueryError(failure instanceof Error ? failure.message : String(failure))
     }
   }
 
@@ -115,12 +138,29 @@ export function A2uiPrototypePage() {
         <Button variant="outline" onClick={() => load(deploySource, false)}>Deployment review</Button>
         <Button variant="outline" onClick={() => load(JSON.stringify(rollout, null, 2), false)}>Schedule rollout</Button>
         <Button variant="outline" onClick={() => load(JSON.stringify(invoice, null, 2), false)}>Invoice exception</Button>
-        <Button variant="outline" onClick={() => load(chartExample("checkout_latency", agentQueries[0]), false)}>Checkout latency</Button>
-        <Button variant="outline" onClick={() => load(chartExample("invoice_mismatches", agentQueries[1]), false)}>Invoice mismatch chart</Button>
+        <Button variant="outline" onClick={() => runQuery(agentQueries[0])}>Checkout latency</Button>
+        <Button variant="outline" onClick={() => runQuery(agentQueries[1])}>Invoice mismatch chart</Button>
         <Button variant="outline" onClick={() => load(JSON.stringify(incidentStream, null, 2), true)}>Incident stream</Button>
       </div>
       <div className="grid min-w-0 gap-6 md:grid-cols-2">
         <section className="grid min-w-0 content-start gap-3" aria-label="Message editor">
+          <Label htmlFor="a2ui-query">Chart query</Label>
+          <Input id="a2ui-query" value={query} maxLength={360} spellCheck={false}
+            onChange={(event) => setQuery(event.target.value)} />
+          <div><Button variant="outline" onClick={() => runQuery(query)}>Run query</Button></div>
+          {queryError && <p role="alert" className="text-sm text-destructive">{queryError}</p>}
+          <details className="min-w-0 wrap-anywhere text-sm">
+            <summary className="cursor-pointer">Available datasets and operations</summary>
+            <ul className="mt-2 grid gap-2">
+              {chartCapabilities.map(({ name, partition, filters, measures }) => (
+                <li key={name}>
+                  <code>{name}</code> · {partition}
+                  <div className="text-muted-foreground">{filters.join(" · ")}</div>
+                  <div className="text-muted-foreground">{measures.join(" · ")}</div>
+                </li>
+              ))}
+            </ul>
+          </details>
           <Label htmlFor="a2ui-source">A2UI messages</Label>
           <Textarea id="a2ui-source" value={source} onChange={(event) => setSource(event.target.value)}
             className="h-96 field-sizing-fixed" spellCheck={false} />

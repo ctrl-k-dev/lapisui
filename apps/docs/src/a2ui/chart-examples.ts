@@ -7,9 +7,9 @@ export const agentQueries = [
   null,
 ] as const
 
-export function chartExample(surfaceId: string, query: string) {
+export function chartExample(surfaceId: string, resultId: string) {
   return JSON.stringify([{
     version: "1.0",
-    createSurface: { surfaceId, catalogId, components: [{ id: "root", component: "MetricChart", query }] },
+    createSurface: { surfaceId, catalogId, components: [{ id: "root", component: "MetricChart", resultId }] },
   }], null, 2)
 }
