@@ -156,7 +156,7 @@ function buildDocs(index: LapisIndex): SearchDoc[] {
       title: t.name,
       path: /^(text|font|weight)$/.test(t.group)
         ? "/foundations/typography"
-        : /^(duration|easing)$/.test(t.group)
+        : /^(duration|easing|dwell)$/.test(t.group)
           ? "/foundations/motion"
           : /^(layer)$/.test(t.group)
             ? "/foundations/elevation"

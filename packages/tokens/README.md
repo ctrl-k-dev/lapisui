@@ -4,7 +4,7 @@ Design tokens for Lapis, written in [DTCG](https://design-tokens.github.io/commu
 
 ## Layers
 
-- `tokens/primitive/`: raw values. Colors (`white`, `black` and the `neutral`, `blue`, `red`, `orange`, `amber`, `green`, `teal`, `violet`, `pink` scales in OKLCH), typography (`font`, `weight`, `text`), shape and motion (`radius`, `duration`, `easing`), elevation (`elevation.0`–`4`, `elevation.dark.*`, `highlight`) and the z-index scale (`layer`).
+- `tokens/primitive/`: raw values. Colors (`white`, `black` and the `neutral`, `blue`, `red`, `orange`, `amber`, `green`, `teal`, `violet`, `pink` scales in OKLCH), typography (`font`, `weight`, `text`), shape and motion (`radius`, `duration`, `easing`), hover timing (`dwell`: steps such as `dwell.300`, and roles such as `dwell.tooltip` that alias them), elevation (`elevation.0`–`4`, `elevation.dark.*`, `highlight`) and the z-index scale (`layer`).
 - `tokens/semantic/{light,dark}.json`: `semantic.*` roles that alias primitives (`"{neutral.950}"`). Names follow the shadcn/ui CSS variable contract (`background`, `primary`, `sidebar-ring`, ...).
 
 Components should use semantic tokens. Primitives are there for building new roles.
@@ -38,7 +38,7 @@ Status roles: `destructive` (errors, failures), `success` (healthy, deployed, co
 | Import                             | File                  | Contents                                                                                                    |
 | ---------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `@ctrl-k/lapis-tokens/css`         | `css/tokens.css`      | `:root` holds the light semantic vars (`--background`, ...), `--radius`, `--font-sans/mono`, and `--lapis-*` primitives. `.dark` overrides the semantic vars. `@ctrl-k/lapis-react/globals.css` derives the `rounded-*` steps from `--radius`, doubled and drawn as squircles where `corner-shape` is supported. |
-| `@ctrl-k/lapis-tokens`             | `index.js`/`index.d.ts` | `tokens`: a typed nested tree with resolved values, `tokens.semantic.light` and `tokens.semantic.dark`. |
+| `@ctrl-k/lapis-tokens`             | `index.js`/`index.d.ts` | `tokens`: a typed nested tree with resolved values, `tokens.semantic.light` and `tokens.semantic.dark`. Also `dwell`: the `dwell` roles (`tooltip`, `submenu`) as numbers of milliseconds, for timers. |
 | `@ctrl-k/lapis-tokens/tokens.json` | `tokens.json`         | Flat resolved map: `"neutral.500"`, `"semantic.dark.primary"`, `"semantic.light.shadow.floating"` (CSS string), `"layer.modal"`, ... |
 
 Semantic vars are unprefixed, so shadcn/ui components work without remapping. All aliases are resolved to final values.

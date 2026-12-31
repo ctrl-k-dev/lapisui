@@ -25,9 +25,15 @@ const metaDir = fileURLToPath(new URL("../../lapis/", import.meta.url));
 const metaBuilt = existsSync(`${metaDir}dist/components/button.js`);
 const workDir = `${pkgDir}.bundle-check/`;
 
-// Budget (min+gzip bytes), shared by every case: measured ~17.6 kB (almost
-// all Base UI button internals) + 20%. Raise deliberately.
+// Budget (min+gzip bytes), shared by every case: measured ~20 kB, mostly
+// Base UI button internals, + ~5%. Raise deliberately.
 const budget = 21_100;
+// Sizes count what an import loads up front: the entry chunk and its static
+// imports. Lazy chunks are listed under each case.
+//
+// An icon-only control's tooltip is one of those: it brings floating-ui, more
+// code than Button itself, and loads on the first hover or focus.
+const FLOATING_UI = [/@base-ui[\\/]react[\\/]floating-ui-react[\\/]|@floating-ui[\\/](dom|core|react)[\\/]/, "floating-ui"];
 const cases = [
   ["barrel", "@ctrl-k/lapis-react"],
   ["flat subpath", "@ctrl-k/lapis-react/button"],
@@ -39,6 +45,7 @@ const cases = [
   spec,
   code: `export { Button } from "${spec}"`,
   budget,
+  forbidModules: [FLOATING_UI, [/lib[\\/]label-tooltip\.js$/, "label-tooltip.js"]],
   optional: meta && !metaBuilt,
 }));
 
@@ -139,7 +146,6 @@ cases.push({
   spec: "@ctrl-k/lapis-react",
   code: `export { LogViewer, useLogStore } from "@ctrl-k/lapis-react"`,
   budget: LOG_VIEWER_BUDGET,
-  entryOnly: true,
   forbidModules: [
     [/@chenglou[\\/]pretext/, "@chenglou/pretext"],
     [/lib[\\/]log-engine\.js$/, "log-engine.js core"],
@@ -151,7 +157,7 @@ cases.push({
     [/lib[\\/]log-viewer-shortcuts\.js$/, "log-viewer-shortcuts.js"],
     [/lib[\\/]log-shortcuts\.js$/, "log-shortcuts.js (shortcuts table)"],
     [/@base-ui[\\/]react[\\/](dialog|popover|toggle|toggle-group|input)[\\/]/, "Base UI dialog/popover/toggle/input"],
-    [/@base-ui[\\/]react[\\/]floating-ui-react[\\/]|@floating-ui[\\/](dom|core|react)[\\/]/, "floating-ui"],
+    FLOATING_UI,
   ],
   skipRender: true,
 });
@@ -366,6 +372,11 @@ try {
         lib: { entry, formats: ["es"], fileName: "out" },
         rolldownOptions: {
           external: (id) => /^react(-dom)?($|\/)/.test(id),
+          // With React external, Rolldown puts its CommonJS helper in the lazy
+          // tooltip chunk, and Markdown, whose style-to-js needs the helper, then
+          // loads that chunk up front. An app bundles React, and the helper gets a
+          // chunk of its own. A chunk for style-to-js has the same effect here.
+          output: { codeSplitting: { groups: [{ name: "style-to-js", test: /[\\/]style-to-js[\\/]/ }] } },
         },
       },
     });
@@ -373,17 +384,15 @@ try {
     const chunks = outputs.filter((o) => o.type === "chunk");
     // Entry chunks plus everything they import statically.
     const byName = new Map(chunks.map((o) => [o.fileName, o]));
-    const counted = c.entryOnly ? [] : chunks;
-    if (c.entryOnly) {
-      const queue = chunks.filter((o) => o.isEntry);
-      while (queue.length) {
-        const o = queue.pop();
-        if (counted.includes(o)) continue;
-        counted.push(o);
-        for (const f of o.imports ?? []) if (byName.has(f)) queue.push(byName.get(f));
-      }
+    const counted = [];
+    const queue = chunks.filter((o) => o.isEntry);
+    while (queue.length) {
+      const o = queue.pop();
+      if (counted.includes(o)) continue;
+      counted.push(o);
+      for (const f of o.imports ?? []) if (byName.has(f)) queue.push(byName.get(f));
     }
-    if (process.env.BUNDLE_DEBUG && c.entryOnly) {
+    if (process.env.BUNDLE_DEBUG) {
       const sizes = counted.flatMap((o) => Object.entries(o.modules ?? {}).map(([id, m]) => [m.renderedLength, id]));
       sizes.sort((a, b) => b[0] - a[0]);
       for (const [n, id] of sizes.slice(0, 40)) console.log(String(n).padStart(8), id.replace(/.*node_modules\//, ""));
@@ -392,11 +401,9 @@ try {
     const moduleHits = (c.forbidModules ?? [])
       .filter(([re]) => counted.some((o) => (o.moduleIds ?? Object.keys(o.modules ?? {})).some((id) => re.test(id))))
       .map(([, label]) => label);
-    const lazy = c.entryOnly
-      ? chunks
-          .filter((o) => !counted.includes(o))
-          .map((o) => `${o.fileName} ${(gzipSync(o.code, { level: 9 }).length / 1024).toFixed(2)} kB min+gz`)
-      : [];
+    const lazy = chunks
+      .filter((o) => !counted.includes(o))
+      .map((o) => `${o.fileName} ${(gzipSync(o.code, { level: 9 }).length / 1024).toFixed(2)} kB min+gz`);
     const min = Buffer.byteLength(code);
     const gz = gzipSync(code, { level: 9 }).length;
     const hits = [...forbidden, ...optIn.filter(([, label]) => c.forbid?.includes(label))]

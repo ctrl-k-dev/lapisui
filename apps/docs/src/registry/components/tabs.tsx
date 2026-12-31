@@ -56,7 +56,7 @@ export const tabsDoc = defineComponent({
     "Keep labels short (one or two words) and use 2–6 tabs. When there are more, or labels get long, use a Select or a sidebar instead.",
     "Use `variant=\"line\"` on `TabsList` inside cards or page headers where a filled pill would be too heavy.",
     "Use `orientation=\"vertical\"` on `Tabs` for settings layouts with many sections; arrow keys then switch to Up/Down.",
-    "Icons in a trigger take `data-icon=\"inline-start\"` and no size classes. Icon-only triggers need an `aria-label`.",
+    "Icons in a trigger take `data-icon=\"inline-start\"` and no size classes. Icon-only triggers need an `aria-label`, which they also show in a tooltip on hover and keyboard focus.",
   ],
   anatomy: [
     { name: "Tabs", description: "Root. Holds the selected value and `orientation`." },

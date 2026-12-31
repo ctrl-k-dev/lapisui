@@ -67,15 +67,15 @@ Measured with `pnpm --filter @ctrl-k/lapis-react size` (a consumer bundle of `Bu
 
 | Import | min | min+gzip |
 | --- | --- | --- |
-| `@ctrl-k/lapis` | 52.1 kB | 17.2 kB |
-| `@ctrl-k/lapis/button` | 52.1 kB | 17.2 kB |
-| `@ctrl-k/lapis-react` | 52.1 kB | 17.2 kB |
-| `@ctrl-k/lapis-react/button` | 52.1 kB | 17.2 kB |
+| `@ctrl-k/lapis` | 59.9 kB | 20.1 kB |
+| `@ctrl-k/lapis/button` | 59.8 kB | 19.8 kB |
+| `@ctrl-k/lapis-react` | 59.9 kB | 20.1 kB |
+| `@ctrl-k/lapis-react/button` | 59.8 kB | 19.8 kB |
 
-Almost all of it is Base UI's button internals.
+Most of it is Base UI's button internals. The tooltip of icon-only controls is not in these numbers: it is a separate chunk of about 30 kB min+gzip, loaded when one is first hovered or focused.
 
 In `package.json` `exports`, `./*` maps to `dist/components/*`. Node and bundlers pick the most specific pattern, so `lib/*`, `hooks/*`, `globals.css` and `package.json` keep resolving to their own files. The `components/*` subpath also resolves, but it exists only as the alias the shadcn CLI writes (see `components.json`); don't use it in app code or docs.
 
 ## Bundle check
 
-`pnpm --filter @ctrl-k/lapis-react size` installs both packages into a scratch consumer, checks that every public subpath resolves through `exports`, server-renders `Button` from each entry, and bundles each `Button` import. It fails if a path resolves to the wrong file, unrelated modules leak in, or the 20.6 kB min+gzip budget is exceeded. It also bundles `ThemeProvider` (no `ToggleGroup` or `Button` allowed in, 1.9 kB budget), `ThemeSwitch` (30.6 kB), `Meter` (19.1 kB) and `Timestamp` (no Base UI or `Button`, 1.95 kB), and checks that `themeScript` comes out of a minified consumer bundle byte for byte, with the sha256 the theming guide publishes. Run `pnpm build` first.
+`pnpm --filter @ctrl-k/lapis-react size` installs both packages into a scratch consumer, checks that every public subpath resolves through `exports`, server-renders `Button` from each entry, and bundles each `Button` import. It fails if a path resolves to the wrong file, unrelated modules leak in, or the 20.6 kB min+gzip budget is exceeded. It also bundles `ThemeProvider` (no `ToggleGroup` or `Button` allowed in, 1.9 kB budget), `ThemeSwitch` (30.6 kB), `Meter` (19.1 kB) and `Timestamp` (no Base UI or `Button`, 1.95 kB), and checks that `themeScript` comes out of a minified consumer bundle byte for byte, with the sha256 the theming guide publishes. Sizes count what an import loads up front; lazy chunks are listed under each case. Run `pnpm build` first.

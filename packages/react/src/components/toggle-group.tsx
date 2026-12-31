@@ -7,6 +7,7 @@ import { cn } from "cn"
 import { toggleVariants } from "@ctrl-k/lapis-react/components/toggle"
 import { useFieldSetDisabled } from "@ctrl-k/lapis-react/lib/fieldset-disabled"
 import type { Tone } from "@ctrl-k/lapis-react/lib/tone"
+import { useLabelTooltip } from "@ctrl-k/lapis-react/lib/use-label-tooltip"
 
 const ToggleGroupContext = React.createContext<
   VariantProps<typeof toggleVariants> & {
@@ -63,7 +64,6 @@ function ToggleGroup({
 
 function ToggleGroupItem({
   className,
-  children,
   variant = "default",
   size = "default",
   tone,
@@ -76,28 +76,30 @@ function ToggleGroupItem({
   const context = React.useContext(ToggleGroupContext)
   const fieldSetDisabled = useFieldSetDisabled()
 
+  const [itemProps, tooltip] = useLabelTooltip(props)
   return (
-    <TogglePrimitive
-      data-slot="toggle-group-item"
-      data-tone={tone}
-      data-variant={context.variant || variant}
-      data-size={context.size || size}
-      data-spacing={context.spacing}
-      className={cn(
-        "shrink-0 group-data-[spacing=0]/toggle-group:rounded-none group-data-[spacing=0]/toggle-group:px-2.5 focus:z-10 focus-visible:z-10 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-end]:pr-2 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-start]:pl-2 group-data-horizontal/toggle-group:data-[spacing=0]:first:rounded-l-lg group-data-vertical/toggle-group:data-[spacing=0]:first:rounded-t-lg group-data-horizontal/toggle-group:data-[spacing=0]:last:rounded-r-lg group-data-vertical/toggle-group:data-[spacing=0]:last:rounded-b-lg group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-l-0 group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:border-t-0 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-l group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-t",
-        toggleVariants({
-          variant: context.variant || variant,
-          size: context.size || size,
-        }),
-        className
-      )}
-      // Base UI leaves the group's tab stop on an item. Only one that is not a
-      // <button> can still take focus there.
-      {...((fieldSetDisabled || context.disabled || props.disabled) && { tabIndex: -1 })}
-      {...props}
-    >
-      {children}
-    </TogglePrimitive>
+    <>
+      <TogglePrimitive
+        data-slot="toggle-group-item"
+        data-tone={tone}
+        data-variant={context.variant || variant}
+        data-size={context.size || size}
+        data-spacing={context.spacing}
+        className={cn(
+          "shrink-0 group-data-[spacing=0]/toggle-group:rounded-none group-data-[spacing=0]/toggle-group:px-2.5 focus:z-10 focus-visible:z-10 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-end]:pr-2 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-start]:pl-2 group-data-horizontal/toggle-group:data-[spacing=0]:first:rounded-l-lg group-data-vertical/toggle-group:data-[spacing=0]:first:rounded-t-lg group-data-horizontal/toggle-group:data-[spacing=0]:last:rounded-r-lg group-data-vertical/toggle-group:data-[spacing=0]:last:rounded-b-lg group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-l-0 group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:border-t-0 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-l group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-t",
+          toggleVariants({
+            variant: context.variant || variant,
+            size: context.size || size,
+          }),
+          className
+        )}
+        // Base UI leaves the group's tab stop on an item. Only one that is not a
+        // <button> can still take focus there.
+        {...((fieldSetDisabled || context.disabled || props.disabled) && { tabIndex: -1 })}
+        {...itemProps}
+      />
+      {tooltip}
+    </>
   )
 }
 

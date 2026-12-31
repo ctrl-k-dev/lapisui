@@ -32,7 +32,7 @@ import "@ctrl-k/lapis/globals.css"
 import { Button, useForm } from "@ctrl-k/lapis"
 ```
 
-Import from the package root: the barrel is tree-shakeable (importing `Button` adds about 17 kB min+gzip, all of it Base UI's button). Per-component subpaths are supported aliases and produce the same bundle:
+Import from the package root: the barrel is tree-shakeable (importing `Button` adds about 20 kB min+gzip, most of it Base UI's button). Per-component subpaths are supported aliases and produce the same bundle:
 
 ```tsx
 import { Button } from "@ctrl-k/lapis/button"

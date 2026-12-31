@@ -52,6 +52,7 @@ export const buttonDoc = defineComponent({
     "Use `destructive` for actions that delete or irreversibly change data, and pair it with an AlertDialog confirmation.",
     "Navigations should be links. Style a real `<a>` (or router `Link`) with `buttonVariants()` rather than rendering `Button` as an anchor: `render={<a />}` with `nativeButton={false}` adds `role=\"button\"`, which hides the link from link lists and changes what screen readers announce.",
     "There is no `loading` prop: compose a `Spinner` with `data-icon=\"inline-start\"` and set `disabled` while pending.",
+    "Icon-only buttons (the `icon-*` sizes) show their name in a tooltip on hover and keyboard focus. It is their `aria-label` or visually hidden text, or `title` if you set one. Wrap the button in a Tooltip only to show something else, such as a keyboard shortcut.",
     "Icons inside a button take `data-icon=\"inline-start\"` or `\"inline-end\"`; the button sizes them, so don't add size classes.",
   ],
   anatomy: [
@@ -79,7 +80,7 @@ export const buttonDoc = defineComponent({
     defineScenario({
       id: "icon-button",
       name: "Icon button",
-      description: "A square button with only an icon. It always needs an `aria-label`.",
+      description: "A square button with only an icon. It always needs an `aria-label`, which it also shows in a tooltip.",
       controls: [
         control.select("variant", "Variant", VARIANTS, "outline", {
           description: "Visual emphasis of the button.",
@@ -88,7 +89,7 @@ export const buttonDoc = defineComponent({
           description: "Square sizes for icon-only buttons.",
         }),
         control.text("ariaLabel", "aria-label", "Settings", {
-          description: "Accessible name. Required because there is no visible text.",
+          description: "Accessible name, also shown in the tooltip. Required because there is no visible text.",
           propType: "string",
         }),
         disabled,
@@ -254,6 +255,7 @@ export const buttonDoc = defineComponent({
     aria: [
       "Renders a native `<button>`, so the `button` role, focusability and keyboard activation come for free.",
       "Icon-only buttons must have an `aria-label` (or visually hidden text); the icon is decorative.",
+      "`title` on an icon-only button is shown in the Lapis tooltip instead of the browser's. Screen readers get it as the name if there is no other, and otherwise as the description.",
       "Links styled with `buttonVariants()` keep native link semantics: the `link` role, Enter activates them and Space does not.",
       "Spinner exposes `role=\"status\"` with `aria-label=\"Loading\"`, so screen readers announce the pending state.",
     ],
@@ -262,7 +264,8 @@ export const buttonDoc = defineComponent({
       "WCAG 1.4.3 Contrast: all variants use semantic tokens checked for 4.5:1 text contrast on their background.",
       "WCAG 2.5.5 Target Size (Enhanced): on coarse pointers (`@media (pointer: coarse)`), icon sizes (`icon-xs` to `icon-lg`) get a 44×44px minimum via a `[data-size^=\"icon\"]` rule in `globals.css` (also when the Button is a trigger's `render`). Text buttons keep their height so button groups and toolbars don't reflow; buttons inside an `InputGroup` or a combobox chip are exempt.",
       "WCAG 2.4.7 / 2.4.11 Focus Visible: a 3px ring in `--ring` at 75% opacity appears on keyboard focus only (`:focus-visible`), at least 3:1 against `--background` and `--muted` in both themes. The destructive variant switches to a solid `--destructive` border.",
-      "Disabled buttons are removed from the tab order. If users need to discover why an action is unavailable, keep it enabled and explain on submit instead.",
+      "WCAG 1.4.13 Content on Hover or Focus: Escape closes an icon button's tooltip, the pointer can move onto it, and it stays until hover or focus leaves. It doesn't open on touch.",
+      "Disabled buttons are removed from the tab order and show no tooltip. If users need to discover why an action is unavailable, keep it enabled and explain on submit instead.",
       "Don't change the label on press (e.g. Save → Saved) without also announcing it via a live region or toast.",
     ],
   },

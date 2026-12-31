@@ -80,7 +80,7 @@ const BUTTON_EXAMPLE = `import { ArrowRightIcon, SearchIcon } from "lucide-react
   <ArrowRightIcon data-icon="inline-end" />
 </Button>
 
-// Icon-only: the button needs an accessible name.
+// Icon-only: the button needs an accessible name, and shows it in a tooltip.
 <Button variant="ghost" size="icon" aria-label="Delete file">
   <Trash2Icon />
 </Button>`
@@ -126,8 +126,9 @@ export function IconographyPage() {
             string keys into a lookup map.
           </li>
           <li>
-            Icon-only buttons need an <InlineCode>aria-label</InlineCode>. Add a{" "}
-            <InlineCode>Tooltip</InlineCode> with the same text for sighted mouse users.
+            Icon-only buttons, toggles and tabs need an <InlineCode>aria-label</InlineCode>. They
+            also show it in a tooltip on hover and focus, so you don't add a{" "}
+            <InlineCode>Tooltip</InlineCode>. Wrap an icon-only link in one yourself.
           </li>
           <li>
             Decorative icons next to a text label need nothing extra: lucide renders{" "}

@@ -81,6 +81,13 @@ function toTree(lightTokens, darkTokens, pick) {
   return tree;
 }
 
+/** The `dwell.*` roles in milliseconds, for timers. Not the steps they alias, which components don't use. */
+const dwells = (tree) => Object.fromEntries(
+    Object.entries(tree.dwell)
+      .filter(([name]) => !/^\d+$/.test(name))
+      .map(([name, value]) => [name, parseInt(value, 10)]),
+  );
+
 /** Serialises a JSON value as a deeply readonly TypeScript literal type. */
 function toType(value, indent = '') {
   if (Array.isArray(value)) return `readonly [${value.map((v) => toType(v, indent)).join(', ')}]`;
@@ -140,7 +147,11 @@ StyleDictionary.registerFormat({
   name: 'lapis/esm',
   format: ({ dictionary }) => {
     const tree = toTree(dictionary.allTokens, darkRaw, raw);
-    return `${header}export const tokens = ${JSON.stringify(tree, null, 2)};\n`;
+    return (
+      `${header}export const tokens = ${JSON.stringify(tree, null, 2)};\n\n` +
+      // On its own, so a component that needs only this doesn't bundle every token.
+      `export const dwell = ${JSON.stringify(dwells(tree), null, 2)};\n`
+    );
   },
 });
 
@@ -150,6 +161,7 @@ StyleDictionary.registerFormat({
     const tree = toTree(dictionary.allTokens, darkRaw, raw);
     return (
       `${header}export declare const tokens: ${toType(tree)};\n\n` +
+      `/** How long the pointer rests on something before it opens, in milliseconds, for timers. */\nexport declare const dwell: ${toType(dwells(tree))};\n\n` +
       'export type Tokens = typeof tokens;\n' +
       'export type Theme = keyof Tokens["semantic"];\n' +
       'export type SemanticColor = Exclude<keyof Tokens["semantic"]["light"], "shadow" | "elevation-border">;\n' +
