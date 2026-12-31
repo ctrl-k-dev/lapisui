@@ -1,5 +1,6 @@
 name: Docs image
-# Publishes the docs site as ghcr.io/ctrl-k-dev/lapis-docs once CI passes on
+# Publishes the docs site as ghcr.io/ctrl-k-dev/lapis-docs, and its Kubernetes
+# YAML (deploy/k8s) as ghcr.io/ctrl-k-dev/lapis-docs-yaml, once CI passes on
 # main. The homelab cluster deploys the newest `main-<sha>-<unix time>` tag to
 # https://lapis.zuern.dev through Flux image automation, so the tag format is
 # load-bearing: Flux sorts on the trailing commit timestamp.
@@ -36,6 +37,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # The YAML step needs the last commit that changed deploy/k8s.
+          fetch-depth: 0
       - uses: ./.github/actions/setup
       - run: pnpm --filter "@ctrl-k/lapis-docs..." build
       - name: Tag
@@ -59,3 +62,18 @@ jobs:
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.event.workflow_run.head_sha || github.sha }}
             org.opencontainers.image.description=Lapis docs site
+      # The commit and date are those of the last change to deploy/k8s, so a
+      # build that changes no YAML pushes the same digest and makes no release.
+      - uses: oras-project/setup-oras@v1
+      - name: Push the Kubernetes YAML
+        working-directory: deploy/k8s
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | oras login ghcr.io --username "${{ github.actor }}" --password-stdin
+          commit=$(git log -1 --format=%H -- .)
+          date=$(git log -1 --format=%cI -- .)
+          oras push "${{ env.IMAGE }}-yaml:main" *.yaml \
+            --annotation "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+            --annotation "org.opencontainers.image.revision=$commit" \
+            --annotation "org.opencontainers.image.created=$date"
