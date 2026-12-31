@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-31T03:37:24.411Z",
+ "generatedAt": "2026-12-31T05:31:31.232Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.12.1"
@@ -16415,7 +16415,7 @@
     {
      "id": "step-5",
      "heading": "Regenerate baselines and run the suites",
-     "text": "```\npnpm test:unit                                      # tokens contrast + react component tests\npnpm --filter @ctrl-k/lapis-docs test:e2e          # screenshots + axe + docs smoke\npnpm --filter @ctrl-k/lapis-docs test:e2e:update   # regenerate screenshot baselines\n```\n\nBaselines are shared across platforms\n\nScreenshots have no platform suffix and were generated on macOS. If CI on Linux reports diffs, regenerate the baselines in the Playwright Docker image (see the repo README)."
+     "text": "```\npnpm test:unit                                      # tokens contrast + react component tests\npnpm --filter @ctrl-k/lapis-docs test:e2e          # screenshots + axe + docs smoke\npnpm --filter @ctrl-k/lapis-docs test:visual:update   # rewrite changed screenshot baselines\n```\n\nScreenshots need a container runtime\n\nThey render in the Playwright Linux container, so they match on macOS, Linux and CI. Start Finch, Docker or Podman first, then commit the changed baselines with your change."
     },
     {
      "id": "tokens",

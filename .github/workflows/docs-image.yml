@@ -23,9 +23,8 @@ env:
 
 jobs:
   publish:
-    # Only green CI runs of this repo's main (push, or the dispatch that
-    # visual-update.yml sends); `branches` alone would also match a fork PR
-    # from a branch named main.
+    # Only green CI runs of this repo's main; `branches` alone would also match
+    # a fork PR from a branch named main.
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&

@@ -10,6 +10,7 @@ import {
 import { useLogStore } from "@ctrl-k/lapis-react/hooks/use-log-store"
 import { DEFAULT_LOG_KEYMAP } from "@ctrl-k/lapis-react/lib/log-keymap"
 import { LOG_VIEWER_SHORTCUTS } from "@ctrl-k/lapis-react/lib/log-shortcuts"
+import type { LogStore } from "@ctrl-k/lapis-react/lib/log-store"
 
 import { ciBuildLog, jsonLines, serverLog, wrapLog } from "@/lib/log-fixtures"
 
@@ -66,16 +67,25 @@ const KEYBOARD = LOG_VIEWER_SHORTCUTS.map(({ action, label }) => ({
 
 const FRAME = "h-[28rem] w-full max-w-4xl"
 
+/**
+ * Resolves once the log is indexed and drawn in its web fonts. They change how
+ * many rows a wrapped line takes, so a jump made earlier can end up off center.
+ */
+async function whenSettled(store: LogStore) {
+  await store.whenIdle()
+  await document.fonts.ready
+  // The viewer measures the loaded fonts in one frame and lays out in the next.
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+}
+
 /** Opens search with a query once the log is indexed, so the first match can scroll into view. */
 function SearchDemo() {
   const ref = useRef<LogViewerHandle>(null)
   const store = useLogStore({ text: BUILD_LOG })
   useEffect(() => {
     let cancelled = false
-    void store.whenIdle().then(() => {
-      requestAnimationFrame(() => {
-        if (!cancelled) ref.current?.search("warning")
-      })
+    void whenSettled(store).then(() => {
+      if (!cancelled) ref.current?.search("warning")
     })
     return () => {
       cancelled = true
@@ -98,7 +108,7 @@ function ProblemsDemo() {
   useEffect(() => {
     let cancelled = false
     // Jumps to the first problem once the log is indexed.
-    void store.whenIdle().then(() => {
+    void whenSettled(store).then(() => {
       if (!cancelled) ref.current?.nextProblem()
     })
     return () => {
