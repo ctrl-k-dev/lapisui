@@ -1,4 +1,4 @@
-import { parseA2uiChartQuery } from "@ctrl-k/lapis-react/lib/a2ui-query"
+import { parseA2uiChartQuery } from "./query-parser"
 
 // Synthetic data owned by the demo host. Agents only receive the names and fields.
 const datasets: Record<string, Dataset> = {

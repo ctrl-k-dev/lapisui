@@ -1,9 +1,9 @@
 import { expect, it } from "vitest"
 
 import { agentQueries, chartExample } from "./chart-examples"
-import { parseA2uiChartQuery } from "@ctrl-k/lapis-react/lib/a2ui-query"
+import { parseA2uiChartQuery } from "./query-parser"
 import { executeChartQuery } from "./chart-query"
-import { applyMessage, initialSurface, replay } from "@ctrl-k/lapis-react/lib/a2ui"
+import { applyMessage, initialSurface, replay } from "./profile"
 
 it("runs the agent's daily production p95 query against host data", () => {
   const result = executeChartQuery(agentQueries[0])

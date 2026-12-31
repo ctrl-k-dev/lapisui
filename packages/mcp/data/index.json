@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-31T16:43:02.802Z",
+ "generatedAt": "2026-12-31T17:01:28.081Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.13.0"
@@ -376,6 +376,8 @@
    "withForm"
   ],
   "typeExports": [
+   "A2uiChartResult",
+   "A2uiNode",
    "AiConfidence",
    "AiLabelProps",
    "AiNoticeProps",
@@ -17000,7 +17002,7 @@
     {
      "id": "intro",
      "heading": "AI",
-     "text": "How to design AI features with Lapis: marking AI content, streaming accessibly, earning trust, handling failure and pre-filling forms. Every example on this page is built from Lapis components."
+     "text": "How to design AI features with Lapis: marking AI content, streaming accessibly, earning trust, handling failure and pre-filling forms. Every example on this page is built from Lapis components.\n\nIntegrate Generative UI"
     },
     {
      "id": "principles",
@@ -17051,6 +17053,35 @@
      "id": "eu-ai-act",
      "heading": "EU AI Act transparency",
      "text": "Article 50 obligations apply from 2 August 2026.\n\nVerify with legal\n\nThis is a design summary, not legal advice. Confirm scope, dates and wording with your legal team before shipping.\n\nPeople must be told they are interacting with an AI system, unless it is obvious from the context. Put an AiLabel with an explainer in the chat header and on first use.\n\nThe information must be clear and distinguishable, given no later than the first interaction, and meet accessibility requirements. A text label passes; a gradient or icon alone doesn't.\n\nSynthetic content must be marked in a machine-readable way. That marking (metadata, watermarking) belongs to your backend. Lapis sets data-ai-generated on AI-filled fields as a UI hook only.\n\nDeep fakes and AI-generated text published to inform the public on matters of public interest have their own disclosure duties."
+    }
+   ]
+  },
+  {
+   "slug": "generative-ui",
+   "kind": "guide",
+   "title": "Generative UI",
+   "description": "Integrate Lapis A2UI surfaces with live page data, agent actions and optional charts.",
+   "path": "/guides/generative-ui",
+   "sections": [
+    {
+     "id": "intro",
+     "heading": "Generative UI",
+     "text": "Render resolved agent surfaces with Lapis components using the A2UI runtime your application already uses."
+    },
+    {
+     "id": "page-data",
+     "heading": "Start with page data",
+     "text": "Import @ctrl-k/lapis/a2ui in an app with the Lapis stylesheet. Give the renderer a view tree with resolved text and values from your page or runtime. Add a ticket to see the same view update with local page state.\n\n3 open tickets"
+    },
+    {
+     "id": "connect",
+     "heading": "Connect your A2UI runtime",
+     "text": "Your runtime receives A2UI messages, validates its catalog, resolves child references and data bindings, and tracks the surface. In your app adapter, map its resolved tree toA2uiNode or use the Lapis controls directly in the runtime’s component registry. Use your runtime’s subscription mechanism to render the latest tree.\n\n```\nimport { A2uiSurface, type A2uiNode } from \"@ctrl-k/lapis/a2ui\"\n\ntype SupportPanelProps = {\n  surfaceId: string\n  openCount: number\n  note: string\n  updateNote: (value: string) => void\n  requestReview: () => void\n}\n\nexport function SupportPanel(props: SupportPanelProps) {\n  // An app adapter normally builds this tree from its runtime’s resolved state.\n  const root: A2uiNode = {\n    id: \"support\",\n    component: \"Column\",\n    children: [\n      { id: \"count\", component: \"Text\", text: `${props.openCount} open tickets` },\n      {\n        id: \"note\", component: \"TextField\", label: \"Reviewer note\",\n        value: props.note, multiline: true, onChange: props.updateNote,\n      },\n      {\n        id: \"review\", component: \"Button\", label: \"Request review\",\n        onPress: props.requestReview,\n      },\n    ],\n  }\n  return <A2uiSurface key={props.surfaceId} root={root} />\n}\n```\n\nKeep node IDs stable across updates. Key the renderer by the active surface ID to reset view identity when switching surfaces.\n\nGive the renderer resolved strings, booleans, and callbacks. Keep transport, protocol messages, and binding evaluation in the runtime.\n\nWire field changes to the runtime’s input bindings and button presses to your action dispatcher. Authorize actions against the current resource in your backend.\n\nMap only the components your app advertises. Handle pending references and unsupported components in the adapter."
+    },
+    {
+     "id": "charts",
+     "heading": "Add charts when the workflow needs them",
+     "text": "Import @ctrl-k/lapis/a2ui-chart separately and render a host-owned result in a Custom node. Construct that node in app code after checking the result handle against the active surface. The same snapshot supplies the chart, tooltip, and accessible table.\n\n```\nimport { A2uiSurface, type A2uiNode } from \"@ctrl-k/lapis/a2ui\"\nimport { A2uiChart, type A2uiChartResult } from \"@ctrl-k/lapis/a2ui-chart\"\n\nexport function makeChartNode(id: string, result: A2uiChartResult | undefined): A2uiNode {\n  return {\n    id, component: \"Custom\",\n    content: result ? <A2uiChart result={result} /> : <p>Chart result unavailable.</p>,\n  }\n}\n\n// Resolve the agent’s result ID using the host’s authorized result store.\nconst root = makeChartNode(\"trend\", resolveAuthorizedSnapshot(resultId, surfaceId))\n<A2uiSurface root={root} />\n```\n\nThe workbench includes a reference message processor, result store, and compact query parser. If your app exposes a similar query tool, validate its parsed plan against your dataset and measure allowlist before executing it. Return a result ID and effective scope to the agent, and give the renderer the authorized data directly.\n\nOpen the A2UI workbench"
     }
    ]
   },

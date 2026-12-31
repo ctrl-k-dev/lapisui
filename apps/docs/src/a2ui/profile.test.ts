@@ -4,7 +4,7 @@ import incident from "./fixtures/incident.json"
 import invoice from "./fixtures/invoice.json"
 import rollout from "./fixtures/rollout.json"
 import review from "./fixtures/review.json"
-import { a2uiCatalogId, applyMessage, createA2uiSession, getA2uiCatalog, initialSurface, makeAction, parseA2uiMessage, replay, resolve, setA2uiValue } from "@ctrl-k/lapis-react/lib/a2ui"
+import { a2uiCatalogId, applyMessage, createA2uiSession, getA2uiCatalog, initialSurface, makeAction, parseA2uiMessage, replay, resolve, setA2uiValue } from "./profile"
 
 describe("A2UI prototype", () => {
   it("accepts the agent-generated deployment review and emits both actions", () => {

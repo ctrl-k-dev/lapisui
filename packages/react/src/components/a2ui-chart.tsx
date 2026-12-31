@@ -4,7 +4,17 @@ import { memo } from "react"
 import { BarChart } from "@ctrl-k/lapis-react/components/bar-chart"
 import { LineChart } from "@ctrl-k/lapis-react/components/line-chart"
 
-import type { A2uiChartResult } from "../lib/a2ui"
+export type A2uiChartResult = {
+  title: string
+  source: string
+  unit: string
+  kind: "line" | "bar"
+  categoryLabel: string
+  filters: readonly string[]
+  range?: readonly [string, string]
+  points: ReadonlyArray<{ label: string; value: number | null }>
+  valueFormat?: Intl.NumberFormatOptions
+}
 
 export const A2uiChart = memo(function A2uiChart({ result }: { result: A2uiChartResult }) {
   const valueFormat: Intl.NumberFormatOptions = result.valueFormat ?? (result.unit === "USD"

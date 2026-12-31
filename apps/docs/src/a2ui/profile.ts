@@ -1,16 +1,6 @@
 import { z } from "zod"
 
-export type A2uiChartResult = {
-  title: string
-  source: string
-  unit: string
-  kind: "line" | "bar"
-  categoryLabel: string
-  filters: readonly string[]
-  range?: readonly [string, string]
-  points: ReadonlyArray<{ label: string; value: number | null }>
-  valueFormat?: Intl.NumberFormatOptions
-}
+import type { A2uiChartResult } from "@ctrl-k/lapis/a2ui-chart"
 
 export type A2uiChartBinding = { surfaceId: string; result: A2uiChartResult }
 

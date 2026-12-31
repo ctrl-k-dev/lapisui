@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useSyncExternalStore, type ReactNode } from "react"
+import { useId, type ReactNode } from "react"
 import { Badge } from "./badge"
 import { Button } from "./button"
 import { Card, CardContent } from "./card"
@@ -9,25 +9,19 @@ import { Input } from "./input"
 import { Label } from "./label"
 import { Textarea } from "./textarea"
 
-import { makeAction, resolve, type A2uiSurfaceState, type A2uiAction, type A2uiChartResult, type A2uiSession } from "../lib/a2ui"
+/** A view tree resolved by the host runtime. Keep IDs stable across updates. */
+export type A2uiNode = { id: string } & (
+  | { component: "Column" | "Row"; children: readonly A2uiNode[] }
+  | { component: "Card"; child: A2uiNode }
+  | { component: "Text" | "Badge"; text: string }
+  | { component: "Button"; label: string; onPress?: () => void }
+  | { component: "CheckBox"; label: string; value: boolean; onChange?: (value: boolean) => void }
+  | { component: "TextField"; label: string; value: string; multiline?: boolean; maxLength?: number; onChange?: (value: string) => void }
+  | { component: "Custom"; content: ReactNode }
+)
 
-export {
-  a2uiCatalogId, a2uiChartCatalogId, getA2uiCatalog, createA2uiSession, applyMessage, initialSurface, parseA2uiMessage, replay, setA2uiValue,
-  type A2uiMessage, type A2uiSurfaceState, type A2uiAction, type A2uiChartBinding, type A2uiChartResult, type A2uiSession,
-} from "../lib/a2ui"
-
-type RenderContext = {
-  surface: A2uiSurfaceState
-  write?: (path: string, value: string | boolean) => void
-  renderChart?: (result: A2uiChartResult) => ReactNode
-  send?: (action: A2uiAction) => void
-}
-
-function SurfaceNode({ id, context }: { id: string; context: RenderContext }) {
+function SurfaceNode({ node }: { node: A2uiNode }) {
   const fieldId = useId()
-  const { surface, write, send } = context
-  const node = surface.nodes.get(id)
-  if (!node) return <span aria-hidden="true" className="inline-block h-5 w-14 rounded bg-muted" />
 
   switch (node.component) {
     case "Column":
@@ -37,68 +31,44 @@ function SurfaceNode({ id, context }: { id: string; context: RenderContext }) {
           ? "flex min-w-0 flex-wrap items-center gap-2"
           : "flex min-w-0 flex-col items-start gap-3"}
         >
-          {node.children.map((child) => <SurfaceNode key={child} id={child} context={context} />)}
+          {node.children.map((child) => <SurfaceNode key={child.id} node={child} />)}
         </div>
       )
     case "Card":
-      return <Card className="w-full"><CardContent><SurfaceNode id={node.child} context={context} /></CardContent></Card>
+      return <Card className="w-full"><CardContent><SurfaceNode key={node.child.id} node={node.child} /></CardContent></Card>
     case "Text":
-      return <p className="min-w-0 wrap-anywhere">{String(resolve(surface, node.text))}</p>
+      return <p className="min-w-0 wrap-anywhere">{node.text}</p>
     case "Badge":
-      return <Badge variant="secondary" className="max-w-full whitespace-normal wrap-anywhere">{String(resolve(surface, node.text))}</Badge>
-    case "MetricChart": {
-      const binding = surface.chartResults?.get(node.resultId)
-      if (binding?.surfaceId !== surface.surfaceId) {
-        return <p role="status" className="text-sm text-muted-foreground">Chart result unavailable.</p>
-      }
-      return context.renderChart?.(binding.result) ?? null
-    }
+      return <Badge variant="secondary" className="max-w-full whitespace-normal wrap-anywhere">{node.text}</Badge>
+    case "Custom":
+      return node.content
     case "CheckBox":
       return (
         <div className="flex min-h-8 items-center gap-3">
-          <Checkbox disabled={!write} id={fieldId} checked={resolve(surface, node.value) === true}
-            onCheckedChange={(checked) => write?.(node.value["@path"], checked)} />
+          <Checkbox disabled={!node.onChange} id={fieldId} checked={node.value} onCheckedChange={node.onChange} />
           <Label htmlFor={fieldId}>{node.label}</Label>
         </div>
       )
     case "TextField": {
-      const Control = node.variant === "longText" ? Textarea : Input
-      const value = resolve(surface, node.value)
+      const Control = node.multiline ? Textarea : Input
       return (
         <div className="grid w-full gap-2">
           <Label htmlFor={fieldId}>{node.label}</Label>
-          <Control disabled={!write} id={fieldId} maxLength={4000} value={typeof value === "string" ? value : ""}
-            onChange={(event) => write?.(node.value["@path"], event.target.value)} />
+          <Control disabled={!node.onChange} id={fieldId} value={node.value} maxLength={node.maxLength}
+            onChange={(event) => node.onChange?.(event.target.value)} />
         </div>
       )
     }
-    case "Button": {
-      const label = surface.nodes.get(node.child)
-      const title = label?.component === "Text" ? String(resolve(surface, label.text)).trim() : ""
-      return title ? (
+    case "Button":
+      return (
         <Button type="button" variant="outline" className="h-auto min-h-8 max-w-full whitespace-normal wrap-anywhere"
-          disabled={!send}
-          onClick={() => send?.(makeAction(surface, node))}>
-          {title}
+          disabled={!node.onPress} onClick={() => node.onPress?.()}>
+          {node.label}
         </Button>
-      ) : null
-    }
+      )
   }
 }
 
-
-export function A2uiSurface({ surface, onAction, onValueChange, renderChart }: {
-  surface: A2uiSurfaceState
-  onAction?: (action: A2uiAction) => void
-  onValueChange?: (path: string, value: string | boolean) => void
-  renderChart?: (result: A2uiChartResult) => ReactNode
-}) {
-  if (!surface.surfaceId) return null
-  return <SurfaceNode key={surface.surfaceId} id="root" context={{
-    surface, renderChart, send: onAction, write: onValueChange,
-  }} />
-}
-
-export function useA2uiSession(session: A2uiSession) {
-  return useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot)
+export function A2uiSurface({ root }: { root: A2uiNode | null }) {
+  return root ? <SurfaceNode key={root.id} node={root} /> : null
 }

@@ -2,7 +2,7 @@
 
 ## Decision
 
-Build an opt-in A2UI 1.0 React adapter for agent surfaces embedded in chat or a task pane. Start with the [official protocol and schemas](https://a2ui.org/specification/v1.0/schemas/) and spike both upstream React and a native React adapter over upstream core. Prefer the upstream React integration if Lapis theming, React context, focus, SSR and bundle size meet the gates below. Use the core with native React views if the upstream custom-element wrappers fail those gates. Keep one implementation of message processing and binding semantics. [Upstream renderer SDKs](https://a2ui.org/reference/renderers/) · [React widget registration](https://a2ui.org/guides/authoring-universal-components/)
+Ship opt-in Lapis renderers for resolved agent views. The app chooses the A2UI runtime and owns protocol parsing, validation, bindings, subscriptions, and action routing. Use the official A2UI 1.0 schemas and upstream runtime for a production integration; install those independently. The Lapis workbench includes a small private reference processor. [Protocol schemas](https://a2ui.org/specification/v1.0/schemas/) · [Upstream renderer SDKs](https://a2ui.org/reference/renderers/)
 
 Assume the host controls the transcript, the surface slot and the agent transport. Start with inline reviews, short forms and summaries. Scope out authoring the chat shell, arbitrary pages, raw HTML, app navigation and exposing the React component registry wholesale. Make A2A transport a separate integration if a pilot needs it.
 
@@ -53,11 +53,11 @@ Registry DNS was unavailable in the workspace, so upstream package installation 
 
 ## Delivery and gates
 
-1. **Adapter spike.** Pin the upstream SDK and schema versions. Compare upstream React widget overrides with native React over upstream core. Use the same wire fixtures and measure isolated gzip size and dependencies, SSR/hydration, Lapis context and theme inheritance, focus retention and disposal. Check fixtures against official schemas. Pick the integration that passes these gates and requires the least protocol code.
+1. **Adapter spike.** Pin the upstream SDK and schema versions. Verify that the host can map its chosen runtime’s resolved trees through a thin adapter. Use the same wire fixtures and measure isolated gzip size and dependencies, SSR/hydration, Lapis context and theme inheritance, focus retention and disposal. Check fixtures against official schemas. Keep protocol processing in the host’s runtime.
 2. **Pilot and documentation.** Embed in one host with read-only review and editable incident flows. Compile schema and prompt artifacts from one catalog. Document happy path, malformed output and typed action callbacks. Validate keyboard traversal, 320 px reflow, 200% zoom, RTL, dark mode, contrast, automated axe and screen-reader announcements. Avoid announcing every streaming patch.
 3. **Client performance.** Measure 50-node and 250-node initial surfaces and 10 updates/sec with a focused field on Chromium and Firefox, including a throttled mobile profile. Initial targets are under 100 ms p95 from renderable local message to paint, under 4 ms p95 of main-thread processing per update batch, and no surface-attributable task over 50 ms in the test window. Measure parse, validation, React commits and layout separately. Require zero A2UI bytes in the normal Lapis entry and budget up to 40 KiB gzip incremental for the basic adapter spike. Lazy-load heavier views. Move large parsing or validation batches off-thread if the measured budget requires it, with a sliced fallback.
 4. **Agent evaluation.** Run paired trials with two model tiers and three repetitions over at least 12 tasks, including a text-only control, review, form, repeated results, partial update, ambiguous request and invalid action. Compare compact contract plus examples against full schema prompting, and basic-only against basic plus semantic widgets. Keep task, model settings, permissions and fixtures fixed within each comparison. Separately score first-pass schema and graph validity, content correctness, user task completion, action argument accuracy, repair rate, input/output tokens, time to first usable surface and total time. Try one repair using path-specific errors, then return a useful text fallback. Pilot targets are at least 95% first-pass validity and 90% task completion, with zero unauthorized or incorrect side effects in the suite. Only expand the agent-facing catalog after a repeated win.
-5. **Release.** Publish the opt-in adapter and versioned catalog after the pilot. Add conformance fixtures, accessibility and bundle regression gates, compatibility docs and changelog. Collect anonymized failure categories and latency distributions to guide the next additions.
+5. **Release.** Release the opt-in renderers after an app pilot. Add conformance fixtures, accessibility and bundle regression gates, compatibility docs and changelog. Collect anonymized failure categories and latency distributions to guide the next additions.
 
 ### Follow-up workflow trials
 
@@ -108,80 +108,24 @@ Minified sizes include the array, escaping and the null response. The expression
 
 In the demo, choose **Checkout latency** or **Invoice mismatch chart**, edit **Chart query**, and press **Run query**. Both presets use the compact agent's output. The resulting A2UI message contains a chart result ID. Try a misspelled filter, a CAD selection for the USD measure or an inline data array in the chart message.
 
-## Integrate the experimental profile
+## Integrate with an app-owned runtime
 
-Use the flat `@ctrl-k/lapis/a2ui` entry. It is opt-in and has no chart renderer dependency. The current profile is versioned separately from the upstream Basic Catalog. It is suitable for a bounded pilot, with upstream conformance and production transport still tracked in Delivery and gates.
-
-### Start with data the page already has
+Use `@ctrl-k/lapis/a2ui` for the resolved view tree. Its input is a typed `A2uiNode` with stable IDs, resolved text or values, and local callbacks. It contains no wire schemas, transport code, state store, or binding evaluator. The runtime adapter owns forward references, component validation, and error handling. Apps with an existing renderer registry can mount individual Lapis controls instead of using the tree adapter.
 
 ```tsx
-import { useEffect, useState } from "react"
-import { A2uiSurface, createA2uiSession, useA2uiSession, type A2uiAction } from "@ctrl-k/lapis/a2ui"
+import { A2uiSurface, type A2uiNode } from "@ctrl-k/lapis/a2ui"
 
-type TicketSurfaceProps = {
-  openCount: number
-  subscribe: (receive: (message: unknown) => void) => () => void
-  sendAction: (action: A2uiAction) => void
-  onMessageError: (error: unknown) => void
+const node: A2uiNode = {
+  id: "queue_status",
+  component: "Text",
+  text: `${openCount} open tickets`,
 }
 
-function TicketSurface({ openCount, subscribe, sendAction, onMessageError }: TicketSurfaceProps) {
-  const [session] = useState(() => createA2uiSession())
-  const surface = useA2uiSession(session)
-
-  // subscribe receives individual JSON-decoded messages and returns cleanup.
-  useEffect(() => subscribe((input) => {
-    try {
-      session.receive(input)
-    } catch (error) {
-      onMessageError(error)
-    }
-  }), [session, subscribe, onMessageError])
-
-  return (
-    <A2uiSurface
-      surface={{ ...surface, hostData: { queueStatus: `${openCount} open tickets` } }}
-      onValueChange={session.setValue}
-      onAction={sendAction}
-    />
-  )
-}
+<A2uiSurface key={surfaceId} root={node} />
 ```
 
-Decode bounded transport frames before calling `receive`. Call `session.finish()` at the end of the stream to report any missing child references. A rejected message leaves the current snapshot intact. Keep one store per active surface and key the React integration by session ID. Pages using imperative data subscriptions can publish values with `session.setHostData`. Pass `getA2uiCatalog()` to the generation layer for the component schemas and catalog ID. Tell the agent which page keys are available. For example, `Text` can address `{"@path":"/host/queueStatus"}`. These references read current page state independently of agent-editable fields. Host values can also supply action context, with authorization and current resource checks still owned by the action handler. Expose only fields that belong on the surface. Try **Page data** in the workbench to change page state without an agent message.
+Use `@ctrl-k/lapis/a2ui-chart` independently for your own chart data. When an agent requests a chart, resolve its result handle in app code and create a `Custom` node from the authorized snapshot. Keep transport data out of React callbacks and custom elements. The compact query parser is in the reference app, where it can be adapted to the host’s data access rules without tying rendering to a query language.
 
-### Add charts when the workflow needs them
+The workbench proves the whole flow using its private A2UI profile. The docsite integration guide shows the supported production boundary. Host-specific runtime conformance, authorization, and operational gates apply before enabling a live agent.
 
-1. Advertise `getA2uiCatalog({ charts: true })` and your own source and measure capabilities. Keep the chart tool outside the surface transport.
-2. In the query tool, call `parseA2uiChartQuery(expression)` from `@ctrl-k/lapis-react/lib/a2ui-query`. The parser returns a typed source, filter list, partition and aggregate, with column diagnostics for syntax errors. Authorize each AST node against your registry, then call the existing page data service using bound parameters or an allowlisted operation. Treat source aliases and field names as request data. Never interpolate them into a database statement.
-3. Keep the `A2uiChartResult` in the authorized host result cache. It declares the normalized series, title, provenance, formatting, filters and range. This is also usable for page data that is already grouped or aggregated. Such apps can skip the query language and register the same result directly. Give the agent the handle and effective scope.
-4. Supply the authorized `chartResults` map when initializing a surface. For streaming integrations, call `session.setChartResults(nextMap)` with newly authorized results before receiving dependent messages. Each entry maps a result ID to `{ surfaceId, result }`. A `MetricChart` component uses `@catalogId: a2uiChartCatalogId` and `resultId`. The adapter checks ownership for the surface before accepting it. Pass `renderChart={(result) => <A2uiChart result={result} />}` using `A2uiChart` from `@ctrl-k/lapis/a2ui-chart` or render the normalized result with your own view. Lazy import the renderer when charts are rare.
-
-For a page that already fetches daily counts, the chart tool can register the rows directly:
-
-```tsx
-import { a2uiChartCatalogId, type A2uiChartResult } from "@ctrl-k/lapis/a2ui"
-import { A2uiChart } from "@ctrl-k/lapis/a2ui-chart"
-
-// Owned by the app session. resultId comes from the authenticated data service.
-const result: A2uiChartResult = {
-  kind: "line", title: "Tickets opened", source: "Support queue",
-  categoryLabel: "Day (UTC)", unit: "tickets", filters: ["Last 7 days"],
-  points: dailyCounts.map(({ day, count }) => ({ label: day, value: count })),
-}
-session.setChartResults(new Map(session.getSnapshot().chartResults).set(resultId, {
-  surfaceId: "support", result,
-}))
-
-// Agent surface component definition.
-const node = { id: "trend", component: "MetricChart", "@catalogId": a2uiChartCatalogId, resultId }
-
-// App-owned rendering policy.
-<A2uiSurface surface={surface} renderChart={(snapshot) => <A2uiChart result={snapshot} />} />
-```
-
-Keep IDs unique to the authorized snapshot. Replace handles on refresh, remove them on revocation and apply a retention limit to the host registry. The example keeps the result on the page side, so the agent only needs to know the handle.
-
-The workbench uses those same imports with synthetic query fixtures. The fixture engine owns the small catalog and execution semantics. The shared package has no fixture datasets, backend dependencies or query executor. The application owns authorization, connection lifecycle and registry retention.
-
-The chart-free consumer bundle measured 58.7 KiB min+gzip for the surface renderer and session. It contains no chart renderer or Recharts. This exceeds the 40 KiB pilot goal above. Compare the upstream integration and a smaller validator before setting the public release budget.
+The resolved renderer measured 30.21 KiB min+gzip on the chart-free consumer entry, within the 40 KiB pilot budget. The bundle gate also checks that neither the chart renderer nor the reference schema validator enters this path.

@@ -43,7 +43,7 @@ import { Button } from "@ctrl-k/lapis-react/button"
 
 ## Experimental A2UI integration
 
-`@ctrl-k/lapis/a2ui` renders the Lapis A2UI profile and can bind an agent surface to data your app already displays. Use `@ctrl-k/lapis/a2ui-chart` if your app wants to render authorized chart results. See the [integration examples](docs/design/a2ui.md#integrate-the-experimental-profile) and run the docs app at `/experiments/a2ui` for the workbench.
+`@ctrl-k/lapis/a2ui` renders a resolved view tree from your app’s A2UI runtime. Use `@ctrl-k/lapis/a2ui-chart` if your app wants to render authorized chart results. See the [integration examples](docs/design/a2ui.md#integrate-with-an-app-owned-runtime) and run the docs app at `/experiments/a2ui` for the workbench.
 
 ## MCP server for agents
 

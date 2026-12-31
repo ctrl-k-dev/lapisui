@@ -11,9 +11,10 @@ import invoice from "@/a2ui/fixtures/invoice.json"
 import rollout from "@/a2ui/fixtures/rollout.json"
 import review from "@/a2ui/fixtures/review.json"
 import {
-  A2uiSurface, a2uiCatalogId, applyMessage, initialSurface, replay, setA2uiValue,
+  a2uiCatalogId, applyMessage, initialSurface, replay, setA2uiValue,
   type A2uiAction, type A2uiChartBinding,
-} from "@ctrl-k/lapis/a2ui"
+} from "@/a2ui/profile"
+import { ReferenceSurface } from "@/a2ui/reference-surface"
 
 const QueryChart = lazy(() => import("@ctrl-k/lapis/a2ui-chart").then(({ A2uiChart }) => ({ default: A2uiChart })))
 
@@ -129,7 +130,7 @@ export function A2uiPrototypePage() {
         <section aria-label="Rendered surface" className="grid min-w-0 content-start gap-3">
           <h2 className="text-sm font-medium">Surface</h2>
           {surface.surfaceId ? (
-            <A2uiSurface surface={surface} onAction={setAction}
+            <ReferenceSurface surface={surface} onAction={setAction}
               onValueChange={(path, value) => setSurface((current) => setA2uiValue(current, path, value))}
               renderChart={(result) => <Suspense fallback={<p role="status">Loading chart…</p>}>
                 <QueryChart result={result} />

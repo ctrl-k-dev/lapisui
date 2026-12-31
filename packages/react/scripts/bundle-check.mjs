@@ -52,9 +52,9 @@ const cases = [
 cases.push({
   name: 'A2UI without charts: import { A2uiSurface } from "@ctrl-k/lapis/a2ui"',
   spec: "@ctrl-k/lapis/a2ui",
-  code: 'export { A2uiSurface, createA2uiSession } from "@ctrl-k/lapis/a2ui"',
-  budget: 72_000,
-  forbidModules: [[/components[\\/]a2ui-chart\.js$/, "A2UI chart renderer"]],
+  code: 'export { A2uiSurface } from "@ctrl-k/lapis/a2ui"',
+  budget: 40_960,
+  forbidModules: [[/components[\\/]a2ui-chart\.js$/, "A2UI chart renderer"], [/[/\\]zod[/\\]/, "protocol validator"]],
   optional: !metaBuilt,
   skipRender: true,
 });

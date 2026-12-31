@@ -1,4 +1,4 @@
-import { a2uiCatalogId as catalogId, a2uiChartCatalogId } from "@ctrl-k/lapis-react/lib/a2ui"
+import { a2uiCatalogId as catalogId, a2uiChartCatalogId } from "./profile"
 
 export const agentQueries = [
   'select(checkout_reqs).filter(environment == "production").filter(date >= "2026-06-02").bucket(date, day).aggregate(p95(latency_ms))',
