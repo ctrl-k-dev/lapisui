@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-31T07:38:58.110Z",
+ "generatedAt": "2026-12-31T08:40:32.978Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.12.1"
@@ -80,6 +80,11 @@
    "ButtonGroupSeparator",
    "ButtonGroupText",
    "COLOR_SCHEME_QUERY",
+   "Callout",
+   "CalloutActions",
+   "CalloutBeacon",
+   "CalloutClose",
+   "CalloutDescription",
    "Card",
    "CardAction",
    "CardContent",
@@ -379,6 +384,11 @@
    "AreaChartProps",
    "BarChartProps",
    "BoundFieldProps",
+   "CalloutBeaconProps",
+   "CalloutEntry",
+   "CalloutProps",
+   "CalloutStatus",
+   "CalloutVariant",
    "CellFormat",
    "ChartData",
    "ChartDurationFormat",
@@ -520,6 +530,7 @@
    "TimestampProviderProps",
    "TokenizeOptions",
    "Tone",
+   "UseCalloutOptions",
    "UseLogStoreOptions",
    "ViewDelta",
    "WordWrapper",
@@ -17071,6 +17082,42 @@
      "bg-ai-muted",
      "text-ai-muted",
      "border-ai-muted"
+    ]
+   },
+   {
+    "name": "callout",
+    "group": "color",
+    "light": "oklch(0.959 0.019 264)",
+    "dark": "oklch(0.29 0.038 263)",
+    "cssVar": "--callout",
+    "utilities": [
+     "bg-callout",
+     "text-callout",
+     "border-callout"
+    ]
+   },
+   {
+    "name": "callout-border",
+    "group": "color",
+    "light": "oklch(0.836 0.078 264)",
+    "dark": "oklch(0.369 0.062 263)",
+    "cssVar": "--callout-border",
+    "utilities": [
+     "bg-callout-border",
+     "text-callout-border",
+     "border-callout-border"
+    ]
+   },
+   {
+    "name": "callout-glow",
+    "group": "color",
+    "light": "oklch(0.848 0.066 268)",
+    "dark": "oklch(0.381 0.067 264)",
+    "cssVar": "--callout-glow",
+    "utilities": [
+     "bg-callout-glow",
+     "text-callout-glow",
+     "border-callout-glow"
     ]
    },
    {

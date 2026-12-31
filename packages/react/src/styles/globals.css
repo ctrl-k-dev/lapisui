@@ -83,6 +83,9 @@
   --color-ai: var(--ai);
   --color-ai-foreground: var(--ai-foreground);
   --color-ai-muted: var(--ai-muted);
+  /* Callout, variant="feature": popover with some primary in it. */
+  --color-callout: var(--callout);
+  --color-callout-border: var(--callout-border);
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
@@ -270,6 +273,43 @@
       Canvas 2px 4px
     );
   }
+}
+
+/* What fills the corner of a Callout: a glow, or graph paper that fades out. */
+@utility bg-callout-glow {
+  --corner: 100%;
+  background-image: radial-gradient(
+    circle at var(--corner) 0,
+    var(--callout-glow),
+    transparent 65%
+  );
+  &:dir(rtl) {
+    --corner: 0%;
+  }
+}
+@utility bg-callout-grid {
+  --corner: 100%;
+  background:
+    linear-gradient(var(--border) 1px, transparent 1px) 0 -1px / 12px 12px,
+    linear-gradient(90deg, var(--border) 1px, transparent 1px) -1px 0 / 12px 12px;
+  mask-image: radial-gradient(circle at var(--corner) 0, #000, transparent 52%);
+  &:dir(rtl) {
+    --corner: 0%;
+  }
+}
+
+/* One ring that leaves a new CalloutBeacon. Use it with motion-safe. */
+@keyframes lapis-beacon-pulse {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+@utility animate-beacon-pulse {
+  animation: lapis-beacon-pulse 1.2s ease-out 0.2s;
 }
 
 /* Fades the top edge of a scroll container once it is scrolled, so a row

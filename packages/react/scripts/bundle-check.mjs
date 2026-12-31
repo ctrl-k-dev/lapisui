@@ -129,6 +129,16 @@ cases.push({
   skipRender: true,
 });
 
+// Callout: measured ~66.5 kB, nearly all of it Base UI's popover with
+// floating-ui, cn and Button, which an app with a Popover has already. + 20%.
+cases.push({
+  name: `callout: import { Callout } from "@ctrl-k/lapis-react"`,
+  spec: "@ctrl-k/lapis-react",
+  code: `export { Callout, CalloutActions, CalloutBeacon, CalloutClose, CalloutDescription } from "@ctrl-k/lapis-react"`,
+  budget: 81_700,
+  skipRender: true,
+});
+
 // LogViewer: the viewer, TanStack Virtual, the store client and mirror,
 // and Button. Everything else loads on demand, and the module check keeps it
 // out of the entry chunk and its static imports (lazy chunks are listed):
