@@ -159,6 +159,22 @@ test("command menu ranks component names first", async ({ page }) => {
   await expect(page.getByRole("option").first()).toContainText("Dialog");
 });
 
+test("command menu right-aligns every result's category", async ({ page }) => {
+  await gotoReady(page, "/");
+  await page.getByRole("button", { name: "Search documentation" }).click();
+  await page.getByRole("dialog").getByRole("combobox").fill("butt");
+  await expect(page.getByRole("option").first()).toContainText("Button");
+  const gaps = await page.getByRole("option").evaluateAll((options) =>
+    options.map((option) => {
+      const category = option.querySelector("span")!;
+      const paddingRight = parseFloat(getComputedStyle(option).paddingRight);
+      return Math.round(option.getBoundingClientRect().right - paddingRight - category.getBoundingClientRect().right);
+    })
+  );
+  expect(gaps.length).toBeGreaterThan(1);
+  expect(gaps).toEqual(gaps.map(() => 0));
+});
+
 test.describe("collapsible navigation", () => {
   test("header toggle hides and shows the sidebar nav", async ({ page }) => {
     await gotoReady(page, "/guides/theming");
