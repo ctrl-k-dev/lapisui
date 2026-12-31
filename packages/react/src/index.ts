@@ -15,6 +15,8 @@ export * from "./components/collapsible";
 export * from "./components/color-picker";
 export * from "./components/combobox";
 export * from "./components/command";
+export * from "./components/copy-button";
+export * from "./components/copy-field";
 export * from "./components/dialog";
 export * from "./components/direction-provider";
 export * from "./components/dropdown-menu";
@@ -79,6 +81,7 @@ export * from "./components/questionnaire-form";
 export * from "./components/response-feedback";
 export * from "./components/markdown";
 export * from "./components/log-viewer";
+export { useCopy, type CopyStatus } from "./hooks/use-copy";
 export { useLogStore, type UseLogStoreOptions } from "./hooks/use-log-store";
 export {
   createLogStore,

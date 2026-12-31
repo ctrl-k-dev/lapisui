@@ -492,6 +492,30 @@
     "scenarioId": "empty-state"
   },
   {
+    "slug": "copy-button",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "copy-button",
+    "scenarioId": "with-text"
+  },
+  {
+    "slug": "copy-button",
+    "scenarioId": "own-icons"
+  },
+  {
+    "slug": "copy-button",
+    "scenarioId": "split-button"
+  },
+  {
+    "slug": "copy-field",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "copy-field",
+    "scenarioId": "multi-line"
+  },
+  {
     "slug": "dialog",
     "scenarioId": "default"
   },

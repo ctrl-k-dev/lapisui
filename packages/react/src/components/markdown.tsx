@@ -3,10 +3,10 @@
 import * as React from "react"
 import ReactMarkdown, { type Components, type ExtraProps, type UrlTransform } from "react-markdown"
 import remarkGfm from "remark-gfm"
-import { CheckIcon, CopyIcon, ImageIcon } from "lucide-react"
+import { ImageIcon } from "lucide-react"
 import { cn } from "cn"
 
-import { Button } from "@ctrl-k/lapis-react/components/button"
+import { CopyButton } from "@ctrl-k/lapis-react/components/copy-button"
 import { Checkbox } from "@ctrl-k/lapis-react/components/checkbox"
 import { Separator } from "@ctrl-k/lapis-react/components/separator"
 import {
@@ -152,38 +152,6 @@ function classesOf(node: HastNode | undefined): string[] {
 /* Default code block                                                  */
 /* ------------------------------------------------------------------ */
 
-function MarkdownCopyButton({ value }: { value: string }) {
-  const [copied, setCopied] = React.useState(false)
-  React.useEffect(() => {
-    if (!copied) return
-    const timer = window.setTimeout(() => setCopied(false), 2000)
-    return () => window.clearTimeout(timer)
-  }, [copied])
-  return (
-    <>
-      <Button
-        data-slot="markdown-copy-button"
-        variant="ghost"
-        size="icon-xs"
-        aria-label="Copy code"
-        onClick={async () => {
-          try {
-            await navigator.clipboard?.writeText(value)
-          } catch {
-            // Clipboard can be blocked (permissions, insecure context).
-          }
-          setCopied(true)
-        }}
-      >
-        {copied ? <CheckIcon /> : <CopyIcon />}
-      </Button>
-      <span role="status" className="sr-only">
-        {copied ? "Copied" : ""}
-      </span>
-    </>
-  )
-}
-
 /**
  * Default `components.code`: a plain monospace block with the language and a
  * copy button. When it overflows horizontally it becomes a focusable, named
@@ -201,7 +169,7 @@ function MarkdownCodeBlock({ code, language }: MarkdownCodeProps) {
     >
       <div className="flex items-center justify-between gap-2 border-b py-1 pr-1 pl-3">
         <span className="truncate font-mono text-xs text-muted-foreground">{language ?? "text"}</span>
-        <MarkdownCopyButton value={code} />
+        <CopyButton data-slot="markdown-copy-button" size="icon-xs" value={code} label="Copy code" />
       </div>
       <pre
         ref={preRef}

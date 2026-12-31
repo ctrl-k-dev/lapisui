@@ -7,9 +7,9 @@ import {
 } from "react"
 
 import { Badge } from "@ctrl-k/lapis-react/components/badge"
+import { CopyButton } from "@ctrl-k/lapis-react/components/copy-button"
 import { useOverflows } from "@ctrl-k/lapis-react/hooks/use-overflows"
 import { cn } from "@ctrl-k/lapis-react/lib/utils"
-import { CopyButton } from "@/components/copy-button"
 import { ensureLanguage, getTokens, getVersion, subscribe, type CodeLang } from "@/lib/highlighter"
 
 export type { CodeLang }
@@ -73,7 +73,7 @@ export function CodeBlock({
       <Badge variant="outline">
         <span className="font-mono">{LANG_LABEL[lang]}</span>
       </Badge>
-      <CopyButton value={code} />
+      <CopyButton value={code} label="Copy code" />
     </div>
   )
 

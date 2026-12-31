@@ -1,11 +1,13 @@
 "use client"
 
 import * as React from "react"
-import { CheckIcon, CopyIcon, RefreshCwIcon } from "lucide-react"
+import { RefreshCwIcon } from "lucide-react"
 import { cn } from "cn"
 
 import { Button } from "@ctrl-k/lapis-react/components/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ctrl-k/lapis-react/components/tooltip"
+import { useCopyAttempts } from "@ctrl-k/lapis-react/hooks/use-copy"
+import { CopyAnnouncement, CopyStatusIcon } from "@ctrl-k/lapis-react/lib/copy-feedback"
 
 type MessageActionsProps = React.ComponentProps<"div"> & {
   /** Accessible name of the group. Default "Message actions". */
@@ -49,15 +51,15 @@ type MessageActionProps = Omit<React.ComponentProps<typeof Button>, "aria-label"
   tooltip?: boolean
 }
 
-/** An icon button with a required name and a matching tooltip. */
-function MessageAction({
+/** `result` replaces the label in the tooltip, which then stays open on click to show it. */
+function ActionButton({
   label,
+  result,
   tooltip = true,
   variant = "ghost",
   size = "icon-sm",
-  children,
   ...props
-}: MessageActionProps) {
+}: MessageActionProps & { result?: string }) {
   const button = (
     <Button
       data-slot="message-action"
@@ -67,17 +69,20 @@ function MessageAction({
       // Without this, Button shows its own.
       {...(!tooltip && { "data-manual-tooltip": "" })}
       {...props}
-    >
-      {children}
-    </Button>
+    />
   )
   if (!tooltip) return button
   return (
     <Tooltip>
-      <TooltipTrigger render={button} />
-      <TooltipContent>{label}</TooltipContent>
+      <TooltipTrigger closeOnClick={result === undefined} render={button} />
+      <TooltipContent>{result || label}</TooltipContent>
     </Tooltip>
   )
+}
+
+/** An icon button with a required name and a matching tooltip. */
+function MessageAction(props: MessageActionProps) {
+  return <ActionButton {...props} />
 }
 
 type MessageCopyActionProps = Omit<MessageActionProps, "label" | "onClick" | "children"> & {
@@ -86,46 +91,38 @@ type MessageCopyActionProps = Omit<MessageActionProps, "label" | "onClick" | "ch
   label?: string
   /** Announced (and shown as the tooltip) after copying. Default "Copied". */
   copiedLabel?: string
+  /** Announced (and shown as the tooltip) when copying failed. Default "Couldn't copy". */
+  errorLabel?: string
   /** Called after a successful copy; use it instead of the clipboard API when you need to. */
   onCopy?: (text: string) => void
 }
 
-/** Copies the message text and announces "Copied" through a status region. */
+/** Copies the message text and announces whether that worked through a status region. */
 function MessageCopyAction({
   text,
   label = "Copy",
   copiedLabel = "Copied",
+  errorLabel = "Couldn't copy",
   onCopy,
   ...props
 }: MessageCopyActionProps) {
-  const [copied, setCopied] = React.useState(false)
-  React.useEffect(() => {
-    if (!copied) return
-    const timer = window.setTimeout(() => setCopied(false), 2000)
-    return () => window.clearTimeout(timer)
-  }, [copied])
+  const { copy, status, attempt } = useCopyAttempts()
+  const result = { idle: "", copied: copiedLabel, error: errorLabel }[status]
   return (
     <>
-      <MessageAction
+      <ActionButton
         data-slot="message-copy-action"
-        data-copied={copied || undefined}
+        data-copied={status === "copied" || undefined}
         label={label}
+        result={result}
         onClick={async () => {
-          try {
-            await navigator.clipboard?.writeText(text)
-          } catch {
-            // Clipboard can be blocked (permissions, insecure context); still report the intent.
-          }
-          onCopy?.(text)
-          setCopied(true)
+          if (await copy(text)) onCopy?.(text)
         }}
         {...props}
       >
-        {copied ? <CheckIcon /> : <CopyIcon />}
-      </MessageAction>
-      <span role="status" className="sr-only">
-        {copied ? copiedLabel : ""}
-      </span>
+        <CopyStatusIcon status={status} />
+      </ActionButton>
+      <CopyAnnouncement attempt={attempt}>{result}</CopyAnnouncement>
     </>
   )
 }

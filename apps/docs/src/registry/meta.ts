@@ -403,6 +403,39 @@ export const registryMeta: ComponentMeta[] = [
     ]
   },
   {
+    "slug": "copy-button",
+    "name": "Copy button",
+    "description": "Copies text to the clipboard and shows and announces whether it worked. Includes the useCopy hook.",
+    "category": "Actions",
+    "tags": [
+      "copy",
+      "clipboard",
+      "copy to clipboard",
+      "useCopy",
+      "link",
+      "share",
+      "icon button"
+    ]
+  },
+  {
+    "slug": "copy-field",
+    "name": "Copy field",
+    "description": "A read-only value, such as a token, a command or a URL, with a button that copies it.",
+    "category": "Data display",
+    "tags": [
+      "copy",
+      "clipboard",
+      "token",
+      "api key",
+      "secret",
+      "command",
+      "url",
+      "snippet",
+      "read-only",
+      "code"
+    ]
+  },
+  {
     "slug": "dialog",
     "name": "Dialog",
     "description": "A modal window over the page for focused tasks that need the user's attention before they continue.",
