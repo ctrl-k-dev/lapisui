@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-31T02:34:38.523Z",
+ "generatedAt": "2026-12-31T03:37:24.411Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.12.1"
@@ -16151,6 +16151,11 @@
      "id": "dark-mode-switch",
      "heading": "Theme switch",
      "text": "ThemeSwitch is a ready-made light / dark / system control. It takes only translated text, so lingui's no-unlocalized-strings has nothing to flag. See Theme Switch.\n\n```\nimport { useLingui } from \"@lingui/react/macro\"\nimport { ThemeSwitch } from \"@ctrl-k/lapis\"\n\nfunction AppearanceSetting() {\n  const { t } = useLingui()\n  return (\n    <ThemeSwitch\n      label={t`Theme`}\n      labels={{ light: t`Light`, dark: t`Dark`, system: t`System` }}\n    />\n  )\n}\n```"
+    },
+    {
+     "id": "native-themes",
+     "heading": "Sharing a theme with a native app",
+     "text": "Use the same version of @ctrl-k/lapis-tokens in both apps. Lapis React components use the DOM. Keep native controls in the mobile app and share the semantic roles that give those controls their colors.\n\nFor example, the web app reads --primary. In a native theme adapter, import tokens from @ctrl-k/lapis-tokens and select tokens.semantic.light.primary or tokens.semantic.dark.primary for the active appearance. For build-time generation, read the flat map from @ctrl-k/lapis-tokens/tokens.json.\n\nConvert OKLCH colors if the renderer requires another format. Check foreground contrast after conversion in both themes. Web CSS overrides stay in the browser, so put shared brand changes in a palette that both apps consume."
     }
    ]
   },
