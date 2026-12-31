@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-31T17:01:28.081Z",
+ "generatedAt": "2026-12-31T18:49:24.119Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.13.0"
@@ -375,6 +375,507 @@
    "withFieldGroup",
    "withForm"
   ],
+  "subpathExports": {
+   "@ctrl-k/lapis/a2ui-chart": [
+    "A2uiChart"
+   ],
+   "@ctrl-k/lapis/a2ui": [
+    "A2uiSurface"
+   ],
+   "@ctrl-k/lapis/accordion": [
+    "Accordion",
+    "AccordionContent",
+    "AccordionItem",
+    "AccordionTrigger"
+   ],
+   "@ctrl-k/lapis/ai-label": [
+    "AiLabel",
+    "aiLabelVariants"
+   ],
+   "@ctrl-k/lapis/ai-notice": [
+    "AiNotice"
+   ],
+   "@ctrl-k/lapis/ai-prefill-field": [
+    "AiPrefill",
+    "AiPrefillField"
+   ],
+   "@ctrl-k/lapis/alert-dialog": [
+    "AlertDialog",
+    "AlertDialogAction",
+    "AlertDialogCancel",
+    "AlertDialogContent",
+    "AlertDialogDescription",
+    "AlertDialogFooter",
+    "AlertDialogHeader",
+    "AlertDialogMedia",
+    "AlertDialogOverlay",
+    "AlertDialogPortal",
+    "AlertDialogTitle",
+    "AlertDialogTrigger"
+   ],
+   "@ctrl-k/lapis/alert": [
+    "Alert",
+    "AlertAction",
+    "AlertDescription",
+    "AlertTitle"
+   ],
+   "@ctrl-k/lapis/area-chart": [
+    "AreaChart"
+   ],
+   "@ctrl-k/lapis/attachment": [
+    "Attachment",
+    "AttachmentAction",
+    "AttachmentActions",
+    "AttachmentContent",
+    "AttachmentDescription",
+    "AttachmentGroup",
+    "AttachmentMedia",
+    "AttachmentTitle",
+    "AttachmentTrigger"
+   ],
+   "@ctrl-k/lapis/avatar": [
+    "Avatar",
+    "AvatarBadge",
+    "AvatarFallback",
+    "AvatarGroup",
+    "AvatarGroupCount",
+    "AvatarImage"
+   ],
+   "@ctrl-k/lapis/badge": [
+    "Badge",
+    "badgeVariants"
+   ],
+   "@ctrl-k/lapis/bar-chart": [
+    "BarChart"
+   ],
+   "@ctrl-k/lapis/breadcrumb": [
+    "Breadcrumb",
+    "BreadcrumbEllipsis",
+    "BreadcrumbItem",
+    "BreadcrumbLink",
+    "BreadcrumbList",
+    "BreadcrumbPage",
+    "BreadcrumbSeparator"
+   ],
+   "@ctrl-k/lapis/bubble": [
+    "Bubble",
+    "BubbleContent",
+    "BubbleGroup",
+    "BubbleReactions"
+   ],
+   "@ctrl-k/lapis/button-group": [
+    "ButtonGroup",
+    "ButtonGroupSeparator",
+    "ButtonGroupText",
+    "buttonGroupVariants"
+   ],
+   "@ctrl-k/lapis/button": [
+    "Button",
+    "buttonVariants"
+   ],
+   "@ctrl-k/lapis/callout": [
+    "Callout",
+    "CalloutActions",
+    "CalloutBeacon",
+    "CalloutClose",
+    "CalloutDescription"
+   ],
+   "@ctrl-k/lapis/card": [
+    "Card",
+    "CardAction",
+    "CardContent",
+    "CardDescription",
+    "CardFooter",
+    "CardHeader",
+    "CardTitle"
+   ],
+   "@ctrl-k/lapis/chat-message": [
+    "ChatMessage"
+   ],
+   "@ctrl-k/lapis/chat-status": [
+    "ChatStatus",
+    "ChatStatusIndicator"
+   ],
+   "@ctrl-k/lapis/checkbox": [
+    "Checkbox"
+   ],
+   "@ctrl-k/lapis/collapsible": [
+    "Collapsible",
+    "CollapsibleContent",
+    "CollapsibleIndicator",
+    "CollapsibleTrigger"
+   ],
+   "@ctrl-k/lapis/color-picker": [
+    "ColorPicker"
+   ],
+   "@ctrl-k/lapis/combobox": [
+    "Combobox",
+    "ComboboxChip",
+    "ComboboxChips",
+    "ComboboxChipsInput",
+    "ComboboxCollection",
+    "ComboboxContent",
+    "ComboboxEmpty",
+    "ComboboxGroup",
+    "ComboboxInput",
+    "ComboboxItem",
+    "ComboboxLabel",
+    "ComboboxList",
+    "ComboboxSeparator",
+    "ComboboxTrigger",
+    "ComboboxValue",
+    "useComboboxAnchor"
+   ],
+   "@ctrl-k/lapis/command": [
+    "Command",
+    "CommandDialog",
+    "CommandEmpty",
+    "CommandGroup",
+    "CommandInput",
+    "CommandItem",
+    "CommandList",
+    "CommandSeparator",
+    "CommandShortcut"
+   ],
+   "@ctrl-k/lapis/copy-button": [
+    "CopyButton",
+    "useCopy"
+   ],
+   "@ctrl-k/lapis/copy-field": [
+    "CopyField"
+   ],
+   "@ctrl-k/lapis/dialog": [
+    "Dialog",
+    "DialogClose",
+    "DialogContent",
+    "DialogDescription",
+    "DialogFooter",
+    "DialogHeader",
+    "DialogOverlay",
+    "DialogPortal",
+    "DialogTitle",
+    "DialogTrigger"
+   ],
+   "@ctrl-k/lapis/direction-provider": [
+    "DirectionProvider"
+   ],
+   "@ctrl-k/lapis/donut-chart": [
+    "DonutChart"
+   ],
+   "@ctrl-k/lapis/dropdown-menu": [
+    "DropdownMenu",
+    "DropdownMenuCheckboxItem",
+    "DropdownMenuContent",
+    "DropdownMenuGroup",
+    "DropdownMenuItem",
+    "DropdownMenuLabel",
+    "DropdownMenuPortal",
+    "DropdownMenuRadioGroup",
+    "DropdownMenuRadioItem",
+    "DropdownMenuSeparator",
+    "DropdownMenuShortcut",
+    "DropdownMenuSub",
+    "DropdownMenuSubContent",
+    "DropdownMenuSubTrigger",
+    "DropdownMenuTrigger"
+   ],
+   "@ctrl-k/lapis/empty": [
+    "Empty",
+    "EmptyContent",
+    "EmptyDescription",
+    "EmptyHeader",
+    "EmptyMedia",
+    "EmptyTitle"
+   ],
+   "@ctrl-k/lapis/field": [
+    "Field",
+    "FieldContent",
+    "FieldDescription",
+    "FieldError",
+    "FieldGroup",
+    "FieldLabel",
+    "FieldLegend",
+    "FieldSeparator",
+    "FieldSet",
+    "FieldTitle"
+   ],
+   "@ctrl-k/lapis/form": [
+    "CheckboxField",
+    "Form",
+    "FormErrors",
+    "FormMessage",
+    "RadioGroupField",
+    "SelectField",
+    "SliderField",
+    "SubmitButton",
+    "SwitchField",
+    "TextField",
+    "TextareaField",
+    "fieldContext",
+    "focusFirstInvalid",
+    "formContext",
+    "normalizeErrors",
+    "useFieldContext",
+    "useFieldHandlers",
+    "useForm",
+    "useFormContext",
+    "useTypedAppFormContext",
+    "withFieldGroup",
+    "withForm"
+   ],
+   "@ctrl-k/lapis/input-group": [
+    "InputGroup",
+    "InputGroupAddon",
+    "InputGroupButton",
+    "InputGroupInput",
+    "InputGroupText",
+    "InputGroupTextarea"
+   ],
+   "@ctrl-k/lapis/input": [
+    "Input"
+   ],
+   "@ctrl-k/lapis/kbd": [
+    "Kbd",
+    "KbdGroup"
+   ],
+   "@ctrl-k/lapis/label": [
+    "Label"
+   ],
+   "@ctrl-k/lapis/line-chart": [
+    "LineChart"
+   ],
+   "@ctrl-k/lapis/log-viewer": [
+    "LogViewer",
+    "LogViewerContent",
+    "LogViewerLevelFilter",
+    "LogViewerOverview",
+    "LogViewerProblems",
+    "LogViewerSearch",
+    "LogViewerShortcuts",
+    "LogViewerStatus",
+    "LogViewerToolbar"
+   ],
+   "@ctrl-k/lapis/markdown": [
+    "Markdown",
+    "MarkdownCodeBlock",
+    "completePartialMarkdown",
+    "safeUrlTransform"
+   ],
+   "@ctrl-k/lapis/marker": [
+    "Marker",
+    "MarkerContent",
+    "MarkerIcon",
+    "markerVariants"
+   ],
+   "@ctrl-k/lapis/message-actions": [
+    "MessageAction",
+    "MessageActions",
+    "MessageCopyAction",
+    "MessageRegenerateAction"
+   ],
+   "@ctrl-k/lapis/message-scroller": [
+    "MessageScroller",
+    "MessageScrollerButton",
+    "MessageScrollerContent",
+    "MessageScrollerItem",
+    "MessageScrollerProvider",
+    "MessageScrollerViewport",
+    "useMessageScroller",
+    "useMessageScrollerScrollable",
+    "useMessageScrollerVisibility"
+   ],
+   "@ctrl-k/lapis/message": [
+    "Message",
+    "MessageAvatar",
+    "MessageContent",
+    "MessageFooter",
+    "MessageGroup",
+    "MessageHeader"
+   ],
+   "@ctrl-k/lapis/meter": [
+    "Meter",
+    "MeterIndicator",
+    "MeterLabel",
+    "MeterTrack",
+    "MeterValue"
+   ],
+   "@ctrl-k/lapis/popover": [
+    "Popover",
+    "PopoverContent",
+    "PopoverDescription",
+    "PopoverHeader",
+    "PopoverTitle",
+    "PopoverTrigger"
+   ],
+   "@ctrl-k/lapis/progress": [
+    "Progress",
+    "ProgressIndicator",
+    "ProgressLabel",
+    "ProgressTrack",
+    "ProgressValue"
+   ],
+   "@ctrl-k/lapis/prompt-input": [
+    "PromptInput",
+    "PromptInputAttachButton",
+    "PromptInputButton",
+    "PromptInputFooter",
+    "PromptInputHeader",
+    "PromptInputHint",
+    "PromptInputSubmit",
+    "PromptInputTextarea",
+    "PromptInputTools",
+    "PromptSuggestion",
+    "PromptSuggestions",
+    "usePromptInput"
+   ],
+   "@ctrl-k/lapis/questionnaire-form": [
+    "QuestionnaireForm"
+   ],
+   "@ctrl-k/lapis/questionnaire": [
+    "Questionnaire",
+    "QuestionnaireActions",
+    "QuestionnaireChoice",
+    "QuestionnaireChoiceDescription",
+    "QuestionnaireChoices",
+    "QuestionnaireDescription",
+    "QuestionnaireError",
+    "QuestionnaireInput",
+    "QuestionnaireItem",
+    "QuestionnaireNext",
+    "QuestionnairePrevious",
+    "QuestionnaireProgress",
+    "QuestionnaireSkip",
+    "QuestionnaireSubmit",
+    "QuestionnaireTitle"
+   ],
+   "@ctrl-k/lapis/radio-group": [
+    "RadioGroup",
+    "RadioGroupItem"
+   ],
+   "@ctrl-k/lapis/resizable": [
+    "ResizableHandle",
+    "ResizablePanel",
+    "ResizablePanelGroup",
+    "useResizableLayout",
+    "useResizablePanelRef"
+   ],
+   "@ctrl-k/lapis/response-feedback": [
+    "ResponseFeedback"
+   ],
+   "@ctrl-k/lapis/scroll-area": [
+    "ScrollArea",
+    "ScrollBar"
+   ],
+   "@ctrl-k/lapis/select": [
+    "Select",
+    "SelectContent",
+    "SelectGroup",
+    "SelectItem",
+    "SelectLabel",
+    "SelectScrollDownButton",
+    "SelectScrollUpButton",
+    "SelectSeparator",
+    "SelectTrigger",
+    "SelectValue"
+   ],
+   "@ctrl-k/lapis/separator": [
+    "Separator"
+   ],
+   "@ctrl-k/lapis/sheet": [
+    "Sheet",
+    "SheetClose",
+    "SheetContent",
+    "SheetDescription",
+    "SheetFooter",
+    "SheetHeader",
+    "SheetTitle",
+    "SheetTrigger"
+   ],
+   "@ctrl-k/lapis/skeleton": [
+    "Skeleton"
+   ],
+   "@ctrl-k/lapis/slider": [
+    "Slider"
+   ],
+   "@ctrl-k/lapis/spinner": [
+    "Spinner"
+   ],
+   "@ctrl-k/lapis/switch": [
+    "Switch"
+   ],
+   "@ctrl-k/lapis/table": [
+    "Table",
+    "TableBody",
+    "TableCaption",
+    "TableCell",
+    "TableFooter",
+    "TableHead",
+    "TableHeader",
+    "TableRow"
+   ],
+   "@ctrl-k/lapis/tabs": [
+    "Tabs",
+    "TabsContent",
+    "TabsList",
+    "TabsTrigger",
+    "tabsListVariants"
+   ],
+   "@ctrl-k/lapis/textarea": [
+    "Textarea"
+   ],
+   "@ctrl-k/lapis/theme-provider": [
+    "ThemeHtml",
+    "ThemeProvider",
+    "themeHtmlClassName",
+    "useHydrated",
+    "useTheme"
+   ],
+   "@ctrl-k/lapis/theme-script": [
+    "COLOR_SCHEME_QUERY",
+    "DEFAULT_THEME",
+    "DEFAULT_THEME_STORAGE_KEY",
+    "THEMES",
+    "ThemeScript",
+    "getThemeScript",
+    "isTheme",
+    "themeScript"
+   ],
+   "@ctrl-k/lapis/theme-switch": [
+    "ThemeSwitch"
+   ],
+   "@ctrl-k/lapis/timestamp": [
+    "Timestamp",
+    "TimestampProvider"
+   ],
+   "@ctrl-k/lapis/toast": [
+    "Toast",
+    "ToastAction",
+    "ToastClose",
+    "ToastContent",
+    "ToastDescription",
+    "ToastPortal",
+    "ToastProvider",
+    "ToastTitle",
+    "ToastViewport",
+    "Toaster",
+    "createToastManager",
+    "toast",
+    "useToastManager"
+   ],
+   "@ctrl-k/lapis/toggle-group": [
+    "ToggleGroup",
+    "ToggleGroupItem"
+   ],
+   "@ctrl-k/lapis/toggle": [
+    "Toggle",
+    "toggleVariants"
+   ],
+   "@ctrl-k/lapis/tooltip": [
+    "Tooltip",
+    "TooltipContent",
+    "TooltipTrigger"
+   ]
+  },
   "typeExports": [
    "A2uiChartResult",
    "A2uiNode",

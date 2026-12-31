@@ -185,6 +185,7 @@ function closest(name: string, candidates: readonly string[]): string | undefine
 export interface CheckContext {
   /** Every runtime export of `@ctrl-k/lapis`. */
   exports: readonly string[]
+  subpathExports?: Readonly<Record<string, readonly string[]>>
   /** Type-only exports (props, APIs). */
   typeExports?: readonly string[]
 }
@@ -297,16 +298,20 @@ export function runChecks(filename: string, code: string, context: CheckContext)
     }
     if (LAPIS_SOURCE.test(source) || VENDORED_SOURCE.test(source)) {
       const typeOnly = statement.importKind === "type"
+      const subpath = context.subpathExports && source.startsWith("@ctrl-k/lapis/") && !INTERNAL_SOURCE.test(source)
+      const subpathExports = subpath ? context.subpathExports?.[source] ?? [] : undefined
+      const candidates = subpathExports ?? context.exports
       for (const spec of specifiers) {
         if (spec.type !== "ImportSpecifier") continue
-        const imported = (spec.imported as { name?: string; value?: string }).name ?? ""
+        const name = spec.imported as { name?: string; value?: string }
+        const imported = name.name ?? name.value ?? ""
         lapisLocals.set((spec.local as { name: string }).name, imported)
-        const known = exportSet.has(imported) || typeSet.has(imported)
+        const known = (subpathExports?.includes(imported) ?? exportSet.has(imported)) || typeSet.has(imported)
         if (LAPIS_SOURCE.test(source) && !known && !typeOnly && spec.importKind !== "type") {
-          const guess = closest(imported, context.exports)
+          const guess = closest(imported, candidates)
           report(spec, {
             ruleId: "imports/unknown-export",
-            message: `@ctrl-k/lapis has no export named "${imported}".`,
+            message: `${subpathExports ? source : "@ctrl-k/lapis"} has no export named "${imported}".`,
             suggestion: guess
               ? `Did you mean ${guess}? Check get_component / search for the right part.`
               : "Use search or list_components to find the Lapis component for this job.",

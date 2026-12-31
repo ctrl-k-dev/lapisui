@@ -81,6 +81,17 @@ export interface IndexComponent
 
 /** Every runtime export of the library barrel (`@ctrl-k/lapis` re-exports it). */
 export const LAPIS_EXPORTS: string[] = Object.keys(lapis).sort()
+// The meta package generates each public subpath from its matching React component module.
+const componentModules = import.meta.glob<Record<string, unknown>>(
+  ["../../../../packages/react/src/components/**/*.{ts,tsx}", "!**/__*/**", "!**/*.{test,spec,stories}.{ts,tsx}", "!**/*.d.ts"],
+  { eager: true },
+)
+export const LAPIS_SUBPATH_EXPORTS = Object.fromEntries(
+  Object.entries(componentModules).sort(([a], [b]) => a.localeCompare(b)).map(([path, exports]) => [
+    "@ctrl-k/lapis/" + path.split("/src/components/")[1].replace(/\.tsx?$/, ""),
+    Object.keys(exports).sort(),
+  ]),
+)
 const EXPORT_SET = new Set(LAPIS_EXPORTS)
 
 const REACT_HOOKS = ["useState", "useEffect", "useRef", "useMemo", "useCallback", "useId", "useTransition"]

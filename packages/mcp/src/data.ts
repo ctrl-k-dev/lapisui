@@ -31,6 +31,8 @@ export interface Conventions {
   lint: string
   /** Every runtime export of `@ctrl-k/lapis`. */
   exports: string[]
+  /** Runtime exports by public package subpath. */
+  subpathExports?: Record<string, string[]>
   /** Type-only exports (props, APIs). */
   typeExports: string[]
 }

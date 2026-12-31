@@ -160,6 +160,20 @@ describe("review_code", () => {
     expect(unknown[0]!.suggestion).toContain("Button")
   })
 
+  it("checks runtime exports against the selected Lapis subpath", async () => {
+    const { findings } = await review({
+      code: `import { A2uiSurface, type A2uiNode } from "@ctrl-k/lapis/a2ui"
+import { A2uiChart, type A2uiChartResult } from "@ctrl-k/lapis/a2ui-chart"
+import { A2uiSurface as WrongSubpath } from "@ctrl-k/lapis/a2ui-chart"
+import { A2uiChart as WrongBarrel } from "@ctrl-k/lapis"
+export const widgets = [A2uiSurface, A2uiChart, WrongSubpath, WrongBarrel]
+export type SurfaceConfig = A2uiNode | A2uiChartResult`,
+    })
+    const unknown = findings.filter((f) => f.ruleId === "imports/unknown-export")
+    expect(unknown.map((f) => f.line)).toEqual([3, 4])
+    expect(unknown[0]!.message).toContain("@ctrl-k/lapis/a2ui-chart")
+  })
+
   it("reviews files on disk", async () => {
     const result = await review({ files: [fixture("bad-dialog.tsx"), fixture("good.tsx")] })
     expect(result.summary.files).toBe(2)
