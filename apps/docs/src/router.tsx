@@ -56,6 +56,7 @@ export const router = createBrowserRouter([
       { path: "guides/theming", lazy: () => import("@/pages/guides/theming").then((m) => ({ Component: m.ThemingPage })) },
       { path: "guides/forms", lazy: () => import("@/pages/guides/forms").then((m) => ({ Component: m.FormsPage })) },
       { path: "guides/ai", lazy: () => import("@/pages/guides/ai").then((m) => ({ Component: m.AiPage })) },
+      { path: "guides/generative-ui", lazy: () => import("@/pages/guides/generative-ui").then((m) => ({ Component: m.GenerativeUiPage })) },
       { path: "guides/accessibility", lazy: () => import("@/pages/guides/accessibility").then((m) => ({ Component: m.AccessibilityPage })) },
       { path: "guides/linting", lazy: () => import("@/pages/guides/linting").then((m) => ({ Component: m.LintingPage })) },
       { path: "guides/mcp", lazy: () => import("@/pages/guides/mcp").then((m) => ({ Component: m.McpPage })) },

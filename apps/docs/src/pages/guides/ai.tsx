@@ -245,6 +245,8 @@ export function AiPage() {
         description="How to design AI features with Lapis: marking AI content, streaming accessibly, earning trust, handling failure and pre-filling forms. Every example on this page is built from Lapis components."
       />
 
+      <div><ButtonLink to="/guides/generative-ui" variant="outline">Integrate Generative UI</ButtonLink></div>
+
       <DocSection id="principles" title="Principles">
         <ol className="flex max-w-prose list-decimal flex-col gap-2 pl-5 text-sm leading-relaxed">
           {PRINCIPLES.map((p) => (

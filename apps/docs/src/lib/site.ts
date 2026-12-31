@@ -79,6 +79,12 @@ export const SITE_SECTIONS: SiteSection[] = [
         description: "Designing AI features: marking AI content, accessible streaming, trust, errors, AI prefill and EU AI Act transparency.",
       },
       {
+        title: "Generative UI",
+        to: "/guides/generative-ui",
+        icon: SparklesIcon,
+        description: "Integrate Lapis A2UI surfaces with live page data, agent actions and optional charts.",
+      },
+      {
         title: "Accessibility",
         to: "/guides/accessibility",
         icon: AccessibilityIcon,

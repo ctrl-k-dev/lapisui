@@ -27,6 +27,7 @@ import { MotionPage } from "@/pages/foundations/motion"
 import { SpacingAndRadiusPage } from "@/pages/foundations/spacing-and-radius"
 import { AccessibilityPage } from "@/pages/guides/accessibility"
 import { AiPage } from "@/pages/guides/ai"
+import { GenerativeUiPage } from "@/pages/guides/generative-ui"
 import { FormsPage } from "@/pages/guides/forms"
 import { InstallationPage } from "@/pages/guides/installation"
 import { LintingPage } from "@/pages/guides/linting"
@@ -207,6 +208,7 @@ const PAGES: Record<string, ComponentType> = {
   "/guides/theming": ThemingPage,
   "/guides/forms": FormsPage,
   "/guides/ai": AiPage,
+  "/guides/generative-ui": GenerativeUiPage,
   "/guides/accessibility": AccessibilityPage,
   "/guides/linting": LintingPage,
   "/foundations/colors": ColorsPage,
