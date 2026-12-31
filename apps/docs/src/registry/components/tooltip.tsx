@@ -6,12 +6,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@ctrl-k/lapis-react/com
 
 import { control, defineComponent, defineScenario, expr, jsx, nd } from "../define"
 
-const SIDES = ["top", "bottom"] as const
+const SIDES = ["top", "bottom", "inline-start", "inline-end"] as const
 const ALIGNS = ["start", "center", "end"] as const
 
 const side = control.select("side", "Side", SIDES, "top", {
   description:
-    "Set on `TooltipContent`. Preferred side of the trigger; flips to the other one automatically when there isn't room.",
+    "Set on `TooltipContent`. Preferred side of the trigger; flips automatically when there isn't room. `inline-start` and `inline-end` follow the direction set by `DirectionProvider`.",
 })
 const align = control.select("align", "Align", ALIGNS, "center", {
   description: "Set on `TooltipContent`. Alignment along the chosen side.",
