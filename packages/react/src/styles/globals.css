@@ -370,3 +370,21 @@
     color: MarkText;
   }
 }
+
+/* CodeBlock line numbers: CSS counters, so they are never copied, selected or
+   announced. */
+[data-slot="code-block-content"][data-line-numbers] {
+  counter-reset: line;
+
+  [data-slot="code-block-line"]::before {
+    counter-increment: line;
+    content: counter(line);
+    content: counter(line) / ""; /* empty alt text: hidden from assistive tech */
+    display: inline-block;
+    width: 2ch;
+    margin-right: 1.5ch;
+    text-align: right;
+    color: var(--muted-foreground);
+    user-select: none;
+  }
+}

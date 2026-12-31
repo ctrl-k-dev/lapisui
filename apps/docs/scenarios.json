@@ -384,6 +384,14 @@
     "scenarioId": "invalid"
   },
   {
+    "slug": "code-block",
+    "scenarioId": "default"
+  },
+  {
+    "slug": "code-block",
+    "scenarioId": "highlighted"
+  },
+  {
     "slug": "collapsible",
     "scenarioId": "default"
   },

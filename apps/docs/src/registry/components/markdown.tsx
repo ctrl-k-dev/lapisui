@@ -187,10 +187,10 @@ export const markdownDoc = defineComponent({
     defineScenario({
       id: "custom-code",
       name: "Custom code blocks",
-      description: "`components.code` swaps in a syntax highlighter. The docs plug in their shiki `CodeBlock` and fall back to the default block for other languages.",
+      description: "`components.code` customizes fenced code blocks. The live preview uses the docs’ Shiki adapter for supported languages.",
       controls: [
         control.boolean("highlight", "Highlighter", true, {
-          description: "Demo only: pass the shiki renderer as `components.code`, or use the default `MarkdownCodeBlock`.",
+          description: "Demo only: pass a custom renderer as `components.code`, or use the default `MarkdownCodeBlock`.",
           propType: "ComponentType<MarkdownCodeProps>",
         }),
       ],
@@ -201,11 +201,18 @@ export const markdownDoc = defineComponent({
       ),
       code: (p) =>
         p.highlight
-          ? `// CodeBlock is your highlighter (the docs use shiki). Define components outside render.
-function HighlightedCode({ code, language }: MarkdownCodeProps) {
-  return <CodeBlock code={code} lang={language} label={\`\${language ?? "Code"} block\`} />
+          ? `import { CodeBlock, Markdown, type MarkdownCodeProps } from "@ctrl-k/lapis"
+
+function CustomCode({ code, language }: MarkdownCodeProps) {
+  // Highlight a few TSX keywords in this example.
+  const tokens = language === "tsx"
+    ? code.split("\\n").map(line => line.split(/(\\b(?:import|export|return)\\b)/).map(
+        (content, index) => ({ content, color: index % 2 ? "var(--primary)" : undefined })
+      ))
+    : undefined
+  return <CodeBlock code={code} language={language} tokens={tokens} label={\`\${language ?? "Code"} block\`} />
 }
-const components = { code: HighlightedCode }
+const components = { code: CustomCode }
 
 ${sourceCode("markdown", CODE_SAMPLE)}
 

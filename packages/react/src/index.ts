@@ -11,6 +11,7 @@ export * from "./components/button";
 export * from "./components/callout";
 export * from "./components/card";
 export * from "./components/checkbox";
+export * from "./components/code-block";
 export * from "./components/collapsible";
 export * from "./components/color-picker";
 export * from "./components/combobox";
