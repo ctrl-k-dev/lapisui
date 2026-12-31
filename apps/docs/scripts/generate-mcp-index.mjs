@@ -40,7 +40,7 @@ const { module } = await runnerImport("/src/mcp/collect.tsx", {
   },
 })
 
-const { collectComponents, collectArticles, LAPIS_EXPORTS } = module
+const { collectComponents, collectArticles, LAPIS_EXPORTS, LAPIS_SUBPATH_EXPORTS } = module
 
 /* Components and articles ------------------------------------------------ */
 
@@ -158,6 +158,7 @@ const conventions = {
   forms: "TanStack Form via useForm from @ctrl-k/lapis; layout with FieldGroup + Field + FieldLabel.",
   lint: "Apps lint with oxlint + @ctrl-k/lapis-oxlint-config (see /guides/linting).",
   exports: LAPIS_EXPORTS,
+  subpathExports: LAPIS_SUBPATH_EXPORTS,
   typeExports: [...typeExports].filter((name) => !LAPIS_EXPORTS.includes(name)).sort(),
 }
 

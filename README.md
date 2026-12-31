@@ -41,6 +41,10 @@ import { Button } from "@ctrl-k/lapis-react/button"
 
 `packages/lapis` generates its subpath modules from `packages/react/src/components` at build time. The `components/` segment inside `packages/react` is the shadcn CLI alias; keep it out of docs and examples. See [`packages/react/README.md`](packages/react/README.md#imports) for the measured sizes.
 
+## Experimental A2UI integration
+
+`@ctrl-k/lapis/a2ui` renders a resolved view tree from your app’s A2UI runtime. Use `@ctrl-k/lapis/a2ui-chart` if your app wants to render authorized chart results. See the [integration examples](docs/design/a2ui.md#integrate-with-an-app-owned-runtime) and run the docs app at `/experiments/a2ui` for the workbench.
+
 ## MCP server for agents
 
 `@ctrl-k/lapis-mcp` serves the docs to coding agents over the Model Context Protocol: `list_components`, `get_component` (usage, props, a11y notes and ready-to-paste scenario code), `search`, `get_article`, `get_tokens` and `review_code`, which runs the Oxlint preset plus TSX composition and accessibility checks and returns findings with a score. Add it with `claude mcp add lapis -- npx -y @ctrl-k/lapis-mcp`; this repo's `.mcp.json` points agents at the local build (`pnpm build` first). Its knowledge base, `packages/mcp/data/index.json`, is generated from the docs registry and pages by the docs build (or `pnpm --filter @ctrl-k/lapis-docs mcp-index`) and committed. See [`packages/mcp/README.md`](packages/mcp/README.md) and the docs guide "MCP for agents".

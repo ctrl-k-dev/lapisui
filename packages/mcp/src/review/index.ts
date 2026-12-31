@@ -110,6 +110,7 @@ export function createReviewer(index: LapisIndex, baseUrl: string) {
     const starts = lineStarts(code)
     const { findings, parseError, prepared, snippet } = runChecks(filename, code, {
       exports: index.conventions.exports,
+      subpathExports: index.conventions.subpathExports,
       typeExports: index.conventions.typeExports,
     })
     return {

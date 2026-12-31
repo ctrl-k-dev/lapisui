@@ -1,0 +1,21 @@
+[{
+  "version": "1.0",
+  "createSurface": {
+    "surfaceId": "rollout",
+    "catalogId": "urn:lapis:a2ui:prototype:1",
+    "dataModel": {"window": "Thu 22:00 UTC", "notify": true},
+    "components": [
+      {"id":"root","component":"Card","child":"body"},
+      {"id":"body","component":"Column","children":["header","release","canary","window","notify","schedule"]},
+      {"id":"header","component":"Row","children":["title","checks"]},
+      {"id":"title","component":"Text","text":"Schedule checkout-api rollout"},
+      {"id":"checks","component":"Badge","text":"2 of 2 staging checks passed"},
+      {"id":"release","component":"Text","text":"Release rel_1842"},
+      {"id":"canary","component":"Text","text":"A 5% canary starts after approval."},
+      {"id":"window","component":"TextField","label":"Change window","value":{"@path":"/window"}},
+      {"id":"notify","component":"CheckBox","label":"Notify on-call","value":{"@path":"/notify"}},
+      {"id":"schedule","component":"Button","child":"schedule_label","action":{"event":{"name":"schedule_rollout","context":{"releaseId":"rel_1842","window":{"@path":"/window"},"notify":{"@path":"/notify"}}}}},
+      {"id":"schedule_label","component":"Text","text":"Schedule rollout"}
+    ]
+  }
+}]
