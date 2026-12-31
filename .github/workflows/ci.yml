@@ -55,10 +55,10 @@ jobs:
             apps/docs/test-results/
           retention-days: 7
 
-  # The theming spec (e2e/theme.spec.ts) again in Firefox: first paint,
-  # hydration warnings, storage events. Chromium runs it in the shards above.
+  # Two specs again in Firefox: theming (first paint, hydration warnings, storage
+  # events) and callouts (tab order, positioning). Chromium runs them in the shards above.
   e2e-firefox:
-    name: e2e (firefox, theming)
+    name: e2e (firefox)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

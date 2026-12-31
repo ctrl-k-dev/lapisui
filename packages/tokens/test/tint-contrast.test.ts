@@ -6,7 +6,7 @@
  * browser composites over the surface below in gamma-encoded sRGB. We do the same
  * here, then measure the text color against the composited result.
  */
-import { rgb, wcagContrast, type Rgb } from 'culori';
+import { formatHex, rgb, wcagContrast, type Rgb } from 'culori';
 import { describe, expect, it } from 'vitest';
 import tokensJson from '../dist/tokens.json' with { type: 'json' };
 
@@ -110,6 +110,40 @@ for (const theme of ['light', 'dark'] as const) {
     it.each(indicators[theme])('%s: %s/%d over %s >= 3', (_label, indicator, alpha, surface) => {
       const ratio = wcagContrast(over(color(indicator), color(surface), alpha), color(surface));
       expect(ratio, `${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(3);
+    });
+  });
+}
+
+/**
+ * Callout: text at 78% and links on its surfaces. Keep in sync with
+ * packages/react/src/components/callout.tsx. The glow is at its full strength
+ * only in the corner. At most 40% of it is left under a link in CalloutActions.
+ * The grid of the other variants is `border` at 60%.
+ */
+for (const theme of ['light', 'dark'] as const) {
+  const color = (name: string): string => {
+    const value = flat[`semantic.${theme}.${name}`];
+    if (typeof value !== 'string') throw new Error(`missing semantic.${theme}.${name}`);
+    return value;
+  };
+  const hex = (c: Rgb) => formatHex(c);
+  const surfaces: [label: string, surface: string, link: string][] = [
+    ['tint', color('callout'), color('callout')],
+    ['glow', color('callout-glow'), hex(over(color('callout-glow'), color('callout'), 0.4))],
+    ['grid line', hex(over(color('border'), color('popover'), 0.6)), hex(over(color('border'), color('popover'), 0.6))],
+  ];
+
+  describe(`${theme} theme callout`, () => {
+    it.each(surfaces)('text and links on the %s >= 4.5', (_label, surface, link) => {
+      expect(wcagContrast(over(color('popover-foreground'), surface, 0.78), surface)).toBeGreaterThanOrEqual(4.5);
+      expect(wcagContrast(color('primary'), link)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it('draws a focus ring and beacon that stand out >= 3', () => {
+      const ring = over(color('ring'), color('callout'), 0.75);
+      expect(wcagContrast(ring, color('callout'))).toBeGreaterThanOrEqual(3);
+      expect(wcagContrast(color('primary'), color('background'))).toBeGreaterThanOrEqual(3);
+      expect(wcagContrast(color('muted-foreground'), color('background'))).toBeGreaterThanOrEqual(3);
     });
   });
 }

@@ -37,6 +37,8 @@ const OPTIONS: Partial<Record<string, ThumbnailOptions>> = {
   "bar-chart": { width: 480, minScale: 0.35 },
   "donut-chart": { width: 480, minScale: 0.35 },
   "line-chart": { width: 480, minScale: 0.35 },
+  // A callout doesn't open in here, but beacons show.
+  callout: { scenario: "beacons" },
   "chat-panel": { width: 448 },
   empty: { width: 448 },
   "log-viewer": { width: 560 },

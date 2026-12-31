@@ -50,11 +50,11 @@ export default defineConfig({
       },
     },
     {
-      // Theming only: first paint, hydration and storage behave differently
-      // enough across engines to be worth a second browser. CI runs it in its
-      // own job (ci.yml "e2e-firefox").
+      // Only what differs enough across engines to be worth a second browser:
+      // theming (first paint, hydration, storage) and callouts (tab order,
+      // positioning). CI runs it in its own job (ci.yml "e2e-firefox").
       name: "firefox",
-      testMatch: /theme\.spec\.ts$/,
+      testMatch: /(theme|callout)\.spec\.ts$/,
       use: {
         ...devices["Desktop Firefox"],
         viewport: { width: 1280, height: 800 },
