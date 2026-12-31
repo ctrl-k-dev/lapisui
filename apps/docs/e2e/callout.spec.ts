@@ -210,3 +210,39 @@ test("in a dialog, Escape closes only the callout and then the dialog", async ({
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
 });
+
+test("in a dialog, a callout on something that can't take focus comes last in the tab order", async ({ page }) => {
+  const frame = await openPage(page, `
+import * as React from "react"
+import { Button, Callout, CalloutActions, CalloutClose, Dialog, DialogContent, DialogTitle } from "@ctrl-k/lapis"
+
+export default function App() {
+  const ref = React.useRef(null)
+  return (
+    <Dialog defaultOpen>
+      <DialogContent>
+        <DialogTitle>Settings</DialogTitle>
+        <p ref={ref}>5 GB of storage</p>
+        <Button>Save</Button>
+        <Callout anchor={ref} title="More storage" active>
+          <CalloutActions><a href="#more">Learn more</a><CalloutClose /></CalloutActions>
+        </Callout>
+      </DialogContent>
+    </Dialog>
+  )
+}
+`);
+  await settled(callout(frame));
+  const button = (name: string) => frame.getByRole("button", { name, exact: true });
+  const stops = [button("Save"), button("Close"), frame.getByRole("link", { name: "Learn more" }), button("Got it")];
+  await expect(stops[0]).toBeFocused();
+  // Around the dialog and back to where it started, both ways.
+  for (const stop of [...stops.slice(1), stops[0]]) {
+    await page.keyboard.press("Tab");
+    await expect(stop).toBeFocused();
+  }
+  for (const stop of stops.reverse()) {
+    await page.keyboard.press("Shift+Tab");
+    await expect(stop).toBeFocused();
+  }
+});

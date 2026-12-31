@@ -202,6 +202,10 @@ export function useCallout(options: UseCalloutOptions) {
   React.useEffect(() => {
     if (!openedItself || !control) return
     let backwards = false
+    /** What it comes after. For a control that can't take focus, that is the last stop in its dialog, which keeps focus from going further. */
+    const stopBefore = (popup: Element) =>
+      tabbable(control).at(-1) ??
+      (layer ? tabbable(layer).filter((element) => !popup.contains(element)).at(-1) : undefined)
     const onKeyDown = (event: KeyboardEvent) => {
       const popup = popupRef.current
       if (event.key !== "Tab" || event.defaultPrevented || !popup || isCovered(popup)) return
@@ -209,7 +213,7 @@ export function useCallout(options: UseCalloutOptions) {
         root?.querySelectorAll<HTMLElement>("[data-base-ui-focus-guard]").forEach((guard) => (guard.tabIndex = -1))
       }
       const focused = document.activeElement
-      const from = tabbable(control).at(-1)
+      const from = stopBefore(popup)
       const inside = popup.contains(focused)
       backwards = event.shiftKey && !inside
       setTimeout(() => (backwards = false))
@@ -228,21 +232,21 @@ export function useCallout(options: UseCalloutOptions) {
         from.focus()
       }
     }
-    // Shift+Tab from what comes after the control reaches the control first.
+    // Shift+Tab from what comes after the popup reaches the stop before it first.
     const onFocusIn = ({ target }: Event) => {
       const popup = popupRef.current
-      if (!backwards || !popup || target !== tabbable(control).at(-1)) return
+      if (!backwards || !popup || target !== stopBefore(popup)) return
       backwards = false
       setInTabOrder(popup, true)
       tabbable(popup).at(-1)?.focus()
     }
     document.addEventListener("keydown", onKeyDown)
-    control.addEventListener("focusin", onFocusIn)
+    document.addEventListener("focusin", onFocusIn)
     return () => {
       document.removeEventListener("keydown", onKeyDown)
-      control.removeEventListener("focusin", onFocusIn)
+      document.removeEventListener("focusin", onFocusIn)
     }
-  }, [openedItself, control])
+  }, [openedItself, control, layer])
 
   const onOpenChange = (next: boolean, details: Popover.Root.ChangeEventDetails) => {
     if (next) return calloutSlot.open(id)

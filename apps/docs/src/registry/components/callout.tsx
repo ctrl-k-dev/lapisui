@@ -822,7 +822,7 @@ export const calloutDoc = defineComponent({
   ],
   a11y: {
     keyboard: [
-      { key: "Tab", action: "From the control into the open callout, then on to what follows the control. A beacon comes right after its control." },
+      { key: "Tab", action: "From the control into the open callout, then on to what follows the control. If the control can't take focus, the callout is last on the page, or in its dialog. A beacon comes right after its control." },
       { key: "Enter / Space", action: "On a beacon, opens or closes its popup. On `CalloutClose`, dismisses the callout." },
       {
         key: "Escape",
