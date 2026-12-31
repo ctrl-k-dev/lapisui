@@ -34,6 +34,7 @@ export const OVERLAY_SLUGS = [
   "popover",
   "select",
   "combobox",
+  "color-picker",
   "command",
   "tooltip",
   "toast",

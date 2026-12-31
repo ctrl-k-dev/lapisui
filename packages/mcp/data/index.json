@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-29T19:05:57.061Z",
+ "generatedAt": "2026-12-30T23:22:02.385Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.11.0"
@@ -96,6 +96,7 @@
    "CollapsibleContent",
    "CollapsibleIndicator",
    "CollapsibleTrigger",
+   "ColorPicker",
    "Combobox",
    "ComboboxChip",
    "ComboboxChips",
@@ -395,6 +396,11 @@
    "ChatStatusValue",
    "CheckboxFieldProps",
    "ChunkDelta",
+   "ColorDetails",
+   "ColorFormat",
+   "ColorFormats",
+   "ColorPickerProps",
+   "ColorValue",
    "ColumnInfo",
    "CompiledQuery",
    "ContentApi",
@@ -411,6 +417,7 @@
    "FormProps",
    "HeightSource",
    "HighlightRule",
+   "Hsva",
    "KeyLike",
    "KeyMatch",
    "LevelGroup",
@@ -464,6 +471,11 @@
    "MeterPattern",
    "MeterProps",
    "MeterSegment",
+   "Oklch",
+   "PaletteCell",
+   "PaletteColor",
+   "PaletteInput",
+   "ParsedPalette",
    "PretextModule",
    "PromptInputAttachButtonProps",
    "PromptInputProps",
@@ -489,6 +501,7 @@
    "SearchDelta",
    "SearchTarget",
    "SelectFieldProps",
+   "ShownColor",
    "SliderFieldProps",
    "SubmitButtonProps",
    "SwitchFieldProps",
@@ -5729,6 +5742,441 @@
       }
      ],
      "code": "import { useState } from \"react\"\nimport { Button, Collapsible, CollapsibleContent, CollapsibleTrigger } from \"@ctrl-k/lapis\"\n\nconst [open, setOpen] = useState(true)\n\n<div className=\"flex w-80 flex-col gap-3\">\n  <Collapsible\n    open={open}\n    onOpenChange={setOpen}\n    className=\"flex flex-col gap-2 rounded-lg border p-3\"\n  >\n    <div className=\"flex items-center justify-between gap-4\">\n      <span className=\"text-sm font-medium\">Order #4120</span>\n      <CollapsibleTrigger render={<Button variant=\"outline\" size=\"sm\" />}>{open ? \"Hide details\" : \"Show details\"}</CollapsibleTrigger>\n    </div>\n    <CollapsibleContent>\n      <dl className=\"grid grid-cols-2 gap-1 text-sm\">\n        <dt className=\"text-muted-foreground\">Status</dt>\n        <dd>Shipped</dd>\n        <dt className=\"text-muted-foreground\">Carrier</dt>\n        <dd>DHL Express</dd>\n        <dt className=\"text-muted-foreground\">Arrives</dt>\n        <dd>Thursday</dd>\n      </dl>\n    </CollapsibleContent>\n  </Collapsible>\n  <p className=\"text-sm text-muted-foreground\">\n    State:\n    <span className=\"font-medium text-foreground\">{open ? \"open\" : \"closed\"}</span>\n  </p>\n</div>"
+    }
+   ]
+  },
+  {
+   "slug": "color-picker",
+   "name": "ColorPicker",
+   "description": "A square of color that opens a picker, with the Lapis palette and optional ways to reach any other color.",
+   "category": "Forms",
+   "tags": [
+    "color",
+    "colour",
+    "colour picker",
+    "swatch",
+    "palette",
+    "hex",
+    "eyedropper",
+    "spectrum",
+    "opacity",
+    "form"
+   ],
+   "importPath": "@ctrl-k/lapis",
+   "subpath": "color-picker",
+   "imports": [
+    "ColorPicker"
+   ],
+   "importLine": "import { ColorPicker } from \"@ctrl-k/lapis\"",
+   "path": "/components/color-picker",
+   "usage": [
+    "Use it when people choose a color that is theirs, such as a brand color. To tell categories apart (teams, labels), let them choose a `data-tone` instead: a picked hex doesn't adapt to the theme.",
+    "Start with the palette alone. Turn on `codeInput` when people have a color to paste, `spectrum` or `sliders` when they need one outside the palette, and `alpha` only when the color is really drawn over something.",
+    "`format` sets what the picker returns and submits: `\"hex\"` (the default, such as `#205cfc`), `\"rgb\"`, `\"hsl\"` or `\"oklch\"`. `\"\"` is no color. With `alpha`, a color below 100% holds its opacity, such as `#205cfc80`.",
+    "`value` and `defaultValue` can be any string, such as one from a database, and any of the four notations is read. A code written in your source has to be in the picker's `format`, which TypeScript checks. `useState<ColorValue>(\"#205cfc\")` and `useState(\"#205cfc\")` both work.",
+    "Use `format=\"oklch\"` when vivid colors matter. It reaches Display P3, the wider range of most phones and newer laptops, and never rounds to a hex. The other formats are sRGB. On an sRGB screen, a color past it looks like the nearest one the screen has.",
+    "`onValueChange` runs all through a drag, many times a second. Use `onValueCommitted` to save or fetch: it runs once per finished change (the end of a drag, a key press, a pick, or a typed code on blur or Enter).",
+    "When only the final color matters, use `defaultValue` with `onValueCommitted`. Your component then doesn't re-render during a drag.",
+    "Both callbacks get `{ name, token }` as a second argument. `token` is there for a Lapis color, `name` for any color of the palette, and neither for a custom color.",
+    "Use `showValue=\"name\"` to show most people what they picked, and a format or `\"token\"` only where people work with codes. A color without a name or token shows its code. It only changes what people see, never the value.",
+    "Pass `palette` to offer your own colors instead of the Lapis ones, in any of the four notations. Give each a name people will understand: it is what a screen reader says. A list of lists sets the rows.",
+    "Pair a visible `FieldLabel` with it through `htmlFor` and `id`. Without room for one, such as in a toolbar, use `aria-label`.",
+    "`eyeDropper` only shows its button where the browser can pick from the screen (Chromium, on https), so combine it with `codeInput`, `spectrum` or `sliders`.",
+    "Set `name` to submit the color in a form. With `required`, a native submit needs a color."
+   ],
+   "anatomy": [
+    {
+     "name": "ColorPicker",
+     "description": "The outer element. `className` and other props go to it."
+    },
+    {
+     "name": "Button",
+     "description": "A square filled with the color, at the height of an input. A slash when there is none. With `showValue`, text follows it."
+    },
+    {
+     "name": "Popover",
+     "description": "The palette, a tab each for `spectrum` and `sliders`, and opacity below them with `alpha`. The code input and the eyedropper are last."
+    },
+    {
+     "name": "Palette",
+     "description": "The nine Lapis hues in eleven shades, 50 to 950, or the colors in `palette`, nine to a row or in rows of your own."
+    }
+   ],
+   "a11y": {
+    "keyboard": [
+     {
+      "key": "Enter / Space",
+      "action": "On the square, opens the popover. On a palette color, picks it. That closes the popover when the palette is all there is in it."
+     },
+     {
+      "key": "Escape",
+      "action": "Closes the popover and returns focus to the button that opened it. In the code input, undoes the typing first."
+     },
+     {
+      "key": "Tab",
+      "action": "Moves between the tabs, the panel and opacity. The palette and the spectrum area are one stop each."
+     },
+     {
+      "key": "Arrow keys (tabs)",
+      "action": "Move between Palette, Spectrum and Sliders. Enter or Space shows the focused one."
+     },
+     {
+      "key": "Arrow keys (palette)",
+      "action": "Move focus one color without picking it. Up and down go past a row that is too short."
+     },
+     {
+      "key": "Home / End (palette)",
+      "action": "Move to the first or last color of the row. With Ctrl, of the palette."
+     },
+     {
+      "key": "Arrow keys (spectrum)",
+      "action": "Left and right change saturation by 1, up and down change brightness by 1. With Shift, by 10."
+     },
+     {
+      "key": "Page Up / Page Down (spectrum)",
+      "action": "Change brightness by 10."
+     },
+     {
+      "key": "Home / End (spectrum)",
+      "action": "Set saturation to 0% or 100%."
+     },
+     {
+      "key": "Arrow keys (sliders and number fields)",
+      "action": "Change the value by 1. With Shift, or with Page Up and Page Down, by 10. Chroma changes by 0.001 and 0.01."
+     },
+     {
+      "key": "Enter (code input)",
+      "action": "Applies what is typed, including a three-digit hex."
+     }
+    ],
+    "aria": [
+     "The button's name is its label followed by the color, such as \"Brand color Dark blue, #1048e6\". With `showValue`, the text it shows comes first.",
+     "`id`, `aria-describedby` and `aria-invalid` go to the button.",
+     "The code input in the popover is named \"Color code\".",
+     "The popover is a `dialog` named by the label, or \"Choose color\" without one.",
+     "The palette is a `grid` of `gridcell` buttons named in plain words with the hex, like \"Dark blue, #1048e6\", with `aria-selected` on the current one.",
+     "The spectrum area is a group with two range inputs, \"Saturation\" and \"Brightness\". Each reports both values in `aria-valuetext`, and a screen reader can reach either.",
+     "Hue is announced in degrees and chroma as a number. The others are announced in percent.",
+     "With `srgbLine`, the spectrum area is described by what the line means, and its inputs add \"outside sRGB\" past it. With `format=\"oklch\"`, Chroma always does, and says when it is the most for the lightness and hue.",
+     "A hex, `rgb()` or `hsl()` for a color outside sRGB is only near it. It is shown with ≈ and read as \"about\".",
+     "An unfinished code sets `aria-invalid` on the input when it loses focus, and shows a message in a `role=\"alert\"` that `aria-describedby` points to.",
+     "A color picked from the screen is announced in a `role=\"status\"`. Cancelling is silent."
+    ],
+    "notes": [
+     "WCAG 1.4.1 Use of Color: every palette color has a name, and a check marks the current one, in black or white, whichever contrasts more.",
+     "WCAG 1.4.11 Non-text Contrast: slider thumbs have a white ring between two black ones, so they stand out on any color. Focus rings sit on a gap in the popover's color.",
+     "WCAG 2.5.7 Dragging Movements: a click sets the spectrum area and the sliders, and every slider in Sliders and Opacity has a number field.",
+     "WCAG 2.5.8 Target Size: palette colors are at least 24 by 24px.",
+     "WCAG 3.3.1 Error Identification: an unfinished code stays in the input with a message instead of being replaced, until the popover closes.",
+     "The picker doesn't check the contrast of the picked color. Where text goes on it, check that yourself.",
+     "In forced colors mode, swatches and gradients keep their colors, and focus is an outline in a system color."
+    ]
+   },
+   "props": [
+    {
+     "name": "format",
+     "type": "\"hex\" | \"rgb\" | \"hsl\" | \"oklch\"",
+     "default": "\"hex\"",
+     "description": "What the picker returns and submits. `oklch` also reaches the colors of Display P3."
+    },
+    {
+     "name": "showValue",
+     "type": "\"name\" | \"token\" | \"hex\" | \"rgb\" | \"hsl\" | \"oklch\" | ((color: ShownColor) => string)",
+     "default": "\"none\"",
+     "description": "Shows the color as text beside the square. Also takes a function that returns the text."
+    },
+    {
+     "name": "codeInput",
+     "type": "boolean",
+     "default": "false",
+     "description": "Adds an input to type or paste a hex, `rgb()`, `hsl()` or `oklch()`."
+    },
+    {
+     "name": "eyeDropper",
+     "type": "boolean",
+     "default": "false",
+     "description": "Adds a button to pick from the screen, in browsers that can."
+    },
+    {
+     "name": "spectrum",
+     "type": "boolean",
+     "default": "false",
+     "description": "Adds a tab with a saturation and brightness area and a hue slider."
+    },
+    {
+     "name": "srgbLine",
+     "type": "boolean",
+     "default": "false",
+     "description": "Marks where sRGB ends in the spectrum of `format=\"oklch\"`. The other formats end there anyway."
+    },
+    {
+     "name": "sliders",
+     "type": "boolean",
+     "default": "false",
+     "description": "Adds a tab with a slider and a number field for hue, saturation and brightness, or for the parts of `oklch()`."
+    },
+    {
+     "name": "alpha",
+     "type": "boolean",
+     "default": "false",
+     "description": "Adds opacity, which the value holds below 100%."
+    },
+    {
+     "name": "disabled",
+     "type": "boolean",
+     "default": "false",
+     "description": "Prevents interaction and dims the control."
+    },
+    {
+     "name": "required",
+     "type": "boolean",
+     "default": "true",
+     "description": "Blocks a native submit while there is no color."
+    }
+   ],
+   "scenarios": [
+    {
+     "id": "default",
+     "name": "ColorPicker",
+     "description": "The palette alone. Turn on what people need.",
+     "controls": [
+      {
+       "name": "format",
+       "label": "Format",
+       "type": "select",
+       "default": "hex",
+       "options": [
+        "hex",
+        "rgb",
+        "hsl",
+        "oklch"
+       ],
+       "description": "What the picker returns and submits. `oklch` also reaches the colors of Display P3."
+      },
+      {
+       "name": "showValue",
+       "label": "Show value",
+       "type": "select",
+       "default": "none",
+       "options": [
+        "none",
+        "name",
+        "token",
+        "hex",
+        "rgb",
+        "hsl",
+        "oklch"
+       ],
+       "description": "Shows the color as text beside the square. Also takes a function that returns the text.",
+       "propType": "\"name\" | \"token\" | \"hex\" | \"rgb\" | \"hsl\" | \"oklch\" | ((color: ShownColor) => string)"
+      },
+      {
+       "name": "codeInput",
+       "label": "Code input",
+       "type": "boolean",
+       "default": false,
+       "description": "Adds an input to type or paste a hex, `rgb()`, `hsl()` or `oklch()`."
+      },
+      {
+       "name": "eyeDropper",
+       "label": "Eyedropper",
+       "type": "boolean",
+       "default": false,
+       "description": "Adds a button to pick from the screen, in browsers that can."
+      },
+      {
+       "name": "spectrum",
+       "label": "Spectrum",
+       "type": "boolean",
+       "default": false,
+       "description": "Adds a tab with a saturation and brightness area and a hue slider."
+      },
+      {
+       "name": "srgbLine",
+       "label": "sRGB line",
+       "type": "boolean",
+       "default": false,
+       "description": "Marks where sRGB ends in the spectrum of `format=\"oklch\"`. The other formats end there anyway."
+      },
+      {
+       "name": "sliders",
+       "label": "Sliders",
+       "type": "boolean",
+       "default": false,
+       "description": "Adds a tab with a slider and a number field for hue, saturation and brightness, or for the parts of `oklch()`."
+      },
+      {
+       "name": "alpha",
+       "label": "Alpha",
+       "type": "boolean",
+       "default": false,
+       "description": "Adds opacity, which the value holds below 100%."
+      },
+      {
+       "name": "disabled",
+       "label": "Disabled",
+       "type": "boolean",
+       "default": false,
+       "description": "Prevents interaction and dims the control."
+      }
+     ],
+     "code": "import { useState } from \"react\"\nimport { ColorPicker, Field, FieldLabel } from \"@ctrl-k/lapis\"\n\nconst [color, setColor] = useState(\"#205cfc\")\n\n<Field>\n  <FieldLabel htmlFor=\"color\">Color</FieldLabel>\n  <ColorPicker id=\"color\" value={color} onValueChange={setColor} />\n</Field>"
+    },
+    {
+     "id": "show-value",
+     "name": "Show the value",
+     "description": "A plain name for most people, a token or a code for those who work with them.",
+     "controls": [
+      {
+       "name": "showValue",
+       "label": "Show value",
+       "type": "select",
+       "default": "name",
+       "options": [
+        "name",
+        "token",
+        "hex",
+        "rgb",
+        "hsl",
+        "oklch"
+       ],
+       "description": "Shows the color as text beside the square."
+      }
+     ],
+     "code": "import { useState } from \"react\"\nimport { ColorPicker, Field, FieldLabel } from \"@ctrl-k/lapis\"\n\nconst [color, setColor] = useState(\"#1048e6\")\n\n<Field>\n  <FieldLabel htmlFor=\"color\">Accent color</FieldLabel>\n  <ColorPicker\n    id=\"color\"\n    value={color}\n    onValueChange={setColor}\n    showValue=\"name\"\n    codeInput\n  />\n</Field>"
+    },
+    {
+     "id": "own-names",
+     "name": "Your own names",
+     "description": "A function returns the text. Screen readers say these names in the palette too.",
+     "controls": [],
+     "code": "import { useState } from \"react\"\nimport { ColorPicker, Field, FieldLabel } from \"@ctrl-k/lapis\"\n\nconst NAMES = { \"blue-700\": \"Midnight\", \"teal-600\": \"Lagoon\", \"orange-500\": \"Ember\" }\n\nconst [color, setColor] = useState(\"#1048e6\")\n\n<Field>\n  <FieldLabel htmlFor=\"color\">Theme color</FieldLabel>\n  <ColorPicker\n    id=\"color\"\n    value={color}\n    onValueChange={setColor}\n    showValue={({ token, name, hex }) => NAMES[token] ?? name ?? hex}\n  />\n</Field>"
+    },
+    {
+     "id": "palette",
+     "name": "Your own palette",
+     "description": "Named colors instead of the Lapis ones, nine to a row.",
+     "controls": [],
+     "code": "import { useState } from \"react\"\nimport { ColorPicker, Field, FieldLabel } from \"@ctrl-k/lapis\"\n\nconst BRAND = [\n  { name: \"Midnight\", color: \"#14213d\" },\n  { name: \"Harbor\", color: \"#1f5f8b\" },\n  { name: \"Lagoon\", color: \"#1b998b\" },\n  { name: \"Moss\", color: \"#5b8c5a\" },\n  { name: \"Sand\", color: \"#e9d8a6\" },\n  { name: \"Ember\", color: \"#e76f51\" },\n  { name: \"Clay\", color: \"#9b2226\" },\n]\n\nconst [color, setColor] = useState(\"#1b998b\")\n\n<Field>\n  <FieldLabel htmlFor=\"color\">Brand color</FieldLabel>\n  <ColorPicker\n    id=\"color\"\n    value={color}\n    onValueChange={setColor}\n    palette={BRAND}\n    showValue=\"name\"\n  />\n</Field>"
+    },
+    {
+     "id": "palette-rows",
+     "name": "Palette rows",
+     "description": "A list of lists: each inner list is a row, in the order you give.",
+     "controls": [],
+     "code": "import { useState } from \"react\"\nimport { ColorPicker, Field, FieldLabel } from \"@ctrl-k/lapis\"\n\nconst BRAND = [\n  [\n    { name: \"Midnight\", color: \"#14213d\" },\n    { name: \"Harbor\", color: \"#1f5f8b\" },\n    { name: \"Lagoon\", color: \"#1b998b\" },\n  ],\n  [\n    { name: \"Moss\", color: \"#5b8c5a\" },\n    { name: \"Sand\", color: \"#e9d8a6\" },\n    { name: \"Honey\", color: \"#e9b44c\" },\n    { name: \"Ember\", color: \"#e76f51\" },\n    { name: \"Clay\", color: \"#9b2226\" },\n    { name: \"Plum\", color: \"#6d2e5b\" },\n  ],\n  [\n    { name: \"Ink\", color: \"#1c1c1e\" },\n    { name: \"Slate\", color: \"#636366\" },\n    { name: \"Fog\", color: \"#c7c7cc\" },\n    { name: \"Paper\", color: \"#f9f9fb\" },\n  ],\n]\n\nconst [color, setColor] = useState(\"#e76f51\")\n\n<Field>\n  <FieldLabel htmlFor=\"color\">Brand color</FieldLabel>\n  <ColorPicker\n    id=\"color\"\n    value={color}\n    onValueChange={setColor}\n    palette={BRAND}\n    showValue=\"name\"\n  />\n</Field>"
+    },
+    {
+     "id": "p3",
+     "name": "Display P3",
+     "description": "`format=\"oklch\"` reaches colors past sRGB, and the sliders are lightness, chroma and hue.",
+     "controls": [
+      {
+       "name": "showValue",
+       "label": "Show value",
+       "type": "select",
+       "default": "oklch",
+       "options": [
+        "oklch",
+        "hex"
+       ],
+       "description": "Shows the color as text beside the square. A hex is marked with ≈ when the color is outside sRGB."
+      }
+     ],
+     "code": "import { useState } from \"react\"\nimport { ColorPicker, Field, FieldLabel } from \"@ctrl-k/lapis\"\n\nconst [color, setColor] = useState(\"oklch(0.68 0.25 25)\")\n\n<Field>\n  <FieldLabel htmlFor=\"color\">Accent color</FieldLabel>\n  <ColorPicker\n    id=\"color\"\n    value={color}\n    onValueChange={setColor}\n    format=\"oklch\"\n    showValue=\"oklch\"\n    spectrum\n    sliders\n    codeInput\n  />\n</Field>"
+    },
+    {
+     "id": "srgb-line",
+     "name": "sRGB line",
+     "description": "`srgbLine` marks where sRGB ends in the spectrum, for people who design for both ranges.",
+     "controls": [],
+     "code": "import { useState } from \"react\"\nimport { ColorPicker, Field, FieldLabel } from \"@ctrl-k/lapis\"\n\nconst [color, setColor] = useState(\"oklch(0.68 0.25 25)\")\n\n<Field>\n  <FieldLabel htmlFor=\"color\">Accent color</FieldLabel>\n  <ColorPicker\n    id=\"color\"\n    value={color}\n    onValueChange={setColor}\n    format=\"oklch\"\n    showValue=\"oklch\"\n    spectrum\n    srgbLine\n  />\n</Field>"
+    },
+    {
+     "id": "p3-palette",
+     "name": "Vivid palette",
+     "description": "Colors past sRGB, painted and returned exactly as given. The other formats would only come near them.",
+     "controls": [],
+     "code": "import { useState } from \"react\"\nimport { ColorPicker, Field, FieldLabel } from \"@ctrl-k/lapis\"\n\nconst VIVID = [\n  { name: \"Signal red\", color: \"oklch(0.65 0.29 29)\" },\n  { name: \"Lime\", color: \"oklch(0.88 0.29 135)\" },\n  { name: \"Electric blue\", color: \"oklch(0.55 0.26 264)\" },\n  { name: \"Hot pink\", color: \"oklch(0.68 0.29 350)\" },\n]\n\nconst [color, setColor] = useState(\"oklch(0.55 0.26 264)\")\n\n<Field>\n  <FieldLabel htmlFor=\"color\">Accent color</FieldLabel>\n  <ColorPicker\n    id=\"color\"\n    value={color}\n    onValueChange={setColor}\n    format=\"oklch\"\n    palette={VIVID}\n    showValue=\"name\"\n  />\n</Field>"
+    },
+    {
+     "id": "committed",
+     "name": "Only the final color",
+     "description": "With `defaultValue` and `onValueCommitted`, nothing around the picker renders during a drag.",
+     "controls": [],
+     "code": "import { useState } from \"react\"\nimport { ColorPicker, Field, FieldDescription, FieldLabel } from \"@ctrl-k/lapis\"\n\nconst [saved, setSaved] = useState(\"#6e56cf\")\n\n<Field>\n  <FieldLabel htmlFor=\"color\">Highlight color</FieldLabel>\n  <ColorPicker\n    id=\"color\"\n    spectrum\n    defaultValue=\"#6e56cf\"\n    onValueCommitted={setSaved}\n    aria-describedby=\"color-saved\"\n  />\n  <FieldDescription id=\"color-saved\">Saved as {saved}</FieldDescription>\n</Field>"
+    },
+    {
+     "id": "code-input",
+     "name": "Code input",
+     "description": "Type or paste a hex, `rgb()`, `hsl()` or `oklch()` below the palette.",
+     "controls": [],
+     "code": "import { useState } from \"react\"\nimport { ColorPicker, Field, FieldLabel } from \"@ctrl-k/lapis\"\n\nconst [color, setColor] = useState(\"#205cfc\")\n\n<Field>\n  <FieldLabel htmlFor=\"color\">Accent color</FieldLabel>\n  <ColorPicker id=\"color\" value={color} onValueChange={setColor} codeInput />\n</Field>"
+    },
+    {
+     "id": "spectrum",
+     "name": "Spectrum",
+     "description": "Any color, by eye.",
+     "controls": [],
+     "code": "import { useState } from \"react\"\nimport { ColorPicker, Field, FieldLabel } from \"@ctrl-k/lapis\"\n\nconst [color, setColor] = useState(\"#6e56cf\")\n\n<Field>\n  <FieldLabel htmlFor=\"color\">Highlight color</FieldLabel>\n  <ColorPicker id=\"color\" value={color} onValueChange={setColor} spectrum />\n</Field>"
+    },
+    {
+     "id": "sliders",
+     "name": "Sliders",
+     "description": "Any color, with exact numbers for hue, saturation and brightness.",
+     "controls": [],
+     "code": "import { useState } from \"react\"\nimport { ColorPicker, Field, FieldLabel } from \"@ctrl-k/lapis\"\n\nconst [color, setColor] = useState(\"#12a594\")\n\n<Field>\n  <FieldLabel htmlFor=\"color\">Background color</FieldLabel>\n  <ColorPicker id=\"color\" value={color} onValueChange={setColor} sliders />\n</Field>"
+    },
+    {
+     "id": "alpha",
+     "name": "Alpha",
+     "description": "Opacity below the palette. The value is an 8-digit hex below 100%.",
+     "controls": [],
+     "code": "import { useState } from \"react\"\nimport { ColorPicker, Field, FieldLabel } from \"@ctrl-k/lapis\"\n\nconst [color, setColor] = useState(\"#205cfc80\")\n\n<Field>\n  <FieldLabel htmlFor=\"color\">Overlay color</FieldLabel>\n  <ColorPicker id=\"color\" value={color} onValueChange={setColor} alpha />\n</Field>"
+    },
+    {
+     "id": "everything",
+     "name": "Everything",
+     "description": "Every feature on.",
+     "controls": [],
+     "code": "import { useState } from \"react\"\nimport { ColorPicker, Field, FieldLabel } from \"@ctrl-k/lapis\"\n\nconst [color, setColor] = useState(\"#205cfccc\")\n\n<Field>\n  <FieldLabel htmlFor=\"color\">Color</FieldLabel>\n  <ColorPicker\n    id=\"color\"\n    value={color}\n    onValueChange={setColor}\n    codeInput\n    eyeDropper\n    spectrum\n    sliders\n    alpha\n  />\n</Field>"
+    },
+    {
+     "id": "no-label",
+     "name": "Without a visible label",
+     "description": "Where the place makes the purpose clear, such as a toolbar. `aria-label` names it.",
+     "controls": [],
+     "code": "import { ColorPicker } from \"@ctrl-k/lapis\"\n\n<ColorPicker aria-label=\"Text color\" defaultValue=\"#005f5a\" />"
+    },
+    {
+     "id": "form",
+     "name": "In a form",
+     "description": "With a label, a description, an error and a `name` to submit.",
+     "controls": [
+      {
+       "name": "codeInput",
+       "label": "Code input",
+       "type": "boolean",
+       "default": true,
+       "description": "Adds an input to type or paste a hex, `rgb()`, `hsl()` or `oklch()`."
+      },
+      {
+       "name": "required",
+       "label": "Required",
+       "type": "boolean",
+       "default": true,
+       "description": "Blocks a native submit while there is no color."
+      },
+      {
+       "name": "invalid",
+       "label": "Invalid",
+       "type": "boolean",
+       "default": false,
+       "description": "Demo only: sets `aria-invalid` and shows the error instead of the description.",
+       "propType": "—"
+      }
+     ],
+     "code": "import { useState } from \"react\"\nimport { ColorPicker, Field, FieldDescription, FieldLabel } from \"@ctrl-k/lapis\"\n\nconst [color, setColor] = useState(\"\")\n\n<Field>\n  <FieldLabel htmlFor=\"brand\">Brand color</FieldLabel>\n  <ColorPicker\n    id=\"brand\"\n    name=\"brand\"\n    codeInput\n    required\n    value={color}\n    onValueChange={setColor}\n    aria-describedby=\"brand-description\"\n  />\n  <FieldDescription id=\"brand-description\">Used for links and buttons on your public page.</FieldDescription>\n</Field>"
     }
    ]
   },
@@ -15879,7 +16327,7 @@
     {
      "id": "per-component",
      "heading": "Per-component notes",
-     "text": "Each component page has an Accessibility tab with its keyboard map, ARIA wiring and WCAG notes.\n\nJump straight to a component's Accessibility tab:\n\nAccordion\n\nAI label\n\nAI notice\n\nAI prefill field\n\nAlert\n\nAlert Dialog\n\nArea chart\n\nAttachment\n\nAvatar\n\nBadge\n\nBar chart\n\nBreadcrumb\n\nBubble\n\nButton\n\nButton Group\n\nCard\n\nChart\n\nChat message\n\nChat Panel\n\nChat status\n\nCheckbox\n\nCollapsible\n\nCombobox\n\nCommand\n\nDialog\n\nDonut chart\n\nDropdown Menu\n\nEmpty\n\nField\n\nForm (TanStack)\n\nInput\n\nInput Group\n\nKbd\n\nLabel\n\nLine chart\n\nLog Viewer\n\nMarkdown\n\nMarker\n\nMessage\n\nMessage actions\n\nMessage scroller\n\nMeter\n\nPopover\n\nProgress\n\nPrompt input\n\nQuestionnaire\n\nRadio Group\n\nResizable\n\nResponse feedback\n\nScroll Area\n\nSelect\n\nSeparator\n\nSheet\n\nSkeleton\n\nSlider\n\nSpinner\n\nSwitch\n\nTable\n\nTabs\n\nTextarea\n\nTheme Switch\n\nTimestamp\n\nToast\n\nToggle\n\nToggle Group\n\nTooltip"
+     "text": "Each component page has an Accessibility tab with its keyboard map, ARIA wiring and WCAG notes.\n\nJump straight to a component's Accessibility tab:\n\nAccordion\n\nAI label\n\nAI notice\n\nAI prefill field\n\nAlert\n\nAlert Dialog\n\nArea chart\n\nAttachment\n\nAvatar\n\nBadge\n\nBar chart\n\nBreadcrumb\n\nBubble\n\nButton\n\nButton Group\n\nCard\n\nChart\n\nChat message\n\nChat Panel\n\nChat status\n\nCheckbox\n\nCollapsible\n\nColorPicker\n\nCombobox\n\nCommand\n\nDialog\n\nDonut chart\n\nDropdown Menu\n\nEmpty\n\nField\n\nForm (TanStack)\n\nInput\n\nInput Group\n\nKbd\n\nLabel\n\nLine chart\n\nLog Viewer\n\nMarkdown\n\nMarker\n\nMessage\n\nMessage actions\n\nMessage scroller\n\nMeter\n\nPopover\n\nProgress\n\nPrompt input\n\nQuestionnaire\n\nRadio Group\n\nResizable\n\nResponse feedback\n\nScroll Area\n\nSelect\n\nSeparator\n\nSheet\n\nSkeleton\n\nSlider\n\nSpinner\n\nSwitch\n\nTable\n\nTabs\n\nTextarea\n\nTheme Switch\n\nTimestamp\n\nToast\n\nToggle\n\nToggle Group\n\nTooltip"
     }
    ]
   },

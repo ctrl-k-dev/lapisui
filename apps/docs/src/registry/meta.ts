@@ -342,6 +342,24 @@ export const registryMeta: ComponentMeta[] = [
     ]
   },
   {
+    "slug": "color-picker",
+    "name": "ColorPicker",
+    "description": "A square of color that opens a picker, with the Lapis palette and optional ways to reach any other color.",
+    "category": "Forms",
+    "tags": [
+      "color",
+      "colour",
+      "colour picker",
+      "swatch",
+      "palette",
+      "hex",
+      "eyedropper",
+      "spectrum",
+      "opacity",
+      "form"
+    ]
+  },
+  {
     "slug": "combobox",
     "name": "Combobox",
     "description": "A text input with a filterable list of options to choose from.",

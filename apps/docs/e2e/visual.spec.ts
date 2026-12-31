@@ -39,3 +39,25 @@ test.describe("visual-mobile @375", () => {
     }
   }
 });
+
+// Scenarios show the picker closed, and most of it is in the popover.
+for (const [scenarioId, tab] of [
+  ["everything", "Palette"],
+  ["everything", "Spectrum"],
+  ["everything", "Sliders"],
+  ["p3", "Spectrum"],
+  ["srgb-line", "Spectrum"],
+  ["p3", "Sliders"],
+] as const) {
+  for (const theme of THEMES) {
+    const name = `color-picker--${scenarioId}--open-${tab.toLowerCase()}--${theme}`;
+    test(`visual: ${name}`, VISUAL, async ({ page }) => {
+      await gotoReady(page, previewUrl({ slug: "color-picker", scenarioId }, theme));
+      await page.locator("[data-slot=color-picker-trigger]").click();
+      const button = page.getByRole("tab", { name: tab });
+      await button.click();
+      await expect(button).toHaveAttribute("aria-selected", "true");
+      await expect(page).toHaveScreenshot(`${name}.png`, { clip: await componentClip(page), fullPage: true });
+    });
+  }
+}
