@@ -121,7 +121,7 @@ A small module-level store (`src/lib/callout-slot.ts`) holds the single place. E
 | Situation | Opened by itself | Opened from a beacon |
 |---|---|---|
 | Focus on opening | Stays put. A polite status region reads label, title and description. | Moves into the popup, since the person asked for it. |
-| Tab | From the control into the popup, then on. If the control can't take focus, the popup is last in the tab order. | Normal Popover order, from the beacon. |
+| Tab | From the control into the popup, then on. If the control can't take focus, the popup is last in the tab order, of its dialog if it is in one. | Normal Popover order, from the beacon. |
 | Close button | Dismissed | Dismissed |
 | Using the control, or opening its popup with the keyboard | Dismissed, and the control does its job | The same, also when only the beacon is showing |
 | Escape | Dismissed, unless focus is in another popup, dialog or expanded combobox, or the callout is scrolled out of view. In a dialog, the dialog stays open. | Closes, and the beacon stays |
@@ -132,7 +132,7 @@ A small module-level store (`src/lib/callout-slot.ts`) holds the single place. E
 | Control is in a dialog | Portals next to the dialog's popup, inside its portal, at popup level. The dialog itself would clip it. | The same |
 | A dialog already covers it | Waits, unannounced | Not reachable |
 
-Limitation: in a modal dialog, the actions of a callout on something that can't take focus can't be reached with Tab. Escape still dismisses it.
+Limitation: in a modal dialog with nothing else to Tab to, not even a close button, Tab can't reach a callout on something that can't take focus. Escape still dismisses it.
 
 The popup is a non-modal `dialog`, labelled by the title and described by the description. Tours stay out of scope.
 
