@@ -55,6 +55,32 @@ export const KIND_GROUP: Record<LogMarkerKind, string> = {
 /** Level filter groups. Lines with no level count as info. */
 export type LevelGroup = "error" | "warn" | "info" | "debug"
 
+export const LEVEL_GROUPS: readonly LevelGroup[] = ["error", "warn", "info", "debug"]
+export const GROUP_LABEL: Record<LevelGroup, string> = {
+  error: "Errors",
+  warn: "Warnings",
+  info: "Info",
+  debug: "Debug",
+}
+
+/** Turns a level group on or off. At least one level stays on: turning off the last one shows them all. */
+export function toggleLevel(levels: readonly LevelGroup[], group: LevelGroup, on: boolean): readonly LevelGroup[] {
+  const v = on ? [...levels, group] : levels.filter((x) => x !== group)
+  return v.length ? LEVEL_GROUPS.filter((x) => v.includes(x)) : LEVEL_GROUPS
+}
+
+/** Problem counts shown beside the Errors and Warnings filters. */
+export function levelCounts(mirror: LogMirror): Partial<Record<LevelGroup, number>> {
+  const m = mirror.markers
+  return {
+    error: m.count("error") + m.count("exception") + m.count("test-failed") + m.count("build-failed"),
+    warn: m.count("warning"),
+  }
+}
+
+export const WRAP_ORDER: readonly LogWrap[] = ["off", "char", "word"]
+export const WRAP_LABEL: Record<LogWrap, string> = { off: "Off", char: "Character", word: "Word" }
+
 export const px = (n: number) => `${n}px`
 
 const numberFormats = new Map<string, Intl.NumberFormat>()
@@ -64,6 +90,18 @@ export function formatNumber(n: number, locale?: string): string {
   if (!f) {
     f = new Intl.NumberFormat(locale)
     numberFormats.set(key, f)
+  }
+  return f.format(n)
+}
+
+const compactFormats = new Map<string, Intl.NumberFormat>()
+/** A short count for tight spaces: "25K", "1.2M". */
+export function formatCompact(n: number, locale?: string): string {
+  const key = locale ?? ""
+  let f = compactFormats.get(key)
+  if (!f) {
+    f = new Intl.NumberFormat(locale, { notation: "compact" })
+    compactFormats.set(key, f)
   }
   return f.format(n)
 }

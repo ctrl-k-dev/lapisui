@@ -29,7 +29,24 @@ function streamOf(parts: (string | Uint8Array)[]): ReadableStream<Uint8Array> {
   });
 }
 
+const HELM = [
+  "helm upgrade shop charts/shop --wait",
+  "coalesce.go:286: warning: cannot overwrite table with non table for shop.resources (map[])",
+  "2026-12-31T10:11:12Z coalesce.go:286: warning: cannot overwrite table",
+  "see the warning: below",
+  "foo.go:12: this is not a warning",
+  "src/a.c:3:5: error: expected ';'",
+].join("\n") + "\n";
+
 describe("log store (main-thread fallback)", () => {
+  it("counts warnings behind a file:line location", async () => {
+    const store = make();
+    store.append(HELM);
+    await logViewerIdle(store);
+    expect(store.mode).toBe("main");
+    expect(store.mirror.markers.count("warning")).toBe(2);
+    expect(store.mirror.markers.count("error")).toBe(1);
+  });
   it("runs on the main thread in jsdom", async () => {
     const store = make();
     expect(store.mode).toBe("idle");
@@ -168,6 +185,20 @@ describe("worker protocol", () => {
       expect(lines(store)).toEqual(want);
       expect(store.mirror.markers.count("warning")).toBe(50);
       expect(store.mirror.search.count).toBe(11);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("counts warnings behind a file:line location in the worker", async () => {
+    const store = make({ engine: () => new FakeWorker() as unknown as Worker });
+    vi.stubGlobal("Worker", FakeWorker);
+    try {
+      store.append(HELM);
+      await logViewerIdle(store);
+      expect(store.mode).toBe("worker");
+      expect(store.mirror.markers.count("warning")).toBe(2);
+      expect(store.mirror.markers.count("error")).toBe(1);
     } finally {
       vi.unstubAllGlobals();
     }

@@ -180,3 +180,175 @@ test("toolbar @320: every control is inside the viewer (WCAG 1.4.10)", async ({ 
   });
   expect(clipped).toEqual([]);
 });
+
+/** The default toolbar's visible buttons, how many rows they sit on, and any that overflow or are too small. */
+const toolbarLayout = (page: Page) =>
+  page.evaluate(() => {
+    const bar = document.querySelector('[data-slot="log-viewer-toolbar"]')!;
+    const box = bar.getBoundingClientRect();
+    const shown = [...bar.querySelectorAll("button")].filter((b) => b.getClientRects().length > 0);
+    const name = (b: Element) => b.getAttribute("aria-label") ?? b.textContent?.trim() ?? "";
+    const rects = shown.map((b) => b.getBoundingClientRect());
+    return {
+      names: shown.map(name),
+      rows: new Set(rects.map((r) => Math.round(r.top + r.height / 2))).size,
+      height: Math.round(box.height),
+      outside: shown.filter((_, i) => rects[i].left < box.left || rects[i].right > box.right).map(name),
+      small: shown.filter((_, i) => rects[i].width < 24 || rects[i].height < 24).map(name),
+      overlapping: shown.filter((_, i) => i > 0 && rects[i].left < rects[i - 1].right - 0.5).map(name),
+      // A label cut off with an ellipsis.
+      truncated: shown.filter((b) => [...b.querySelectorAll("span")].some((el) => el.scrollWidth > el.clientWidth + 1)).map(name),
+    };
+  });
+
+const NARROW_SET = [/ problems?$/, /^Previous problem/, /^Next problem/, "Search log", "Copy selected lines", /^More log tools/];
+
+for (const width of [320, 390]) {
+  test(`default toolbar @${width}: one row with problems, search, copy and More`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await gotoReady(page, "/preview/log-viewer/default?theme=light");
+    await expect(page.getByRole("button", { name: /^[1-9][\d,]* problems?$/ })).toBeEnabled();
+    const layout = await toolbarLayout(page);
+    expect(layout.rows).toBe(1);
+    expect(layout.height).toBeLessThanOrEqual(41);
+    expect(layout.outside).toEqual([]);
+    expect(layout.overlapping).toEqual([]);
+    expect(layout.truncated).toEqual([]);
+    expect(layout.small).toEqual([]);
+    expect(layout.names).toHaveLength(NARROW_SET.length);
+    NARROW_SET.forEach((want, i) => expect(layout.names[i]).toMatch(want));
+  });
+}
+
+for (const { lines, shown } of [
+  { lines: 100_000, shown: /^\d,\d{3}$/ },
+  // Five digits and up shorten to "25K".
+  { lines: 1_000_000, shown: /^\d+(\.\d)?K$/ },
+]) {
+  test(`default toolbar @240 with ${lines} lines of problems: still one row`, async ({ page }) => {
+    test.slow();
+    await gotoReady(page, `/perf/log-viewer?lines=${lines}&width=240`);
+    await expect(grid(page)).toHaveAttribute("aria-rowcount", String(lines), { timeout: 30_000 });
+    const problems = page.getByRole("button", { name: /^\d{1,3}(,\d{3})+ problems$/ });
+    await expect(problems).toBeVisible();
+    // The word goes; the count shows and the accessible name keeps both.
+    await expect.poll(() => problems.evaluate((b: HTMLElement) => b.innerText.trim())).toMatch(shown);
+    const layout = await toolbarLayout(page);
+    expect(layout.rows).toBe(1);
+    expect(layout.outside).toEqual([]);
+    expect(layout.overlapping).toEqual([]);
+    expect(layout.truncated).toEqual([]);
+    expect(layout.small).toEqual([]);
+  });
+}
+
+test("default toolbar @1280: the full set, and no More button", async ({ page }) => {
+  await gotoReady(page, "/preview/log-viewer/default?theme=light");
+  await expect(page.getByRole("button", { name: /^[1-9][\d,]* problems?$/ })).toBeEnabled();
+  const layout = await toolbarLayout(page);
+  expect(layout.rows).toBe(1);
+  const want = [/^Errors/, /^Warnings/, /^Info/, /^Debug/, / problems?$/, /^Previous problem/, /^Next problem/, /^Wrap lines/,
+    "Compact rows", "Follow new lines", "Search log", "Copy selected lines", "Keyboard shortcuts"];
+  expect(layout.names).toHaveLength(want.length);
+  want.forEach((w, i) => expect(layout.names[i]).toMatch(w));
+});
+
+test.describe("touch", () => {
+  // Lapis grows icon buttons to 44px on coarse pointers; the narrow toolbar moves Copy into the menu there.
+  test.use({ hasTouch: true, isMobile: true });
+  const TOUCH_SET = [/ problems?$/, /^Previous problem/, /^Next problem/, "Search log", /^More log tools/];
+
+  for (const width of [320, 390]) {
+    test(`default toolbar @${width}: one row of 44px targets`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await gotoReady(page, "/preview/log-viewer/default?theme=light");
+      await expect(page.getByRole("button", { name: /^[1-9][\d,]* problems?$/ })).toBeEnabled();
+      const layout = await toolbarLayout(page);
+      expect(layout.rows).toBe(1);
+      expect(layout.outside).toEqual([]);
+      expect(layout.overlapping).toEqual([]);
+      expect(layout.truncated).toEqual([]);
+      expect(layout.small).toEqual([]);
+      expect(layout.names).toHaveLength(TOUCH_SET.length);
+      TOUCH_SET.forEach((want, i) => expect(layout.names[i]).toMatch(want));
+      await page.getByRole("button", { name: /^More log tools/ }).tap();
+      await expect(page.getByRole("menu", { name: "More log tools" }).getByRole("menuitem", { name: "Copy selected lines" })).toBeVisible();
+    });
+  }
+
+  test("default toolbar @240 with tens of thousands of problems: one row", async ({ page }) => {
+    test.slow();
+    await gotoReady(page, "/perf/log-viewer?lines=1000000&width=240");
+    await expect(grid(page)).toHaveAttribute("aria-rowcount", "1000000", { timeout: 30_000 });
+    await expect(page.getByRole("button", { name: /^\d{1,3}(,\d{3})+ problems$/ })).toBeVisible();
+    const layout = await toolbarLayout(page);
+    expect(layout.rows).toBe(1);
+    expect(layout.outside).toEqual([]);
+    expect(layout.overlapping).toEqual([]);
+    expect(layout.truncated).toEqual([]);
+    expect(layout.small).toEqual([]);
+  });
+});
+
+test("narrow toolbar: the More menu works from the keyboard and focus comes back", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await gotoReady(page, "/preview/log-viewer/default?theme=light");
+  await expect(page.locator('[data-slot="log-viewer-row"]').first()).toBeVisible();
+  const more = page.getByRole("button", { name: /^More log tools/ });
+  await more.focus();
+  await page.keyboard.press("Enter");
+  const menu = page.getByRole("menu", { name: "More log tools" });
+  await expect(menu.getByRole("menuitemcheckbox", { name: /^Errors/ })).toBeFocused();
+  // Turn Debug off: the menu stays open and the button says a level is filtered.
+  await menu.getByRole("menuitemcheckbox", { name: "Debug" }).press("Enter");
+  await expect(menu.getByRole("menuitemcheckbox", { name: "Debug" })).toHaveAttribute("aria-checked", "false");
+  await expect(more).toHaveAccessibleName("More log tools, levels filtered");
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(more).toBeFocused();
+  // Keyboard shortcuts from the menu: closing the dialog returns focus to More.
+  await page.keyboard.press("Enter");
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("End");
+  await expect(menu.getByRole("menuitem", { name: "Keyboard shortcuts" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(more).toBeFocused();
+});
+
+test("narrow toolbar: Tab closes the More menu and returns focus to its button", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await gotoReady(page, "/preview/log-viewer/default?theme=light");
+  const more = page.getByRole("button", { name: /^More log tools/ });
+  for (const key of ["Tab", "Shift+Tab"]) {
+    await more.press("Enter");
+    await expect(page.getByRole("menuitemcheckbox").first()).toBeFocused();
+    await page.keyboard.press(key);
+    await expect(page.getByRole("menu")).toBeHidden();
+    await expect(more).toBeFocused();
+  }
+});
+
+test("default toolbar: widening with the menu open closes it and keeps focus in the toolbar", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await gotoReady(page, "/preview/log-viewer/default?theme=light");
+  await page.getByRole("button", { name: /^More log tools/ }).press("Enter");
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.getByRole("menu")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Search log" })).toBeFocused();
+});
+
+test("default toolbar: a shrink-to-fit parent keeps the full toolbar", async ({ page }) => {
+  await gotoReady(page, "/preview/log-viewer/default?theme=light");
+  const viewer = page.locator('[data-slot="log-viewer"]');
+  await viewer.evaluate((el: HTMLElement) => {
+    el.parentElement!.style.display = "flex";
+    el.parentElement!.style.width = "1000px";
+  });
+  await expect(page.getByRole("button", { name: "Keyboard shortcuts" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^More log tools/ })).toBeHidden();
+});

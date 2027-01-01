@@ -155,7 +155,7 @@ export const dropdownMenuDoc = defineComponent({
   anatomy: [
     { name: "DropdownMenu", description: "Root. Holds the open state." },
     { name: "DropdownMenuTrigger", description: "Button that opens the menu." },
-    { name: "DropdownMenuContent", description: "Positioned popup (`side`, `align`, `sideOffset`)." },
+    { name: "DropdownMenuContent", description: "Positioned popup (`side`, `align`, `sideOffset`). `anchor` positions it against another element than the trigger, for a controlled menu opened from your own button." },
     { name: "DropdownMenuGroup / DropdownMenuLabel", description: "Group of related items and its label." },
     { name: "DropdownMenuItem", description: "An action. Supports `variant`, `inset` and `disabled`." },
     { name: "DropdownMenuShortcut", description: "Right-aligned keyboard hint." },

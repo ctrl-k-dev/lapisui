@@ -10,6 +10,7 @@ import {
   ChevronUpIcon,
   CircleXIcon,
   CopyIcon,
+  EllipsisIcon,
   KeyboardIcon,
   ListFilterIcon,
   MinusIcon,
@@ -64,17 +65,24 @@ import {
 } from "@ctrl-k/lapis-react/lib/log-scroll"
 import type { LogStore } from "@ctrl-k/lapis-react/lib/log-store"
 import {
+  formatCompact,
   formatNumber,
+  GROUP_LABEL,
   KIND_COLOR,
   KIND_ICON,
+  LEVEL_GROUPS,
+  levelCounts,
   LogViewerContext,
   px,
+  toggleLevel,
   useLogViewer,
   useSearchInputRef,
   type ContentApi,
   type CurrentMatch,
   type LevelGroup,
   type LogViewerContextValue,
+  WRAP_LABEL,
+  WRAP_ORDER,
 } from "@ctrl-k/lapis-react/lib/log-viewer-context"
 import {
   configKey,
@@ -278,22 +286,12 @@ const LEVEL_NAME: Record<LogLevel, string> = {
 /** The problem kind whose icon stands for a level. */
 const LEVEL_KIND: Partial<Record<LogLevel, LogMarkerKind>> = { warn: "warning", error: "error", fatal: "error" }
 
-const LEVEL_GROUPS: readonly LevelGroup[] = ["error", "warn", "info", "debug"]
 const GROUP_LEVELS: Record<LevelGroup, readonly LogLevelFilter[]> = {
   error: ["error", "fatal"],
   warn: ["warn"],
   info: ["info", "none"],
   debug: ["debug", "trace"],
 }
-const GROUP_LABEL: Record<LevelGroup, string> = {
-  error: "Errors",
-  warn: "Warnings",
-  info: "Info",
-  debug: "Debug",
-}
-
-const WRAP_ORDER: readonly LogWrap[] = ["off", "char", "word"]
-const WRAP_LABEL: Record<LogWrap, string> = { off: "Off", char: "Character", word: "Word" }
 const NARROW_PX = 480
 const WORD_RADIUS = 2_000
 const COPY_LIMIT = 1_000_000
@@ -1080,6 +1078,14 @@ const emptyKeymap = Object.fromEntries(Object.keys(resolveKeymap()).map((k) => [
 function LogViewerDefault() {
   return (
     <>
+      {/* A size container adds nothing to its parents' width, so in a
+          shrink-to-fit parent (a flex row, `w-fit`) this keeps the viewer wide
+          enough for the full toolbar. It can still shrink, and has no height. */}
+      <div aria-hidden="true" data-slot="log-viewer-sizer" className="flex h-0 flex-wrap overflow-hidden">
+        {Array.from({ length: 12 }, (_, i) => (
+          <i key={i} className="w-16" />
+        ))}
+      </div>
       <LogViewerToolbar />
       <div className="relative flex min-h-0 flex-1">
         <LogViewerContent />
@@ -2679,10 +2685,28 @@ function currentOffsets(raw: string, current: CurrentMatch): [number, number] | 
 // load on first use. Preloaded when the pointer or focus reaches a trigger.
 const loadProblems = () => import("@ctrl-k/lapis-react/lib/log-viewer-problems")
 const loadShortcuts = () => import("@ctrl-k/lapis-react/lib/log-viewer-shortcuts")
+const loadMoreMenu = () => import("@ctrl-k/lapis-react/lib/log-viewer-menu")
 const preloadProblems = () => void loadProblems()
 const preloadShortcuts = () => void loadShortcuts()
+const preloadMoreMenu = () => void loadMoreMenu()
 const LazyProblemsPopover = React.lazy(() => loadProblems().then((m) => ({ default: m.LogViewerProblemsPopover })))
 const LazyShortcutsDialog = React.lazy(() => loadShortcuts().then((m) => ({ default: m.LogViewerShortcutsDialog })))
+const LazyMoreMenu = React.lazy(() => loadMoreMenu().then((m) => ({ default: m.LogViewerMoreMenu })))
+
+// The default toolbar is a size container (design doc 5.3). Below 40rem it
+// keeps problems, search and copy in one row and moves the level filter, wrap,
+// density, follow and shortcuts into the "More log tools" menu. Container
+// queries rather than measuring, so the server render is already right. The
+// classes only match inside the default toolbar, so composed toolbars keep
+// their layout.
+//
+// On coarse pointers Lapis grows icon buttons to 44px (globals.css), so a narrow
+// toolbar there also moves Copy into the menu, drops the word "problems" sooner
+// and, below 16rem, settles for 40px buttons (below 14.5rem without the
+// problems icon).
+const NARROW_HIDDEN = "@max-[40rem]/log-toolbar:hidden"
+const NARROW_ICON =
+  "@max-[40rem]/log-toolbar:size-7 pointer-coarse:@max-[16rem]/log-toolbar:min-h-10 pointer-coarse:@max-[16rem]/log-toolbar:min-w-10"
 
 /** A toggle button: `aria-pressed` on a plain button, styled and labelled like Lapis `Toggle`. */
 function PressedToggle({
@@ -2717,17 +2741,21 @@ function LogViewerToolbar({ className, children, ...props }: React.ComponentProp
       data-slot="log-viewer-toolbar"
       className={cn(
         "flex min-h-10 flex-wrap items-center gap-1 border-b bg-background px-2 py-1 text-foreground",
+        children == null && "@container/log-toolbar",
         className,
       )}
       {...props}
     >
       {children ?? (
-        <>
-          <LogViewerLevelFilter />
+        // No box at 40rem and up, so a `className` on the toolbar still lays out
+        // the tools. Narrow, it clips to one row; the margin and padding leave
+        // room for focus rings inside the clip.
+        <div className="contents @max-[40rem]/log-toolbar:-m-1 @max-[40rem]/log-toolbar:flex @max-[40rem]/log-toolbar:min-w-0 @max-[40rem]/log-toolbar:flex-1 @max-[40rem]/log-toolbar:items-center @max-[40rem]/log-toolbar:gap-0.5 @max-[40rem]/log-toolbar:overflow-hidden @max-[40rem]/log-toolbar:p-1">
+          <LogViewerLevelFilter className={NARROW_HIDDEN} />
           <LogViewerProblems />
-          <div className="flex-1" />
+          <div className={cn("flex-1", NARROW_HIDDEN)} />
           <LogViewerViewControls />
-        </>
+        </div>
       )}
     </div>
   )
@@ -2741,11 +2769,15 @@ function LogViewerViewControls() {
     return keys.length ? keyLabel(keys[0]) : undefined
   }
   return (
-    <div className="flex flex-wrap items-center gap-1" data-slot="log-viewer-view-controls">
+    <div
+      className="flex flex-wrap items-center gap-1 @max-[40rem]/log-toolbar:ml-auto @max-[40rem]/log-toolbar:shrink-0 @max-[40rem]/log-toolbar:flex-nowrap @max-[40rem]/log-toolbar:gap-0.5"
+      data-slot="log-viewer-view-controls"
+    >
       <Button
         type="button"
         variant="ghost"
         size="sm"
+        className={NARROW_HIDDEN}
         aria-label={`Wrap lines: ${WRAP_LABEL[ctx.wrap]}`}
         title={shortcut("cycleWrap") ? `Wrap (${shortcut("cycleWrap")})` : "Wrap"}
         onClick={() => ctx.setWrap(WRAP_ORDER[(WRAP_ORDER.indexOf(ctx.wrap) + 1) % WRAP_ORDER.length])}
@@ -2754,6 +2786,7 @@ function LogViewerViewControls() {
         <span aria-hidden="true">{WRAP_LABEL[ctx.wrap]}</span>
       </Button>
       <PressedToggle
+        className={NARROW_HIDDEN}
         aria-label="Compact rows"
         pressed={ctx.layout === "compact"}
         onPressedChange={(pressed) => ctx.setLayout(pressed ? "compact" : "inline")}
@@ -2761,6 +2794,7 @@ function LogViewerViewControls() {
         <Rows3Icon aria-hidden="true" />
       </PressedToggle>
       <PressedToggle
+        className={NARROW_HIDDEN}
         aria-label="Follow new lines"
         pressed={ctx.follow}
         onPressedChange={(pressed) => {
@@ -2770,13 +2804,21 @@ function LogViewerViewControls() {
       >
         <ArrowDownToLineIcon aria-hidden="true" />
       </PressedToggle>
-      <Button type="button" variant="ghost" size="icon-sm" aria-label="Search log" onClick={() => ctx.setSearchOpen(true)}>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        className={NARROW_ICON}
+        aria-label="Search log"
+        onClick={() => ctx.setSearchOpen(true)}
+      >
         <SearchIcon aria-hidden="true" />
       </Button>
       <Button
         type="button"
         variant="ghost"
         size="icon-sm"
+        className={cn(NARROW_ICON, "pointer-coarse:@max-[40rem]/log-toolbar:hidden")}
         aria-label="Copy selected lines"
         disabled={!ctx.selection && ctx.activeLine < 0}
         onClick={() => void ctx.copyLines()}
@@ -2787,6 +2829,7 @@ function LogViewerViewControls() {
         type="button"
         variant="ghost"
         size="icon-sm"
+        className={NARROW_HIDDEN}
         aria-label="Keyboard shortcuts"
         aria-haspopup="dialog"
         onPointerEnter={preloadShortcuts}
@@ -2795,7 +2838,79 @@ function LogViewerViewControls() {
       >
         <KeyboardIcon aria-hidden="true" />
       </Button>
+      <LogViewerMoreButton />
     </div>
+  )
+}
+
+/** The "More log tools" menu button, shown only while the default toolbar is narrow. */
+function LogViewerMoreButton() {
+  const ctx = useLogViewer("LogViewerToolbar")
+  const [open, setOpen] = React.useState(false)
+  // Mounted from the first open on, so closing can animate and return focus.
+  const [mounted, setMounted] = React.useState(false)
+  const [keyboard, setKeyboard] = React.useState(false)
+  const ref = React.useRef<HTMLButtonElement>(null)
+  const filtered = ctx.levels.length < LEVEL_GROUPS.length
+  // Widening to 40rem hides the button, which would leave the menu unanchored.
+  React.useEffect(() => {
+    const el = ref.current
+    if (!open || !el || typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(() => {
+      if (getComputedStyle(el).display === "none") setOpen(false)
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [open])
+  const show = (viaKeyboard: boolean) => {
+    setKeyboard(viaKeyboard)
+    setMounted(true)
+    setOpen(true)
+  }
+  return (
+    <>
+      <Button
+        ref={ref}
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        // Hidden at 40rem and up, where every tool has its own button.
+        className={cn("relative hidden @max-[40rem]/log-toolbar:inline-flex", NARROW_ICON)}
+        aria-label={filtered ? "More log tools, levels filtered" : "More log tools"}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        data-popup-open={open ? "" : undefined}
+        data-filtered={filtered ? "" : undefined}
+        data-slot="log-viewer-more"
+        onPointerEnter={preloadMoreMenu}
+        onFocus={preloadMoreMenu}
+        onClick={(e) => {
+          // detail is 0 for a click from Enter or Space.
+          if (open) setOpen(false)
+          else show(e.detail === 0)
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault()
+            show(true)
+          }
+        }}
+      >
+        <EllipsisIcon aria-hidden="true" />
+        {filtered && (
+          <span
+            aria-hidden="true"
+            data-slot="log-viewer-more-indicator"
+            className="absolute top-0.5 right-0.5 size-2 rounded-full bg-primary ring-2 ring-background forced-colors:bg-[CanvasText]"
+          />
+        )}
+      </Button>
+      {mounted && (
+        <React.Suspense fallback={null}>
+          <LazyMoreMenu open={open} onOpenChange={setOpen} anchor={ref} keyboard={keyboard} />
+        </React.Suspense>
+      )}
+    </>
   )
 }
 
@@ -2803,10 +2918,7 @@ function LogViewerViewControls() {
 function LogViewerLevelFilter({ className, ...props }: React.ComponentProps<"div">) {
   const ctx = useLogViewer("LogViewerLevelFilter")
   const { mirror, levels, setLevels } = ctx
-  const counts: Partial<Record<LevelGroup, number>> = {
-    error: mirror.markers.count("error") + mirror.markers.count("exception") + mirror.markers.count("test-failed") + mirror.markers.count("build-failed"),
-    warn: mirror.markers.count("warning"),
-  }
+  const counts = levelCounts(mirror)
   return (
     <div
       role="group"
@@ -2820,11 +2932,7 @@ function LogViewerLevelFilter({ className, ...props }: React.ComponentProps<"div
           key={g}
           pressed={levels.includes(g)}
           className="gap-1.5"
-          onPressedChange={(on) => {
-            const v = on ? [...levels, g] : levels.filter((x) => x !== g)
-            // At least one level stays on.
-            setLevels(v.length ? LEVEL_GROUPS.filter((x) => v.includes(x)) : LEVEL_GROUPS)
-          }}
+          onPressedChange={(on) => setLevels(toggleLevel(levels, g, on))}
         >
           {GROUP_LABEL[g]}
           {counts[g] !== undefined && (
@@ -2835,6 +2943,17 @@ function LogViewerLevelFilter({ className, ...props }: React.ComponentProps<"div
     </div>
   )
 }
+
+// The problems count in full or short ("1.2K"): thousands shorten on coarse
+// pointers below 22rem, ten thousands also below 18rem. [thousands, ten thousands]
+const COUNT_FULL = [
+  "pointer-coarse:@max-[22rem]/log-toolbar:hidden",
+  "@max-[18rem]/log-toolbar:hidden pointer-coarse:@max-[22rem]/log-toolbar:hidden",
+] as const
+const COUNT_SHORT = [
+  "hidden pointer-coarse:@max-[22rem]/log-toolbar:inline",
+  "hidden @max-[18rem]/log-toolbar:inline pointer-coarse:@max-[22rem]/log-toolbar:inline",
+] as const
 
 /** Problems: the "N problems" popover list plus previous/next problem buttons. */
 function LogViewerProblems({ className, ...props }: React.ComponentProps<"div">) {
@@ -2851,12 +2970,20 @@ function LogViewerProblems({ className, ...props }: React.ComponentProps<"div">)
     return k ? ` (${keyLabel(k)})` : ""
   }
   return (
-    <div data-slot="log-viewer-problems" className={cn("flex items-center gap-0.5", className)} {...props}>
+    <div data-slot="log-viewer-problems" className={cn(
+        // Narrow: its buttons join the toolbar row, so the count can give way
+        // without its group overlapping the buttons after it.
+        "flex items-center gap-0.5 @max-[40rem]/log-toolbar:contents",
+        className,
+      )} {...props}>
       <Button
         ref={triggerRef}
         type="button"
         variant="ghost"
         size="sm"
+        // Narrow: smaller, and it gives way before the buttons after it do, so
+        // "More log tools" is never pushed out of the row.
+        className="@max-[40rem]/log-toolbar:h-7 @max-[40rem]/log-toolbar:min-w-7 @max-[40rem]/log-toolbar:shrink @max-[40rem]/log-toolbar:gap-1 @max-[40rem]/log-toolbar:overflow-hidden @max-[40rem]/log-toolbar:px-2 @max-[18rem]/log-toolbar:px-1.5"
         disabled={total === 0}
         aria-label={`${formatNumber(total, ctx.locale)} ${total === 1 ? "problem" : "problems"}`}
         aria-haspopup="dialog"
@@ -2870,8 +2997,25 @@ function LogViewerProblems({ className, ...props }: React.ComponentProps<"div">)
           setOpen(!open)
         }}
       >
-        {total > 0 && <CircleXIcon aria-hidden="true" className="text-destructive" />}
-        {formatNumber(total, ctx.locale)} {total === 1 ? "problem" : "problems"}
+        {total > 0 && (
+          <CircleXIcon aria-hidden="true" className="text-destructive pointer-coarse:@max-[14.5rem]/log-toolbar:hidden" />
+        )}
+        {/* When the default toolbar is very narrow the word goes and large counts
+            shorten ("25K"); the aria-label keeps both. */}
+        <span className="@max-[40rem]/log-toolbar:truncate">
+          {total >= 1_000 ? (
+            <>
+              <span className={COUNT_FULL[total >= 10_000 ? 1 : 0]}>{formatNumber(total, ctx.locale)}</span>
+              <span className={COUNT_SHORT[total >= 10_000 ? 1 : 0]}>{formatCompact(total, ctx.locale)}</span>
+            </>
+          ) : (
+            formatNumber(total, ctx.locale)
+          )}
+          <span className="@max-[18rem]/log-toolbar:hidden pointer-coarse:@max-[22rem]/log-toolbar:hidden">
+            {" "}
+            {total === 1 ? "problem" : "problems"}
+          </span>
+        </span>
       </Button>
       {mounted && (
         <React.Suspense fallback={null}>
@@ -2882,6 +3026,7 @@ function LogViewerProblems({ className, ...props }: React.ComponentProps<"div">)
         type="button"
         variant="ghost"
         size="icon-sm"
+        className={NARROW_ICON}
         aria-label={`Previous problem${keyHint("prevProblem")}`}
         disabled={total === 0}
         onClick={() => ctx.goToMarker(PROBLEM_KINDS, -1)}
@@ -2892,6 +3037,7 @@ function LogViewerProblems({ className, ...props }: React.ComponentProps<"div">)
         type="button"
         variant="ghost"
         size="icon-sm"
+        className={NARROW_ICON}
         aria-label={`Next problem${keyHint("nextProblem")}`}
         disabled={total === 0}
         onClick={() => ctx.goToMarker(PROBLEM_KINDS, 1)}
