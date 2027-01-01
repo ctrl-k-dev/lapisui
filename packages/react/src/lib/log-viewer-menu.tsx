@@ -91,6 +91,13 @@ function LogViewerMoreMenu({ open, onOpenChange, anchor, keyboard }: LogViewerMo
         anchor={anchor}
         align="end"
         // The button is hidden once the toolbar widens: go to Search instead.
+        // Without a Base UI trigger, Tab would land on a focus guard and leave
+        // the menu open: close it, which puts focus back on the button.
+        onKeyDown={(e) => {
+          if (e.key !== "Tab") return
+          e.preventDefault()
+          onOpenChange(false)
+        }}
         finalFocus={() => {
           const button = anchor.current
           if (!button || getComputedStyle(button).display !== "none") return button

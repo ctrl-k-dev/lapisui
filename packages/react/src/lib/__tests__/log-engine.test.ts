@@ -195,6 +195,7 @@ describe("level sniff", () => {
     ["2026-12-31T10:11:12Z coalesce.go:286: warning: cannot overwrite table", "warn"],
     ["10:11:12 coalesce.go:286: warning: cannot overwrite table", "warn"],
     ["[helm] coalesce.go:286: warning: cannot overwrite table", "warn"],
+    ["web-1  | coalesce.go:286: warning: cannot overwrite table", "warn"],
     ["\x1b[01m\x1b[Ksrc/a.c:3:5:\x1b[m\x1b[K \x1b[01;35m\x1b[Kwarning:\x1b[m\x1b[K unused", "warn"],
   ])("%s → %s", (line, want) => {
     expect(lv(line)).toBe(want);

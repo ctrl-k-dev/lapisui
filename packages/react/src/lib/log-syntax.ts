@@ -75,7 +75,7 @@ const LEVEL_WORDS: Record<string, SyntaxKind> = {
 
 // contentStart: blanks and one ISO-8601 timestamp.
 const CONTENT_RE = /[ \t]*(?:\d{4}-\d\d-\d\d[T ]\S{0,64}[ \t]+)?/y;
-// messageStart's other prefixes, tried when the message starts with a digit or `[`.
+// messageStart's other prefixes, tried when the message starts with a digit, `[` or `name |`.
 const PREFIX_RE =
   /(?:(?:\d\d:\d\d:\d\d\S{0,40}|\d{10,13}(?:\.\d{1,9})?|\[[^\]]{0,94}\]|[\w./-]{1,64}[ \t]*\||(?:ERROR|ERR|WARNING|WARN|INFO|NOTICE|DEBUG|TRACE|VERBOSE|FATAL|CRITICAL|CRIT|PANIC))[ \t]+){1,8}/y;
 // locationEnd: `file.ext:line:` or `file.ext:line:col:`, then blanks.
@@ -132,7 +132,7 @@ function messageLevel(line: string): SyntaxSpan | null {
   let at = afterLocation(line, i);
   if (at < 0) {
     const c = line.charCodeAt(i);
-    if ((c >= 48 && c <= 57) || c === 91) {
+    if ((c >= 48 && c <= 57) || c === 91 || line.slice(i, i + 80).includes("|")) {
       const m = sticky(PREFIX_RE, line, i);
       if (m > i) at = afterLocation(line, m);
     }

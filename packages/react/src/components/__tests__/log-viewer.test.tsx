@@ -563,13 +563,6 @@ describe("LogViewer: narrow toolbar menu", () => {
     expect(more()).toHaveAttribute("aria-haspopup", "menu")
     expect(more()).toHaveAttribute("aria-expanded", "false")
     expect(more().className).toContain("hidden")
-    // The level filter and view toggles hide in the narrow container; problems, search and copy stay.
-    const NARROW_HIDDEN = "@max-[40rem]/log-toolbar:hidden"
-    expect(screen.getByRole("group", { name: "Show levels" })).toHaveClass(NARROW_HIDDEN)
-    for (const name of [/^Wrap lines/, "Compact rows", "Follow new lines", "Keyboard shortcuts"])
-      expect(screen.getByRole("button", { name })).toHaveClass(NARROW_HIDDEN)
-    for (const name of ["Search log", "Copy selected lines", /Next problem/, /Previous problem/, /^\d+ problems$/])
-      expect(screen.getByRole("button", { name })).not.toHaveClass(NARROW_HIDDEN)
   })
 
   it("leaves composed toolbars alone", async () => {

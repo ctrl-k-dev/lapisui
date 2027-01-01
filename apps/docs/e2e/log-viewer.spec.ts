@@ -319,6 +319,19 @@ test("narrow toolbar: the More menu works from the keyboard and focus comes back
   await expect(more).toBeFocused();
 });
 
+test("narrow toolbar: Tab closes the More menu and returns focus to its button", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await gotoReady(page, "/preview/log-viewer/default?theme=light");
+  const more = page.getByRole("button", { name: /^More log tools/ });
+  for (const key of ["Tab", "Shift+Tab"]) {
+    await more.press("Enter");
+    await expect(page.getByRole("menuitemcheckbox").first()).toBeFocused();
+    await page.keyboard.press(key);
+    await expect(page.getByRole("menu")).toBeHidden();
+    await expect(more).toBeFocused();
+  }
+});
+
 test("default toolbar: widening with the menu open closes it and keeps focus in the toolbar", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await gotoReady(page, "/preview/log-viewer/default?theme=light");

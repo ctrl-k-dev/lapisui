@@ -302,6 +302,7 @@ const P_AZ_WARNING = lit("##[warning]");
 const P_LEVEL_EQ = lit("level=");
 const P_LVL_EQ = lit("lvl=");
 const P_LEVEL_JSON = lit('"level"');
+const P_PIPE = lit("|");
 
 /**
  * Sniffs a level code (0 none, 1 trace … 6 fatal) from the visible bytes of
@@ -322,7 +323,8 @@ export function sniffLevel(b: Uint8Array, vs: number, ve: number): number {
   // `file.go:12: warning: …`: a level word and a colon right after a
   // location, at the start or after other prefixes (`10:11:12`, `[tag]`).
   let loc = isPathByte(b[i]) ? locationEnd(b, i, ve) : -1;
-  if (loc < 0 && (isDigit(b[i]) || b[i] === 91)) {
+  // `name |` is a container prefix (docker compose, stern).
+  if (loc < 0 && (isDigit(b[i]) || b[i] === 91 || indexOfBytes(b, i, Math.min(ve, i + 80), P_PIPE) >= 0)) {
     const m = skipBlank(b, messageStart(b, i, ve), ve);
     if (m > i && isPathByte(b[m])) loc = locationEnd(b, m, ve);
   }
