@@ -79,6 +79,11 @@ const CONTENT_RE = /[ \t]*(?:\d{4}-\d\d-\d\d[T ]\S{0,64}[ \t]+)?/y;
 const PREFIX_RE =
   /(?:(?:\d\d:\d\d:\d\d\S{0,40}|\d{10,13}(?:\.\d{1,9})?|\[[^\]]{0,94}\]|[\w./-]{1,64}[ \t]*\||(?:ERROR|ERR|WARNING|WARN|INFO|NOTICE|DEBUG|TRACE|VERBOSE|FATAL|CRITICAL|CRIT|PANIC))[ \t]+){1,8}/y;
 // locationEnd: `file.ext:line:` or `file.ext:line:col:`, then blanks.
+// A leading `name |` container prefix.
+const PIPE_RE = /[\w./-]{1,64}[ \t]*\|/y;
+// A level in the prefix is the line's level, so the words after the location are not.
+const PREFIX_LEVEL_RE =
+  /\b(?:ERROR|ERR|WARNING|WARN|INFO|NOTICE|DEBUG|TRACE|VERBOSE|FATAL|CRITICAL|CRIT|PANIC)\b|\[(?:[Ee]rror|[Ff]atal|[Ww]arn(?:ing)?|[Ii]nfo|[Dd]ebug|[Tt]race)\]/;
 const LOCATION_RE = /((?:[A-Za-z]:[\\/])?[\w.\\/@+~-]{1,256}):\d{1,9}(?::\d{1,9})?:[ \t]*/y;
 const EXTENSION_RE = /\.(?=[0-9]{0,7}[A-Za-z])[A-Za-z0-9]{1,8}$/;
 
@@ -132,9 +137,9 @@ function messageLevel(line: string): SyntaxSpan | null {
   let at = afterLocation(line, i);
   if (at < 0) {
     const c = line.charCodeAt(i);
-    if ((c >= 48 && c <= 57) || c === 91 || line.slice(i, i + 80).includes("|")) {
+    if ((c >= 48 && c <= 57) || c === 91 || sticky(PIPE_RE, line, i) > i) {
       const m = sticky(PREFIX_RE, line, i);
-      if (m > i) at = afterLocation(line, m);
+      if (m > i && !PREFIX_LEVEL_RE.test(line.slice(i, m))) at = afterLocation(line, m);
     }
   }
   return at >= 0 ? levelWordAt(line, at, false) : null;

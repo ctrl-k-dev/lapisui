@@ -196,6 +196,10 @@ describe("level sniff", () => {
     ["10:11:12 coalesce.go:286: warning: cannot overwrite table", "warn"],
     ["[helm] coalesce.go:286: warning: cannot overwrite table", "warn"],
     ["web-1  | coalesce.go:286: warning: cannot overwrite table", "warn"],
+    // A level in the prefix wins over the word after the location.
+    ["10:11:12 WARN coalesce.go:286: error: x", "warn"],
+    ["web-1 | WARN coalesce.go:286: error: x", "warn"],
+    ["2026-12-31T10:11:12Z WARN coalesce.go:286: error: unexpected a | b", "warn"],
     ["\x1b[01m\x1b[Ksrc/a.c:3:5:\x1b[m\x1b[K \x1b[01;35m\x1b[Kwarning:\x1b[m\x1b[K unused", "warn"],
   ])("%s → %s", (line, want) => {
     expect(lv(line)).toBe(want);

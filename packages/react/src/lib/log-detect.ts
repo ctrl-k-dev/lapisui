@@ -277,6 +277,15 @@ export function locationEnd(b: Uint8Array, i: number, e: number): number {
 
 const P_SPACE_ERROR_COLON = lit(" error:");
 
+// A leading `name |` container prefix (docker compose, stern). A pipe later in
+// the message is not one.
+function isPipePrefix(b: Uint8Array, i: number, e: number): boolean {
+  const lim = Math.min(e, i + 64);
+  let j = i;
+  while (j < lim && isPathByte(b[j])) j++;
+  return j > i && b[skipBlank(b, j, e)] === 124;
+}
+
 // The level of `warning:` / `Error:` / `fatal error:` at `p`, or 0.
 function colonLevel(b: Uint8Array, p: number, e: number): number {
   let q = p;
@@ -302,38 +311,9 @@ const P_AZ_WARNING = lit("##[warning]");
 const P_LEVEL_EQ = lit("level=");
 const P_LVL_EQ = lit("lvl=");
 const P_LEVEL_JSON = lit('"level"');
-const P_PIPE = lit("|");
 
-/**
- * Sniffs a level code (0 none, 1 trace … 6 fatal) from the visible bytes of
- * a line. Recognises level words near the start (`ERROR`, `WARN`, `[info]`,
- * `error:`, and `warning:` after a compiler-style `file.go:12:` location),
- * logfmt `level=`, JSON `"level":`, and GitHub Actions / Azure `::error::` /
- * `##[warning]`.
- */
-export function sniffLevel(b: Uint8Array, vs: number, ve: number): number {
-  const i = contentStart(b, vs, ve);
-  if (b[i] === 58) {
-    if (startsWith(b, i, ve, P_GH_ERROR)) return 5;
-    if (startsWith(b, i, ve, P_GH_WARNING)) return 4;
-  } else if (b[i] === 35) {
-    if (startsWith(b, i, ve, P_AZ_ERROR)) return 5;
-    if (startsWith(b, i, ve, P_AZ_WARNING)) return 4;
-  }
-  // `file.go:12: warning: …`: a level word and a colon right after a
-  // location, at the start or after other prefixes (`10:11:12`, `[tag]`).
-  let loc = isPathByte(b[i]) ? locationEnd(b, i, ve) : -1;
-  // `name |` is a container prefix (docker compose, stern).
-  if (loc < 0 && (isDigit(b[i]) || b[i] === 91 || indexOfBytes(b, i, Math.min(ve, i + 80), P_PIPE) >= 0)) {
-    const m = skipBlank(b, messageStart(b, i, ve), ve);
-    if (m > i && isPathByte(b[m])) loc = locationEnd(b, m, ve);
-  }
-  if (loc >= 0) {
-    const w = colonLevel(b, loc, ve);
-    if (w) return w;
-  }
-  // Level words in the first ~96 bytes.
-  const lim = Math.min(ve, i + 96);
+// The first level word starting in `[i, lim)`, as a level code, or 0.
+function scanLevelWords(b: Uint8Array, i: number, lim: number, ve: number): number {
   let k = i;
   // Whether the byte before `k` ends a word (start, punctuation, an escape).
   let boundary = true;
@@ -376,6 +356,43 @@ export function sniffLevel(b: Uint8Array, vs: number, ve: number): number {
       }
     }
   }
+  return 0;
+}
+
+/**
+ * Sniffs a level code (0 none, 1 trace … 6 fatal) from the visible bytes of
+ * a line. Recognises level words near the start (`ERROR`, `WARN`, `[info]`,
+ * `error:`, and `warning:` after a compiler-style `file.go:12:` location),
+ * logfmt `level=`, JSON `"level":`, and GitHub Actions / Azure `::error::` /
+ * `##[warning]`.
+ */
+export function sniffLevel(b: Uint8Array, vs: number, ve: number): number {
+  const i = contentStart(b, vs, ve);
+  if (b[i] === 58) {
+    if (startsWith(b, i, ve, P_GH_ERROR)) return 5;
+    if (startsWith(b, i, ve, P_GH_WARNING)) return 4;
+  } else if (b[i] === 35) {
+    if (startsWith(b, i, ve, P_AZ_ERROR)) return 5;
+    if (startsWith(b, i, ve, P_AZ_WARNING)) return 4;
+  }
+  // `file.go:12: warning: …`: a level word and a colon right after a
+  // location, at the start or after other prefixes (`10:11:12`, `[tag]`).
+  let loc = isPathByte(b[i]) ? locationEnd(b, i, ve) : -1;
+  if (loc < 0 && (isDigit(b[i]) || b[i] === 91 || isPipePrefix(b, i, ve))) {
+    const m = skipBlank(b, messageStart(b, i, ve), ve);
+    if (m > i && isPathByte(b[m])) {
+      loc = locationEnd(b, m, ve);
+      // A level in the prefix (`WARN a.go:1: error: x`) is the line's level.
+      const w = loc >= 0 ? scanLevelWords(b, i, m, ve) : 0;
+      if (w) return w;
+    }
+  }
+  if (loc >= 0) {
+    const w = colonLevel(b, loc, ve);
+    if (w) return w;
+  }
+  const word = scanLevelWords(b, i, Math.min(ve, i + 96), ve);
+  if (word) return word;
   // logfmt.
   const lf = Math.min(ve, vs + 512);
   let at = indexOfBytes(b, vs, lf, P_LEVEL_EQ);
