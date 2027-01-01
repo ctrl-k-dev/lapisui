@@ -259,6 +259,17 @@ It's also the accessible version of the overview ruler: a real `listbox` that sc
 
 `LogViewerToolbar` holds the level filter (a `ToggleGroup` with live counts: "Errors 12 · Warnings 340 · Info · Debug"), previous/next error buttons, the layout toggle, wrap, follow, copy, download and a shortcuts button. Each part is optional; apps compose what they need.
 
+**Narrow containers.** The full default set needs about 770 px for one row. Wrapped, it took four rows (183 px) at 320 px in a card, once per log on the page. The default toolbar (no children) is a size container (`@container/log-toolbar`). Below 40rem of toolbar width it keeps the problem count with previous and next, Search and Copy in one row and adds a "More log tools" menu button. The menu holds the level filter (checkbox items with counts; the last level left on can't be turned off), Wrap lines (radio items Off, Character, Word), Compact rows, Follow new lines and Keyboard shortcuts. At 40rem and up the menu button is hidden and the toolbar is unchanged.
+
+- A size container adds nothing to its parents' width. The default composition has a zero-height sizer (up to 48rem, shrinkable) so a viewer in a flex row or `w-fit` parent doesn't collapse to the narrow toolbar. A composed `<LogViewerToolbar />` in such a parent needs a width from the app.
+- Container queries, not width measurement. The server render is already right, and nothing shifts on hydration. The width is the toolbar's, not the viewport's, so a viewer in a narrow card or sidebar on a wide screen gets the narrow toolbar.
+- Each control renders once and is hidden with `display: none`, so hidden controls leave the tab order and the accessibility tree. The menu renders its own items only while it is open.
+- Below 40rem the buttons are 28 px (from 32 px), still above the 24 px minimum. Below 18rem the word "problems" goes and counts from 10,000 shorten ("25K"). The button's accessible name keeps the full text ("24,950 problems"). At 240 px of toolbar a count in the thousands still fits in one row.
+- On coarse pointers Lapis grows icon buttons to 44 px (`globals.css`), so five of them and a count don't fit in a phone-width card. There the narrow toolbar also moves Copy into the menu, drops the word "problems" below 22rem and shortens counts from 1,000 ("2.5K"). Below 16rem the buttons settle for 40 px, and below 14.5rem the problems icon goes. If a count still doesn't fit, the problems button gives way (its label truncates) before the buttons after it, so the menu button is never pushed out of the row.
+- When a level is filtered out the menu button shows a dot and its name becomes "More log tools, levels filtered", so the state isn't hidden behind the menu.
+- The menu is built on Lapis `DropdownMenu` and loads on first open, preloaded on pointer or focus, like the problems popover (bundle check guards it). The button is a plain button in the main chunk, so the menu anchors to it and returns focus to it. Enter, Space and the arrow keys open the menu on its first item. Keyboard shortcuts opens the dialog after the menu has closed, so closing the dialog returns focus to the menu button.
+- Composed toolbars (`<LogViewerToolbar>` with children) are not a container and keep their layout and wrapping. The container classes on `LogViewerProblems` and the level filter match only inside the default toolbar.
+
 ---
 
 ## 6. Colour highlighting
@@ -275,6 +286,8 @@ Search is kept out of the row cache on purpose: matches change on every keystrok
 ### 6.1 Levels
 
 `parseLine` (overridable) detects the level from common shapes: `ERROR`/`WARN`/`INFO`/`DEBUG`/`TRACE` tokens near the start, bracketed (`[error]`), logfmt (`level=warn`), JSON lines (`"level":"error"`), and GitHub Actions commands (`::error::`). It also pulls a leading ISO-8601 or epoch timestamp into the timestamp column.
+
+Lowercase and capitalised words count only where they're used as a level: `error:` or `Warning:` at the start of the message (after any timestamp), and right after a compiler-style location, as in `coalesce.go:286: warning: …` (Helm), `src/a.c:3:5: error: …` and `a.c:1:10: fatal error: …` (gcc, clang). The location is a file token with a path separator or an extension, then `:line:` or `:line:col:`, at the start of the message or after other prefixes (`10:11:12`, `[tag]`). So `localhost:8080: warning:` and `step:3` aren't locations, and prose such as "see the warning: below" or `foo.go:12: this is not a warning` stays unflagged. A bare `Makefile:12: warning:` isn't matched either (no extension or path). The check is a byte scan of the first token, with no allocation.
 
 The level shows as a 3 px gutter bar and, for errors and warnings, a faint row tint. Colour is never the only signal: the gutter bar has an accessible name on the row, and error and warning rows carry an icon. The icon is the marker's (section 5); a row with a level but no marker (a `parseLine` level, or detectors turned off) shows the level's icon instead. Continuation lines share the bar and tint but not the icon.
 
@@ -339,9 +352,10 @@ Parsing is cheap; **DOM work is the real cost** of highlighting, so the design l
 
 | Pattern | Colour |
 | --- | --- |
-| Level words: `ERROR`, `FATAL`, `FAIL`, `FAILED`, `panic` | `destructive`, bold |
+| Level words: `ERROR`, `ERR`, `FATAL`, `CRITICAL`, `FAIL`, `FAILED`, `panic` | `destructive`, bold |
 | `WARN`, `WARNING`, `DEPRECATED` | warning colour, bold |
-| `INFO`, `DEBUG`, `TRACE` | muted |
+| `INFO`, `NOTICE`, `DEBUG`, `TRACE`, `VERBOSE` | muted |
+| `error:`, `Warning:`, `info:` where the level sniff reads them (6.1): at the start of the message or after a `file.go:12:` location | as the uppercase word |
 | `PASS`, `OK`, `✓`, `SUCCESS` | success colour |
 | ISO-8601 / `HH:mm:ss` timestamps | muted |
 | URLs, file paths with `:line:col` | `--log-ansi-cyan`, underlined |
@@ -600,7 +614,7 @@ One polite `role="status"` region, shared and throttled, so it never floods, plu
 - Colour is never the only signal: levels are words in the text, the current match has an outline as well as a fill, each problem kind has its own icon shape.
 - **Forced colours** (Windows High Contrast): matches use the system `Mark`/`Highlight` colours, level bars and focus use `CanvasText`/`Highlight`, and ANSI colours give way to system colours.
 - **Text zoom to 200%**: row height is in `rem`, so heights are recomputed when the font size changes (3.3).
-- **Reflow** (1.4.10): below 480 px wide the viewer turns `char` wrap on by default and hides the timestamp column, so nothing scrolls in two directions at 320 px. Users can still turn wrap off. The toolbar's view controls wrap onto a second row.
+- **Reflow** (1.4.10): below 480 px wide the viewer turns `char` wrap on by default and hides the timestamp column, so nothing scrolls in two directions at 320 px. Users can still turn wrap off. Below 40rem the default toolbar keeps problems, search and copy in one row and moves the other controls into the "More log tools" menu (5.3). Composed toolbars wrap onto more rows.
 
 ### 10.6 Motion and pointer
 

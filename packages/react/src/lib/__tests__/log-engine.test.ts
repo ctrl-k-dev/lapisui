@@ -185,6 +185,17 @@ describe("level sniff", () => {
     ["::warning::careful", "warn"],
     ["##[error]Process failed", "error"],
     ["12:00:01 [main] INFO  com.app - ready", "info"],
+    // A level word and a colon right after a compiler-style location.
+    ["coalesce.go:286: warning: cannot overwrite table with non table", "warn"],
+    ["src/a.c:3:5: error: expected ';'", "error"],
+    ["./main.go:12:3: Warning: shadowed", "warn"],
+    ["pkg/chart/values.yaml:14: WARNING: deprecated", "warn"],
+    ["a.c:1:10: fatal error: foo.h: No such file or directory", "fatal"],
+    ["C:\\src\\a.c:3: error: x", "error"],
+    ["2026-12-31T10:11:12Z coalesce.go:286: warning: cannot overwrite table", "warn"],
+    ["10:11:12 coalesce.go:286: warning: cannot overwrite table", "warn"],
+    ["[helm] coalesce.go:286: warning: cannot overwrite table", "warn"],
+    ["\x1b[01m\x1b[Ksrc/a.c:3:5:\x1b[m\x1b[K \x1b[01;35m\x1b[Kwarning:\x1b[m\x1b[K unused", "warn"],
   ])("%s → %s", (line, want) => {
     expect(lv(line)).toBe(want);
   });
@@ -196,6 +207,17 @@ describe("level sniff", () => {
     "ERRORS are words",
     "my_ERROR_code",
     "infodump",
+    // Prose that mentions a level word.
+    "see the warning: below",
+    "at step:3 warning signs",
+    "foo.go:12: this is not a warning",
+    "foo.go:12 warning: no colon after the line",
+    "localhost:8080: warning: not a file",
+    "step:3: warning: not a file",
+    "http://example.com/a.go:12: warning: a URL",
+    "version 1.2:3: warning: no extension letter",
+    "a.go:x: warning: no line number",
+    "2026-12-31T10:11:12Z see coalesce.go:286: warning: later in the line",
   ])("no level: %s", (line) => {
     expect(lv(line)).toBeNull();
   });
@@ -276,6 +298,8 @@ describe("built-in detectors", () => {
     ["::error::bad thing", "error"],
     ["WARN slow", "warning"],
     ["::warning::careful", "warning"],
+    ["coalesce.go:286: warning: cannot overwrite table with non table", "warning"],
+    ["src/a.c:3:5: error: expected ';'", "error"],
   ])("%s → %s", (line, want) => {
     expect(kinds[marker(line)]).toBe(want);
   });

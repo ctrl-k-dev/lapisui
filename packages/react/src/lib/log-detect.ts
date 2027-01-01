@@ -223,6 +223,78 @@ function levelValue(b: Uint8Array, i: number, e: number): number {
   return 0;
 }
 
+// A byte that can appear in a file path token: letters, digits, `_ - . / \\ @ + ~`.
+const isPathByte = (c: number | undefined) =>
+  isWord(c) || c === 45 || c === 46 || c === 47 || c === 92 || c === 64 || c === 43 || c === 126;
+
+/**
+ * Where a level word would start after a compiler-style location at `i`:
+ * `file.ext:line:` or `file.ext:line:col:` and the blanks after it, as in
+ * `coalesce.go:286: warning: …` or `src/a.c:3:5: error: …`. The file needs a
+ * path separator or an extension (`.go`, `.tsx`), so `localhost:8080:` and
+ * `step:3` are not locations. Returns -1 when there is none.
+ */
+export function locationEnd(b: Uint8Array, i: number, e: number): number {
+  const lim = Math.min(e, i + 256);
+  let j = i;
+  let slash = false;
+  let dot = -1;
+  // A Windows drive: `C:\src\a.c:3:`.
+  if (isLetter(b[i]) && b[i + 1] === 58 && (b[i + 2] === 92 || b[i + 2] === 47)) {
+    j = i + 2;
+    slash = true;
+  }
+  while (j < lim && isPathByte(b[j])) {
+    const c = b[j]!;
+    if (c === 47 || c === 92) {
+      slash = true;
+      dot = -1;
+    } else if (c === 46) dot = j;
+    j++;
+  }
+  if (j === i || b[j] !== 58 || !isDigit(b[j + 1])) return -1;
+  if (!slash) {
+    // An extension: 1–8 letters or digits after the last dot, at least one a letter.
+    const n = j - dot - 1;
+    if (dot <= i || n < 1 || n > 8) return -1;
+    let letter = false;
+    for (let k = dot + 1; k < j; k++) {
+      if (!isWord(b[k]) || b[k] === 95) return -1;
+      if (isLetter(b[k])) letter = true;
+    }
+    if (!letter) return -1;
+  }
+  // :line, then an optional :col, then the closing colon.
+  for (let part = 0; part < 2; part++) {
+    j++;
+    const d = j;
+    while (j < e && isDigit(b[j])) j++;
+    if (j === d || j - d > 9 || b[j] !== 58) return -1;
+    if (!isDigit(b[j + 1])) break;
+  }
+  return skipBlank(b, j + 1, e);
+}
+
+const P_SPACE_ERROR_COLON = lit(" error:");
+
+// The level of `warning:` / `Error:` / `fatal error:` at `p`, or 0.
+function colonLevel(b: Uint8Array, p: number, e: number): number {
+  let q = p;
+  let upper = true;
+  let restLower = true;
+  while (q < e && isLetter(b[q])) {
+    if (b[q]! >= 97) upper = false;
+    else if (q > p) restLower = false;
+    q++;
+  }
+  if (q - p < 3 || q - p > 8 || !(upper || restLower)) return 0;
+  const w = levelWord(b, p, q);
+  if (!w) return 0;
+  if (b[q] === 58) return w;
+  // gcc and clang: `fatal error: …`.
+  return w === 6 && startsWith(b, q, e, P_SPACE_ERROR_COLON) ? 6 : 0;
+}
+
 const P_GH_ERROR = lit("::error");
 const P_GH_WARNING = lit("::warning");
 const P_AZ_ERROR = lit("##[error]");
@@ -234,8 +306,9 @@ const P_LEVEL_JSON = lit('"level"');
 /**
  * Sniffs a level code (0 none, 1 trace … 6 fatal) from the visible bytes of
  * a line. Recognises level words near the start (`ERROR`, `WARN`, `[info]`,
- * `error:`), logfmt `level=`, JSON `"level":`, and GitHub Actions / Azure
- * `::error::` / `##[warning]`.
+ * `error:`, and `warning:` after a compiler-style `file.go:12:` location),
+ * logfmt `level=`, JSON `"level":`, and GitHub Actions / Azure `::error::` /
+ * `##[warning]`.
  */
 export function sniffLevel(b: Uint8Array, vs: number, ve: number): number {
   const i = contentStart(b, vs, ve);
@@ -245,6 +318,17 @@ export function sniffLevel(b: Uint8Array, vs: number, ve: number): number {
   } else if (b[i] === 35) {
     if (startsWith(b, i, ve, P_AZ_ERROR)) return 5;
     if (startsWith(b, i, ve, P_AZ_WARNING)) return 4;
+  }
+  // `file.go:12: warning: …`: a level word and a colon right after a
+  // location, at the start or after other prefixes (`10:11:12`, `[tag]`).
+  let loc = isPathByte(b[i]) ? locationEnd(b, i, ve) : -1;
+  if (loc < 0 && (isDigit(b[i]) || b[i] === 91)) {
+    const m = skipBlank(b, messageStart(b, i, ve), ve);
+    if (m > i && isPathByte(b[m])) loc = locationEnd(b, m, ve);
+  }
+  if (loc >= 0) {
+    const w = colonLevel(b, loc, ve);
+    if (w) return w;
   }
   // Level words in the first ~96 bytes.
   const lim = Math.min(ve, i + 96);

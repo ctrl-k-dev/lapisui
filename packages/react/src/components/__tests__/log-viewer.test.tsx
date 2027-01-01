@@ -5,6 +5,8 @@ import * as React from "react"
 import {
   LogViewer,
   LogViewerContent,
+  LogViewerProblems,
+  LogViewerToolbar,
   type LogViewerHandle,
 } from "@ctrl-k/lapis-react/components/log-viewer"
 import { createLogStore, type LogStore } from "@ctrl-k/lapis-react/lib/log-store"
@@ -29,6 +31,7 @@ const fakeContext = {
 beforeAll(async () => {
   await Promise.all([
     import("@ctrl-k/lapis-react/lib/log-json"),
+    import("@ctrl-k/lapis-react/lib/log-viewer-menu"),
     import("@ctrl-k/lapis-react/lib/log-viewer-problems"),
     import("@ctrl-k/lapis-react/lib/log-viewer-shortcuts"),
     import("@ctrl-k/lapis-react/lib/log-wrap-word"),
@@ -535,6 +538,156 @@ describe("LogViewer: level filter and problems", () => {
     await waitFor(() => expect(rows()).toHaveLength(8))
     fireEvent.click(screen.getByRole("button", { name: /Next problem/ }))
     await waitFor(() => expect(row(4)).toHaveAttribute("data-active", "true"))
+  })
+})
+
+describe("LogViewer: narrow toolbar menu", () => {
+  // jsdom has no container queries, so the More button and the buttons it
+  // stands in for are all present here; the e2e test checks which show.
+  const more = () => screen.getByRole("button", { name: /^More log tools/ })
+  const viewer = () => document.querySelector('[data-slot="log-viewer"]')!
+
+  async function openMenu(viaKeyboard = false) {
+    const button = more()
+    button.focus()
+    fireEvent.click(button, { detail: viaKeyboard ? 0 : 1 })
+    return screen.findByRole("menu", { name: "More log tools" })
+  }
+
+  it("makes the default toolbar a size container with a More button", async () => {
+    const store = await storeWith(BUILD)
+    render(<LogViewer store={store} defaultFollow={false} />)
+    await waitFor(() => expect(rows()).toHaveLength(8))
+    const toolbar = document.querySelector('[data-slot="log-viewer-toolbar"]')!
+    expect(toolbar.className).toContain("@container/log-toolbar")
+    expect(more()).toHaveAttribute("aria-haspopup", "menu")
+    expect(more()).toHaveAttribute("aria-expanded", "false")
+    expect(more().className).toContain("hidden")
+    // The level filter and view toggles hide in the narrow container; problems, search and copy stay.
+    const NARROW_HIDDEN = "@max-[40rem]/log-toolbar:hidden"
+    expect(screen.getByRole("group", { name: "Show levels" })).toHaveClass(NARROW_HIDDEN)
+    for (const name of [/^Wrap lines/, "Compact rows", "Follow new lines", "Keyboard shortcuts"])
+      expect(screen.getByRole("button", { name })).toHaveClass(NARROW_HIDDEN)
+    for (const name of ["Search log", "Copy selected lines", /Next problem/, /Previous problem/, /^\d+ problems$/])
+      expect(screen.getByRole("button", { name })).not.toHaveClass(NARROW_HIDDEN)
+  })
+
+  it("leaves composed toolbars alone", async () => {
+    const store = await storeWith(BUILD)
+    render(
+      <LogViewer store={store} defaultFollow={false}>
+        <LogViewerToolbar>
+          <LogViewerProblems />
+        </LogViewerToolbar>
+        <LogViewerContent />
+      </LogViewer>,
+    )
+    await waitFor(() => expect(rows()).toHaveLength(8))
+    const toolbar = document.querySelector('[data-slot="log-viewer-toolbar"]')!
+    expect(toolbar.className).not.toContain("@container")
+    expect(screen.queryByRole("button", { name: /^More log tools/ })).toBeNull()
+  })
+
+  it("filters levels from the menu, keeping at least one on, and flags the button", async () => {
+    const store = await storeWith(BUILD)
+    render(<LogViewer store={store} defaultFollow={false} />)
+    await waitFor(() => expect(rows()).toHaveLength(8))
+    const menu = await openMenu()
+    expect(more()).toHaveAttribute("aria-expanded", "true")
+    const errors = within(menu).getByRole("menuitemcheckbox", { name: /Errors/ })
+    expect(errors).toHaveTextContent("3")
+    expect(within(menu).getByRole("menuitemcheckbox", { name: /Warnings/ })).toHaveTextContent("1")
+    await expectNoAxeViolations(menu)
+    fireEvent.click(within(menu).getByRole("menuitemcheckbox", { name: "Info" }))
+    fireEvent.click(within(menu).getByRole("menuitemcheckbox", { name: "Debug" }))
+    await waitFor(() => expect(grid()).toHaveAttribute("aria-rowcount", "2"))
+    // Checkbox items keep the menu open.
+    expect(screen.getByRole("menu")).toBeInTheDocument()
+    expect(within(menu).getByRole("menuitemcheckbox", { name: "Info" })).toHaveAttribute("aria-checked", "false")
+    expect(more()).toHaveAccessibleName("More log tools, levels filtered")
+    expect(more().querySelector('[data-slot="log-viewer-more-indicator"]')).not.toBeNull()
+    // The toolbar filter shows the same state.
+    const group = document.querySelector<HTMLElement>('[data-slot="log-viewer-level-filter"]')!
+    expect(within(group).getByRole("button", { name: /Info/ })).toHaveAttribute("aria-pressed", "false")
+    // Turning off the last levels shows them all again.
+    fireEvent.click(within(menu).getByRole("menuitemcheckbox", { name: /Errors/ }))
+    fireEvent.click(within(menu).getByRole("menuitemcheckbox", { name: /Warnings/ }))
+    await waitFor(() => expect(grid()).toHaveAttribute("aria-rowcount", "8"))
+    expect(more()).toHaveAccessibleName("More log tools")
+    expect(more().querySelector('[data-slot="log-viewer-more-indicator"]')).toBeNull()
+  })
+
+  it("sets wrap, density and follow from the menu", async () => {
+    const store = await storeWith(BUILD)
+    const onWrap = vi.fn()
+    const onFollow = vi.fn()
+    render(<LogViewer store={store} defaultFollow={false} onWrapChange={onWrap} onFollowChange={onFollow} />)
+    await waitFor(() => expect(rows()).toHaveLength(8))
+    const menu = await openMenu()
+    expect(within(menu).getByRole("menuitemradio", { name: "Off" })).toHaveAttribute("aria-checked", "true")
+    fireEvent.click(within(menu).getByRole("menuitemradio", { name: "Word" }))
+    expect(onWrap).toHaveBeenLastCalledWith("word")
+    await waitFor(() => expect(viewer()).toHaveAttribute("data-wrap", "word"))
+    fireEvent.click(within(menu).getByRole("menuitemcheckbox", { name: "Compact rows" }))
+    await waitFor(() => expect(viewer()).toHaveAttribute("data-layout", "compact"))
+    fireEvent.click(within(menu).getByRole("menuitemcheckbox", { name: "Follow new lines" }))
+    expect(onFollow).toHaveBeenLastCalledWith(true)
+    expect(within(menu).getByRole("menuitemcheckbox", { name: "Follow new lines" })).toHaveAttribute("aria-checked", "true")
+  })
+
+  it("carries Copy on coarse pointers, where the toolbar hides it", async () => {
+    const store = await storeWith(BUILD)
+    render(<LogViewer store={store} defaultFollow={false} defaultActiveLine={2} />)
+    await waitFor(() => expect(rows()).toHaveLength(8))
+    expect(screen.getByRole("button", { name: "Copy selected lines" }).className).toContain("pointer-coarse:@max-[40rem]/log-toolbar:hidden")
+    let menu = await openMenu()
+    expect(within(menu).queryByRole("menuitem", { name: "Copy selected lines" })).toBeNull()
+    fireEvent.keyDown(menu, { key: "Escape" })
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
+    const writeText = vi.fn(() => Promise.resolve())
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } })
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(pointer: coarse)",
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    try {
+      menu = await openMenu()
+      fireEvent.click(within(menu).getByRole("menuitem", { name: "Copy selected lines" }))
+      await waitFor(() => expect(writeText).toHaveBeenCalledWith("DEBUG resolving deps"))
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it("opens from the keyboard on the first item and returns focus on Escape", async () => {
+    const store = await storeWith(BUILD)
+    render(<LogViewer store={store} defaultFollow={false} />)
+    await waitFor(() => expect(rows()).toHaveLength(8))
+    const menu = await openMenu(true)
+    const first = within(menu).getByRole("menuitemcheckbox", { name: /Errors/ })
+    await waitFor(() => expect(first).toHaveFocus())
+    fireEvent.keyDown(first, { key: "Escape" })
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
+    expect(more()).toHaveAttribute("aria-expanded", "false")
+    await waitFor(() => expect(more()).toHaveFocus())
+    // ArrowDown on the button opens it too.
+    fireEvent.keyDown(more(), { key: "ArrowDown" })
+    const again = await screen.findByRole("menu", { name: "More log tools" })
+    await waitFor(() => expect(within(again).getByRole("menuitemcheckbox", { name: /Errors/ })).toHaveFocus())
+  })
+
+  it("returns focus to the More button when the shortcuts dialog opened from it closes", async () => {
+    const store = await storeWith(BUILD)
+    render(<LogViewer store={store} defaultFollow={false} />)
+    await waitFor(() => expect(rows()).toHaveLength(8))
+    const menu = await openMenu(true)
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Keyboard shortcuts" }))
+    const dialog = await screen.findByRole("dialog", { name: "Keyboard shortcuts" })
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
+    fireEvent.keyDown(dialog, { key: "Escape" })
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    await waitFor(() => expect(more()).toHaveFocus())
   })
 })
 

@@ -38,7 +38,7 @@ export const OVERLAY_SLUGS = [
   "command",
   "tooltip",
   "toast",
-  // The problems popover (or, with no problems, the shortcuts dialog).
+  // The problems popover (or, with no problems, the shortcuts dialog, or the "More log tools" menu when narrow).
   "log-viewer",
 ] as const;
 
@@ -450,9 +450,10 @@ async function waitPopup(page: Page, open: boolean, timeout = 1500) {
 async function tapTrigger(page: Page) {
   const stage = page.locator('[data-testid="preview-stage"]');
   // Prefer a combobox input, then a popup trigger, then any button (chip "Remove" buttons come first in DOM order).
-  // Disabled triggers are skipped (e.g. LogViewer's problems button with no problems).
+  // Disabled triggers are skipped (e.g. LogViewer's problems button with no problems), and so are hidden
+  // ones (LogViewer's shortcuts button, which a narrow toolbar moves into its "More log tools" menu).
   for (const sel of ["[role=combobox]", "[aria-haspopup]:not(:disabled)", "button:not(:disabled)"]) {
-    const t = stage.locator(sel).first();
+    const t = stage.locator(sel).filter({ visible: true }).first();
     if ((await t.count()) > 0) {
       await t.tap();
       return true;

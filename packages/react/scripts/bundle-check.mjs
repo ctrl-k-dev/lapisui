@@ -192,10 +192,11 @@ cases.push({
 // out of the entry chunk and its static imports (lazy chunks are listed):
 // the engine core (log-engine, detectors, search) loads in the worker or by
 // import(); Pretext and the word-wrap glue on first word wrap; the JSON and
-// logfmt parsers for structured logs; the problems popover and shortcuts
-// dialog (with Base UI popover/dialog and floating-ui) on first open, preloaded
-// on pointerenter/focus of their buttons. Toggles are plain aria-pressed
-// buttons, so no Base UI toggle or toggle group either.
+// logfmt parsers for structured logs; the problems popover, shortcuts dialog
+// and narrow-toolbar "More log tools" menu (with Base UI popover/dialog/menu
+// and floating-ui) on first open, preloaded on pointerenter/focus of their
+// buttons. Toggles are plain aria-pressed buttons, so no Base UI toggle or
+// toggle group either.
 // Measured ~67.8 kB: the viewer ~23 kB, TanStack virtual-core ~13 kB, cn
 // ~10 kB, store/mirror/tokenizer ~8 kB, Button ~4 kB. + 20%.
 const LOG_VIEWER_BUDGET = 83_300;
@@ -213,8 +214,10 @@ cases.push({
     [/lib[\\/]log-wrap-word\.js$/, "log-wrap-word.js (word wrap)"],
     [/lib[\\/]log-viewer-problems\.js$/, "log-viewer-problems.js"],
     [/lib[\\/]log-viewer-shortcuts\.js$/, "log-viewer-shortcuts.js"],
+    [/lib[\\/]log-viewer-menu\.js$/, "log-viewer-menu.js (narrow toolbar menu)"],
+    [/components[\\/]dropdown-menu\.js$/, "dropdown-menu.js"],
     [/lib[\\/]log-shortcuts\.js$/, "log-shortcuts.js (shortcuts table)"],
-    [/@base-ui[\\/]react[\\/](dialog|popover|toggle|toggle-group|input)[\\/]/, "Base UI dialog/popover/toggle/input"],
+    [/@base-ui[\\/]react[\\/](dialog|popover|menu|toggle|toggle-group|input)[\\/]/, "Base UI dialog/popover/menu/toggle/input"],
     FLOATING_UI,
   ],
   skipRender: true,
