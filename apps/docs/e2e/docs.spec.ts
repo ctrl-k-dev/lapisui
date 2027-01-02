@@ -10,6 +10,7 @@ test("component list shows every component", async ({ page }) => {
 test("search filters cards", async ({ page }) => {
   await gotoReady(page, "/components");
   const total = await page.getByTestId("component-card").count();
+  await expect(page.getByTestId("component-search")).toBeFocused();
   await page.getByTestId("component-search").fill("butt");
   const cards = page.getByTestId("component-card");
   await expect(cards.first()).toContainText(/button/i);

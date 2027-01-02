@@ -105,6 +105,7 @@ export function ComponentsPage() {
           </InputGroupAddon>
           <InputGroupInput
             type="search"
+            autoFocus
             placeholder="Filter by name, description or tag…"
             aria-label="Filter components"
             value={query}
