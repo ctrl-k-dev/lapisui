@@ -6,7 +6,7 @@
  */
 import { parseSync } from "oxc-parser"
 
-import type { Severity } from "../data"
+import type { Severity } from "../data.ts"
 
 export interface RawFinding {
   ruleId: string

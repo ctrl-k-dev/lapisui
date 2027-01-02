@@ -47,7 +47,7 @@ import { Button } from "@ctrl-k/lapis-react/button"
 
 ## MCP server for agents
 
-`@ctrl-k/lapis-mcp` serves the docs to coding agents over the Model Context Protocol: `list_components`, `get_component` (usage, props, a11y notes and ready-to-paste scenario code), `search`, `get_article`, `get_tokens` and `review_code`, which runs the Oxlint preset plus TSX composition and accessibility checks and returns findings with a score. Add it with `claude mcp add lapis -- npx -y @ctrl-k/lapis-mcp`; this repo's `.mcp.json` points agents at the local build (`pnpm build` first). Its knowledge base, `packages/mcp/data/index.json`, is generated from the docs registry and pages by the docs build (or `pnpm --filter @ctrl-k/lapis-docs mcp-index`) and committed. See [`packages/mcp/README.md`](packages/mcp/README.md) and the docs guide "MCP for agents".
+`@ctrl-k/lapis-mcp` serves the docs to coding agents over the Model Context Protocol: `list_components`, `get_component` (usage, props, a11y notes and ready-to-paste scenario code), `search`, `get_article`, `get_tokens` and `review_code`, which runs the Oxlint preset plus TSX composition and accessibility checks and returns findings with a score. Add it with `claude mcp add lapis -- npx -y @ctrl-k/lapis-mcp`; this repo's `.mcp.json` runs it from source, so `pnpm install` is enough. Its knowledge base, `packages/mcp/data/index.json`, is generated from the docs registry and pages by the docs build (or `pnpm --filter @ctrl-k/lapis-docs mcp-index`) and committed. See [`packages/mcp/README.md`](packages/mcp/README.md) and the docs guide "MCP for agents".
 
 ## Development
 

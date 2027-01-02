@@ -2,8 +2,8 @@ import { createServer as createHttpServer, type IncomingMessage, type Server } f
 
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js"
 
-import { log } from "./log"
-import { createServer, type ServerOptions } from "./server"
+import { log } from "./log.ts"
+import { createServer, type ServerOptions } from "./server.ts"
 
 export interface HttpOptions extends ServerOptions {
   port?: number

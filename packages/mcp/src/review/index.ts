@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises"
 import { basename, extname, resolve } from "node:path"
 
-import { docsUrl, type LapisIndex, type Rule, type Severity } from "../data"
-import { runChecks } from "./checks"
-import { lintFiles, lintSource, type OxlintDiagnostic, type OxlintResult } from "./oxlint"
+import { docsUrl, type LapisIndex, type Rule, type Severity } from "../data.ts"
+import { runChecks } from "./checks.ts"
+import { lintFiles, lintSource, type OxlintDiagnostic, type OxlintResult } from "./oxlint.ts"
 
 export interface Finding {
   ruleId: string

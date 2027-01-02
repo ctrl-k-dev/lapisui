@@ -66,7 +66,7 @@ npx @ctrl-k/lapis-mcp --http --port 3333   # http://127.0.0.1:3333/mcp, stateles
 
 ### In this repository
 
-The root `.mcp.json` runs the local build (`node packages/mcp/dist/cli.js`), so run `pnpm build` (or `pnpm --filter @ctrl-k/lapis-mcp build`) first.
+The root `.mcp.json` runs the server from source (`node packages/mcp/src/cli.ts`), so it needs `pnpm install` but no build. Node 22.18 or newer is required to run TypeScript directly, and relative imports in `src` must include the `.ts` extension.
 
 ## Tools
 
