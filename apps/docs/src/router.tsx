@@ -29,6 +29,12 @@ export const router = createBrowserRouter([
     lazy: () => import("@/pages/perf-log-viewer").then((m) => ({ Component: m.PerfLogViewerPage })),
   },
   {
+    // The same for Code.
+    path: "/perf/code",
+    HydrateFallback,
+    lazy: () => import("@/pages/perf-code").then((m) => ({ Component: m.PerfCodePage })),
+  },
+  {
     // Full-screen example apps: their own minimal frame, no docs chrome.
     path: "/examples/:slug",
     HydrateFallback,

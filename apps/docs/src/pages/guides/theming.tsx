@@ -3,8 +3,8 @@ import { Link } from "react-router"
 import { Badge } from "@ctrl-k/lapis-react/components/badge"
 import { Button } from "@ctrl-k/lapis-react/components/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@ctrl-k/lapis-react/components/card"
+import { Code } from "@ctrl-k/lapis-react/components/code"
 import { ThemeSwitch } from "@ctrl-k/lapis-react/components/theme-switch"
-import { CodeBlock } from "@/components/code-block"
 import { BulletList, DocPage, DocSection, InlineCode, Prose } from "@/components/doc-section"
 import { PageHeader } from "@/components/page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
@@ -15,7 +15,7 @@ const PIPELINE = [
   {
     title: "1. CSS variables",
     file: "@ctrl-k/lapis-tokens/css",
-    body: "Each token becomes a CSS variable: light roles on :root, a .dark override block, plus --radius, fonts and the --lapis-* primitives.",
+    body: "Each token becomes a CSS variable: light roles on :root and .light, a .dark override block, plus --radius, fonts and the --lapis-* primitives.",
   },
   {
     title: "2. Tailwind utilities",
@@ -25,8 +25,11 @@ const PIPELINE = [
 ] as const
 
 const GENERATED_CSS = `/* @ctrl-k/lapis-tokens/css */
-:root {
+:root,
+.light {
   --primary: oklch(0.488 0.243 264);
+}
+:root {
   --radius: 0.5rem;
   --lapis-duration-fast: 100ms;
 }
@@ -35,7 +38,8 @@ const GENERATED_CSS = `/* @ctrl-k/lapis-tokens/css */
 }`
 
 const THEME_INLINE = `/* @ctrl-k/lapis-react/globals.css */
-@custom-variant dark (&:is(.dark *));
+/* Shortened: it also leaves out a .light part of a dark page. */
+@custom-variant dark (&:is(.dark, .dark *));
 
 @theme inline {
   --color-primary: var(--primary);
@@ -233,8 +237,8 @@ export function ThemingPage() {
             </li>
           ))}
         </ol>
-        <CodeBlock code={GENERATED_CSS} lang="css" label="CSS variables" />
-        <CodeBlock code={THEME_INLINE} lang="css" label="Tailwind theme mapping" />
+        <Code code={GENERATED_CSS} language="css" label="CSS variables" />
+        <Code code={THEME_INLINE} language="css" label="Tailwind theme mapping" />
         <Prose>
           <p>
             Semantic variables are unprefixed (<InlineCode>--background</InlineCode>,{" "}
@@ -270,7 +274,7 @@ export function ThemingPage() {
             .
           </li>
         </BulletList>
-        <CodeBlock code={SCOPED} label="Forcing dark mode on a region" />
+        <Code code={SCOPED} language="tsx" label="Forcing dark mode on a region" />
         <div className="grid gap-4 sm:grid-cols-2">
           <Card size="sm">
             <CardHeader>
@@ -340,7 +344,7 @@ export function ThemingPage() {
             </Badge>
           ))}
         </div>
-        <CodeBlock code={TONE_USAGE} label="Using tones" />
+        <Code code={TONE_USAGE} language="tsx" label="Using tones" />
         <Prose>
           <p>
             Migrating hand-made category colors, such as a pipelines UI that derives{" "}
@@ -348,13 +352,13 @@ export function ThemingPage() {
             variable with <InlineCode>data-tone</InlineCode> and let the parts read it.
           </p>
         </Prose>
-        <CodeBlock code={TONE_MIGRATION} label="Replacing app --release rules" />
+        <Code code={TONE_MIGRATION} language="tsx" label="Replacing app --release rules" />
       </DocSection>
 
       <DocSection
         id="dark-mode"
         title="Dark mode"
-        description="Dark mode is class-based: .dark on <html> (or any ancestor) applies the .dark variable block, and the dark: variant matches the same class."
+        description="Dark mode is class-based: .dark on <html> (or any ancestor) applies the .dark variable block, and the dark: variant matches the same class. A .light part of a dark page turns light again."
       >
         <Prose>
           <p>
@@ -383,7 +387,8 @@ export function ThemingPage() {
           </li>
           <li>
             <InlineCode>globals.css</InlineCode> sets <InlineCode>color-scheme</InlineCode> on{" "}
-            <InlineCode>:root</InlineCode> and <InlineCode>.dark</InlineCode>, so scrollbars and
+            <InlineCode>:root</InlineCode>, <InlineCode>.light</InlineCode> and{" "}
+            <InlineCode>.dark</InlineCode>, so scrollbars and
             native form controls follow the theme.
           </li>
           <li>
@@ -404,7 +409,7 @@ export function ThemingPage() {
               changes it.
             </p>
           </Prose>
-          <CodeBlock code={SPA_VITE} label="Injecting the script into index.html" />
+          <Code code={SPA_VITE} language="tsx" label="Injecting the script into index.html" />
           <Prose>
             <p>
               Then wrap the app in <InlineCode>ThemeProvider</InlineCode>. React renders into{" "}
@@ -412,7 +417,7 @@ export function ThemingPage() {
               there is nothing to hydrate and you don't need <InlineCode>ThemeHtml</InlineCode>.
             </p>
           </Prose>
-          <CodeBlock code={SPA_MAIN} label="ThemeProvider in a single-page app" />
+          <Code code={SPA_MAIN} language="tsx" label="ThemeProvider in a single-page app" />
         </DocSection>
 
         <DocSection id="dark-mode-ssr" level={3} title="Server rendering: TanStack Start, Next">
@@ -431,8 +436,8 @@ export function ThemingPage() {
               <InlineCode>"use client"</InlineCode>, so it works in a Next server component.
             </p>
           </Prose>
-          <CodeBlock code={TANSTACK} label="TanStack Start root route" />
-          <CodeBlock code={NEXT} label="Next app router root layout" />
+          <Code code={TANSTACK} language="tsx" label="TanStack Start root route" />
+          <Code code={NEXT} language="tsx" label="Next app router root layout" />
           <Prose>
             <p>
               TanStack Start's <InlineCode>ScriptOnce</InlineCode> works too, with the same first paint
@@ -469,7 +474,7 @@ export function ThemingPage() {
               load, whether or not you pass a <InlineCode>className</InlineCode>:
             </p>
           </Prose>
-          <CodeBlock code={HYDRATION_WARNING} lang="sh" label="React's hydration warning" />
+          <Code code={HYDRATION_WARNING} language="sh" label="React's hydration warning" />
           <Prose>
             <p>
               With <InlineCode>className="font-sans"</InlineCode> the diff reads{" "}
@@ -508,7 +513,7 @@ export function ThemingPage() {
               <InlineCode>useHydrated()</InlineCode> and render a neutral placeholder until it is true.
             </p>
           </Prose>
-          <CodeBlock code={USE_THEME} label="Theme-dependent markup" />
+          <Code code={USE_THEME} language="tsx" label="Theme-dependent markup" />
           <BulletList>
             <li>
               <InlineCode>forcedTheme</InlineCode> on the provider overrides the choice without storing
@@ -530,7 +535,7 @@ export function ThemingPage() {
               both the script and the provider. Share one object so they can't drift.
             </p>
           </Prose>
-          <CodeBlock code={OPTIONS} label="Shared theme options" />
+          <Code code={OPTIONS} language="tsx" label="Shared theme options" />
           <Prose>
             <p>
               The script is a fixed string for given options: no nonce, nothing per request. A strict
@@ -539,7 +544,7 @@ export function ThemingPage() {
               hash the inline scripts of your built shell at server start.
             </p>
           </Prose>
-          <CodeBlock code={CSP} label="Hashing the script for a CSP" />
+          <Code code={CSP} language="tsx" label="Hashing the script for a CSP" />
         </DocSection>
 
         <DocSection id="dark-mode-switch" level={3} title="Theme switch">
@@ -555,7 +560,7 @@ export function ThemingPage() {
             </p>
           </Prose>
           <ThemeSwitch label="Theme" labels={{ light: "Light", dark: "Dark", system: "System" }} />
-          <CodeBlock code={SWITCH} label="ThemeSwitch with lingui" />
+          <Code code={SWITCH} language="tsx" label="ThemeSwitch with lingui" />
         </DocSection>
       </DocSection>
 

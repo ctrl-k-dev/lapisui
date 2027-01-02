@@ -344,15 +344,18 @@ export const registryMeta: ComponentMeta[] = [
     ]
   },
   {
-    "slug": "code-block",
-    "name": "Code block",
-    "description": "A read-only snippet with copy feedback and optional syntax highlighting.",
+    "slug": "code",
+    "name": "Code",
+    "description": "Read-only code with syntax highlighting and a copy button. Stays fast for files of 100,000 lines and more.",
     "category": "Data display",
     "tags": [
-      "code",
+      "code block",
       "snippet",
       "syntax highlighting",
-      "copy"
+      "source",
+      "file viewer",
+      "copy",
+      "virtualized"
     ]
   },
   {

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2027-01-01T22:26:34.389Z",
+ "generatedAt": "2027-01-02T04:54:56.426Z",
  "library": {
   "name": "@ctrl-k/lapis",
   "version": "0.14.0"
@@ -97,7 +97,7 @@
    "ChatStatusIndicator",
    "Checkbox",
    "CheckboxField",
-   "CodeBlock",
+   "Code",
    "Collapsible",
    "CollapsibleContent",
    "CollapsibleIndicator",
@@ -500,8 +500,8 @@
    "@ctrl-k/lapis/checkbox": [
     "Checkbox"
    ],
-   "@ctrl-k/lapis/code-block": [
-    "CodeBlock"
+   "@ctrl-k/lapis/code": [
+    "Code"
    ],
    "@ctrl-k/lapis/collapsible": [
     "Collapsible",
@@ -916,8 +916,12 @@
    "ChatStatusValue",
    "CheckboxFieldProps",
    "ChunkDelta",
-   "CodeBlockProps",
-   "CodeBlockToken",
+   "CodeLexer",
+   "CodeLines",
+   "CodeProps",
+   "CodeRun",
+   "CodeTheme",
+   "CodeThemeColors",
    "ColorDetails",
    "ColorFormat",
    "ColorFormats",
@@ -942,6 +946,7 @@
    "FormProps",
    "HeightSource",
    "HighlightRule",
+   "Highlighter",
    "Hsva",
    "KeyLike",
    "KeyMatch",
@@ -1021,6 +1026,8 @@
    "ResponseFeedbackProps",
    "ScaledScroller",
    "ScaledScrollerOptions",
+   "ScopeStyle",
+   "ScopeStyles",
    "ScrollObservation",
    "ScrollScale",
    "SearchDelta",
@@ -6471,55 +6478,84 @@
    ]
   },
   {
-   "slug": "code-block",
-   "name": "Code block",
-   "description": "A read-only snippet with copy feedback and optional syntax highlighting.",
+   "slug": "code",
+   "name": "Code",
+   "description": "Read-only code with syntax highlighting and a copy button. Stays fast for files of 100,000 lines and more.",
    "category": "Data display",
    "tags": [
-    "code",
+    "code block",
     "snippet",
     "syntax highlighting",
-    "copy"
+    "source",
+    "file viewer",
+    "copy",
+    "virtualized"
    ],
    "importPath": "@ctrl-k/lapis",
-   "subpath": "code-block",
+   "subpath": "code",
    "imports": [
-    "CodeBlock"
+    "Code"
    ],
-   "importLine": "import { CodeBlock } from \"@ctrl-k/lapis\"",
-   "path": "/components/code-block",
+   "importLine": "import { Code } from \"@ctrl-k/lapis\"",
+   "path": "/components/code",
    "usage": [
-    "Pass the original text as `code`. The copy button copies this string exactly.",
-    "Use `title` for a visible caption and `language` for a display badge.",
-    "Supply `tokens` for highlighting. Each array represents one line, including empty lines, and concatenating its token content must reproduce the corresponding line of `code`. Each token can have a CSS `color`.",
-    "For an asynchronous highlighter, omit `tokens` until they are ready. The snippet displays plain text while waiting.",
-    "Set `label` to name the scroll region and `copyLabel` to name the copy button."
+    "`Code` is a block: a command, a snippet or a whole file. For code inside a sentence, use a plain `<code>` element.",
+    "Pass the text as `code` and its `language`. There is nothing else to set up: the highlighter and the language load after the first render, and the code shows as plain text until then.",
+    "`language` takes a name or alias in any case. Common ones load in 2 to 18 kB each: `tsx`, `ts`, `jsx`, `js`, `json`, `css`, `scss`, `html`, `xml`, `bash`, `sh`, `yaml`, `toml`, `dockerfile`, `terraform`, `sql`, `graphql`, `diff`, `python`, `go`, `rust`, `ruby`, `java`, `c`, `cpp` and `csharp`. About 200 more, such as `swift`, `kotlin`, `php`, `lua` and `markdown`, load together as one 233 kB file.",
+    "Without a `language`, or with one that isn't known, the code stays plain. The badge shows the name as you wrote it.",
+    "Colors are the `--syntax-*` tokens and follow the page's light or dark mode. For your own, pass `theme={{ light, dark }}`. Each side has a `style` with a `background`, a `foreground` and `syntax`, which gives scopes such as `keyword`, `string`, `comment`, `function`, `type`, `number` and `property` a color, or `{ color, font_style, font_weight }`. `keyword.import` takes the color of `keyword` unless it has one. See the Themes example.",
+    "That is the format of Zed's themes, so a theme object from one fits as it is.",
+    "`mode` is `auto`, `light` or `dark`. Use it when a reader wants code in one mode whatever the page has: save their choice and pass it straight on, as `auto` is the same as no `mode`. The whole block follows it. Only the copy button's tooltip, which is outside the block, keeps the page's.",
+    "The title, badge, copy button, line numbers and focus ring take their colors from the theme's background and foreground. A mode without a background keeps the Lapis one, and the same goes for the foreground, so give both or neither.",
+    "Use `title` for a visible caption such as a file name. Use `label` to name the scroll region when neither the title nor the language describes the code.",
+    "The copy button copies `code` exactly. Highlighting never changes the text.",
+    "Above 500 lines (or 100,000 characters) the code scrolls in a box 512 px high and only the lines in view are rendered. Set another height with `className`, such as `h-96` or `h-full` in a parent that has a height.",
+    "Highlighting runs in WebAssembly. With a Content-Security-Policy, allow `'wasm-unsafe-eval'` in `script-src`. Without it the code stays plain, and in development the console says so."
    ],
    "anatomy": [],
    "a11y": {
     "keyboard": [
      {
       "key": "Tab",
-      "action": "Moves to the copy button and the code viewport when the viewport overflows."
+      "action": "Moves to the copy button, and to the code when there is something to scroll."
      },
      {
-      "key": "Arrow keys",
-      "action": "Scroll the focused code viewport."
+      "key": "Arrow keys, Page Up, Page Down, Home, End",
+      "action": "Scroll the focused code."
+     },
+     {
+      "key": "Ctrl + A / Command + A",
+      "action": "In a large file with focus, selects the whole file."
      },
      {
       "key": "Enter / Space",
-      "action": "Copies the original text when the copy button has focus."
+      "action": "On the copy button, copies all of the code."
      }
     ],
     "aria": [
-     "The scroll region uses `label`, then `title`, then the language name followed by “code”, or “Code”.",
-     "The copy button announces its result without shifting focus."
+     "Code that scrolls is a `region` named by `label`, then `title`, then the language followed by “code”, or “Code”.",
+     "The copy button announces its result without moving focus."
     ],
     "notes": [
-     "Line numbers are decorative and stay out of the copied text."
+     "Line numbers are decorative. They are not announced, selected or copied.",
+     "In a large file only the lines in view are in the page. The browser's find, printing and a screen reader's browse mode don't reach the others. Copying a selection made in the code does include lines that have scrolled away. For text that has to be searched, offer the file as a download too.",
+     "Lapis colors have at least 4.5:1 contrast with the code's background. The contrast of your own theme is up to you, also when it is a published one, as many of those have less. Check each color against the background in both modes.",
+     "Lines of 2,000 characters or more are not highlighted."
     ]
    },
    "props": [
+    {
+     "name": "theme",
+     "type": "CodeTheme",
+     "default": "\"Lapis\"",
+     "description": "Your own colors for the page's light and dark mode. Without it, the Lapis ones."
+    },
+    {
+     "name": "mode",
+     "type": "\"auto\" | \"light\" | \"dark\"",
+     "default": "\"auto\"",
+     "description": "Light or dark colors whatever the page has. `auto` follows the page."
+    },
     {
      "name": "wrap",
      "type": "boolean",
@@ -6529,13 +6565,42 @@
      "name": "showLineNumbers",
      "type": "boolean",
      "default": "false"
+    },
+    {
+     "name": "language",
+     "type": "\"tsx\" | \"python\" | \"go\" | \"rust\" | \"sql\" | \"shell\" | \"yaml\" | \"json\" | \"css\" | \"html\" | \"diff\"",
+     "default": "\"python\""
     }
    ],
    "scenarios": [
     {
      "id": "default",
-     "name": "Plain text",
+     "name": "Highlighted",
      "controls": [
+      {
+       "name": "theme",
+       "label": "Theme",
+       "type": "select",
+       "default": "Lapis",
+       "options": [
+        "Lapis",
+        "Custom"
+       ],
+       "description": "Your own colors for the page's light and dark mode. Without it, the Lapis ones.",
+       "propType": "CodeTheme"
+      },
+      {
+       "name": "mode",
+       "label": "Mode",
+       "type": "select",
+       "default": "auto",
+       "options": [
+        "auto",
+        "light",
+        "dark"
+       ],
+       "description": "Light or dark colors whatever the page has. `auto` follows the page."
+      },
       {
        "name": "wrap",
        "label": "Wrap",
@@ -6549,13 +6614,80 @@
        "default": false
       }
      ],
-     "code": "import { CodeBlock } from \"@ctrl-k/lapis\"\n\n<CodeBlock\n  code={\"const greeting = \\\"Hello, Lapis!\\\";\\nconsole.log(greeting);\"}\n  title=\"example.ts\"\n  language=\"TS\"\n/>"
+     "code": "import { useState } from \"react\"\nimport { Button, Code } from \"@ctrl-k/lapis\"\n\nconst source = [\n  \"import { useState } from \\\"react\\\"\",\n  \"import { Button } from \\\"@ctrl-k/lapis\\\"\",\n  \"\",\n  \"type SaveButtonProps = { onSave: () => Promise<Date>; retries?: number }\",\n  \"\",\n  \"/** Saves, then shows when. */\",\n  \"export function SaveButton({ onSave, retries = 2 }: SaveButtonProps) {\",\n  \"  const [savedAt, setSavedAt] = useState<Date | null>(null)\",\n  \"\",\n  \"  async function save(attempt = 0) {\",\n  \"    try {\",\n  \"      setSavedAt(await onSave())\",\n  \"    } catch (error) {\",\n  \"      if (attempt >= retries) throw error\",\n  \"      await save(attempt + 1) // try again\",\n  \"    }\",\n  \"  }\",\n  \"\",\n  \"  return (\",\n  \"    <Button variant=\\\"outline\\\" onClick={() => save()}>\",\n  \"      {savedAt ? `Saved at ${savedAt.toLocaleTimeString()}` : \\\"Save\\\"}\",\n  \"    </Button>\",\n  \"  )\",\n  \"}\",\n].join(\"\\n\")\n\n<Code code={source} title=\"save-button.tsx\" language=\"tsx\" />"
     },
     {
-     "id": "highlighted",
-     "name": "Consumer-provided highlighting",
+     "id": "languages",
+     "name": "Languages",
+     "description": "Eleven of the built-in languages. Each loads when it is first shown.",
+     "controls": [
+      {
+       "name": "language",
+       "label": "Language",
+       "type": "select",
+       "default": "python",
+       "options": [
+        "tsx",
+        "python",
+        "go",
+        "rust",
+        "sql",
+        "shell",
+        "yaml",
+        "json",
+        "css",
+        "html",
+        "diff"
+       ]
+      },
+      {
+       "name": "theme",
+       "label": "Theme",
+       "type": "select",
+       "default": "Lapis",
+       "options": [
+        "Lapis",
+        "Custom"
+       ],
+       "description": "Your own colors for the page's light and dark mode. Without it, the Lapis ones.",
+       "propType": "CodeTheme"
+      }
+     ],
+     "code": "import { Code } from \"@ctrl-k/lapis\"\n\nconst source = [\n  \"import time\",\n  \"from collections.abc import Callable\",\n  \"from typing import TypeVar\",\n  \"\",\n  \"T = TypeVar(\\\"T\\\")\",\n  \"\",\n  \"\",\n  \"def retry(call: Callable[[], T], attempts: int = 3, delay: float = 0.5) -> T:\",\n  \"    \\\"\\\"\\\"Call until it succeeds, waiting twice as long after each failure.\\\"\\\"\\\"\",\n  \"    for attempt in range(attempts):\",\n  \"        try:\",\n  \"            return call()\",\n  \"        except ConnectionError as error:\",\n  \"            if attempt == attempts - 1:\",\n  \"                raise\",\n  \"            wait = delay * 2**attempt  # 0.5, 1, 2, ...\",\n  \"            print(f\\\"{error}, trying again in {wait:.1f} s\\\")\",\n  \"            time.sleep(wait)\",\n  \"    raise ValueError(\\\"attempts must be at least 1\\\")\",\n].join(\"\\n\")\n\n<Code code={source} title=\"retry.py\" language=\"python\" />"
+    },
+    {
+     "id": "themes",
+     "name": "Themes",
+     "description": "The Lapis colors, and a theme written by hand. Both follow the page's light or dark mode. Scopes that a theme leaves out have the text color.",
      "controls": [],
-     "code": "import { CodeBlock } from \"@ctrl-k/lapis\"\n\nconst tokens = [\n  [\n    {\n      \"content\": \"const\",\n      \"color\": \"var(--primary)\"\n    },\n    {\n      \"content\": \" greeting = \\\"A long code line can be scrolled horizontally with the keyboard.\\\";\"\n    }\n  ]\n]\n\n<CodeBlock\n  code={\"const greeting = \\\"A long code line can be scrolled horizontally with the keyboard.\\\";\"}\n  label=\"Greeting source\"\n  tokens={tokens}\n  className=\"max-w-sm\"\n/>"
+     "code": "import { Code } from \"@ctrl-k/lapis\"\n\nconst paper = {\n  light: {\n    style: {\n      background: \"#fbf7ef\",\n      foreground: \"#2b2622\",\n      syntax: {\n        comment: {\n          color: \"#6d6257\",\n          font_style: \"italic\"\n        },\n        punctuation: \"#5f564d\",\n        operator: \"#5f564d\",\n        keyword: {\n          color: \"#a0323c\",\n          font_weight: 700\n        },\n        string: \"#3d6b22\",\n        function: \"#2a5ea8\",\n        type: \"#7a3e9d\",\n        number: \"#955200\",\n        property: \"#0f6b6b\"\n      }\n    }\n  },\n  dark: {\n    style: {\n      background: \"#1f1b18\",\n      foreground: \"#eee6da\",\n      syntax: {\n        comment: {\n          color: \"#a59888\",\n          font_style: \"italic\"\n        },\n        punctuation: \"#b8ac9d\",\n        operator: \"#b8ac9d\",\n        keyword: {\n          color: \"#ff9a92\",\n          font_weight: 700\n        },\n        string: \"#a9d07f\",\n        function: \"#8fbcff\",\n        type: \"#d8a9f5\",\n        number: \"#f0b35e\",\n        property: \"#74cfc6\"\n      }\n    }\n  }\n}\n\nconst source = [\n  \"package main\",\n  \"\",\n  \"import (\",\n  \"\\t\\\"encoding/json\\\"\",\n  \"\\t\\\"log\\\"\",\n  \"\\t\\\"net/http\\\"\",\n  \"\\t\\\"time\\\"\",\n  \")\",\n  \"\",\n  \"type Health struct {\",\n  \"\\tStatus string  `json:\\\"status\\\"`\",\n  \"\\tUptime float64 `json:\\\"uptimeSeconds\\\"`\",\n  \"}\",\n  \"\",\n  \"var started = time.Now()\",\n  \"\",\n  \"// health reports how long the server has been up.\",\n  \"func health(w http.ResponseWriter, r *http.Request) {\",\n  \"\\tw.Header().Set(\\\"Content-Type\\\", \\\"application/json\\\")\",\n  \"\\tbody := Health{Status: \\\"ok\\\", Uptime: time.Since(started).Seconds()}\",\n  \"\\tif err := json.NewEncoder(w).Encode(body); err != nil {\",\n  \"\\t\\tlog.Printf(\\\"health: %v\\\", err)\",\n  \"\\t}\",\n  \"}\",\n  \"\",\n  \"func main() {\",\n  \"\\thttp.HandleFunc(\\\"/health\\\", health)\",\n  \"\\tlog.Fatal(http.ListenAndServe(\\\":8080\\\", nil))\",\n  \"}\",\n].join(\"\\n\")\n\n<div className=\"grid w-full max-w-2xl gap-6\">\n  <Code code={source} title=\"Lapis\" language=\"go\" />\n  <Code code={source} title=\"Custom\" language=\"go\" theme={paper} />\n</div>"
+    },
+    {
+     "id": "headers",
+     "name": "Headers",
+     "description": "A title and a language, either one alone, or neither. Without a title the badge and the button sit beside the code. A long title is cut off, so the end of a path may not show.",
+     "controls": [],
+     "code": "import { Code } from \"@ctrl-k/lapis\"\n\nconst config = \"export const retry = { attempts: 3, delay: 500 }\"\nconst pods = [\n  \"NAME      READY   STATUS    AGE\",\n  \"api-7d9   2/2     Running   4d\",\n  \"jobs-5c1  1/1     Running   4d\",\n].join(\"\\n\")\nconst test = [\n  \"test(\\\"rounds to the nearest cent\\\", () => {\",\n  \"  expect(toCents(19.999)).toBe(2000)\",\n  \"})\",\n].join(\"\\n\")\n\n<div className=\"grid w-full max-w-lg gap-4\">\n  <Code code={config} title=\"src/config.ts\" language=\"ts\" />\n  <Code code={pods} title=\"kubectl get pods\" />\n  <Code code=\"npm install @ctrl-k/lapis\" language=\"sh\" />\n  <Code code={pods} label=\"Pod list\" />\n  <Code\n    code={test}\n    title=\"packages/billing/src/providers/stripe/webhooks/handlers/subscription-schedule-updated.test.ts\"\n    language=\"ts\"\n  />\n</div>"
+    },
+    {
+     "id": "large",
+     "name": "Large file",
+     "description": "A generated file of 100,000 lines. Scroll it, press End, or select text and scroll on before copying.",
+     "controls": [
+      {
+       "name": "wrap",
+       "label": "Wrap",
+       "type": "boolean",
+       "default": false
+      },
+      {
+       "name": "showLineNumbers",
+       "label": "Line numbers",
+       "type": "boolean",
+       "default": true
+      }
+     ],
+     "code": "import { Code } from \"@ctrl-k/lapis\"\n\nconst source = Array.from({ length: 50000 }, (_, i) =>\n  `export const value${i} = ${i} // generated\\n`\n).join(\"\\n\")\n\n<Code\n  code={source}\n  title=\"client.ts\"\n  language=\"ts\"\n  showLineNumbers\n/>"
     }
    ]
   },
@@ -10909,7 +11041,7 @@
     "Elements map to Lapis parts: tables use `Table`, rules use `Separator`, task-list items use disabled `Checkbox`es, and headings follow the type scale one step down (`#` is `text-xl`), so they sit well inside a card or chat.",
     "Raw HTML is never rendered. Links and images keep only `http(s)`, `mailto` and relative URLs; a `javascript:` link renders as plain text and an image without a usable `src` shows its alt text in a placeholder.",
     "Set `streaming` while text is still arriving. Unterminated code fences, inline code and bold are closed for display and half-written links show their text only, so the block doesn't reflow once the closing marker arrives.",
-    "Code blocks render through `components.code` (`{ code, language, streaming }`). The default is a plain monospace block with a copy button; plug in your syntax highlighter there. Inline code uses `components.inlineCode`.",
+    "Fenced code renders as [`Code`](/components/code): the fence's language picks the syntax highlighting, with nothing to set up. To change it, pass `components.code`, which gets `{ code, language, streaming }`. Inline code uses `components.inlineCode`. Below 640 px the language and the copy button are in a bar above the code, so the code gets the full width.",
     "External links get `rel=\"noreferrer\"`. Set `linkTarget=\"_blank\"` to open them in a new tab; relative links always stay in the same tab.",
     "Markdown doesn't limit its own width. Cap prose with `max-w-prose` (or similar) on the container; `ChatMessage` already does for assistant messages.",
     "In chat, pass the text to `ChatMessage`'s `content` prop: assistant messages render it as `Markdown`, streaming-aware from `status`. Use `renderContent` for a different renderer."
@@ -10925,7 +11057,7 @@
     },
     {
      "name": "components.code",
-     "description": "Code blocks. Default `MarkdownCodeBlock`: language label, copy `Button`, scrollable `pre`."
+     "description": "Code blocks. Default `MarkdownCodeBlock`: a highlighted `Code` with the language and a copy button."
     },
     {
      "name": "Table",
@@ -10955,7 +11087,7 @@
      "Output is semantic HTML: `h1`–`h6`, `p`, `ul`/`ol`, `blockquote`, `table` with `th` header cells, `a`, `img`. Screen reader navigation by heading, list and table works as in any page.",
      "Task-list items are disabled checkboxes named by the item text, so their state (checked or not) is announced.",
      "The copy button is named \"Copy code\" and announces \"Copied\" through a `role=\"status\"` region.",
-     "A code block that overflows becomes `role=\"region\"` with `tabIndex=0` and a name such as \"ts block\", so keyboard users can scroll it.",
+     "A code block that overflows becomes `role=\"region\"` with `tabIndex=0` and a name such as \"TypeScript code\", so keyboard users can scroll it.",
      "Images keep the author's alt text; an image whose URL was removed shows the alt text visibly in a placeholder.",
      "Streaming text is not a live region. In chat, `ChatMessage` sets `aria-busy` and `ChatStatus` announces start and finish."
     ],
@@ -10982,10 +11114,10 @@
      "description": "The source is still arriving: close unterminated constructs for display."
     },
     {
-     "name": "highlight",
+     "name": "numbered",
      "type": "ComponentType<MarkdownCodeProps>",
      "default": "true",
-     "description": "Demo only: pass a custom renderer as `components.code`, or use the default `MarkdownCodeBlock`."
+     "description": "Demo only: pass a custom renderer as `components.code`, or use the default."
     },
     {
      "name": "status",
@@ -11048,18 +11180,18 @@
     {
      "id": "custom-code",
      "name": "Custom code blocks",
-     "description": "`components.code` customizes fenced code blocks. The live preview uses the docs’ Shiki adapter for supported languages.",
+     "description": "`components.code` replaces how fenced code renders, here with line numbers.",
      "controls": [
       {
-       "name": "highlight",
-       "label": "Highlighter",
+       "name": "numbered",
+       "label": "Custom renderer",
        "type": "boolean",
        "default": true,
-       "description": "Demo only: pass a custom renderer as `components.code`, or use the default `MarkdownCodeBlock`.",
+       "description": "Demo only: pass a custom renderer as `components.code`, or use the default.",
        "propType": "ComponentType<MarkdownCodeProps>"
       }
      ],
-     "code": "import { CodeBlock, Markdown, type MarkdownCodeProps } from \"@ctrl-k/lapis\"\n\nfunction CustomCode({ code, language }: MarkdownCodeProps) {\n  // Highlight a few TSX keywords in this example.\n  const tokens = language === \"tsx\"\n    ? code.split(\"\\n\").map(line => line.split(/(\\b(?:import|export|return)\\b)/).map(\n        (content, index) => ({ content, color: index % 2 ? \"var(--primary)\" : undefined })\n      ))\n    : undefined\n  return <CodeBlock code={code} language={language} tokens={tokens} label={`${language ?? \"Code\"} block`} />\n}\nconst components = { code: CustomCode }\n\nconst markdown = [\n  \"Add the provider to your config:\",\n  \"\",\n  \"```tsx\",\n  \"import { Button } from \\\"@ctrl-k/lapis\\\"\",\n  \"\",\n  \"export function SignIn() {\",\n  \"  return <Button>Continue with SSO</Button>\",\n  \"}\",\n  \"```\",\n  \"\",\n  \"```yaml\",\n  \"sso:\",\n  \"  provider: okta\",\n  \"```\",\n].join(\"\\n\")\n\n<Markdown components={components}>{markdown}</Markdown>"
+     "code": "import { Code, Markdown, type MarkdownCodeProps } from \"@ctrl-k/lapis\"\n\nfunction NumberedCode({ code, language }: MarkdownCodeProps) {\n  return <Code code={code} language={language} showLineNumbers />\n}\nconst components = { code: NumberedCode }\n\nconst markdown = [\n  \"Add the provider to your config:\",\n  \"\",\n  \"```tsx\",\n  \"import { Button } from \\\"@ctrl-k/lapis\\\"\",\n  \"\",\n  \"export function SignIn() {\",\n  \"  return <Button>Continue with SSO</Button>\",\n  \"}\",\n  \"```\",\n  \"\",\n  \"```yaml\",\n  \"sso:\",\n  \"  provider: okta\",\n  \"```\",\n].join(\"\\n\")\n\n<Markdown components={components}>{markdown}</Markdown>"
     },
     {
      "id": "in-chat",
@@ -17461,12 +17593,12 @@
     {
      "id": "1-css-variables",
      "heading": "1. CSS variables",
-     "text": "@ctrl-k/lapis-tokens/css\n\nEach token becomes a CSS variable: light roles on :root, a .dark override block, plus --radius, fonts and the --lapis-* primitives."
+     "text": "@ctrl-k/lapis-tokens/css\n\nEach token becomes a CSS variable: light roles on :root and .light, a .dark override block, plus --radius, fonts and the --lapis-* primitives."
     },
     {
      "id": "2-tailwind-utilities",
      "heading": "2. Tailwind utilities",
-     "text": "@ctrl-k/lapis/globals.css\n\n@theme inline maps each variable to a utility: --color-primary: var(--primary) gives bg-primary, text-primary and so on.\n\n```\n/* @ctrl-k/lapis-tokens/css */\n:root {\n  --primary: oklch(0.488 0.243 264);\n  --radius: 0.5rem;\n  --lapis-duration-fast: 100ms;\n}\n.dark {\n  --primary: oklch(0.707 0.165 264);\n}\n```\n\n```\n/* @ctrl-k/lapis-react/globals.css */\n@custom-variant dark (&:is(.dark *));\n\n@theme inline {\n  --color-primary: var(--primary);\n  --color-primary-foreground: var(--primary-foreground);\n  /* rounded-sm … rounded-4xl: steps of --radius, doubled where squircle corners are supported */\n  /* … */\n}\n```\n\nSemantic variables are unprefixed (--background, --primary, --sidebar-ring…). The full list, with contrast ratios, is on Colors."
+     "text": "@ctrl-k/lapis/globals.css\n\n@theme inline maps each variable to a utility: --color-primary: var(--primary) gives bg-primary, text-primary and so on.\n\n```\n/* @ctrl-k/lapis-tokens/css */\n:root,\n.light {\n  --primary: oklch(0.488 0.243 264);\n}\n:root {\n  --radius: 0.5rem;\n  --lapis-duration-fast: 100ms;\n}\n.dark {\n  --primary: oklch(0.707 0.165 264);\n}\n```\n\n```\n/* @ctrl-k/lapis-react/globals.css */\n/* Shortened: it also leaves out a .light part of a dark page. */\n@custom-variant dark (&:is(.dark, .dark *));\n\n@theme inline {\n  --color-primary: var(--primary);\n  --color-primary-foreground: var(--primary-foreground);\n  /* rounded-sm … rounded-4xl: steps of --radius, doubled where squircle corners are supported */\n  /* … */\n}\n```\n\nSemantic variables are unprefixed (--background, --primary, --sidebar-ring…). The full list, with contrast ratios, is on Colors."
     },
     {
      "id": "shared-theme",
@@ -17491,7 +17623,7 @@
     {
      "id": "dark-mode",
      "heading": "Dark mode",
-     "text": "Dark mode is class-based: .dark on <html> (or any ancestor) applies the .dark variable block, and the dark: variant matches the same class.\n\nDon't write dark: color overrides in components; semantic utilities such as bg-background already switch. Lapis ships the pieces that manage the class:\n\nThemeProvider stores the choice (light, dark or system) in localStorage under \"lapis-theme\", sets light or dark on <html>, follows the system setting live while the choice is system, and syncs across tabs. If storage is blocked (Safari private mode, Firefox with cookies blocked), the choice still works for the page.\n\nThe pre-paint script (<ThemeScript />, or the themeScript string) sets the class before the first paint, so a dark page never flashes light. It follows the same steps as the provider.\n\nThemeHtml renders <html> for apps that render the whole document with React, so hydration doesn't warn. See below.\n\nglobals.css sets color-scheme on :root and .dark, so scrollbars and native form controls follow the theme.\n\nThe Dark Reader extension, and Website Dark Mode in Firefox for iOS, which uses the same engine, repaint pages that are already dark and hide patterned chart fills. If your app offers both themes, opt out with <meta name=\"darkreader-lock\"> in <head>."
+     "text": "Dark mode is class-based: .dark on <html> (or any ancestor) applies the .dark variable block, and the dark: variant matches the same class. A .light part of a dark page turns light again.\n\nDon't write dark: color overrides in components; semantic utilities such as bg-background already switch. Lapis ships the pieces that manage the class:\n\nThemeProvider stores the choice (light, dark or system) in localStorage under \"lapis-theme\", sets light or dark on <html>, follows the system setting live while the choice is system, and syncs across tabs. If storage is blocked (Safari private mode, Firefox with cookies blocked), the choice still works for the page.\n\nThe pre-paint script (<ThemeScript />, or the themeScript string) sets the class before the first paint, so a dark page never flashes light. It follows the same steps as the provider.\n\nThemeHtml renders <html> for apps that render the whole document with React, so hydration doesn't warn. See below.\n\nglobals.css sets color-scheme on :root, .light and .dark, so scrollbars and native form controls follow the theme.\n\nThe Dark Reader extension, and Website Dark Mode in Firefox for iOS, which uses the same engine, repaint pages that are already dark and hide patterned chart fills. If your app offers both themes, opt out with <meta name=\"darkreader-lock\"> in <head>."
     },
     {
      "id": "dark-mode-spa",
@@ -17732,7 +17864,7 @@
     {
      "id": "per-component",
      "heading": "Per-component notes",
-     "text": "Each component page has an Accessibility tab with its keyboard map, ARIA wiring and WCAG notes.\n\nJump straight to a component's Accessibility tab:\n\nAccordion\n\nAI label\n\nAI notice\n\nAI prefill field\n\nAlert\n\nAlert Dialog\n\nArea chart\n\nAttachment\n\nAvatar\n\nBadge\n\nBar chart\n\nBreadcrumb\n\nBubble\n\nButton\n\nButton Group\n\nCallout\n\nCard\n\nChart\n\nChat message\n\nChat Panel\n\nChat status\n\nCheckbox\n\nCode block\n\nCollapsible\n\nColorPicker\n\nCombobox\n\nCommand\n\nCopy button\n\nCopy field\n\nDialog\n\nDonut chart\n\nDropdown Menu\n\nEmpty\n\nField\n\nForm (TanStack)\n\nInput\n\nInput Group\n\nKbd\n\nLabel\n\nLine chart\n\nLog Viewer\n\nMarkdown\n\nMarker\n\nMessage\n\nMessage actions\n\nMessage scroller\n\nMeter\n\nPopover\n\nProgress\n\nPrompt input\n\nQuestionnaire\n\nRadio Group\n\nResizable\n\nResponse feedback\n\nScroll Area\n\nSelect\n\nSeparator\n\nSheet\n\nSkeleton\n\nSlider\n\nSpinner\n\nSwitch\n\nTable\n\nTabs\n\nTextarea\n\nTheme Switch\n\nTimestamp\n\nToast\n\nToggle\n\nToggle Group\n\nTooltip"
+     "text": "Each component page has an Accessibility tab with its keyboard map, ARIA wiring and WCAG notes.\n\nJump straight to a component's Accessibility tab:\n\nAccordion\n\nAI label\n\nAI notice\n\nAI prefill field\n\nAlert\n\nAlert Dialog\n\nArea chart\n\nAttachment\n\nAvatar\n\nBadge\n\nBar chart\n\nBreadcrumb\n\nBubble\n\nButton\n\nButton Group\n\nCallout\n\nCard\n\nChart\n\nChat message\n\nChat Panel\n\nChat status\n\nCheckbox\n\nCode\n\nCollapsible\n\nColorPicker\n\nCombobox\n\nCommand\n\nCopy button\n\nCopy field\n\nDialog\n\nDonut chart\n\nDropdown Menu\n\nEmpty\n\nField\n\nForm (TanStack)\n\nInput\n\nInput Group\n\nKbd\n\nLabel\n\nLine chart\n\nLog Viewer\n\nMarkdown\n\nMarker\n\nMessage\n\nMessage actions\n\nMessage scroller\n\nMeter\n\nPopover\n\nProgress\n\nPrompt input\n\nQuestionnaire\n\nRadio Group\n\nResizable\n\nResponse feedback\n\nScroll Area\n\nSelect\n\nSeparator\n\nSheet\n\nSkeleton\n\nSlider\n\nSpinner\n\nSwitch\n\nTable\n\nTabs\n\nTextarea\n\nTheme Switch\n\nTimestamp\n\nToast\n\nToggle\n\nToggle Group\n\nTooltip"
     }
    ]
   },
@@ -18964,6 +19096,90 @@
      "bg-log-ansi-bright-white",
      "text-log-ansi-bright-white",
      "border-log-ansi-bright-white"
+    ]
+   },
+   {
+    "name": "syntax-comment",
+    "group": "color",
+    "light": "oklch(0.52 0.018 260)",
+    "dark": "oklch(0.72 0.016 260)",
+    "cssVar": "--syntax-comment",
+    "utilities": [
+     "bg-syntax-comment",
+     "text-syntax-comment",
+     "border-syntax-comment"
+    ]
+   },
+   {
+    "name": "syntax-punctuation",
+    "group": "color",
+    "light": "oklch(0.44 0.018 260)",
+    "dark": "oklch(0.86 0.01 260)",
+    "cssVar": "--syntax-punctuation",
+    "utilities": [
+     "bg-syntax-punctuation",
+     "text-syntax-punctuation",
+     "border-syntax-punctuation"
+    ]
+   },
+   {
+    "name": "syntax-keyword",
+    "group": "color",
+    "light": "oklch(0.488 0.243 264)",
+    "dark": "oklch(0.707 0.165 264)",
+    "cssVar": "--syntax-keyword",
+    "utilities": [
+     "bg-syntax-keyword",
+     "text-syntax-keyword",
+     "border-syntax-keyword"
+    ]
+   },
+   {
+    "name": "syntax-string",
+    "group": "color",
+    "light": "oklch(0.511 0.096 186.391)",
+    "dark": "oklch(0.777 0.152 181.912)",
+    "cssVar": "--syntax-string",
+    "utilities": [
+     "bg-syntax-string",
+     "text-syntax-string",
+     "border-syntax-string"
+    ]
+   },
+   {
+    "name": "syntax-function",
+    "group": "color",
+    "light": "oklch(0.491 0.27 292.581)",
+    "dark": "oklch(0.702 0.183 293.541)",
+    "cssVar": "--syntax-function",
+    "utilities": [
+     "bg-syntax-function",
+     "text-syntax-function",
+     "border-syntax-function"
+    ]
+   },
+   {
+    "name": "syntax-property",
+    "group": "color",
+    "light": "oklch(0.525 0.223 3.958)",
+    "dark": "oklch(0.718 0.202 349.761)",
+    "cssVar": "--syntax-property",
+    "utilities": [
+     "bg-syntax-property",
+     "text-syntax-property",
+     "border-syntax-property"
+    ]
+   },
+   {
+    "name": "syntax-constant",
+    "group": "color",
+    "light": "oklch(0.47 0.157 37.304)",
+    "dark": "oklch(0.75 0.183 55.934)",
+    "cssVar": "--syntax-constant",
+    "utilities": [
+     "bg-syntax-constant",
+     "text-syntax-constant",
+     "border-syntax-constant"
     ]
    },
    {

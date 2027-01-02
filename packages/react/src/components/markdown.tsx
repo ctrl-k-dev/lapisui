@@ -6,8 +6,9 @@ import remarkGfm from "remark-gfm"
 import { ImageIcon } from "lucide-react"
 import { cn } from "cn"
 
-import { CopyButton } from "@ctrl-k/lapis-react/components/copy-button"
 import { Checkbox } from "@ctrl-k/lapis-react/components/checkbox"
+import { Code } from "@ctrl-k/lapis-react/components/code"
+import { CodeBarContext } from "@ctrl-k/lapis-react/lib/code-bar"
 import { Separator } from "@ctrl-k/lapis-react/components/separator"
 import {
   Table,
@@ -17,7 +18,6 @@ import {
   TableHeader,
   TableRow,
 } from "@ctrl-k/lapis-react/components/table"
-import { useOverflows } from "@ctrl-k/lapis-react/hooks/use-overflows"
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -38,8 +38,8 @@ type MarkdownCodeProps = {
 
 /**
  * Element overrides. Same as react-markdown's `components`, except `code`
- * renders fenced and indented code *blocks* and receives `MarkdownCodeProps`
- * (plug a syntax highlighter in here). Inline code spans use `inlineCode`.
+ * renders fenced and indented code *blocks* and receives `MarkdownCodeProps`.
+ * The default highlights them. Inline code spans use `inlineCode`.
  */
 type MarkdownComponents = Omit<Components, "code" | "pre"> & {
   code?: React.ComponentType<MarkdownCodeProps>
@@ -152,35 +152,12 @@ function classesOf(node: HastNode | undefined): string[] {
 /* Default code block                                                  */
 /* ------------------------------------------------------------------ */
 
-/**
- * Default `components.code`: a plain monospace block with the language and a
- * copy button. When it overflows horizontally it becomes a focusable, named
- * scroll region so keyboard users can scroll it.
- */
+/** Default `components.code`: a highlighted `Code` with the language and a copy button, which are above the code on phones. */
 function MarkdownCodeBlock({ code, language }: MarkdownCodeProps) {
-  const preRef = React.useRef<HTMLPreElement>(null)
-  const overflows = useOverflows(preRef, code)
-
   return (
-    <div
-      data-slot="markdown-code-block"
-      data-language={language}
-      className="flex min-w-0 flex-col rounded-lg border bg-muted/50"
-    >
-      <div className="flex items-center justify-between gap-2 border-b py-1 pr-1 pl-3">
-        <span className="truncate font-mono text-xs text-muted-foreground">{language ?? "text"}</span>
-        <CopyButton data-slot="markdown-copy-button" size="icon-xs" value={code} label="Copy code" />
-      </div>
-      <pre
-        ref={preRef}
-        tabIndex={overflows ? 0 : undefined}
-        role={overflows ? "region" : undefined}
-        aria-label={overflows ? `${language ?? "Code"} block` : undefined}
-        className="min-w-0 overflow-x-auto rounded-b-lg p-3 font-mono text-sm leading-relaxed text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/75"
-      >
-        <code>{code}</code>
-      </pre>
-    </div>
+    <CodeBarContext value>
+      <Code code={code} language={language} />
+    </CodeBarContext>
   )
 }
 
@@ -210,7 +187,7 @@ function buildComponents(
   streaming: boolean,
   linkTarget: React.HTMLAttributeAnchorTarget | undefined
 ): Components {
-  const { code: CodeBlock = MarkdownCodeBlock, inlineCode: InlineCode, ...rest } = overrides ?? {}
+  const { code: Block = MarkdownCodeBlock, inlineCode: InlineCode, ...rest } = overrides ?? {}
 
   const base: Components = {
     h1: withoutNode<"h1">(({ className, ...props }) => <h1 className={cn(HEADING, "text-xl", className)} {...props} />),
@@ -304,7 +281,7 @@ function buildComponents(
         .find((name) => name.startsWith("language-"))
         ?.slice("language-".length)
       const code = textOf(codeNode).replace(/\n$/, "")
-      return <CodeBlock code={code} language={language} streaming={streaming} />
+      return <Block code={code} language={language} streaming={streaming} />
     },
     table: withoutNode<"table">(({ ...props }) => <Table {...props} />),
     thead: withoutNode<"thead">(({ ...props }) => <TableHeader {...props} />),

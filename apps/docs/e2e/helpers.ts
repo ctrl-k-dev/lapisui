@@ -21,7 +21,20 @@ export async function gotoReady(page: Page, url: string) {
     await page.waitForFunction(() => [...document.images].every((img) => img.complete));
   }
   page.off("request", onRequest);
+  await highlighted(page);
   await page.evaluate(() => document.fonts.ready);
+}
+
+/** Code is plain until its highlighter loads, so wait for the colors. */
+async function highlighted(page: Page) {
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('[data-slot="code"][data-lang]')].every(
+      (code) =>
+        code.hasAttribute("data-highlighted") &&
+        // A large file lexes in the background after that.
+        (!code.querySelector("[data-virtual]") || code.querySelector('[data-slot="code-token"]')),
+    ),
+  );
 }
 
 /**

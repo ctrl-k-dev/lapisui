@@ -1,10 +1,10 @@
 import { useState } from "react"
 
+import { Code } from "@ctrl-k/lapis-react/components/code"
 import { A2uiSurface, type A2uiNode } from "@ctrl-k/lapis/a2ui"
 import { Badge } from "@ctrl-k/lapis/badge"
 import { Button } from "@ctrl-k/lapis/button"
 import { ButtonLink } from "@/components/button-link"
-import { CodeBlock } from "@/components/code-block"
 import { BulletList, DocPage, DocSection, InlineCode, Prose } from "@/components/doc-section"
 import { PageHeader } from "@/components/page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
@@ -101,7 +101,7 @@ export function GenerativeUiPage() {
             component registry. Use your runtime’s subscription mechanism to render the latest tree.
           </p>
         </Prose>
-        <CodeBlock code={PAGE_CODE} label="SupportPanel.tsx" />
+        <Code code={PAGE_CODE} language="tsx" label="SupportPanel.tsx" />
         <BulletList>
           <li>Keep node IDs stable across updates. Key the renderer by the active surface ID to reset view identity when switching surfaces.</li>
           <li>Give the renderer resolved strings, booleans, and callbacks. Keep transport, protocol messages, and binding evaluation in the runtime.</li>
@@ -121,7 +121,7 @@ export function GenerativeUiPage() {
             nonnegative parts of a whole.
           </p>
         </Prose>
-        <CodeBlock code={CHART_CODE} label="Map an authorized chart result to a Lapis node" />
+        <Code code={CHART_CODE} language="tsx" label="Map an authorized chart result to a Lapis node" />
         <Prose>
           <p>
             The workbench includes a reference message processor, result store, and compact query

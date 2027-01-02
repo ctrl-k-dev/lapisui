@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@ctrl-k/lapis-react/components/card"
+import { Code } from "@ctrl-k/lapis-react/components/code"
 import {
   Dialog,
   DialogClose,
@@ -41,7 +42,6 @@ import {
 } from "@ctrl-k/lapis-react/components/table"
 import { toast } from "@ctrl-k/lapis-react/components/toast"
 import { cn } from "@ctrl-k/lapis-react/lib/utils"
-import { CodeBlock } from "@/components/code-block"
 import { BulletList, DocPage, DocSection, InlineCode } from "@/components/doc-section"
 import { PageHeader } from "@/components/page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
@@ -422,7 +422,7 @@ export function ElevationPage() {
             ))}
           </TableBody>
         </Table>
-        <CodeBlock code={USAGE} label="Elevation usage" />
+        <Code code={USAGE} language="tsx" label="Elevation usage" />
       </DocSection>
 
       <DocSection

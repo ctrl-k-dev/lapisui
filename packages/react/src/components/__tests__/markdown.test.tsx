@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
   Markdown,
@@ -53,10 +53,15 @@ describe("Markdown", () => {
     expect(within(table).getAllByRole("columnheader").map((th) => th.textContent)).toEqual(["Plan", "Seats"]);
     expect(within(table).getByRole("cell", { name: "10" })).toBeInTheDocument();
 
-    const block = container.querySelector("[data-slot=markdown-code-block]")!;
-    expect(block).toHaveAttribute("data-language", "ts");
+    const block = container.querySelector("[data-slot=code]")!;
+    expect(block).toHaveAttribute("data-lang", "ts");
     expect(block.querySelector("pre code")).toHaveTextContent("const answer = 42");
-    expect(within(block as HTMLElement).getByRole("button", { name: "Copy code" })).toBeInTheDocument();
+    expect(within(block as HTMLElement).getAllByRole("button", { name: "Copy code" })).toHaveLength(2);
+    // In the bar on a phone, beside the code on a wider screen. CSS shows one of them.
+    const bar = block!.querySelector("[data-slot=code-bar]")!;
+    expect(bar).toHaveClass("sm:hidden");
+    expect(block!.querySelector("[data-slot=code-actions]")).toHaveClass("max-sm:hidden");
+    expect(bar.nextElementSibling).toHaveAttribute("data-slot", "code-body");
     expect(screen.getByText("inline code").tagName).toBe("CODE");
 
     const done = screen.getByRole("checkbox", { name: "Done task" });
@@ -70,15 +75,15 @@ describe("Markdown", () => {
 
   it("says whether the code was copied", async () => {
     render(<Markdown>{"```sh\npnpm install\n```"}</Markdown>);
-    const button = screen.getByRole("button", { name: "Copy code" });
+    const button = screen.getAllByRole("button", { name: "Copy code" })[0]!;
     const press = () => act(async () => void fireEvent.click(button));
     removeClipboard();
     await press();
-    expect(screen.getByRole("status")).toHaveTextContent(/^Couldn't copy$/);
+    expect(screen.getAllByRole("status")[0]).toHaveTextContent(/^Couldn't copy$/);
     const writeText = stubClipboard();
     await press();
     expect(writeText).toHaveBeenCalledExactlyOnceWith("pnpm install");
-    expect(screen.getByRole("status")).toHaveTextContent(/^Copied$/);
+    expect(screen.getAllByRole("status")[0]).toHaveTextContent(/^Copied$/);
     expect(button).toHaveAccessibleName("Copy code");
   });
 
@@ -124,6 +129,16 @@ describe("Markdown", () => {
     rerender(<Markdown streaming>{"See [the docs](https://exa"}</Markdown>);
     expect(screen.queryByRole("link")).toBeNull();
     expect(container).toHaveTextContent("See the docs");
+  });
+
+  it("highlights fenced code, and keeps it highlighted while it streams", async () => {
+    const { container, rerender } = render(<Markdown streaming>{"```ts\nconst a = 1"}</Markdown>);
+    const keywords = () => [...container.querySelectorAll(".text-syntax-keyword")].map((el) => el.textContent?.trim());
+    await waitFor(() => expect(keywords()).toEqual(["const"]), { timeout: 5_000 });
+    const block = container.querySelector("[data-slot=code]");
+    rerender(<Markdown streaming>{"```ts\nconst a = 1\nreturn"}</Markdown>);
+    expect(keywords()).toEqual(["const", "return"]);
+    expect(container.querySelector("[data-slot=code]")).toBe(block);
   });
 
   it("completePartialMarkdown closes fences and drops dangling openers", () => {

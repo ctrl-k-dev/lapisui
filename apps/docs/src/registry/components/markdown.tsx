@@ -2,8 +2,8 @@ import { SparklesIcon } from "lucide-react"
 
 import { Avatar, AvatarFallback } from "@ctrl-k/lapis-react/components/avatar"
 import { ChatMessage } from "@ctrl-k/lapis-react/components/chat-message"
-import { Markdown, MarkdownCodeBlock, type MarkdownCodeProps } from "@ctrl-k/lapis-react/components/markdown"
-import { CodeBlock, type CodeLang } from "@/components/code-block"
+import { Code } from "@ctrl-k/lapis-react/components/code"
+import { Markdown, type MarkdownCodeProps } from "@ctrl-k/lapis-react/components/markdown"
 
 import { control, defineComponent, defineScenario, expr, jsx, nd } from "../define"
 
@@ -89,14 +89,11 @@ function sourceCode(name: string, source: string) {
   return `const ${name} = [\n${lines.join("\n")}\n].join("\\n")`
 }
 
-const SHIKI_LANGS = new Set<string>(["tsx", "ts", "bash", "sh", "css", "json", "html", "yaml"])
-
-/** Docs `components.code`: the site's shiki `CodeBlock`, falling back to the default block. */
-function ShikiCode(props: MarkdownCodeProps) {
-  if (!props.language || !SHIKI_LANGS.has(props.language)) return <MarkdownCodeBlock {...props} />
-  return <CodeBlock code={props.code} lang={props.language as CodeLang} label={`${props.language} code`} />
+/** `components.code` for the custom-code scenario. */
+function NumberedCode({ code, language }: MarkdownCodeProps) {
+  return <Code code={code} language={language} showLineNumbers />
 }
-const SHIKI_COMPONENTS = { code: ShikiCode }
+const NUMBERED_COMPONENTS = { code: NumberedCode }
 
 function assistantAvatar() {
   return (
@@ -122,7 +119,7 @@ export const markdownDoc = defineComponent({
     "Elements map to Lapis parts: tables use `Table`, rules use `Separator`, task-list items use disabled `Checkbox`es, and headings follow the type scale one step down (`#` is `text-xl`), so they sit well inside a card or chat.",
     "Raw HTML is never rendered. Links and images keep only `http(s)`, `mailto` and relative URLs; a `javascript:` link renders as plain text and an image without a usable `src` shows its alt text in a placeholder.",
     "Set `streaming` while text is still arriving. Unterminated code fences, inline code and bold are closed for display and half-written links show their text only, so the block doesn't reflow once the closing marker arrives.",
-    "Code blocks render through `components.code` (`{ code, language, streaming }`). The default is a plain monospace block with a copy button; plug in your syntax highlighter there. Inline code uses `components.inlineCode`.",
+    "Fenced code renders as [`Code`](/components/code): the fence's language picks the syntax highlighting, with nothing to set up. To change it, pass `components.code`, which gets `{ code, language, streaming }`. Inline code uses `components.inlineCode`. Below 640 px the language and the copy button are in a bar above the code, so the code gets the full width.",
     "External links get `rel=\"noreferrer\"`. Set `linkTarget=\"_blank\"` to open them in a new tab; relative links always stay in the same tab.",
     "Markdown doesn't limit its own width. Cap prose with `max-w-prose` (or similar) on the container; `ChatMessage` already does for assistant messages.",
     "In chat, pass the text to `ChatMessage`'s `content` prop: assistant messages render it as `Markdown`, streaming-aware from `status`. Use `renderContent` for a different renderer.",
@@ -130,7 +127,7 @@ export const markdownDoc = defineComponent({
   anatomy: [
     { name: "Markdown", description: "A `div` (`data-slot=\"markdown\"`, `data-streaming` while streaming) stacking blocks with `gap-3`." },
     { name: "Headings, paragraphs, lists, blockquote", description: "Semantic elements styled with the type scale and semantic colours." },
-    { name: "components.code", description: "Code blocks. Default `MarkdownCodeBlock`: language label, copy `Button`, scrollable `pre`." },
+    { name: "components.code", description: "Code blocks. Default `MarkdownCodeBlock`: a highlighted `Code` with the language and a copy button." },
     { name: "Table", description: "Lapis `Table` parts; header cells are `th`, so columns are announced." },
     { name: "Task list", description: "Disabled `Checkbox` per item, named by the item text." },
     { name: "Footnotes", description: "GFM footnote references and a muted footnotes section with back-links." },
@@ -187,32 +184,26 @@ export const markdownDoc = defineComponent({
     defineScenario({
       id: "custom-code",
       name: "Custom code blocks",
-      description: "`components.code` customizes fenced code blocks. The live preview uses the docs’ Shiki adapter for supported languages.",
+      description: "`components.code` replaces how fenced code renders, here with line numbers.",
       controls: [
-        control.boolean("highlight", "Highlighter", true, {
-          description: "Demo only: pass a custom renderer as `components.code`, or use the default `MarkdownCodeBlock`.",
+        control.boolean("numbered", "Custom renderer", true, {
+          description: "Demo only: pass a custom renderer as `components.code`, or use the default.",
           propType: "ComponentType<MarkdownCodeProps>",
         }),
       ],
       render: (p) => (
         <div className="w-full max-w-prose">
-          <Markdown components={p.highlight ? SHIKI_COMPONENTS : undefined}>{CODE_SAMPLE}</Markdown>
+          <Markdown components={p.numbered ? NUMBERED_COMPONENTS : undefined}>{CODE_SAMPLE}</Markdown>
         </div>
       ),
       code: (p) =>
-        p.highlight
-          ? `import { CodeBlock, Markdown, type MarkdownCodeProps } from "@ctrl-k/lapis"
+        p.numbered
+          ? `import { Code, Markdown, type MarkdownCodeProps } from "@ctrl-k/lapis"
 
-function CustomCode({ code, language }: MarkdownCodeProps) {
-  // Highlight a few TSX keywords in this example.
-  const tokens = language === "tsx"
-    ? code.split("\\n").map(line => line.split(/(\\b(?:import|export|return)\\b)/).map(
-        (content, index) => ({ content, color: index % 2 ? "var(--primary)" : undefined })
-      ))
-    : undefined
-  return <CodeBlock code={code} language={language} tokens={tokens} label={\`\${language ?? "Code"} block\`} />
+function NumberedCode({ code, language }: MarkdownCodeProps) {
+  return <Code code={code} language={language} showLineNumbers />
 }
-const components = { code: CustomCode }
+const components = { code: NumberedCode }
 
 ${sourceCode("markdown", CODE_SAMPLE)}
 
@@ -270,7 +261,7 @@ ${jsx(
       "Output is semantic HTML: `h1`–`h6`, `p`, `ul`/`ol`, `blockquote`, `table` with `th` header cells, `a`, `img`. Screen reader navigation by heading, list and table works as in any page.",
       "Task-list items are disabled checkboxes named by the item text, so their state (checked or not) is announced.",
       "The copy button is named \"Copy code\" and announces \"Copied\" through a `role=\"status\"` region.",
-      "A code block that overflows becomes `role=\"region\"` with `tabIndex=0` and a name such as \"ts block\", so keyboard users can scroll it.",
+      "A code block that overflows becomes `role=\"region\"` with `tabIndex=0` and a name such as \"TypeScript code\", so keyboard users can scroll it.",
       "Images keep the author's alt text; an image whose URL was removed shows the alt text visibly in a placeholder.",
       "Streaming text is not a live region. In chat, `ChatMessage` sets `aria-busy` and `ChatStatus` announces start and finish.",
     ],

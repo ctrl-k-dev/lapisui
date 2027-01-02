@@ -52,6 +52,7 @@
     "@chenglou/pretext": "~1.0.0",
     "@ctrl-k/lapis-fonts": "workspace:*",
     "@ctrl-k/lapis-tokens": "workspace:*",
+    "@pierre/highlights": "~0.7.0",
     "@shadcn/react": "^0.3.1",
     "@tanstack/react-form": "^1.33.5",
     "@tanstack/react-virtual": "3.15.0",

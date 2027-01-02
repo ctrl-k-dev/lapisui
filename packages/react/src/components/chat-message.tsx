@@ -31,11 +31,12 @@ const SPEAKER: Record<ChatMessageRole, string> = {
  * `Bubble`'s variants style `[data-slot=bubble-content]`, which the
  * `chat-message-content` slot replaces, so the surfaces are set here too.
  * On the primary fill the colour tokens are remapped, so Markdown, code, the
- * pending indicator and focus rings stay readable.
+ * pending indicator and focus rings stay readable. No set of syntax colours
+ * reads on it, so there code is all in the text colour.
  */
 const SURFACE = {
   default:
-    "bg-primary text-primary-foreground [--ai:var(--primary-foreground)] [--border:color-mix(in_oklab,var(--primary-foreground)_30%,transparent)] [--foreground:var(--primary-foreground)] [--muted-foreground:var(--primary-foreground)] [--muted:color-mix(in_oklab,var(--primary-foreground)_10%,transparent)] [--ring:var(--primary-foreground)] [--shimmer-color:var(--primary-foreground)]",
+    "bg-primary text-primary-foreground [--ai:var(--primary-foreground)] [--border:color-mix(in_oklab,var(--primary-foreground)_30%,transparent)] [--foreground:var(--primary-foreground)] [--muted-foreground:var(--primary-foreground)] [--muted:color-mix(in_oklab,var(--primary-foreground)_10%,transparent)] [--ring:var(--primary-foreground)] [--shimmer-color:var(--primary-foreground)] [--syntax-comment:var(--primary-foreground)] [--syntax-punctuation:var(--primary-foreground)] [--syntax-keyword:var(--primary-foreground)] [--syntax-string:var(--primary-foreground)] [--syntax-function:var(--primary-foreground)] [--syntax-property:var(--primary-foreground)] [--syntax-constant:var(--primary-foreground)]",
   outline: "border-border bg-background",
   // No padding to hold focus rings, so don't clip them.
   ghost: "w-auto max-w-prose overflow-visible rounded-none bg-transparent p-0",

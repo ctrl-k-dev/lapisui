@@ -122,8 +122,9 @@ export function measureContrast(opts: MeasureOptions): Finding[] {
         const L = num(parts[0]), C = num(parts[1], 0.4), H = (hue(parts[2]) * Math.PI) / 180;
         out = [...oklabToRgb(L, C * Math.cos(H), C * Math.sin(H)), alpha];
       } else if (fn === "color") {
-        const { parts, alpha } = splitArgs(m[2]);
-        const space = parts.shift();
+        // Without the space, which would count as a channel and make the last one alpha.
+        const [, space, channels] = /^\s*(\S+)\s+(.*)$/.exec(m[2]) as RegExpExecArray;
+        const { parts, alpha } = splitArgs(channels);
         if (space === "srgb") out = [clamp(num(parts[0])), clamp(num(parts[1])), clamp(num(parts[2])), alpha];
         else if (space === "srgb-linear")
           out = [clamp(toGamma(num(parts[0]))), clamp(toGamma(num(parts[1]))), clamp(toGamma(num(parts[2]))), alpha];

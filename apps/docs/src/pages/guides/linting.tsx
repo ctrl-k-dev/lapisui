@@ -1,6 +1,7 @@
 import { Link } from "react-router"
 
 import { Badge } from "@ctrl-k/lapis-react/components/badge"
+import { Code } from "@ctrl-k/lapis-react/components/code"
 import {
   Table,
   TableBody,
@@ -9,7 +10,6 @@ import {
   TableHeader,
   TableRow,
 } from "@ctrl-k/lapis-react/components/table"
-import { CodeBlock } from "@/components/code-block"
 import { BulletList, DocPage, DocSection, InlineCode, Prose } from "@/components/doc-section"
 import { PageHeader } from "@/components/page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
@@ -203,8 +203,8 @@ export function LintingPage() {
       </DocSection>
 
       <DocSection id="install" title="Install">
-        <CodeBlock code={INSTALL_PNPM} lang="bash" title="pnpm" />
-        <CodeBlock code={INSTALL_NPM} lang="bash" title="npm" />
+        <Code code={INSTALL_PNPM} language="bash" title="pnpm" />
+        <Code code={INSTALL_NPM} language="bash" title="npm" />
         <Prose>
           <p>
             Requires Oxlint 1.80 or later (for JS plugins), @shadcn/lint 0.2.3 or later (for{" "}
@@ -216,7 +216,7 @@ export function LintingPage() {
       </DocSection>
 
       <DocSection id="configure" title="Configure">
-        <CodeBlock code={CONFIG} lang="json" title=".oxlintrc.json" label="Oxlint config" />
+        <Code code={CONFIG} language="json" title=".oxlintrc.json" label="Oxlint config" />
         <Prose>
           <p>
             Oxlint resolves <InlineCode>extends</InlineCode> entries as file paths, not package
@@ -255,7 +255,7 @@ export function LintingPage() {
             makes every Lapis token, such as <InlineCode>bg-primary</InlineCode>, look undeclared.
           </p>
         </Prose>
-        <CodeBlock code={OPTIONS} lang="json" title=".oxlintrc.json" label="Adjusting the preset" />
+        <Code code={OPTIONS} language="json" title=".oxlintrc.json" label="Adjusting the preset" />
         <BulletList>
           <li>
             Severity: every rule is <InlineCode>&quot;error&quot;</InlineCode> by default. Set
@@ -277,7 +277,7 @@ export function LintingPage() {
       </DocSection>
 
       <DocSection id="run" title="Run it">
-        <CodeBlock code={SCRIPTS} lang="json" label="package.json scripts" />
+        <Code code={SCRIPTS} language="json" label="package.json scripts" />
         <Prose>
           <p>
             In VS Code, install the Oxc extension (<InlineCode>oxc.oxc-vscode</InlineCode>). It
@@ -285,11 +285,11 @@ export function LintingPage() {
             as you type.
           </p>
         </Prose>
-        <CodeBlock code={VSCODE} lang="json" label="VS Code extensions" />
+        <Code code={VSCODE} language="json" label="VS Code extensions" />
         <Prose>
           <p>Run it in CI after the typecheck:</p>
         </Prose>
-        <CodeBlock code={CI} lang="yaml" label="CI steps" />
+        <Code code={CI} language="yaml" label="CI steps" />
         <Prose>
           <p>
             If coding agents work in the repo, add a line to <InlineCode>AGENTS.md</InlineCode>{" "}

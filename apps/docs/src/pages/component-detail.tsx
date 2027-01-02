@@ -19,6 +19,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@ctrl-k/lapis-react/components/card"
+import { Code } from "@ctrl-k/lapis-react/components/code"
 import { Kbd } from "@ctrl-k/lapis-react/components/kbd"
 import {
   ResizableHandle,
@@ -37,7 +38,6 @@ import {
   TableRow,
 } from "@ctrl-k/lapis-react/components/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ctrl-k/lapis-react/components/tabs"
-import { CodeBlock } from "@/components/code-block"
 import { PageHeader } from "@/components/page-header"
 import { PreviewErrorBoundary } from "@/components/error-boundary"
 import { Playground } from "@/components/playground"
@@ -287,7 +287,7 @@ function OverviewTab({ doc }: { doc: ComponentDoc }) {
         <BulletList items={doc.usage} />
       </Section>
       <Section title="Import">
-        <CodeBlock code={importSnippet} label="Import statement" />
+        <Code code={importSnippet} language="tsx" label="Import statement" />
       </Section>
       {doc.anatomy && doc.anatomy.length > 0 && (
         <Section title="Anatomy">

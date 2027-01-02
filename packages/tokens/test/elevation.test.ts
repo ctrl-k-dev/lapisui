@@ -131,8 +131,8 @@ describe('elevation tokens', () => {
     for (const level of LEVELS) expect(parseShadow(shadow('light', level)).some((l) => l.inset)).toBe(false);
   });
 
-  it('emits --shadow-* and --elevation-border-* in :root and .dark', () => {
-    const root = block(':root');
+  it('emits --shadow-* and --elevation-border-* in :root, .light and .dark', () => {
+    const root = block(':root,\n.light');
     const dark = block('.dark');
     for (const level of LEVELS) {
       expect(root.get(`shadow-${level}`)).toBe(shadow('light', level));

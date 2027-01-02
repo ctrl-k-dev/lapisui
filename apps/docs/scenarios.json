@@ -384,12 +384,24 @@
     "scenarioId": "invalid"
   },
   {
-    "slug": "code-block",
+    "slug": "code",
     "scenarioId": "default"
   },
   {
-    "slug": "code-block",
-    "scenarioId": "highlighted"
+    "slug": "code",
+    "scenarioId": "languages"
+  },
+  {
+    "slug": "code",
+    "scenarioId": "themes"
+  },
+  {
+    "slug": "code",
+    "scenarioId": "headers"
+  },
+  {
+    "slug": "code",
+    "scenarioId": "large"
   },
   {
     "slug": "collapsible",

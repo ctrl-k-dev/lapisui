@@ -13,6 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@ctrl-k/lapis-react/components/card"
+import { Code } from "@ctrl-k/lapis-react/components/code"
 import {
   Table,
   TableBody,
@@ -24,7 +25,6 @@ import {
 } from "@ctrl-k/lapis-react/components/table"
 import { ToggleGroup, ToggleGroupItem } from "@ctrl-k/lapis-react/components/toggle-group"
 import { cn } from "@ctrl-k/lapis-react/lib/utils"
-import { CodeBlock } from "@/components/code-block"
 import { BulletList, DocPage, DocSection, InlineCode } from "@/components/doc-section"
 import { PageHeader } from "@/components/page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
@@ -299,7 +299,7 @@ export function MotionPage() {
             Lapis components use durations of 100–250ms, in the same range as these tokens. Use the tokens for any motion you add.
           </AlertDescription>
         </Alert>
-        <CodeBlock code={USAGE} label="Motion token usage" />
+        <Code code={USAGE} language="tsx" label="Motion token usage" />
       </DocSection>
     </DocPage>
   )
