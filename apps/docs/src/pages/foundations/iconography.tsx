@@ -32,8 +32,8 @@ import {
 import { Badge } from "@ctrl-k/lapis-react/components/badge"
 import { Button } from "@ctrl-k/lapis-react/components/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@ctrl-k/lapis-react/components/card"
+import { Code } from "@ctrl-k/lapis-react/components/code"
 import { CopyButton } from "@ctrl-k/lapis-react/components/copy-button"
-import { CodeBlock } from "@/components/code-block"
 import { BulletList, DocPage, DocSection, InlineCode } from "@/components/doc-section"
 import { PageHeader } from "@/components/page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
@@ -168,8 +168,8 @@ export function IconographyPage() {
             ))}
           </CardContent>
         </Card>
-        <CodeBlock code={BUTTON_EXAMPLE} label="Icons in buttons" />
-        <CodeBlock code={PROP_EXAMPLE} label="Passing icons as props" />
+        <Code code={BUTTON_EXAMPLE} language="tsx" label="Icons in buttons" />
+        <Code code={PROP_EXAMPLE} language="tsx" label="Passing icons as props" />
       </DocSection>
 
       <DocSection

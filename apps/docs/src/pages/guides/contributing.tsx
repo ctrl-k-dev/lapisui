@@ -3,7 +3,7 @@ import { Link } from "react-router"
 
 import { Alert, AlertDescription, AlertTitle } from "@ctrl-k/lapis-react/components/alert"
 import { Badge } from "@ctrl-k/lapis-react/components/badge"
-import { CodeBlock } from "@/components/code-block"
+import { Code } from "@ctrl-k/lapis-react/components/code"
 import { BulletList, DocPage, DocSection, InlineCode, Prose, Step, Steps } from "@/components/doc-section"
 import { PageHeader } from "@/components/page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
@@ -22,6 +22,7 @@ export * from "./components/<component>";`
 
 const REGISTRY = `// apps/docs/src/registry/components/<component>.tsx
 import { Widget } from "@ctrl-k/lapis-react/components/<component>"
+import { Code } from "@ctrl-k/lapis-react/components/code"
 import { control, defineComponent, defineScenario, jsx } from "../define"
 
 export const widgetDoc = defineComponent({
@@ -61,7 +62,7 @@ export function ContributingPage() {
       />
 
       <DocSection id="setup" title="Set up" description="Requires Node 22+ and pnpm 12. All packages are ESM-only.">
-        <CodeBlock code={SETUP} lang="bash" label="Development commands" />
+        <Code code={SETUP} language="bash" label="Development commands" />
         <Prose>
           <p>
             <InlineCode>pnpm lint</InlineCode> runs Oxlint with the same preset apps use (install
@@ -84,7 +85,7 @@ export function ContributingPage() {
                 <InlineCode>src/components</InlineCode> with the package's import aliases.
               </p>
             </Prose>
-            <CodeBlock code={ADD} lang="bash" label="Add a shadcn component" />
+            <Code code={ADD} language="bash" label="Add a shadcn component" />
             <Prose>
               <p>
                 Read the generated file. Keep semantic color utilities, use Base UI's{" "}
@@ -94,7 +95,7 @@ export function ContributingPage() {
             </Prose>
           </Step>
           <Step index={2} title="Export it from the barrel">
-            <CodeBlock code={BARREL} lang="ts" label="Barrel export" />
+            <Code code={BARREL} language="ts" label="Barrel export" />
             <Prose>
               <p>
                 Consumers import it from <InlineCode>@ctrl-k/lapis</InlineCode>. The per-component
@@ -116,7 +117,7 @@ export function ContributingPage() {
                 <InlineCode>dev</InlineCode> and <InlineCode>build</InlineCode>.
               </p>
             </Prose>
-            <CodeBlock code={REGISTRY} label="Registry entry" />
+            <Code code={REGISTRY} language="tsx" label="Registry entry" />
             <Prose>
               <p>
                 The registry also feeds the{" "}
@@ -148,7 +149,7 @@ export function ContributingPage() {
             </Prose>
           </Step>
           <Step index={5} title="Regenerate baselines and run the suites">
-            <CodeBlock code={TESTS} lang="bash" label="Test commands" />
+            <Code code={TESTS} language="bash" label="Test commands" />
             <Alert>
               <InfoIcon />
               <AlertTitle>Screenshots need a container runtime</AlertTitle>

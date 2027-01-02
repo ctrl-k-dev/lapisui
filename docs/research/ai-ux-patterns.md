@@ -87,7 +87,7 @@ Abbreviations: **Lapis** means an existing component in `packages/react/src/comp
 - **New:** `StreamingIndicator`, `useChatAnnouncer` / `ChatStatus` (sr-only `role="status"`).
 
 **Markdown / code rendering.** AI Elements `MessageResponse` uses streamdown with GFM, KaTeX and repair of incomplete markdown during streaming. Its URL allow-lists default to `["*"]` [S3]. Lapis should default to a restricted list.
-- **Composes:** Lapis CodeBlock (docs), Table.
+- **Composes:** Lapis Code, Table.
 - **New:** `MessageResponse` (markdown renderer with Lapis typography; link and image allow-lists required).
 
 **Tool calls / tasks.** A collapsible record of what the agent did, with states. AI Elements `Tool` states: input-streaming (Pending), input-available (Running), output-available, output-error, approval-requested, approval-responded, output-denied [S3]. Shape of AI: treat each step as a state (queued, running, awaiting approval, error, completed) and keep proposed, completed and evidence views distinct [S26].
@@ -157,7 +157,7 @@ Suggested package path: `packages/react/src/components/ai/*`, exported as `@ctrl
 | 2 | AI tokens + `shimmer` utility | `--ai`, `--ai-foreground`, `--ai-subtle`, `--ai-border`, `--ai-gradient`; `.shimmer` with reduced-motion fallback | globals.css, tokens contrast tests | Build | P0 |
 | 3 | Conversation primitives | as shipped | MessageScroller, Message, Bubble, Marker, Attachment | **Adopt shadcn** (`base-nova`) | P0 |
 | 4 | `ChatMessage` | `role: "user" \| "assistant" \| "system" \| "tool"`, `status: "pending" \| "streaming" \| "done" \| "error"`, `speakerLabel?`, `aiLabel?`, `actions?` | Message, Bubble, AiLabel, sr-only label, `aria-busy` while streaming | Build | P0 |
-| 5 | `MessageResponse` | `children: string`, `streaming?`, `allowedLinkPrefixes`, `allowedImagePrefixes`, `components?` | streamdown or react-markdown, Lapis typography, CodeBlock | Port idea from AI Elements | P0 |
+| 5 | `MessageResponse` | `children: string`, `streaming?`, `allowedLinkPrefixes`, `allowedImagePrefixes`, `components?` | streamdown or react-markdown, Lapis typography, Code | Port idea from AI Elements | P0 |
 | 6 | `PromptInput` | `value/onValueChange`, `onSubmit({text, files})`, `status: "ready" \| "submitted" \| "streaming" \| "error"`, `onStop`, `accept`, `maxFiles`, `maxFileSize`, `onError`, `submitOnEnter=true`; parts Textarea, Tools, Submit, AttachmentsArea | InputGroup, Textarea, Button, Attachment, DropdownMenu, Kbd | Port AI Elements API to Base UI `render` | P0 |
 | 7 | `ChatStatus` / `useChatAnnouncer` | `announce(msg)`; auto messages for start, complete, stopped, error | sr-only `role="status"` | Build | P0 |
 | 8 | `MessageActions` | `onCopy`, `onRegenerate`, `onEdit`; items with required `label` | ButtonGroup, Button, Tooltip | Port | P0 |
@@ -166,7 +166,7 @@ Suggested package path: `packages/react/src/components/ai/*`, exported as `@ctrl
 | 11 | `ChatError` | `kind`, `onRetry`, `secondaryAction` | Bubble destructive / Alert | Build | P1 |
 | 12 | `PromptSuggestions` | `items: {label, prompt}[]`, `onSelect`, `layout: "pills" \| "cards"` | Button, ScrollArea | Port | P1 |
 | 13 | `Reasoning` | `streaming`, `duration`, `open/onOpenChange`, `defaultOpen=false` | Collapsible, shimmer | Port (default closed) | P1 |
-| 14 | `ToolCall` / `TaskList` | `name`, `state` (AI Elements' 7 states), `input`, `output`, `errorText` | Collapsible, Badge, Spinner, CodeBlock | Port | P1 |
+| 14 | `ToolCall` / `TaskList` | `name`, `state` (AI Elements' 7 states), `input`, `output`, `errorText` | Collapsible, Badge, Spinner, Code | Port | P1 |
 | 15 | `ActionApproval` | `title`, `summary`, `risk: "low" \| "high"`, `onApprove`, `onDeny`, `state` | Card/Alert, Button | Port AI Elements Confirmation | P1 |
 | 16 | `Sources` / `Citation` | `sources: {id,title,url,snippet?}[]`; `Citation index sourceId` | Collapsible, Popover (not hover card) | Port | P1 |
 | 17 | `AiPrefillField` | wraps any TanStack field: `aiValue`, `confidence?`, `verified`, `onVerify`, `onRevert` | Field, AiLabel, ConfidenceIndicator | Build | P1 |

@@ -34,9 +34,9 @@ const TAB_STORAGE_KEY = "lapis-editor-tab-indents"
 /** Marks programmatic updates so they don't count as user edits. */
 const External = Annotation.define<boolean>()
 
-const v = (name: string) => `var(--shiki-${name})`
+const v = (role: string) => `var(--syntax-${role})`
 
-/** Same roles and colors as the shiki theme (src/lib/highlighter.ts + styles/code.css). */
+/** The same roles and colors as the Code component. */
 const lapisHighlight = HighlightStyle.define([
   { tag: [t.comment, t.lineComment, t.blockComment, t.docComment], color: v("comment") },
   { tag: [t.keyword, t.controlKeyword, t.moduleKeyword, t.operatorKeyword, t.definitionKeyword, t.modifier, t.tagName], color: v("keyword") },
@@ -45,7 +45,7 @@ const lapisHighlight = HighlightStyle.define([
   { tag: [t.propertyName, t.attributeName, t.definition(t.propertyName)], color: v("property") },
   { tag: [t.number, t.bool, t.null, t.atom, t.constant(t.variableName), t.self], color: v("constant") },
   { tag: [t.punctuation, t.operator, t.bracket, t.angleBracket, t.separator], color: v("punctuation") },
-  { tag: [t.variableName, t.definition(t.variableName)], color: v("foreground") },
+  { tag: [t.variableName, t.definition(t.variableName)], color: "var(--foreground)" },
 ])
 
 const lapisTheme = EditorView.theme({

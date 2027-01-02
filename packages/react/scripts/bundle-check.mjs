@@ -34,6 +34,11 @@ const budget = 21_100;
 // An icon-only control's tooltip is one of those: it brings floating-ui, more
 // code than Button itself, and loads on the first hover or focus.
 const FLOATING_UI = [/@base-ui[\\/]react[\\/]floating-ui-react[\\/]|@floating-ui[\\/](dom|core|react)[\\/]/, "floating-ui"];
+// Code loads its highlighter after mount.
+const HIGHLIGHTER = [/@pierre[\\/]highlights|code-highlight-all\.js$/, "@pierre/highlights"];
+// Themes are the app's to bring. The module with every lexer also exports them all,
+// so look for a theme's data: tree shaking leaves a `new TextEncoder()` of theirs.
+const THEMES = [/@pierre[\\/]highlights[\\/]dist[\\/]themes([\\/]|\.js$)/, "@pierre/highlights themes", /\bappearance\b/];
 const cases = [
   ["barrel", "@ctrl-k/lapis-react"],
   ["flat subpath", "@ctrl-k/lapis-react/button"],
@@ -73,15 +78,17 @@ const METER_BUDGET = 19_600;
 // Measured ~1.65 kB (clock, formatting, provider), + 20%.
 const TIMESTAMP_BUDGET = 2_000;
 
-// Markdown has its own budget: measured ~80 kB, of which ~52 kB is
+// Markdown has its own budget: measured ~90.4 kB, of which ~52 kB is
 // react-markdown + remark-gfm, + 20%. The `forbidden` check also guards that
 // the Button cases above never pull it in.
 cases.push({
   name: `markdown: import { Markdown } from "@ctrl-k/lapis-react/markdown"`,
   spec: "@ctrl-k/lapis-react/markdown",
   code: `export { Markdown } from "@ctrl-k/lapis-react/markdown"`,
-  budget: 98_200,
+  budget: 111_100,
   allow: ["markdown"],
+  forbidModules: [HIGHLIGHTER],
+  forbidAnywhere: [THEMES],
   skipRender: true,
 });
 
@@ -156,13 +163,16 @@ cases.push(
   },
 );
 
-// CodeBlock: measured ~24 kB min+gzip, plus 20%.
+// Code: measured ~29.4 kB: Button with its icon and tooltip trigger ~23 kB,
+// Badge, and ~5 kB for the lines, virtual scrolling and languages map. + 20%.
+// The highlighter is lazy: ~24 kB plus the language, or ~250 kB for all of them.
 cases.push({
-  name: `code block: import { CodeBlock } from "@ctrl-k/lapis-react"`,
+  name: `code: import { Code } from "@ctrl-k/lapis-react"`,
   spec: "@ctrl-k/lapis-react",
-  code: `export { CodeBlock } from "@ctrl-k/lapis-react"`,
-  budget: 29_500,
-  forbidModules: [[/shiki|textmate|oniguruma/, "syntax highlighter"]],
+  code: `export { Code } from "@ctrl-k/lapis-react"`,
+  budget: 36_100,
+  forbidModules: [HIGHLIGHTER],
+  forbidAnywhere: [THEMES],
   skipRender: true,
 });
 
@@ -305,7 +315,7 @@ const forbidden = [
   [/recharts/, "recharts"],
   [/"dialog-(content|overlay|popup|portal)"/, "dialog component"],
   [/"command-(input|list|item|group)"/, "command component"],
-  [/markdown-code-block/, "markdown"],
+  [/markdown-image-placeholder/, "markdown"],
   [/"toggle-group"/, "toggle group"],
 ];
 // Only checked where a case asks for it (Button-only cases include Button).
@@ -462,6 +472,11 @@ try {
     const moduleHits = (c.forbidModules ?? [])
       .filter(([re]) => counted.some((o) => (o.moduleIds ?? Object.keys(o.modules ?? {})).some((id) => re.test(id))))
       .map(([, label]) => label);
+    const rendered = chunks.flatMap((o) => Object.entries(o.modules ?? {}));
+    for (const [re, label, data] of c.forbidAnywhere ?? []) {
+      const [id] = rendered.find(([id, m]) => re.test(id) && data.test(m.code ?? "")) ?? [];
+      if (id) moduleHits.push(`${label}, in a lazy chunk or up front (${id.replace(/.*node_modules\//, "")})`);
+    }
     const lazy = chunks
       .filter((o) => !counted.includes(o))
       .map((o) => `${o.fileName} ${(gzipSync(o.code, { level: 9 }).length / 1024).toFixed(2)} kB min+gz`);

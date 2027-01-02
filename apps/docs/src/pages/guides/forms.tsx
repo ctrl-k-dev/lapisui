@@ -1,6 +1,6 @@
 import { Badge } from "@ctrl-k/lapis-react/components/badge"
+import { Code } from "@ctrl-k/lapis-react/components/code"
 import { ButtonLink } from "@/components/button-link"
-import { CodeBlock } from "@/components/code-block"
 import { BulletList, DocPage, DocSection, InlineCode, Prose } from "@/components/doc-section"
 import { PageHeader } from "@/components/page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
@@ -166,7 +166,7 @@ export function FormsPage() {
             to create your own contexts.
           </p>
         </Prose>
-        <CodeBlock code={INSTALL} lang="bash" label="Install zod" />
+        <Code code={INSTALL} language="bash" label="Install zod" />
       </DocSection>
 
       <DocSection
@@ -174,7 +174,7 @@ export function FormsPage() {
         title="useForm and AppField"
         description="Create the form, wrap it in form.AppForm, and render each value with form.AppField."
       >
-        <CodeBlock code={BASIC} label="Sign-in form" />
+        <Code code={BASIC} language="tsx" label="Sign-in form" />
         <BulletList>
           <li>
             <InlineCode>form.Form</InlineCode> renders <InlineCode>{"<form noValidate>"}</InlineCode>{" "}
@@ -235,7 +235,7 @@ export function FormsPage() {
         title="Async validation"
         description="Debounced server checks, such as username availability."
       >
-        <CodeBlock code={FIELD_LEVEL} label="Async field validator" />
+        <Code code={FIELD_LEVEL} language="tsx" label="Async field validator" />
         <Prose>
           <p>
             Sync validators run first; the async one runs only once they pass.{" "}
@@ -246,7 +246,7 @@ export function FormsPage() {
       </DocSection>
 
       <DocSection id="arrays" title="Arrays" description="Repeatable rows with mode=&quot;array&quot;.">
-        <CodeBlock code={ARRAYS} label="Array field" />
+        <Code code={ARRAYS} language="tsx" label="Array field" />
         <Prose>
           <p>
             Array fields add <InlineCode>pushValue</InlineCode>, <InlineCode>removeValue</InlineCode>,{" "}
@@ -258,7 +258,7 @@ export function FormsPage() {
       </DocSection>
 
       <DocSection id="server-errors" title="Server errors">
-        <CodeBlock code={SERVER} label="Server errors from onSubmitAsync" />
+        <Code code={SERVER} language="tsx" label="Server errors from onSubmitAsync" />
         <Prose>
           <p>
             Return <InlineCode>{"{ form, fields }"}</InlineCode> from{" "}
@@ -270,7 +270,7 @@ export function FormsPage() {
       </DocSection>
 
       <DocSection id="custom" title="Custom controls">
-        <CodeBlock code={CUSTOM} label="Custom control with form.Field" />
+        <Code code={CUSTOM} language="tsx" label="Custom control with form.Field" />
         <Prose>
           <p>
             A reusable control rendered inside <InlineCode>form.AppField</InlineCode> can call{" "}

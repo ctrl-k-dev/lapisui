@@ -1,6 +1,7 @@
 import { Link } from "react-router"
 
 import { Badge } from "@ctrl-k/lapis-react/components/badge"
+import { Code } from "@ctrl-k/lapis-react/components/code"
 import {
   Table,
   TableBody,
@@ -9,7 +10,6 @@ import {
   TableHeader,
   TableRow,
 } from "@ctrl-k/lapis-react/components/table"
-import { CodeBlock } from "@/components/code-block"
 import { BulletList, DocPage, DocSection, InlineCode, Prose } from "@/components/doc-section"
 import { PageHeader } from "@/components/page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
@@ -141,16 +141,16 @@ export function McpPage() {
             <InlineCode>http://localhost:5173</InlineCode>).
           </p>
         </Prose>
-        <CodeBlock code={CLAUDE_CODE} lang="bash" title="Claude Code" />
-        <CodeBlock code={MCP_JSON} lang="json" title=".mcp.json" label="Claude Code project config" />
+        <Code code={CLAUDE_CODE} language="bash" title="Claude Code" />
+        <Code code={MCP_JSON} language="json" title=".mcp.json" label="Claude Code project config" />
         <Prose>
           <p>
             Cursor reads the same shape from <InlineCode>.cursor/mcp.json</InlineCode>. VS Code
             uses <InlineCode>servers</InlineCode> with a <InlineCode>type</InlineCode>:
           </p>
         </Prose>
-        <CodeBlock code={VSCODE} lang="json" title=".vscode/mcp.json" label="VS Code config" />
-        <CodeBlock code={CODEX} lang="bash" title="Codex" />
+        <Code code={VSCODE} language="json" title=".vscode/mcp.json" label="VS Code config" />
+        <Code code={CODEX} language="bash" title="Codex" />
         <Prose>
           <p>
             Codex stores this under <InlineCode>[mcp_servers.lapis]</InlineCode> in{" "}
@@ -160,7 +160,7 @@ export function McpPage() {
         <Prose>
           <p>For clients that connect over HTTP, run the Streamable HTTP transport:</p>
         </Prose>
-        <CodeBlock code={HTTP} lang="bash" title="Streamable HTTP" />
+        <Code code={HTTP} language="bash" title="Streamable HTTP" />
       </DocSection>
 
       <DocSection id="tools" title="Tools">
@@ -204,7 +204,7 @@ export function McpPage() {
         <Prose>
           <p>An agent asked to add a delete confirmation might run:</p>
         </Prose>
-        <CodeBlock code={EXAMPLE} lang="bash" label="Example tool calls" wrap />
+        <Code code={EXAMPLE} language="bash" label="Example tool calls" wrap />
       </DocSection>
 
       <DocSection id="review" title="What review_code can and can't tell you">

@@ -6,6 +6,7 @@ import { AiPrefillField } from "@ctrl-k/lapis-react/components/ai-prefill-field"
 import { Alert, AlertDescription, AlertTitle } from "@ctrl-k/lapis-react/components/alert"
 import { Badge } from "@ctrl-k/lapis-react/components/badge"
 import { ChatMessage } from "@ctrl-k/lapis-react/components/chat-message"
+import { Code } from "@ctrl-k/lapis-react/components/code"
 import { useForm } from "@ctrl-k/lapis-react/components/form"
 import {
   MessageActions,
@@ -22,7 +23,6 @@ import {
 } from "@ctrl-k/lapis-react/components/prompt-input"
 import { ResponseFeedback } from "@ctrl-k/lapis-react/components/response-feedback"
 import { ButtonLink } from "@/components/button-link"
-import { CodeBlock } from "@/components/code-block"
 import { BulletList, DocPage, DocSection, InlineCode, Prose } from "@/components/doc-section"
 import { PageHeader } from "@/components/page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
@@ -328,7 +328,7 @@ export function AiPage() {
             complete"; <InlineCode>MessageScrollerButton</InlineCode> scrolls back to the latest.
           </li>
         </BulletList>
-        <CodeBlock code={STREAMING} label="Streaming without live text" />
+        <Code code={STREAMING} language="tsx" label="Streaming without live text" />
         <Prose>
           <p>
           Model output is Markdown from an untrusted source. Pass it to <InlineCode>ChatMessage</InlineCode>'s{" "}

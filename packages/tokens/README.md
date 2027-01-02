@@ -37,7 +37,7 @@ Status roles: `destructive` (errors, failures), `success` (healthy, deployed, co
 
 | Import                             | File                  | Contents                                                                                                    |
 | ---------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `@ctrl-k/lapis-tokens/css`         | `css/tokens.css`      | `:root` holds the light semantic vars (`--background`, ...), `--radius`, `--font-sans/mono`, and `--lapis-*` primitives. `.dark` overrides the semantic vars. `@ctrl-k/lapis-react/globals.css` derives the `rounded-*` steps from `--radius`, doubled and drawn as squircles where `corner-shape` is supported. |
+| `@ctrl-k/lapis-tokens/css`         | `css/tokens.css`      | `:root` and `.light` hold the light semantic vars (`--background`, ...). `:root` also has `--radius`, `--font-sans/mono`, and `--lapis-*` primitives. `.dark` overrides the semantic vars, and a `.light` inside it sets them back. `@ctrl-k/lapis-react/globals.css` derives the `rounded-*` steps from `--radius`, doubled and drawn as squircles where `corner-shape` is supported. |
 | `@ctrl-k/lapis-tokens`             | `index.js`/`index.d.ts` | `tokens`: a typed nested tree with resolved values, `tokens.semantic.light` and `tokens.semantic.dark`. Also `dwell`: the `dwell` roles (`tooltip`, `submenu`) as numbers of milliseconds, for timers. |
 | `@ctrl-k/lapis-tokens/tokens.json` | `tokens.json`         | Flat resolved map: `"neutral.500"`, `"semantic.dark.primary"`, `"semantic.light.shadow.floating"` (CSS string), `"layer.modal"`, ... |
 

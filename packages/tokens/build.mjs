@@ -119,13 +119,14 @@ const cssDecl = (t) => `  --${t.name}: ${t.$value};`;
 StyleDictionary.registerFormat({
   name: 'lapis/css',
   format: ({ dictionary }) => {
-    const semanticFirst = [...dictionary.allTokens].sort(
-      (a, b) => Number(b.path[0] === 'semantic') - Number(a.path[0] === 'semantic'),
-    );
+    const light = dictionary.allTokens.filter((t) => t.path[0] === 'semantic');
+    const shared = dictionary.allTokens.filter((t) => t.path[0] !== 'semantic');
     const dark = darkCss.filter((t) => t.path[0] === 'semantic');
     return (
       header +
-      `:root {\n${semanticFirst.map(cssDecl).join('\n')}\n}\n\n` +
+      // .light is for a light part of a dark page.
+      `:root,\n.light {\n${light.map(cssDecl).join('\n')}\n}\n\n` +
+      `:root {\n${shared.map(cssDecl).join('\n')}\n}\n\n` +
       `.dark {\n${dark.map(cssDecl).join('\n')}\n}\n`
     );
   },

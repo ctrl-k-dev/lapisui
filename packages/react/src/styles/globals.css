@@ -4,7 +4,10 @@
 @import "@ctrl-k/lapis-fonts";
 @import "@ctrl-k/lapis-tokens/css";
 
-@custom-variant dark (&:is(.dark *));
+/* Inside .dark or on it, unless a .light between them turns the part light
+   again, and a .dark in that turns it dark once more. That is as deep as it
+   goes. :where keeps the specificity at one class. */
+@custom-variant dark (&:is(.dark, .dark *):not(:where(.dark .light, .dark .light *):not(:where(.dark .light .dark, .dark .light .dark *))));
 /* An element with data-tone, or inside one. :is (not :where) so a toned
    rule outranks the untoned one it replaces (hover:bg-muted, ...). */
 @custom-variant toned (&:is([data-tone], [data-tone] *));
@@ -80,6 +83,14 @@
   --color-log-ansi-bright-magenta: var(--log-ansi-bright-magenta);
   --color-log-ansi-bright-cyan: var(--log-ansi-bright-cyan);
   --color-log-ansi-bright-white: var(--log-ansi-bright-white);
+  /* Code syntax roles. Other code is foreground. */
+  --color-syntax-comment: var(--syntax-comment);
+  --color-syntax-punctuation: var(--syntax-punctuation);
+  --color-syntax-keyword: var(--syntax-keyword);
+  --color-syntax-string: var(--syntax-string);
+  --color-syntax-function: var(--syntax-function);
+  --color-syntax-property: var(--syntax-property);
+  --color-syntax-constant: var(--syntax-constant);
   --color-ai: var(--ai);
   --color-ai-foreground: var(--ai-foreground);
   --color-ai-muted: var(--ai-muted);
@@ -145,8 +156,9 @@
     @apply font-sans;
   }
   /* Scrollbars and native form controls follow the theme. A .dark band
-     inside a light page gets dark ones too. */
-  :root {
+     inside a light page gets dark ones too, and the other way around. */
+  :root,
+  .light {
     color-scheme: light;
   }
   .dark {
@@ -371,20 +383,15 @@
   }
 }
 
-/* CodeBlock line numbers: CSS counters, so they are never copied, selected or
-   announced. */
-[data-slot="code-block-content"][data-line-numbers] {
-  counter-reset: line;
-
-  [data-slot="code-block-line"]::before {
-    counter-increment: line;
-    content: counter(line);
-    content: counter(line) / ""; /* empty alt text: hidden from assistive tech */
-    display: inline-block;
-    width: 2ch;
-    margin-right: 1.5ch;
-    text-align: right;
-    color: var(--muted-foreground);
-    user-select: none;
-  }
+/* Code line numbers: generated content, so they are never copied, selected
+   or announced. */
+[data-slot="code-line"][data-line]::before {
+  content: attr(data-line);
+  content: attr(data-line) / ""; /* empty alt text: hidden from assistive tech */
+  display: inline-block;
+  width: var(--code-digits, 2ch);
+  margin-right: 1.5ch;
+  text-align: right;
+  color: var(--muted-foreground);
+  user-select: none;
 }

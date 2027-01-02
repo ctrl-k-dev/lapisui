@@ -3,8 +3,8 @@ import { Link } from "react-router"
 import { Badge } from "@ctrl-k/lapis-react/components/badge"
 import { Button } from "@ctrl-k/lapis-react/components/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@ctrl-k/lapis-react/components/card"
+import { Code } from "@ctrl-k/lapis-react/components/code"
 import { Input } from "@ctrl-k/lapis-react/components/input"
-import { CodeBlock } from "@/components/code-block"
 import { BulletList, DocPage, DocSection, InlineCode, Prose } from "@/components/doc-section"
 import { PageHeader } from "@/components/page-header"
 import { ButtonLink } from "@/components/button-link"
@@ -143,7 +143,7 @@ export function AccessibilityPage() {
             <InlineCode>FieldError</InlineCode> message. Don't rely on color alone.
           </li>
         </BulletList>
-        <CodeBlock code={LABELS} label="Labelling examples" />
+        <Code code={LABELS} language="tsx" label="Labelling examples" />
       </DocSection>
 
       <DocSection id="motion" title="Reduced motion and zoom">

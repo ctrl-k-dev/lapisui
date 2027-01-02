@@ -2,8 +2,8 @@ import { Link } from "react-router"
 
 import { Alert, AlertDescription, AlertTitle } from "@ctrl-k/lapis-react/components/alert"
 import { Badge } from "@ctrl-k/lapis-react/components/badge"
+import { Code } from "@ctrl-k/lapis-react/components/code"
 import { InfoIcon } from "lucide-react"
-import { CodeBlock } from "@/components/code-block"
 import { DocPage, InlineCode, Prose, Step, Steps } from "@/components/doc-section"
 import { PageHeader } from "@/components/page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
@@ -74,11 +74,11 @@ export function InstallationPage() {
               React 19 and React DOM are peer dependencies.
             </p>
           </Prose>
-          <CodeBlock code={INSTALL} lang="bash" label="Install commands" />
+          <Code code={INSTALL} language="bash" label="Install commands" />
         </Step>
 
         <Step index={2} title="Add the Tailwind Vite plugin">
-          <CodeBlock code={VITE} lang="ts" label="Vite config" />
+          <Code code={VITE} language="ts" label="Vite config" />
         </Step>
 
         <Step index={3} title="Import the global stylesheet">
@@ -89,7 +89,7 @@ export function InstallationPage() {
               point.
             </p>
           </Prose>
-          <CodeBlock code={CSS_IMPORT} label="Stylesheet import" />
+          <Code code={CSS_IMPORT} language="tsx" label="Stylesheet import" />
           <Alert>
             <InfoIcon />
             <AlertTitle>Tailwind sources</AlertTitle>
@@ -103,7 +103,7 @@ export function InstallationPage() {
               </p>
             </AlertDescription>
           </Alert>
-          <CodeBlock code={SOURCE} lang="css" label="Extra Tailwind source" />
+          <Code code={SOURCE} language="css" label="Extra Tailwind source" />
         </Step>
 
         <Step index={4} title="Add Toaster if you use toasts">
@@ -117,11 +117,11 @@ export function InstallationPage() {
               .
             </p>
           </Prose>
-          <CodeBlock code={PROVIDERS} label="Toaster setup" />
+          <Code code={PROVIDERS} language="tsx" label="Toaster setup" />
         </Step>
 
         <Step index={5} title="Use a component">
-          <CodeBlock code={USE} label="Component usage" />
+          <Code code={USE} language="tsx" label="Component usage" />
           <Prose>
             <p>
               Each{" "}
