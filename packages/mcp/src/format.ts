@@ -1,4 +1,4 @@
-import { docsUrl, type Article, type ComponentEntry, type LapisIndex, type Rule } from "./data"
+import { docsUrl, type Article, type ComponentEntry, type LapisIndex, type Rule } from "./data.ts"
 
 export const COMPONENT_PARTS = ["usage", "anatomy", "props", "a11y", "scenarios", "code"] as const
 export type ComponentPart = (typeof COMPONENT_PARTS)[number]

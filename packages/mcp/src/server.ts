@@ -1,7 +1,7 @@
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
 
-import { DEFAULT_DOCS_URL, docsUrl, loadIndex, type LapisIndex } from "./data"
+import { DEFAULT_DOCS_URL, docsUrl, loadIndex, type LapisIndex } from "./data.ts"
 import {
   articleMarkdown,
   COMPONENT_PARTS,
@@ -10,9 +10,9 @@ import {
   indexOverview,
   lapisGuidance,
   rulesMarkdown,
-} from "./format"
-import { createReviewer } from "./review/index"
-import { createSearch, SEARCH_KINDS, type LapisSearch } from "./search"
+} from "./format.ts"
+import { createReviewer } from "./review/index.ts"
+import { createSearch, SEARCH_KINDS, type LapisSearch } from "./search.ts"
 
 export interface ServerOptions {
   /** Docs site used for links. Defaults to `LAPIS_DOCS_URL`, then http://localhost:5173. */

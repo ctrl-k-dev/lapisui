@@ -7,10 +7,10 @@ import { parseArgs } from "node:util"
 
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 
-import { DEFAULT_DOCS_URL, loadIndex } from "./data"
-import { startHttpServer } from "./http"
-import { log } from "./log"
-import { createServer } from "./server"
+import { DEFAULT_DOCS_URL, loadIndex } from "./data.ts"
+import { startHttpServer } from "./http.ts"
+import { log } from "./log.ts"
+import { createServer } from "./server.ts"
 
 const HELP = `lapis-mcp: MCP server for the Lapis design system
 

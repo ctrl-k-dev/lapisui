@@ -1,6 +1,6 @@
 import MiniSearch, { type SearchResult } from "minisearch"
 
-import { docsUrl, type LapisIndex } from "./data"
+import { docsUrl, type LapisIndex } from "./data.ts"
 
 export const SEARCH_KINDS = ["component", "article", "token", "rule"] as const
 export type SearchKind = (typeof SEARCH_KINDS)[number]
